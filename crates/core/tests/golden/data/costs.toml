@@ -16,7 +16,7 @@ growth = "1.15"
 [upgrade]
 growth = "1.45"
 
-# Each warehouse level adds this many times more cap than the level before.
+# Each level of a building adds this many times more cap than the level before.
 # Keep it close to upgrade.growth (DESIGN.md section 5).
 [capacity]
 growth = "1.45"

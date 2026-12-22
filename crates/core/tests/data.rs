@@ -9,6 +9,8 @@ const MAPS: &str = include_str!("golden/data/maps.toml");
 const COSTS: &str = include_str!("golden/data/costs.toml");
 const TABLES: &str = include_str!("golden/data/tables.toml");
 
+const CAPACITY: &str = r#"capacity = { timber = "80", stone = "80", metal = "80" }"#;
+
 /// Loads the real data with one replacement made in one file.
 fn load_with(file: &str, from: &str, to: &str) -> Result<GameData, DataError> {
     let edit = |name: &str, text: &str| {
@@ -66,7 +68,8 @@ fn reads_every_value() {
     assert_eq!((mill.building.as_str(), mill.percent), ("lumberjack", 25));
     let warehouse = &data.buildings["warehouse"];
     assert_eq!(warehouse.cost, units("18", "12"));
-    assert_eq!(warehouse.capacity, Some(Amount::parse("80").unwrap()));
+    let capacity = warehouse.capacity.as_ref().unwrap();
+    assert_eq!(capacity.metal, Amount::parse("80").unwrap());
 
     let tables = &data.tables;
     assert_eq!(
@@ -87,7 +90,7 @@ fn reads_every_value() {
         [18_000_000, 20_700_000, 23_805_000]
     );
     assert_eq!(
-        table.capacity.as_ref().unwrap()[..3],
+        table.capacity.as_ref().unwrap().stone[..3],
         [80_000_000, 116_000_000, 168_200_000]
     );
 }
@@ -167,19 +170,20 @@ fn rejects_bad_values() {
         "lumberjack.produces_per_second",
         "must produce",
     );
+    assert_error(buildings, CAPACITY, "", "warehouse", "needs either");
     assert_error(
         buildings,
-        "capacity = \"80\"",
-        "",
-        "warehouse",
-        "exactly one",
+        "boosts = {",
+        "capacity = { stone = \"1\" }\nboosts = {",
+        "lumber_mill",
+        "needs either",
     );
     assert_error(
         buildings,
-        "capacity = \"80\"",
-        "capacity = \"0\"",
+        CAPACITY,
+        "capacity = {}",
         "warehouse.capacity",
-        "above 0",
+        "must store",
     );
 
     let mill = "building = \"lumberjack\"";

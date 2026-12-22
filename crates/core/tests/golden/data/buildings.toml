@@ -1,5 +1,5 @@
 # `terrain` lists where it can stand.
-# A building does one thing: `produces_per_second`, `capacity` or `boosts`.
+# A building either `boosts`, or has `produces_per_second`, `capacity` or both.
 # `cost` is for the first one at level 1; costs.toml says how it grows.
 # Resources that aren't mentioned are 0.
 # After changing costs or capacity, run `cargo xtask tables`.
@@ -26,7 +26,7 @@ produces_per_second = { metal = "0.4" }
 name = "Warehouse"
 terrain = ["plains", "fields", "mountain"]
 cost = { timber = "18", stone = "12" }
-capacity = "80"
+capacity = { timber = "80", stone = "80", metal = "80" }
 later_upgrades = { from_level = 3, cost = { metal = "10" } }
 
 # Each level raises the income of every neighbouring building of one type.

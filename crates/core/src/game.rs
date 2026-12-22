@@ -124,8 +124,7 @@ pub struct BuildingView {
 pub struct Diff {
     pub tick: u64,
     pub stock: PerResource<Amount>,
-    /// The same for every resource.
-    pub cap: Amount,
+    pub cap: PerResource<Amount>,
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
     /// `None` when there is nothing left to claim.
@@ -183,13 +182,7 @@ impl Game {
 
     /// `state` must have been checked against `data`.
     pub(crate) fn from_state(data: GameData, state: State) -> Game {
-        let mut game = Game { data, state };
-        // The player may see further now than when this was saved.
-        let owned: Vec<Hex> = game.state.run.owned.iter().copied().collect();
-        for tile in owned {
-            game.reveal_around(tile);
-        }
-        game
+        Game { data, state }
     }
 
     pub(crate) fn state(&self) -> &State {
@@ -323,8 +316,8 @@ impl Game {
                 Vec::new()
             }
             Cheat::Fill { caps } => {
-                let stock = crate::income::times(self.cap(), caps);
-                self.state.run.stock = self.state.run.stock.map(|_| stock);
+                let fill = |cap| crate::income::times(cap, caps);
+                self.state.run.stock = self.cap().map(fill);
                 Vec::new()
             }
             Cheat::RevealAll => {
@@ -362,7 +355,7 @@ impl Game {
         let cap = self.cap();
         for _ in 0..ticks {
             let stock = &self.state.run.stock;
-            let received = income.zip(stock, |income, stock| soft_cap(income, stock, cap));
+            let received = after_soft_cap(&income, stock, &cap);
             self.state.run.stock = stock.plus(&received);
             self.state.run.total_produced = self.state.run.total_produced.plus(&received);
         }
@@ -450,16 +443,18 @@ impl Game {
 
     /// How much of each resource fits before the soft cap sets in, rounded
     /// down to a whole number of units.
-    fn cap(&self) -> Amount {
-        let mut cap = self.data.economy.base_cap;
+    fn cap(&self) -> PerResource<Amount> {
+        let base = self.data.economy.base_cap;
+        let mut cap = PerResource::default().map(|_| base);
         for placed in self.state.run.buildings.values() {
-            let table = &self.data.tables.buildings[&placed.building].capacity;
-            let levels = table.iter().flatten().take(placed.level.into());
-            for amount in levels.filter_map(|&micros| Amount::from_micros(micros)) {
-                cap = cap.saturating_add(amount);
+            if let Some(table) = &self.data.tables.buildings[&placed.building].capacity {
+                let levels = 0..usize::from(placed.level);
+                for added in levels.filter_map(|level| table.entry(level)) {
+                    cap = cap.plus(&added);
+                }
             }
         }
-        cap.whole_units()
+        cap.map(Amount::whole_units)
     }
 
     /// Income per tick before the soft cap.
@@ -538,13 +533,13 @@ impl Game {
 
     fn diff(&self, changed: impl IntoIterator<Item = Hex>) -> Diff {
         let cap = self.cap();
-        let per_second = |full, stock| per_second(soft_cap(full, stock, cap));
+        let income = after_soft_cap(&self.full_income(), &self.state.run.stock, &cap);
         let buildings = self.data.buildings.keys();
         Diff {
             tick: self.state.run.tick,
             stock: self.state.run.stock.clone(),
             cap,
-            income_per_second: self.full_income().zip(&self.state.run.stock, per_second),
+            income_per_second: income.map(per_second),
             claim_cost: self.claim_cost(),
             build_costs: buildings
                 .map(|id| (id.clone(), self.build_cost(id)))
@@ -574,6 +569,19 @@ impl Game {
     }
 }
 
+/// Each resource has its own cap.
+fn after_soft_cap(
+    income: &PerResource<Amount>,
+    stock: &PerResource<Amount>,
+    cap: &PerResource<Amount>,
+) -> PerResource<Amount> {
+    PerResource {
+        timber: soft_cap(income.timber, stock.timber, cap.timber),
+        stone: soft_cap(income.stone, stock.stone, cap.stone),
+        metal: soft_cap(income.metal, stock.metal, cap.metal),
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -581,6 +589,11 @@ pub(crate) mod tests {
 
     const EAST: Hex = Hex { q: 1, r: 0 };
     const FAR_EAST: Hex = Hex { q: 2, r: 0 };
+
+    fn same(amount: i64) -> PerResource<Amount> {
+        let amount = units(amount, 0).timber;
+        PerResource::default().map(|_| amount)
+    }
 
     fn units(timber: i64, stone: i64) -> PerResource<Amount> {
         let amount = |units| Amount::from_micros(units * Amount::UNIT).unwrap();
@@ -661,21 +674,6 @@ pub(crate) mod tests {
         // Five tiles at distance 2 from the new land weren't visible yet.
         let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_eq!(diff.tiles.len(), 1 + 5);
-    }
-
-    #[test]
-    fn older_games_get_a_longer_sight_too() {
-        let mut data = test_data();
-        let mut old = Game::new(data.clone(), "first", 1).unwrap();
-        old.state.run.stock = units(1000, 1000);
-        old.dispatch(Action::Claim { tile: EAST }).unwrap();
-        data.economy.sight = 2;
-        let loaded = Game::load(data.clone(), &old.save()).unwrap();
-        // The same as if it had been played with the longer sight.
-        let mut new = Game::new(data, "first", 1).unwrap();
-        new.state.run.stock = units(1000, 1000);
-        new.dispatch(Action::Claim { tile: EAST }).unwrap();
-        assert_eq!(loaded.tiles(), new.tiles());
     }
 
     #[test]
@@ -878,16 +876,39 @@ pub(crate) mod tests {
     #[test]
     fn warehouses_raise_the_cap_and_later_cost_metal() {
         let mut game = settled();
-        assert_eq!(game.view().cap, units(100, 0).timber);
+        assert_eq!(game.view().cap, same(100));
         let diff = game.dispatch(build(WEST, "warehouse")).unwrap();
-        assert_eq!(diff.cap, units(180, 0).timber);
+        assert_eq!(diff.cap, same(180));
         let diff = game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
-        assert_eq!(diff.cap, units(296, 0).timber);
+        assert_eq!(diff.cap, same(296));
         let next = diff.tiles[&WEST].building.clone().unwrap().upgrade_cost;
         assert_eq!(next, Some(micros(37_845_000, 25_230_000, 10_000_000)));
         // 296 + 168.2, rounded down.
         let diff = game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
-        assert_eq!(diff.cap, units(464, 0).timber);
+        assert_eq!(diff.cap, same(464));
+    }
+
+    #[test]
+    fn production_buildings_store_only_what_they_make() {
+        let mut game = settled();
+        let tables = &mut game.data.tables.buildings;
+        tables.get_mut("lumberjack").unwrap().capacity = Some(PerResource {
+            timber: vec![8_000_000, 11_600_000],
+            stone: vec![0, 0],
+            metal: vec![0, 0],
+        });
+        let diff = game.dispatch(build(EAST, "lumberjack")).unwrap();
+        assert_eq!(diff.cap, micros(108_000_000, 100_000_000, 100_000_000));
+        // 100 + 8 + 11.6, rounded down.
+        let diff = game.dispatch(Action::Upgrade { tile: EAST }).unwrap();
+        assert_eq!(diff.cap, micros(119_000_000, 100_000_000, 100_000_000));
+
+        // Timber is at its cap. The same amount of stone is over its own:
+        // 0.5 × ((300 - 119) / 200)².
+        game.state.run.stock = units(119, 119);
+        let income = game.view().income_per_second;
+        assert_eq!(income.timber, micros(3_000_000, 0, 0).timber);
+        assert_eq!(income.stone, micros(0, 409_510, 0).stone);
     }
 
     #[test]
@@ -919,7 +940,7 @@ pub(crate) mod tests {
         game.state.run.stock = units(3, 2);
         let diff = game.dispatch(Action::Destroy { tile: WEST }).unwrap();
         assert_eq!(diff.stock, units(3, 2));
-        assert_eq!(diff.cap, units(100, 0).timber);
+        assert_eq!(diff.cap, same(100));
         assert_eq!(diff.build_costs["warehouse"], units(18, 12));
         assert_eq!(diff.tiles[&WEST].building, None);
         assert!(diff.tiles[&WEST].owned);
@@ -1003,7 +1024,7 @@ pub(crate) mod tests {
             assert_eq!(parts.state.run, whole.state.run);
         }
         // Long enough to have passed the cap.
-        assert!(whole.state.run.stock.timber > whole.cap());
+        assert!(whole.state.run.stock.timber > whole.cap().timber);
     }
 
     /// Every tile is full of the wrong thing and too upgraded to go on.

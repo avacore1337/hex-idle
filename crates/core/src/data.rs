@@ -167,7 +167,7 @@ pub struct MapSpec {
 /// `buildings.toml`, by building id.
 pub type Buildings = BTreeMap<String, Building>;
 
-/// A building does exactly one of: produce, store, boost.
+/// A building either boosts, or produces, stores or both.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Building {
@@ -178,8 +178,8 @@ pub struct Building {
     pub cost: PerResource<Amount>,
     /// Income added by each level.
     pub produces_per_second: Option<PerResource<Amount>>,
-    /// Cap added by level 1, for each resource.
-    pub capacity: Option<Amount>,
+    /// Cap added by level 1. Each further level adds more; see `Costs`.
+    pub capacity: Option<PerResource<Amount>>,
     pub boosts: Option<Boost>,
     /// Added to the upgrade costs from some level on.
     pub later_upgrades: Option<LaterUpgrades>,
@@ -248,7 +248,7 @@ pub struct BuildingTable {
     /// Entry 0 is only the base cost; use `build` for new buildings.
     pub upgrade: PerResource<Vec<i64>>,
     /// Entry `n` is the cap that going from level `n` to `n + 1` adds.
-    pub capacity: Option<Vec<i64>>,
+    pub capacity: Option<PerResource<Vec<i64>>>,
 }
 
 /// The hand-written files, validated.
@@ -362,19 +362,24 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         }
         match (
             &building.produces_per_second,
-            building.capacity,
+            &building.capacity,
             &building.boosts,
         ) {
-            (Some(rate), None, None) => {
-                check_rate(file, &field("produces_per_second"), rate)?;
-                if *rate == PerResource::default() {
-                    let problem = "must produce something";
-                    return Err(DataError::new(file, field("produces_per_second"), problem));
-                }
+            (None, None, None) | (Some(_), _, Some(_)) | (_, Some(_), Some(_)) => {
+                let problem = "needs either `boosts`, or `produces_per_second`, `capacity` or both";
+                return Err(DataError::new(file, id, problem));
             }
-            (None, Some(capacity), None) => {
-                if capacity == Amount::ZERO {
-                    return Err(DataError::new(file, field("capacity"), "must be above 0"));
+            (rate, capacity, None) => {
+                if let Some(rate) = rate {
+                    check_rate(file, &field("produces_per_second"), rate)?;
+                    if *rate == PerResource::default() {
+                        let problem = "must produce something";
+                        return Err(DataError::new(file, field("produces_per_second"), problem));
+                    }
+                }
+                if *capacity == Some(PerResource::default()) {
+                    let problem = "must store something";
+                    return Err(DataError::new(file, field("capacity"), problem));
                 }
             }
             (None, None, Some(boost)) => {
@@ -390,10 +395,6 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
                         "must be above 0",
                     ));
                 }
-            }
-            _ => {
-                let problem = "needs exactly one of `produces_per_second`, `capacity` and `boosts`";
-                return Err(DataError::new(file, id, problem));
             }
         }
     }
@@ -452,8 +453,8 @@ impl Tables {
             let upgrade = format!("{field}.upgrade");
             check_cost_table(&upgrade, &table.upgrade, &building.cost, levels)?;
             let field = format!("{field}.capacity");
-            match (&table.capacity, building.capacity) {
-                (Some(entries), Some(first)) => check_table(&field, entries, first, levels)?,
+            match (&table.capacity, &building.capacity) {
+                (Some(table), Some(first)) => check_cost_table(&field, table, first, levels)?,
                 (None, None) => {}
                 _ => {
                     let problem = "doesn't match buildings.toml; run `cargo xtask tables`";

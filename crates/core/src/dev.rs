@@ -264,7 +264,7 @@ mod tests {
         };
         let far = Hex { q: 4, r: 0 };
         let diff = cheat(&mut game, place(far, "warehouse", 2)).unwrap();
-        assert_eq!(diff.cap.to_string(), "296");
+        assert_eq!(diff.cap.metal.to_string(), "296");
         assert!(diff.tiles[&far].owned);
         assert_eq!(
             cheat(&mut game, caps("1.5"))

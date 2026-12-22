@@ -69,12 +69,20 @@ test("soft cap presets show the promised income", async ({ page }) => {
   }
 })
 
+test("each resource has its own cap", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  const cap = (name: string) => page.locator(`[data-resource="${name}"] td`).nth(1)
+  await expect(cap("timber")).toHaveText("188.0")
+  await expect(cap("stone")).toHaveText("180.0")
+  await expect(cap("metal")).toHaveText("180.0")
+})
+
 test("in the stuck preset, only destroying helps", async ({ page }) => {
   await startPreset(page, "stuck")
   const owned = await page.locator(".tile.owned").evaluateAll((tiles) =>
     tiles.map((tile) => tile.getAttribute("data-tile") ?? ""),
   )
-  expect(owned).toHaveLength(12)
+  expect(owned).toHaveLength(13)
   for (const id of owned.filter((id) => id !== "0,0")) {
     await tile(page, id).click()
     await button(page, "Skip until affordable").click()

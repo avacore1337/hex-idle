@@ -87,8 +87,13 @@ fn replay(file: &str, dir: &str) -> Result<(), String> {
     let run = game.view();
     println!("tick {}, state hash {}", run.tick, game.state_hash());
     println!(
-        "timber {}, stone {}, metal {}, cap {}",
-        run.stock.timber, run.stock.stone, run.stock.metal, run.cap
+        "timber {} of {}, stone {} of {}, metal {} of {}",
+        run.stock.timber,
+        run.cap.timber,
+        run.stock.stone,
+        run.cap.stone,
+        run.stock.metal,
+        run.cap.metal
     );
     for (tile, view) in run.tiles {
         if let Some(b) = view.building {

@@ -96,9 +96,9 @@ fn greedy(data: &GameData, mut game: Game, wants: impl Fn(&str) -> bool) -> Game
         let built = view.tiles.values().filter(|t| t.building.is_some());
         let total = game.total_produced();
         println!(
-            "day {day}: {} buildings, cap {}, timber produced {}, income {}/s",
+            "day {day}: {} buildings, timber cap {}, timber produced {}, income {}/s",
             built.count(),
-            view.cap,
+            view.cap.timber,
             total.timber,
             view.income_per_second.timber
         );
@@ -144,12 +144,14 @@ fn integers(data: &GameData, idle: &[(&str, &Game)]) {
             "integers, {DAYS} idle days, {name}: worst error {:.7}%",
             reference.error(&game) * 100.0
         );
-        let (total, cap) = (game.total_produced(), units(game.view().cap));
+        let (total, cap) = (game.total_produced(), game.view().cap);
+        let caps = [cap.timber, cap.stone, cap.metal].map(units);
         let totals = [total.timber, total.stone, total.metal].map(units);
-        for ((total, start), exact) in totals
+        for (((total, start), exact), cap) in totals
             .into_iter()
             .zip(reference.start)
             .zip(reference.produced)
+            .zip(caps)
         {
             println!(
                 "  gained {:.6}, exactly {exact:.6}, cap {cap}",
@@ -179,7 +181,7 @@ impl Reference {
     /// Advances both to `tick`.
     fn advance(&mut self, game: &mut Game, data: &GameData, tick: u64) {
         let view = game.view();
-        let cap = units(view.cap);
+        let caps = [view.cap.timber, view.cap.stone, view.cap.metal].map(units);
         let core = &data.economy.core_income_per_second;
         let mut income = [core.timber, core.stone, core.metal].map(units);
         for placed in view.tiles.values().filter_map(|t| t.building.as_ref()) {
@@ -193,7 +195,7 @@ impl Reference {
         let ticks = tick - game.tick();
         for _ in 0..ticks {
             let totals = self.stock.iter_mut().zip(&mut self.produced);
-            for ((stock, produced), income) in totals.zip(income) {
+            for (((stock, produced), income), cap) in totals.zip(income).zip(caps) {
                 let room = ((3.0 * cap - *stock) / (2.0 * cap)).clamp(0.0, 1.0);
                 let received = income * room * room / TICKS_PER_SECOND as f64;
                 *stock += received;

@@ -68,9 +68,9 @@ fn render(source: &SourceData) -> Result<String> {
             copies,
         )?;
         push_upgrades(&mut out, building, costs)?;
-        if let Some(first) = building.capacity {
+        if let Some(first) = &building.capacity {
             let growth = costs.capacity.growth;
-            push_series(&mut out, "capacity", first, growth, costs.max_level)?;
+            push_cost(&mut out, "capacity.", first, growth, costs.max_level)?;
         }
     }
     Ok(out)

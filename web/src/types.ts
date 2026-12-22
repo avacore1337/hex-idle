@@ -44,7 +44,7 @@ export interface Tile {
 export interface View {
   tick: number
   stock: Cost
-  cap: string
+  cap: Cost
   income_per_second: Cost
   claim_cost: Cost | null
   build_costs: Record<string, Cost>

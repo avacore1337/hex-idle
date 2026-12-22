@@ -12,7 +12,7 @@ const rows = computed(() =>
     return {
       name,
       stock: amount(view.value.stock[name]),
-      caps: Number(view.value.stock[name]) / Number(view.value.cap),
+      cap: amount(view.value.cap[name]),
       income: amount(view.value.income_per_second[name]),
       share: full > 0 ? `${Math.round((income / full) * 100)}%` : "–",
     }
@@ -27,7 +27,7 @@ const rows = computed(() =>
         <tr>
           <th></th>
           <th>Stock</th>
-          <th>× cap</th>
+          <th title="Above this, income falls until it stops at three times as much">Cap</th>
           <th title="Per second">Income</th>
           <th title="How much of the full income is left after the soft cap">Of full</th>
         </tr>
@@ -36,12 +36,11 @@ const rows = computed(() =>
         <tr v-for="row in rows" :key="row.name" :data-resource="row.name">
           <th>{{ row.name }}</th>
           <td>{{ row.stock }}</td>
-          <td>{{ row.caps.toFixed(2) }}</td>
+          <td>{{ row.cap }}</td>
           <td>{{ row.income }}</td>
           <td>{{ row.share }}</td>
         </tr>
       </tbody>
     </table>
-    <p>Cap {{ amount(view.cap) }}</p>
   </section>
 </template>
