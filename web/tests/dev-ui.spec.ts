@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test"
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile="${id}"]`)
 const stock = (page: Page, name: string) => page.locator(`[data-resource="${name}"] td`).first()
-const share = (page: Page, name: string) => page.locator(`[data-resource="${name}"] td`).last()
+const income = (page: Page, name: string) => page.locator(`[data-resource="${name}"] td`).last()
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 const hash = (page: Page) => page.locator("dt:text-is('Hash') + dd")
 
@@ -84,17 +84,18 @@ test("soft cap presets show the promised income", async ({ page }) => {
     ["at_3x_cap", "0%"],
   ] as const) {
     await startPreset(page, preset)
-    await expect(share(page, "timber")).toHaveText(expected)
-    await expect(share(page, "stone")).toHaveText(expected)
+    for (const name of ["timber", "stone"]) {
+      await expect(income(page, name)).toHaveAttribute("title", new RegExp(`^${expected} of`))
+      await expect(income(page, name)).toHaveClass(preset === "at_cap" ? "" : "over")
+    }
   }
 })
 
 test("each resource has its own cap", async ({ page }) => {
   await startPreset(page, "first_warehouse")
-  const cap = (name: string) => page.locator(`[data-resource="${name}"] td`).nth(1)
-  await expect(cap("timber")).toHaveText("188.0")
-  await expect(cap("stone")).toHaveText("180.0")
-  await expect(cap("metal")).toHaveText("180.0")
+  await expect(stock(page, "timber")).toContainText("/ 188.0")
+  await expect(stock(page, "stone")).toContainText("/ 180.0")
+  await expect(stock(page, "metal")).toContainText("/ 180.0")
 })
 
 test("in the stuck preset, only destroying helps", async ({ page }) => {
@@ -346,6 +347,10 @@ test("every resource has an icon next to its name", async ({ page }) => {
     expect(name!.x + name!.width).toBeLessThanOrEqual(cell!.x + cell!.width)
     // One line, so the icon isn't above the name.
     expect((await row.boundingBox())?.height).toBeLessThan(32)
+    // Nothing is wider than its column.
+    for (const part of await row.locator("td").all()) {
+      expect(await part.evaluate((td) => td.scrollWidth - td.clientWidth)).toBeLessThanOrEqual(0)
+    }
   }
 })
 
@@ -411,7 +416,7 @@ test("cheats", async ({ page }) => {
   await button(page, "Reveal map").click()
   await expect(page.locator(".tile")).toHaveCount(127)
   await button(page, "2× cap").click()
-  await expect(stock(page, "metal")).toHaveText("200.0")
+  await expect(stock(page, "metal")).toContainText("200.0 /")
 
   await tile(page, "3,0").click()
   await page.getByLabel("level", { exact: true }).fill("3")
@@ -422,7 +427,7 @@ test("cheats", async ({ page }) => {
   await button(page, "0× cap").click()
   await button(page, "Upgrade").click()
   await expect(tile(page, "3,0")).toContainText("level 4")
-  await expect(stock(page, "metal")).toHaveText("0.000")
+  await expect(stock(page, "metal")).toContainText("0.000 /")
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("yes")
 })
 
@@ -533,6 +538,21 @@ test("an old tab that wakes from sleep changes nothing", async ({ page, context 
   await expect(tile(second, "2,-1")).toContainText("Mine")
   await second.reload()
   await expect(tile(second, "2,-1")).toContainText("Mine")
+})
+
+test("the dev menu can be hidden", async ({ page }) => {
+  const panel = page.getByLabel("Dev panel")
+  await expect(panel).toBeVisible()
+  await button(page, "Hide dev menu").click()
+  await expect(panel).toBeHidden()
+  await page.reload()
+  await expect(panel).toBeHidden()
+  await button(page, "Show dev menu").click()
+  await expect(panel).toBeVisible()
+  await page.getByLabel("metal").fill("78")
+  await button(page, "Hide dev menu").click()
+  await button(page, "Show dev menu").click()
+  await expect(page.getByLabel("metal")).toHaveValue("78")
 })
 
 test("the game survives a reload", async ({ page }) => {

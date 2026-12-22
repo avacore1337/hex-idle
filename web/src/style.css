@@ -23,10 +23,26 @@ main {
   height: 100vh;
 }
 
+main.without-dev {
+  grid-template-columns: minmax(320px, 1fr) 320px;
+}
+
+/* Not with `v-show`, which would redraw it at every tick. */
+.without-dev aside {
+  display: none;
+}
+
+.dev-menu {
+  position: fixed;
+  right: 20px;
+  bottom: 12px;
+}
+
 .side,
 aside {
   overflow-y: auto;
-  padding: 12px;
+  /* Room for the button in the corner. */
+  padding: 12px 12px 52px;
   border-left: 1px solid #333a42;
 }
 
@@ -508,6 +524,8 @@ thead th:first-child {
 
 td,
 thead th:not(:first-child) {
+  font-size: 12.5px;
+  white-space: nowrap;
   text-align: right;
 }
 
@@ -645,4 +663,9 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* More than the cap, or less income because of that. */
+.over {
+  color: #ff8a80;
 }

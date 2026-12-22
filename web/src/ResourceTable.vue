@@ -10,12 +10,16 @@ const rows = computed(() =>
   resources.map((name) => {
     const full = Number(inspection.value.full_income_per_second[name])
     const income = Number(view.value.income_per_second[name])
+    const percent = full > 0 ? Math.round((income / full) * 100) : 100
     return {
       name,
       stock: amount(view.value.stock[name]),
       cap: amount(view.value.cap[name]),
+      over: Number(view.value.stock[name]) > Number(view.value.cap[name]),
       income: amount(view.value.income_per_second[name]),
-      share: full > 0 ? `${Math.round((income / full) * 100)}%` : "–",
+      full: amount(inspection.value.full_income_per_second[name]),
+      slowed: income < full,
+      why: `${percent}% of the normal income. It falls when the stock is above the cap, and stops at three times the cap.`,
     }
   }),
 )
@@ -27,19 +31,17 @@ const rows = computed(() =>
       <thead>
         <tr>
           <th></th>
-          <th>Stock</th>
-          <th title="Above this, income falls until it stops at three times as much">Cap</th>
-          <th title="Per second">Income</th>
-          <th title="How much of the full income is left after the soft cap">Of full</th>
+          <th title="What you have, and how much fits before income falls">Stock / cap</th>
+          <th title="What you get per second, and what you get while the stock is below the cap">
+            Income / normal
+          </th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.name" :data-resource="row.name">
           <th><ItemName :name="row.name" /></th>
-          <td>{{ row.stock }}</td>
-          <td>{{ row.cap }}</td>
-          <td>{{ row.income }}</td>
-          <td>{{ row.share }}</td>
+          <td :class="{ over: row.over }">{{ row.stock }} / {{ row.cap }}</td>
+          <td :class="{ over: row.slowed }" :title="row.why">{{ row.income }} / {{ row.full }}</td>
         </tr>
       </tbody>
     </table>

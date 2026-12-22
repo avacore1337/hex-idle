@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from "vue"
 import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
 import HexMap from "./HexMap.vue"
@@ -9,6 +10,10 @@ import TilePanel from "./TilePanel.vue"
 import { elsewhere, message, view, visiting } from "./game"
 
 const reload = () => location.reload()
+
+const DEV_MENU_KEY = "hex-idle-dev-menu"
+const showDev = ref(localStorage.getItem(DEV_MENU_KEY) !== "hidden")
+watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"))
 </script>
 
 <template>
@@ -17,7 +22,7 @@ const reload = () => location.reload()
     <p>Only one tab can play at a time. This one has stopped.</p>
     <button @click="reload">Play here instead</button>
   </section>
-  <main v-else>
+  <main v-else :class="{ 'without-dev': !showDev }">
     <div class="stage">
       <HexMap />
       <ShrineView v-if="view.ended || visiting" />
@@ -32,5 +37,8 @@ const reload = () => location.reload()
       <p class="message" role="status">{{ message }}</p>
     </div>
     <DevPanel />
+    <button class="dev-menu" @click="showDev = !showDev">
+      {{ showDev ? "Hide" : "Show" }} dev menu
+    </button>
   </main>
 </template>
