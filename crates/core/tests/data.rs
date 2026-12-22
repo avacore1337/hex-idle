@@ -44,7 +44,7 @@ fn units(timber: &str, stone: &str) -> PerResource<Amount> {
     PerResource {
         timber: Amount::parse(timber).unwrap(),
         stone: Amount::parse(stone).unwrap(),
-        metal: Amount::ZERO,
+        ..PerResource::default()
     }
 }
 
@@ -68,7 +68,10 @@ fn reads_every_value() {
     let mine = data.buildings["mine"].produces_per_second.as_ref();
     assert_eq!(mine.unwrap().metal, Amount::parse("0.4").unwrap());
     let mill = data.buildings["lumber_mill"].boosts.as_ref().unwrap();
-    assert_eq!((mill.building.as_str(), mill.percent), ("lumberjack", 25));
+    assert_eq!(
+        (mill.buildings.join(" "), mill.percent),
+        ("lumberjack".to_owned(), 25)
+    );
     let warehouse = &data.buildings["warehouse"];
     assert_eq!(warehouse.cost, units("18", "12"));
     let capacity = warehouse.capacity.as_ref().unwrap();

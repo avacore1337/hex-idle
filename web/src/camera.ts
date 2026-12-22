@@ -11,18 +11,23 @@ export interface Camera {
 // Small movements are still a click.
 const DRAG_FROM = 5
 
-/** The camera only moves when the player moves it. Pass `camera` to keep it
+/** The camera only moves when the player moves it. If `start` gives a zoom of 0,
+ * it is asked again once the size is known. Pass `camera` to keep it
  * for longer than the component. */
 export function useCamera(
-  start: Camera,
+  start: (size: { width: number; height: number }) => Camera,
   [min, max]: [number, number],
-  camera: Camera = reactive({ ...start }),
+  camera: Camera = reactive({ ...start({ width: 1, height: 1 }) }),
 ) {
   // The element with `ref="area"`.
   const area = useTemplateRef<HTMLElement | SVGSVGElement>("area")
   const size = reactive({ width: 1, height: 1 })
   const observer = new ResizeObserver(([entry]) => {
-    if (entry) Object.assign(size, { width: entry.contentRect.width, height: entry.contentRect.height })
+    if (!entry) return
+    const { width, height } = entry.contentRect
+    Object.assign(size, { width, height })
+    // The first time, how large it is decides where to start.
+    if (camera.zoom === 0) centre()
   })
   onMounted(() => area.value && observer.observe(area.value))
   onUnmounted(() => observer.disconnect())
@@ -77,6 +82,6 @@ export function useCamera(
     setTimeout(() => (dragging.value = false))
   }
 
-  const centre = () => Object.assign(camera, start)
+  const centre = () => Object.assign(camera, start(size))
   return { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp }
 }

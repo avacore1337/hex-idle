@@ -17,7 +17,7 @@ import {
 } from "./game"
 import type { Action, Cost } from "./types"
 
-const NOTHING: Cost = { timber: "0", stone: "0", metal: "0" }
+const NOTHING: Cost = { timber: "0", stone: "0", metal: "0", food: "0" }
 
 interface Option {
   label: string

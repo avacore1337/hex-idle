@@ -1,5 +1,5 @@
 # `terrain` lists where it can stand.
-# A building either `boosts`, or has `faith_per_second`, or has
+# A building either `boosts`, or `trades`, or has `faith_per_second`, or has
 # `produces_per_second`, `capacity` or both.
 # `cost` is for the first one at level 1; costs.toml says how it grows, unless
 # the building has its own `growth`.
@@ -12,6 +12,7 @@ terrain = ["forest", "forested_hills"]
 cost = { timber = "15", stone = "5" }
 produces_per_second = { timber = "1.0" }
 capacity = { timber = "8" }
+later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [quarry]
 name = "Quarry"
@@ -19,6 +20,7 @@ terrain = ["hills", "forested_hills", "rich_mountain"]
 cost = { timber = "10", stone = "12" }
 produces_per_second = { stone = "0.7" }
 capacity = { stone = "8" }
+later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [mine]
 name = "Mine"
@@ -26,12 +28,20 @@ terrain = ["hills", "forested_hills", "rich_mountain"]
 cost = { timber = "25", stone = "20" }
 produces_per_second = { metal = "0.4" }
 capacity = { metal = "8" }
+later_upgrades = { from_level = 6, cost = { food = "15" } }
+
+[farm]
+name = "Farm"
+terrain = ["fields"]
+cost = { timber = "20", stone = "8" }
+produces_per_second = { food = "0.6" }
+capacity = { food = "8" }
 
 [warehouse]
 name = "Warehouse"
 terrain = ["plains", "fields", "mountain"]
 cost = { timber = "18", stone = "12" }
-capacity = { timber = "80", stone = "80", metal = "80" }
+capacity = { timber = "80", stone = "80", metal = "80", food = "80" }
 later_upgrades = { from_level = 3, cost = { metal = "10" } }
 
 # Each level raises the income of every neighbouring building of one type.
@@ -46,6 +56,27 @@ name = "Smelter"
 terrain = ["plains", "fields", "hills"]
 cost = { timber = "30", stone = "35" }
 boosts = { building = "mine", percent = 25 }
+
+[windmill]
+name = "Windmill"
+terrain = ["plains", "fields", "hills"]
+cost = { timber = "35", stone = "25" }
+boosts = { building = "farm", percent = 25 }
+
+# Helps everything around it, but needs water.
+[watermill]
+name = "Watermill"
+terrain = ["shallows"]
+cost = { timber = "80", stone = "60", metal = "30" }
+boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 15 }
+
+# Sells what is above its cap for what there is least of: `percent` of the
+# income for each level, for `returns` percent of the amount.
+[market]
+name = "Market"
+terrain = ["plains", "fields"]
+cost = { timber = "120", stone = "90", metal = "40", food = "40" }
+trades = { percent = 10, returns = 50 }
 
 # Ruins should give most relics in the first runs, so a church costs far more
 # than anything else, and gets more expensive faster.

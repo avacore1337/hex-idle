@@ -28,6 +28,10 @@ name = "Rich mountain"
 name = "Water"
 blocked = true
 
+# Water that you can build on, but only a few things.
+[shallows]
+name = "Shallow water"
+
 [ruins]
 name = "Ruins"
 

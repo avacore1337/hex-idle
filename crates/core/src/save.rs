@@ -82,8 +82,11 @@ impl Game {
     /// In hexadecimal, because JavaScript numbers can't hold it.
     pub fn state_hash(&self) -> String {
         // FNV-1a, written out so that no library update can change it.
+        // Without food it is the same as before there was any, so that older
+        // replays still prove that the rules haven't changed.
         let hash = self
             .save()
+            .replace(r#","food":"0""#, "")
             .bytes()
             .fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
                 (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3)

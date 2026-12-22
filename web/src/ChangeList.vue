@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { amount, choices, preview, shrine } from "./game"
-import type { Action, Resource } from "./types"
+import { RESOURCES, type Action } from "./types"
 
 // What an action on a tile would change, as "before → after".
 const props = defineProps<{ action: Action }>()
-
-const RESOURCES: Resource[] = ["timber", "stone", "metal"]
 
 const changes = computed(() => {
   // Every action replaces this, and only actions change a preview.
@@ -45,9 +43,19 @@ const boost = computed(() => {
   const { action } = props
   const found = action.type === "build" && choices.boosts[action.building]
   if (!found) return ""
-  const target = (choices.buildings[found.building] ?? found.building).toLowerCase()
+  const names = found.buildings.map((id) => (choices.buildings[id] ?? id).toLowerCase())
+  const target = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]
   const more = shrine.value.bonuses.boost[action.building] ?? 0
   return `+${found.percent + more}% per level for each neighbouring ${target}`
+})
+
+/** What a market does, which only shows once something is above its cap. */
+const trade = computed(() => {
+  const { action } = props
+  const found = action.type === "build" && choices.trades[action.building]
+  if (!found) return ""
+  const returns = found.returns + shrine.value.bonuses.trade
+  return `Each level sells ${found.percent}% of the income of what is above its cap, and gets ${returns}% as much of what you have least of`
 })
 </script>
 
@@ -58,5 +66,6 @@ const boost = computed(() => {
       <span :class="line.better ? 'better' : 'worse'">{{ line.from }} → {{ line.to }}</span>
     </div>
     <div v-if="boost">{{ boost }}</div>
+    <div v-if="trade">{{ trade }}</div>
   </div>
 </template>

@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::map::positions;
-use crate::upgrades::{self, Upgrades};
+use crate::upgrades::{self, Upgrades, one_or_more};
 use crate::{Amount, Hex, TICKS_PER_SECOND};
 
 /// The text of every data file.
@@ -69,6 +69,7 @@ pub struct PerResource<T> {
     pub timber: T,
     pub stone: T,
     pub metal: T,
+    pub food: T,
 }
 
 impl PerResource<Amount> {
@@ -100,7 +101,29 @@ impl<T: Copy> PerResource<T> {
             timber: f(self.timber, other.timber),
             stone: f(self.stone, other.stone),
             metal: f(self.metal, other.metal),
+            food: f(self.food, other.food),
         }
+    }
+}
+
+impl<T> PerResource<T> {
+    /// Each with its name, always in the same order.
+    pub fn each(&self) -> [(&'static str, &T); 4] {
+        [
+            ("timber", &self.timber),
+            ("stone", &self.stone),
+            ("metal", &self.metal),
+            ("food", &self.food),
+        ]
+    }
+
+    pub fn each_mut(&mut self) -> [(&'static str, &mut T); 4] {
+        [
+            ("timber", &mut self.timber),
+            ("stone", &mut self.stone),
+            ("metal", &mut self.metal),
+            ("food", &mut self.food),
+        ]
     }
 }
 
@@ -112,6 +135,7 @@ impl PerResource<Vec<i64>> {
             timber: entry(&self.timber)?,
             stone: entry(&self.stone)?,
             metal: entry(&self.metal)?,
+            food: entry(&self.food)?,
         })
     }
 }
@@ -236,7 +260,8 @@ pub struct MapSpec {
 /// `buildings.toml`, by building id.
 pub type Buildings = BTreeMap<String, Building>;
 
-/// A building either boosts, or makes faith, or produces, stores or both.
+/// A building either boosts, or makes faith, or trades, or produces, stores or
+/// both.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Building {
@@ -250,6 +275,7 @@ pub struct Building {
     /// Cap added by level 1. Each further level adds more; see `Costs`.
     pub capacity: Option<PerResource<Amount>>,
     pub boosts: Option<Boost>,
+    pub trades: Option<Trades>,
     /// Makes it a church, which also gives relics for its levels.
     pub faith_per_second: Option<Amount>,
     /// Instead of the growth of `copies` and `upgrade` in `Costs`.
@@ -275,11 +301,23 @@ pub struct LaterUpgrades {
     pub cost: PerResource<Amount>,
 }
 
-/// Raises the income of neighbouring buildings of one type.
+/// Sells some of what is above its cap for what there is least of.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trades {
+    /// How much each level sells, in percent of the income of that resource.
+    /// All of them together never sell more than the income.
+    pub percent: u16,
+    /// What you get for it, in percent of what was sold.
+    pub returns: u16,
+}
+
+/// Raises the income of neighbouring buildings of some types.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Boost {
-    pub building: String,
+    #[serde(rename = "building", deserialize_with = "one_or_more")]
+    pub buildings: Vec<String>,
     /// Added by each level.
     pub percent: u16,
 }
@@ -528,9 +566,10 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
             building.produces_per_second.is_some() || building.capacity.is_some(),
             building.boosts.is_some(),
             building.faith_per_second.is_some(),
+            building.trades.is_some(),
         ];
         if kinds.into_iter().filter(|&is| is).count() != 1 {
-            let problem = "needs either `boosts`, or `faith_per_second`, or \
+            let problem = "needs either `boosts`, or `faith_per_second`, or `trades`, or \
                            `produces_per_second`, `capacity` or both";
             return Err(DataError::new(file, id, problem));
         }
@@ -548,11 +587,19 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
             let problem = "must store something";
             return Err(DataError::new(file, field("capacity"), problem));
         }
+        if let Some(trades) = &building.trades
+            && (trades.percent == 0 || trades.returns == 0 || trades.returns >= 100)
+        {
+            let problem = "must sell something, and return less than it sells";
+            return Err(DataError::new(file, field("trades"), problem));
+        }
         if let Some(boost) = &building.boosts {
-            let target = buildings.get(&boost.building);
-            if target.is_none_or(|b| b.produces_per_second.is_none()) {
-                let problem = format!("`{}` doesn't produce anything", boost.building);
-                return Err(DataError::new(file, field("boosts.building"), problem));
+            for target in &boost.buildings {
+                let found = buildings.get(target);
+                if found.is_none_or(|b| b.produces_per_second.is_none()) {
+                    let problem = format!("`{target}` doesn't produce anything");
+                    return Err(DataError::new(file, field("boosts.building"), problem));
+                }
             }
             if boost.percent == 0 {
                 let problem = "must be above 0";
@@ -738,12 +785,8 @@ fn check_cost(file: &str, field: &str, cost: &PerResource<Amount>) -> Result<(),
 
 /// Rates must be a whole number of millionths per tick.
 fn check_rate(file: &str, field: &str, rate: &PerResource<Amount>) -> Result<(), DataError> {
-    for (resource, amount) in [
-        ("timber", rate.timber),
-        ("stone", rate.stone),
-        ("metal", rate.metal),
-    ] {
-        check_per_tick(file, &format!("{field}.{resource}"), amount)?;
+    for (resource, amount) in rate.each() {
+        check_per_tick(file, &format!("{field}.{resource}"), *amount)?;
     }
     Ok(())
 }
@@ -762,9 +805,10 @@ fn check_cost_table(
     first: &PerResource<Amount>,
     len: u16,
 ) -> Result<(), DataError> {
-    check_table(&format!("{field}.timber"), &table.timber, first.timber, len)?;
-    check_table(&format!("{field}.stone"), &table.stone, first.stone, len)?;
-    check_table(&format!("{field}.metal"), &table.metal, first.metal, len)
+    for ((name, table), (_, first)) in table.each().into_iter().zip(first.each()) {
+        check_table(&format!("{field}.{name}"), table, *first, len)?;
+    }
+    Ok(())
 }
 
 fn check_table(field: &str, entries: &[i64], first: Amount, len: u16) -> Result<(), DataError> {

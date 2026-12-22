@@ -21,6 +21,8 @@ struct Choices {
     buildings: BTreeMap<String, String>,
     /// By building id, for those that raise the income of their neighbours.
     boosts: BTreeMap<String, BoostChoice>,
+    /// By building id, for those that trade.
+    trades: BTreeMap<String, TradeChoice>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
     /// By upgrade id, also those that the shrine still hides.
@@ -29,9 +31,16 @@ struct Choices {
 
 #[derive(Serialize)]
 struct BoostChoice {
-    building: String,
+    buildings: Vec<String>,
     /// For each level.
     percent: u16,
+}
+
+#[derive(Serialize)]
+struct TradeChoice {
+    /// For each level.
+    percent: u16,
+    returns: u16,
 }
 
 #[derive(Serialize)]
@@ -63,9 +72,18 @@ impl WasmGame {
                 .iter()
                 .filter_map(|(id, b)| {
                     let boost = b.boosts.as_ref()?;
-                    let building = boost.building.clone();
+                    let buildings = boost.buildings.clone();
                     let percent = boost.percent;
-                    Some((id.clone(), BoostChoice { building, percent }))
+                    Some((id.clone(), BoostChoice { buildings, percent }))
+                })
+                .collect(),
+            trades: data
+                .buildings
+                .iter()
+                .filter_map(|(id, b)| {
+                    let trades = b.trades.as_ref()?;
+                    let (percent, returns) = (trades.percent, trades.returns);
+                    Some((id.clone(), TradeChoice { percent, returns }))
                 })
                 .collect(),
             buildings: data

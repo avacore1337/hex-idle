@@ -8,7 +8,8 @@ use crate::data::{Buildings, Economy, Maps, Terrains};
 use crate::income::percent_of;
 use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
 
-fn one_or_more<'de, D: Deserializer<'de>>(source: D) -> Result<Vec<String>, D::Error> {
+/// Accepts `"a"` as well as `["a", "b"]`.
+pub(crate) fn one_or_more<'de, D: Deserializer<'de>>(source: D) -> Result<Vec<String>, D::Error> {
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Requires {
@@ -76,6 +77,8 @@ pub enum Effect {
     /// Core levels that a run starts with, above the first.
     CoreStart(u16),
     RelicsPerChurch(u32),
+    /// Added to what a market returns, in percent of what it sells.
+    Trade(u32),
 }
 
 /// Lets a building stand on terrain where it normally can't.
@@ -113,6 +116,7 @@ pub struct Bonuses {
     pub faith: u32,
     pub core_start: u16,
     pub relics_per_church: u32,
+    pub trade: u32,
 }
 
 impl Effect {
@@ -146,6 +150,7 @@ impl Effect {
             Effect::Faith(percent) => Effect::Faith(times(*percent)),
             Effect::CoreStart(more) => Effect::CoreStart(more.saturating_mul(levels)),
             Effect::RelicsPerChurch(relics) => Effect::RelicsPerChurch(times(*relics)),
+            Effect::Trade(percent) => Effect::Trade(times(*percent)),
         }
     }
 }
@@ -199,6 +204,7 @@ impl Bonuses {
             Effect::Faith(percent) => add(&mut self.faith, percent),
             Effect::CoreStart(more) => self.core_start = self.core_start.saturating_add(*more),
             Effect::RelicsPerChurch(relics) => add(&mut self.relics_per_church, relics),
+            Effect::Trade(percent) => add(&mut self.trade, percent),
         }
     }
 }

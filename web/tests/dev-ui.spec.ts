@@ -306,12 +306,12 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await sail.click()
   await button(page, "Yes, set sail").click()
 
-  // Only the one in the middle, with a line to each of the six arms.
+  // Only the one in the middle, with a line to each of the seven sections.
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   await expect(page.locator("[data-upgrade]")).toHaveCount(1)
-  await expect(page.locator(".hint")).toHaveCount(6)
+  await expect(page.locator(".hint")).toHaveCount(7)
   await upgrade("blessing").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(7)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(8)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   await upgrade("more_stone").click()
   await expect(page.getByRole("tooltip")).toContainText("Better chisels")
@@ -387,7 +387,7 @@ test.describe("on a small touch screen", () => {
 test("every resource has an icon next to its name", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const rows = page.locator("tr", { has: page.locator(".item") })
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(4)
   for (const row of await rows.all()) {
     await expect(row.locator(".item img")).toBeVisible()
     const name = await row.locator(".item").boundingBox()
@@ -427,8 +427,10 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(tile(page, "0,4")).toHaveClass(/opening/)
   await expect(tile(page, "0,5")).not.toHaveClass(/opening/)
   // Water stays out of reach.
-  await expect(opening.filter({ hasText: "Water" })).toHaveCount(0)
-  for (const name of ["timber", "stone", "metal"]) await page.getByLabel(name).fill("20000")
+  await expect(opening.filter({ hasText: ": Water" })).toHaveCount(0)
+  for (const name of ["timber", "stone", "metal", "food"]) {
+    await page.getByLabel(name).fill("20000")
+  }
   await button(page, "Set").click()
   await expect(opening).toHaveCount(0)
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)

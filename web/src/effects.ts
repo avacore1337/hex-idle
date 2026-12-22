@@ -44,6 +44,7 @@ export function effectLines(effect: Effect): string[] {
   if (effect.faith) lines.push(`+${effect.faith}% faith`)
   const relics = effect.relics_per_church
   if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)
+  if (effect.trade) lines.push(`Markets get ${effect.trade}% more for what they sell`)
   return lines
 }
 

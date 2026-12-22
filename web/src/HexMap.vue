@@ -127,7 +127,7 @@ const tiles = computed(() =>
 )
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
-  { x: 0, y: 0, zoom: 1.25 },
+  () => ({ x: 0, y: 0, zoom: 1.25 }),
   [0.3, 4],
 )
 

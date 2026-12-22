@@ -100,9 +100,9 @@ fn push_cost(
     growth: Amount,
     len: u16,
 ) {
-    push_series(out, &format!("{prefix}timber"), first.timber, growth, len);
-    push_series(out, &format!("{prefix}stone"), first.stone, growth, len);
-    push_series(out, &format!("{prefix}metal"), first.metal, growth, len);
+    for (name, first) in first.each() {
+        push_series(out, &format!("{prefix}{name}"), *first, growth, len);
+    }
 }
 
 fn push_upgrades(out: &mut String, building: &Building, growth: Amount, levels: u16) {
@@ -113,14 +113,10 @@ fn push_upgrades(out: &mut String, building: &Building, growth: Amount, levels: 
         Some(later) => (later.from_level.saturating_sub(1).min(levels), &later.cost),
         None => (levels, &none),
     };
-    for (name, base, extra) in [
-        ("timber", base.timber, extra.timber),
-        ("stone", base.stone, extra.stone),
-        ("metal", base.metal, extra.metal),
-    ] {
+    for ((name, base), (_, extra)) in base.each().into_iter().zip(extra.each()) {
         let key = format!("upgrade.{name}");
-        let mut entries = series(base, growth, levels);
-        let extra = series(extra, growth, levels - skip);
+        let mut entries = series(*base, growth, levels);
+        let extra = series(*extra, growth, levels - skip);
         for (entry, extra) in entries.iter_mut().skip(skip.into()).zip(extra) {
             *entry = (*entry + extra).min(Amount::MAX.micros());
         }

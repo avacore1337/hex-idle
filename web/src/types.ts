@@ -1,6 +1,7 @@
 // The JSON that the core speaks. Amounts are exact decimals in text.
 
-export type Resource = "timber" | "stone" | "metal"
+export type Resource = "timber" | "stone" | "metal" | "food"
+export const RESOURCES: Resource[] = ["timber", "stone", "metal", "food"]
 export type Cost = Record<Resource, string>
 
 export type Action =
@@ -58,6 +59,8 @@ export interface Tile {
 }
 
 export interface View {
+  /** What the markets do now, not counted in the income. */
+  trade: { from: Resource; to: Resource; sold_per_second: string; bought_per_second: string } | null
   tick: number
   stock: Cost
   cap: Cost
@@ -125,7 +128,9 @@ export interface Choices {
   presets: Record<string, string>
   buildings: Record<string, string>
   /** What a building adds to each neighbour of one type, per level. */
-  boosts: Record<string, { building: string; percent: number }>
+  boosts: Record<string, { buildings: string[]; percent: number }>
+  /** What one level sells of the income, and what it gets for it, in percent. */
+  trades: Record<string, { percent: number; returns: number }>
   terrain: Record<string, string>
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>
@@ -159,6 +164,7 @@ export interface Effect {
   faith?: number
   core_start?: number
   relics_per_church?: number
+  trade?: number
 }
 
 export interface Upgrade {

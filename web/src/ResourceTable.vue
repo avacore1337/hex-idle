@@ -2,12 +2,10 @@
 import { computed } from "vue"
 import ItemName from "./ItemName.vue"
 import { amount, inspection, view } from "./game"
-import type { Resource } from "./types"
-
-const resources: Resource[] = ["timber", "stone", "metal"]
+import { RESOURCES } from "./types"
 
 const rows = computed(() =>
-  resources.map((name) => {
+  RESOURCES.map((name) => {
     const full = Number(inspection.value.full_income_per_second[name])
     const income = Number(view.value.income_per_second[name])
     const percent = full > 0 ? Math.round((income / full) * 100) : 100
@@ -45,5 +43,9 @@ const rows = computed(() =>
         </tr>
       </tbody>
     </table>
+    <p v-if="view.trade" aria-label="Markets">
+      Markets sell {{ amount(view.trade.sold_per_second) }} {{ view.trade.from }}/s for
+      {{ amount(view.trade.bought_per_second) }} {{ view.trade.to }}/s.
+    </p>
   </section>
 </template>

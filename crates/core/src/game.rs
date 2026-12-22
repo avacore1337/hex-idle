@@ -211,6 +211,8 @@ pub struct Diff {
     pub cap: PerResource<Amount>,
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
+    /// What the markets do now, not counted in the income.
+    pub trade: Option<TradeView>,
     pub relics: Relics,
     pub core: CoreView,
     /// The run has ended, so nothing happens until the next one starts.
@@ -722,11 +724,15 @@ impl Game {
         // Only actions change these.
         let income = self.full_income();
         let cap = self.cap();
+        let market = self.market();
         for _ in 0..ticks {
             let stock = &self.state.run.stock;
             let received = after_soft_cap(&income, stock, &cap);
             self.state.run.stock = stock.plus(&received);
             self.state.run.total_produced = self.state.run.total_produced.plus(&received);
+            if let Some(trade) = trade(&market, &received, &self.state.run.stock, &cap) {
+                trade.apply(&mut self.state.run.stock);
+            }
         }
         let faith = self.faith_per_tick().micros().saturating_mul(ticks.into());
         let faith = Amount::from_micros(faith).unwrap_or(Amount::MAX);
@@ -1036,6 +1042,20 @@ impl Game {
         })
     }
 
+    fn market(&self) -> Market {
+        let mut market = Market::default();
+        for placed in self.state.run.buildings.values() {
+            if let Some(trades) = &self.data.buildings[&placed.building].trades {
+                let more = u32::from(trades.percent).saturating_mul(placed.level.into());
+                market.percent = market.percent.saturating_add(more).min(100);
+                let returns = u32::from(trades.returns).saturating_add(self.bonuses.trade);
+                // Never the same as what was sold.
+                market.returns = market.returns.max(returns.min(95));
+            }
+        }
+        market
+    }
+
     /// Percent that the neighbours add to the income of `building` on `tile`.
     fn boost(&self, tile: Hex, building: &str) -> u32 {
         let neighbours = tile.neighbours();
@@ -1047,7 +1067,8 @@ impl Game {
                 let boost = self.data.buildings[&p.building].boosts.as_ref()?;
                 let more = self.bonuses.boost.get(&p.building).copied().unwrap_or(0);
                 let percent = u32::from(boost.percent).saturating_add(more);
-                (boost.building == building).then(|| percent.saturating_mul(p.level.into()))
+                let reaches = boost.buildings.iter().any(|target| target == building);
+                reaches.then(|| percent.saturating_mul(p.level.into()))
             })
             .sum()
     }
@@ -1101,11 +1122,13 @@ impl Game {
 
     fn diff(&self, changed: impl IntoIterator<Item = Hex>) -> Diff {
         let cap = self.cap();
-        let income = after_soft_cap(&self.full_income(), &self.state.run.stock, &cap);
+        let full = self.full_income();
+        let income = after_soft_cap(&full, &self.state.run.stock, &cap);
         let buildings = self.data.buildings.keys();
         Diff {
             tick: self.state.run.tick,
             stock: self.state.run.stock.clone(),
+            trade: trade(&self.market(), &income, &self.state.run.stock, &cap).map(|t| t.view()),
             cap,
             income_per_second: income.map(per_second),
             relics: self.relics(),
@@ -1145,6 +1168,87 @@ impl Game {
     }
 }
 
+/// All markets together.
+#[derive(Clone, Copy, Debug, Default)]
+struct Market {
+    /// Of the income of what is sold.
+    percent: u32,
+    /// Of what is sold.
+    returns: u32,
+}
+
+/// Per tick.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Trade {
+    from: &'static str,
+    to: &'static str,
+    sold: Amount,
+    bought: Amount,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct TradeView {
+    pub from: &'static str,
+    pub to: &'static str,
+    pub sold_per_second: Amount,
+    pub bought_per_second: Amount,
+}
+
+impl Trade {
+    fn apply(self, stock: &mut PerResource<Amount>) {
+        for (name, amount) in stock.each_mut() {
+            if name == self.from {
+                *amount = amount.saturating_sub(self.sold);
+            } else if name == self.to {
+                *amount = amount.saturating_add(self.bought);
+            }
+        }
+    }
+
+    fn view(self) -> TradeView {
+        TradeView {
+            from: self.from,
+            to: self.to,
+            sold_per_second: per_second(self.sold),
+            bought_per_second: per_second(self.bought),
+        }
+    }
+}
+
+/// Sells what is fullest, but only the part above its cap, for what is
+/// emptiest. Never more than comes in, so that no stock ever falls by waiting.
+fn trade(
+    market: &Market,
+    income: &PerResource<Amount>,
+    stock: &PerResource<Amount>,
+    cap: &PerResource<Amount>,
+) -> Option<Trade> {
+    if market.percent == 0 {
+        return None;
+    }
+    // In thousandths of the cap.
+    let fill = stock.zip(cap, |stock, cap| {
+        i128::from(stock.micros()) * 1000 / i128::from(cap.micros().max(1))
+    });
+    let fills = fill.each();
+    let (from, _) = fills.into_iter().max_by_key(|(_, fill)| **fill)?;
+    let (to, _) = fills.into_iter().min_by_key(|(_, fill)| **fill)?;
+    let of = |amounts: &PerResource<Amount>| {
+        let mut each = amounts.each().into_iter();
+        each.find(|(name, _)| *name == from)
+            .map(|(_, amount)| *amount)
+    };
+    let above = of(stock)?.saturating_sub(of(cap)?);
+    let sold = percent_of(of(income)?, market.percent).min(above);
+    let bought = percent_of(sold, market.returns);
+    (from != to && bought > Amount::ZERO).then_some(Trade {
+        from,
+        to,
+        sold,
+        bought,
+    })
+}
+
 /// Each resource has its own cap.
 fn after_soft_cap(
     income: &PerResource<Amount>,
@@ -1155,6 +1259,7 @@ fn after_soft_cap(
         timber: soft_cap(income.timber, stock.timber, cap.timber),
         stone: soft_cap(income.stone, stock.stone, cap.stone),
         metal: soft_cap(income.metal, stock.metal, cap.metal),
+        food: soft_cap(income.food, stock.food, cap.food),
     }
 }
 
@@ -1177,7 +1282,7 @@ pub(crate) mod tests {
         PerResource {
             timber: amount(timber),
             stone: amount(stone),
-            metal: Amount::ZERO,
+            ..PerResource::default()
         }
     }
 
@@ -1380,6 +1485,26 @@ pub(crate) mod tests {
             timber,
             stone,
             metal,
+            food: 0,
+        }
+        .map_micros()
+    }
+
+    /// The cap with a warehouse, which has no room for food in these tests.
+    fn stored(amount: i64) -> PerResource<Amount> {
+        PerResource {
+            food: same(100).food,
+            ..same(amount)
+        }
+    }
+
+    /// Nothing raises the cap for food in these tests.
+    fn caps(timber: i64, stone: i64, metal: i64) -> PerResource<Amount> {
+        PerResource {
+            timber,
+            stone,
+            metal,
+            food: 100_000_000,
         }
         .map_micros()
     }
@@ -1390,6 +1515,7 @@ pub(crate) mod tests {
                 timber: Amount::from_micros(self.timber).unwrap(),
                 stone: Amount::from_micros(self.stone).unwrap(),
                 metal: Amount::from_micros(self.metal).unwrap(),
+                food: Amount::from_micros(self.food).unwrap(),
             }
         }
     }
@@ -1458,14 +1584,14 @@ pub(crate) mod tests {
         let mut game = settled();
         assert_eq!(game.view().cap, same(100));
         let diff = game.dispatch(build(WEST, "warehouse")).unwrap();
-        assert_eq!(diff.cap, same(180));
+        assert_eq!(diff.cap, stored(180));
         let diff = game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
-        assert_eq!(diff.cap, same(296));
+        assert_eq!(diff.cap, stored(296));
         let next = diff.tiles[&WEST].building.clone().unwrap().upgrade_cost;
         assert_eq!(next, Some(micros(37_845_000, 25_230_000, 10_000_000)));
         // 296 + 168.2, rounded down.
         let diff = game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
-        assert_eq!(diff.cap, same(464));
+        assert_eq!(diff.cap, stored(464));
     }
 
     #[test]
@@ -1476,12 +1602,13 @@ pub(crate) mod tests {
             timber: vec![8_000_000, 11_600_000],
             stone: vec![0, 0],
             metal: vec![0, 0],
+            food: vec![0, 0],
         });
         let diff = game.dispatch(build(EAST, "lumberjack")).unwrap();
-        assert_eq!(diff.cap, micros(108_000_000, 100_000_000, 100_000_000));
+        assert_eq!(diff.cap, caps(108_000_000, 100_000_000, 100_000_000));
         // 100 + 8 + 11.6, rounded down.
         let diff = game.dispatch(Action::Upgrade { tile: EAST }).unwrap();
-        assert_eq!(diff.cap, micros(119_000_000, 100_000_000, 100_000_000));
+        assert_eq!(diff.cap, caps(119_000_000, 100_000_000, 100_000_000));
 
         // Timber is at its cap. The same amount of stone is over its own:
         // 0.5 × ((300 - 119) / 200)².
@@ -1920,6 +2047,57 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_market_sells_what_is_above_its_cap() {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let church = data.buildings.get_mut("church").unwrap();
+        church.faith_per_second = None;
+        church.trades = Some(crate::Trades {
+            percent: 20,
+            returns: 50,
+        });
+        let mut game = Game::on_map(
+            data.clone().into(),
+            "test",
+            1,
+            settled().state.run.map.clone(),
+            BTreeSet::new(),
+            Meta::default(),
+        );
+        game.state.run.buildings = BTreeMap::from([(
+            EAST,
+            Placed {
+                building: "church".to_owned(),
+                level: 2,
+            },
+        )]);
+        // Nothing is above its cap of 100.
+        game.state.run.stock = units(90, 50);
+        assert_eq!(game.view().trade, None);
+
+        // The core makes 1 timber per second, almost, because of the soft cap.
+        // 40% of that is sold.
+        game.state.run.stock = micros(100_100_000, 50_000_000, 0);
+        let trade = game.view().trade.unwrap();
+        assert_eq!((trade.from, trade.to), ("timber", "metal"));
+        let amounts = (trade.sold_per_second, trade.bought_per_second);
+        let amount = |text| Amount::parse(text).unwrap();
+        assert_eq!(amounts, (amount("0.3996"), amount("0.1998")));
+        // It takes turns between those that are empty.
+        game.advance(10);
+        let PerResource { metal, food, .. } = game.stock();
+        assert!(
+            *metal > amount("0.05") && *food > amount("0.05"),
+            "{metal} {food}"
+        );
+        assert!(game.stock().timber > amount("100.1"));
+
+        // Never below the cap.
+        game.state.run.stock = micros(100_000_001, 50_000_000, 0);
+        game.advance(1);
+        assert!(game.stock().timber >= amount("100"));
+    }
+
+    #[test]
     fn upgrades_change_prices_boosts_room_and_the_start() {
         use crate::{Effect, ForBuilding};
         let mut data = GameData::clone(&game(units(0, 0)).data);
@@ -2056,7 +2234,7 @@ pub(crate) mod tests {
         game.dispatch(build(WEST, "warehouse")).unwrap();
         game.set_upgrade("more_storage".to_owned(), 2);
         // 100 + 80 × 140%
-        assert_eq!(game.view().cap, same(212));
+        assert_eq!(game.view().cap, stored(212));
 
         let before = game.view().build_costs;
         game.set_upgrade("cheaper_churches".to_owned(), 3);

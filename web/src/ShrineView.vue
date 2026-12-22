@@ -1,9 +1,8 @@
 <script lang="ts">
 import { reactive } from "vue"
 
-const START = { x: 0, y: 0, zoom: 66 }
-// Coming back to the shrine shows the same place.
-const place = reactive({ ...START })
+// Coming back to the shrine shows the same place. A zoom of 0 isn't set yet.
+const place = reactive({ x: 0, y: 0, zoom: 0 })
 </script>
 
 <script setup lang="ts">
@@ -94,7 +93,12 @@ const regions = computed(() =>
 )
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
-  START,
+  // So that the first cluster of each section fits.
+  ({ width, height }) => ({
+    x: 0,
+    y: 0,
+    zoom: Math.max(28, Math.min(66, width / 11, height / 9.5)),
+  }),
   [28, 160],
   place,
 )

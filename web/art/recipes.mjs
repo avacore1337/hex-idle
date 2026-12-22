@@ -24,6 +24,7 @@ export const sprites = {
   "base-rich_mountain": [rock],
   "base-ruins": [grass],
   "base-water": [["hex_water", {}]],
+  "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
 
   "ground-plains": [
     ["shadow"],
@@ -51,6 +52,16 @@ export const sprites = {
   ],
   "ground-ruins": [["shadow"], ["building_destroyed", { scale: 1.25 }]],
   "ground-water": [["shadow"]],
+  "ground-shallows": [
+    ["waterlily_A", { at: [-0.4, -0.2], scale: 3 }],
+    ["waterlily_B", { at: [0.35, 0.3], scale: 3 }],
+    ["waterplant_A", { at: [0.5, -0.4], scale: 2.6 }],
+    ["waterplant_B", { at: [-0.55, 0.4], scale: 2.6 }],
+  ],
+  "site-shallows": [
+    ["waterplant_A", { at: [0.65, -0.35], scale: 1.3 }],
+    ["waterplant_B", { at: [-0.7, 0.3], scale: 1.3 }],
+  ],
 
   "site-plains": [
     ["shadow"],],
@@ -109,6 +120,14 @@ export const sprites = {
     ["rock_single_E", { scale: 1.5, at: [0.55, -0.15] }],
   ],
   "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
+  "building-farm": [
+    ["shadow"],
+    ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],
+    ["building_home_A_blue", { scale: 1, at: [-0.4, -0.25] }],
+  ],
+  "building-windmill": [["shadow"], ["building_windmill_blue", { scale: 1.1 }]],
+  "building-watermill": [["building_watermill_blue", { scale: 1.05 }]],
+  "building-market": [["shadow"], ["building_market_blue", { scale: 1.1 }]],
   "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],
   "building-church": [["shadow"], ["building_church_blue", { scale: 1.15, at: [0, -0.05] }]],
 
@@ -176,6 +195,20 @@ export const sprites = {
   "upgrade-core_vaults": [["resources/Gems_Chest", { scale: 1.5, at: [0, 0.2] }]],
   "upgrade-grand_vaults": [["building_castle_blue", { scale: 0.55, at: [-0.1, -0.2] }], ["resources/Gems_Chest", { scale: 1.1, at: [0.35, 0.7] }]],
   "upgrade-abbeys": [["building_church_blue", { scale: 0.85, at: [-0.2, -0.1] }], ["building_well_blue", { scale: 0.8, at: [0.5, 0.6] }]],
+  "upgrade-more_food": [["building_grain", { scale: 0.75, at: [0, 0] }], ["tools/shovel", { at: [0.4, 0.5], scale: 0.9, lean: 55, roll: -15 }]],
+  "upgrade-windmill": [["building_windmill_blue", { scale: 1 }]],
+  "upgrade-better_windmills": [["building_windmill_blue", { scale: 0.85, at: [-0.2, -0.2] }], ["sack", { scale: 2.2, at: [0.45, 0.6] }]],
+  "upgrade-cheap_farms": [["building_grain", { scale: 0.75, at: [0, -0.1] }], ["resources/Gold_Bars", { at: [0.5, 0.6], scale: 0.9 }]],
+  "upgrade-plains_farm": [["haybale", { scale: 2.6, at: [0, 0.2] }]],
+  "upgrade-steady_food": [["resources/Food_Crate_Large_Apples", { scale: 1.1, at: [-0.1, 0.1] }]],
+  "upgrade-watermill": [["building_watermill_blue", { scale: 1 }]],
+  "upgrade-better_watermills": [["building_watermill_blue", { scale: 0.8, at: [-0.2, -0.2] }], ["bucket_water", { scale: 2.4, at: [0.45, 0.6] }]],
+  "upgrade-hill_farm": [["hills_A", { scale: 0.8 }], ["building_grain", { scale: 0.45, at: [0.2, 0.5] }]],
+  "upgrade-much_more_food": [["resources/Food_Pile_Large", { scale: 0.9, at: [0, 0.1] }]],
+  "upgrade-great_windmills": [["building_windmill_blue", { scale: 0.75, at: [-0.4, -0.2] }], ["building_windmill_blue", { scale: 0.75, at: [0.4, 0.3] }]],
+  "upgrade-food_guild": [["building_tavern_blue", { scale: 0.85, at: [-0.1, -0.1] }], ["haybale", { scale: 1.6, at: [0.45, 0.65] }]],
+  "upgrade-market": [["building_market_blue", { scale: 1.05 }]],
+  "upgrade-better_markets": [["resources/Money_Coins_Stack_Medium", { scale: 2, at: [0, 0.2] }]],
   "upgrade-cheap_core": [["tools/blueprint", { scale: 1 }]],
   "upgrade-more_faith": [["tools/journal_open", { at: [0, 0], y: 0.4, scale: 1.4, lean: 40 }]],
   "upgrade-field_church": [["building_grain", { scale: 0.7 }], ["building_church_blue", { scale: 0.95, at: [0, 0.1] }]],
@@ -186,6 +219,7 @@ export const sprites = {
   "icon-timber": [["resources/Wood_Log_Stack", { scale: 1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
   "icon-metal": [["resources/Iron_Bars", { scale: 1.3 }]],
+  "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
   "icon-relics": [["resources/Gem_Large", { scale: 2.6, lean: 40 }]],
 
   "building-warehouse": [

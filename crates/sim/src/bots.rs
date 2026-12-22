@@ -550,7 +550,7 @@ impl Options {
                 &after.income_per_second,
                 LOWEST_INCOME,
             ),
-            room: grown(&before.cap, &after.cap, 1.0) / 3.0,
+            room: grown(&before.cap, &after.cap, 1.0) / 4.0,
         };
         if relics > 0.0 {
             self.prizes.push(Choice {
@@ -645,7 +645,12 @@ pub(crate) fn units(amount: Amount) -> f64 {
 }
 
 fn sum(values: &PerResource<f64>) -> f64 {
-    values.timber + values.stone + values.metal
+    values.each().into_iter().map(|(_, value)| value).sum()
+}
+
+fn most(values: &PerResource<f64>) -> f64 {
+    let values = values.each().into_iter();
+    values.map(|(_, value)| *value).fold(0.0, f64::max)
 }
 
 fn in_seconds(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
@@ -657,15 +662,15 @@ fn in_seconds(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
 fn comes_in(cost: &PerResource<Amount>, view: &Diff, income: &PerResource<Amount>) -> bool {
     let short = cost.zip(&view.stock, |c, stock| c > stock);
     let hopeless = short.zip(income, |short, income| short && income == Amount::ZERO);
-    !(hopeless.timber || hopeless.stone || hopeless.metal)
+    hopeless.each().into_iter().all(|(_, hopeless)| !hopeless)
 }
 
 fn longest(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
     let seconds = cost.zip(income, |c, i| units(c) / units(i).max(0.001));
-    seconds.timber.max(seconds.stone).max(seconds.metal)
+    most(&seconds)
 }
 
 fn fill(cost: &PerResource<Amount>, cap: &PerResource<Amount>) -> f64 {
     let filled = cost.zip(cap, |c, cap| units(c) / units(cap).max(1.0));
-    filled.timber.max(filled.stone).max(filled.metal)
+    most(&filled)
 }

@@ -190,18 +190,19 @@ impl Page<'_> {
     }
 
     fn sources(&self, out: &mut String) {
-        out.push_str("## Where the good player's relics come from\n\n| After | Core | Ruins | Churches | Timber/s | Stone/s | Metal/s |\n|---|---|---|---|---|---|---|\n");
+        out.push_str("## Where the good player's relics come from\n\n| After | Core | Ruins | Churches | Timber/s | Stone/s | Metal/s | Food/s |\n|---|---|---|---|---|---|---|---|\n");
         for hours in [1, 2, 4, 8, 12, 24, 48] {
             if let Some(s) = self.at(self.log(GOOD), hours * HOUR) {
                 let churches = s.relics - s.from_core - s.from_ruins;
                 let _ = writeln!(
                     out,
-                    "| {hours}h | {} | {} | {churches} | {} | {} | {} |",
+                    "| {hours}h | {} | {} | {churches} | {} | {} | {} | {} |",
                     s.from_core,
                     s.from_ruins,
                     short(s.income.timber),
                     short(s.income.stone),
-                    short(s.income.metal)
+                    short(s.income.metal),
+                    short(s.income.food)
                 );
             }
         }
@@ -497,12 +498,15 @@ impl Report {
                 ("timber", decimal(&|s| s.stock.timber)),
                 ("stone", decimal(&|s| s.stock.stone)),
                 ("metal", decimal(&|s| s.stock.metal)),
+                ("food", decimal(&|s| s.stock.food)),
                 ("timber_per_second", decimal(&|s| s.income.timber)),
                 ("stone_per_second", decimal(&|s| s.income.stone)),
                 ("metal_per_second", decimal(&|s| s.income.metal)),
+                ("food_per_second", decimal(&|s| s.income.food)),
                 ("timber_cap", decimal(&|s| s.cap.timber)),
                 ("stone_cap", decimal(&|s| s.cap.stone)),
                 ("metal_cap", decimal(&|s| s.cap.metal)),
+                ("food_cap", decimal(&|s| s.cap.food)),
             ],
         )?;
         let events = || self.rows(|log| &log.events);
@@ -558,7 +562,10 @@ fn average_run(log: &Log) -> Option<u64> {
 }
 
 fn largest(amounts: &PerResource<Amount>) -> Amount {
-    amounts.timber.max(amounts.stone).max(amounts.metal)
+    let amounts = amounts.each().into_iter();
+    amounts
+        .map(|(_, amount)| *amount)
+        .fold(Amount::ZERO, Amount::max)
 }
 
 fn time(ticks: u64) -> String {

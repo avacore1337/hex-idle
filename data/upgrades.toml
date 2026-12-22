@@ -8,8 +8,7 @@
 #
 # Each section has clusters: a first one next to the middle, and one or two
 # farther out that are clearly more expensive. In most of them, everything grows
-# from one upgrade. Leave a free place between clusters. The direction between
-# metal and storage is free for food.
+# from one upgrade. Leave a free place between clusters.
 #
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
@@ -18,7 +17,7 @@
 #
 # Effects: unlock, terrain, map, discount, boost, income, storage, core_storage,
 # starting_stock, free_claims, claim_discount, sight, core_start, core_discount,
-# faith, relics_per_church. Free claims don't raise the price of later ones.
+# faith, relics_per_church, trade. Free claims don't raise the price of later ones.
 #
 # Starting stock must not pay for anything that gives relics, so it has no metal.
 #
@@ -29,7 +28,7 @@
 name = "Blessing"
 at = "0,0"
 costs = [1]
-effect = { income = { timber = 50, stone = 50, metal = 50 } }
+effect = { income = { timber = 50, stone = 50, metal = 50, food = 50 } }
 
 # Wood
 
@@ -293,6 +292,104 @@ requires = "much_more_metal"
 costs = [30, 50, 80]
 effect = { boost = { building = "smelter", percent = 20 } }
 
+# Food
+
+[more_food]
+name = "Better ploughs"
+section = "food"
+at = "2,3"
+requires = "blessing"
+costs = [1, 1, 2, 3, 4]
+effect = { income = { food = 25 } }
+
+[windmill]
+name = "Windmill"
+section = "food"
+at = "3,2"
+requires = "more_food"
+costs = [1]
+effect = { unlock = "windmill" }
+
+[better_windmills]
+name = "Wider sails"
+section = "food"
+at = "4,2"
+requires = "windmill"
+costs = [2, 3, 5]
+effect = { boost = { building = "windmill", percent = 10 } }
+
+[cheap_farms]
+name = "Farmhands"
+section = "food"
+at = "1,3"
+requires = "more_food"
+costs = [1, 2, 3]
+effect = { discount = { building = "farm", percent = 15 } }
+
+[plains_farm]
+name = "Cleared meadows"
+section = "food"
+at = "0,3"
+requires = "cheap_farms"
+costs = [3]
+effect = { terrain = { building = "farm", terrain = "plains" } }
+
+[steady_food]
+name = "Crop rotation"
+section = "food"
+at = "3,6"
+requires = "more_food"
+costs = [6, 9, 13, 18, 24]
+effect = { income = { food = 40 } }
+
+[watermill]
+name = "Watermill"
+section = "food"
+at = "2,7"
+requires = "steady_food"
+costs = [6]
+effect = { unlock = "watermill" }
+
+[better_watermills]
+name = "Millraces"
+section = "food"
+at = "3,7"
+requires = ["steady_food", "watermill"]
+costs = [10, 16, 25]
+effect = { boost = { building = "watermill", percent = 5 } }
+
+[hill_farm]
+name = "Terraces"
+section = "food"
+at = "2,6"
+requires = "steady_food"
+costs = [6]
+effect = { terrain = { building = "farm", terrain = "hills" } }
+
+[much_more_food]
+name = "Golden harvest"
+section = "food"
+at = "8,3"
+requires = "steady_food"
+costs = [20, 30, 45, 70, 100]
+effect = { income = { food = 100 } }
+
+[great_windmills]
+name = "Tower mills"
+section = "food"
+at = "9,2"
+requires = "much_more_food"
+costs = [30, 50, 80]
+effect = { boost = { building = "windmill", percent = 20 } }
+
+[food_guild]
+name = "Farmers' guild"
+section = "food"
+at = "9,3"
+requires = "much_more_food"
+costs = [25, 40]
+effect = { discount = { building = "farm", percent = 10 } }
+
 # Storage
 
 [more_storage]
@@ -366,6 +463,22 @@ at = "-7,11"
 requires = "much_more_storage"
 costs = [30, 50, 80]
 effect = { core_storage = "10000" }
+
+[market]
+name = "Market"
+section = "storage"
+at = "-4,8"
+requires = "steady_storage"
+costs = [7]
+effect = { unlock = "market" }
+
+[better_markets]
+name = "Honest scales"
+section = "storage"
+at = "-4,9"
+requires = "market"
+costs = [8, 12, 18]
+effect = { trade = 5 }
 
 # Land and the core
 

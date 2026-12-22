@@ -17,7 +17,7 @@ const seed = ref("")
 const newGame = () => game.newGame(map.value, seed.value === "" ? undefined : Number(seed.value))
 
 const cheat = (cheat: Cheat) => dispatch({ type: "cheat", cheat })
-const stock = reactive({ timber: "1000", stone: "1000", metal: "1000" })
+const stock = reactive({ timber: "1000", stone: "1000", metal: "1000", food: "1000" })
 const building = ref("warehouse")
 const level = ref(1)
 const coreLevel = ref(2)
