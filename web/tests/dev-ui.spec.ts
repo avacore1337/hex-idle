@@ -133,6 +133,23 @@ test("there is a picture for every terrain and building", async ({ page }) => {
   await expect(page.locator(".ground.pictured")).toHaveCount(0)
 })
 
+test("the map shows what you own and what you can buy", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const sides = async (id: string) =>
+    ((await tile(page, id).locator(".border").getAttribute("d")) ?? "").split("M").length - 1
+  expect(await sides("0,0")).toBe(6)
+  await expect(page.locator(".buy")).toHaveCount(0)
+  await button(page, "1× cap").click()
+  await expect(page.locator(".buy")).toHaveCount(6)
+
+  await tile(page, "1,0").click()
+  await button(page, "Claim").click()
+  // One line around both tiles, and none between them.
+  await expect(page.locator(".border")).toHaveCount(2)
+  expect(await sides("0,0")).toBe(5)
+  expect(await sides("1,0")).toBe(5)
+})
+
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()

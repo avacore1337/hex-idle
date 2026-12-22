@@ -7,14 +7,27 @@ import { FRAME_ON_TILE, pictures } from "./pictures"
 const SIZE = 40
 const WIDTH = Math.sqrt(3) * SIZE
 
-const hexagon = (radius: number) =>
+const corners = (radius: number) =>
   Array.from({ length: 6 }, (_, corner) => {
     const angle = (Math.PI / 180) * (60 * corner - 30)
     return `${(radius * Math.cos(angle)).toFixed(2)},${(radius * Math.sin(angle)).toFixed(2)}`
-  }).join(" ")
-const shape = hexagon(SIZE)
+  })
+const shape = corners(SIZE).join(" ")
 // Drawn inside the tile, so that neighbours don't cover it.
-const outline = hexagon(SIZE - 3)
+const outline = corners(SIZE - 3).join(" ")
+
+// The neighbour across each side, where side 0 is between corners 0 and 1.
+const SIDES = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const
+const borderCorners = corners(SIZE - 1.5)
+
+/** A line along the sides of an owned tile that face land you don't own. */
+function border(q: number, r: number): string {
+  return SIDES.map(([dq, dr], side) =>
+    view.value.tiles[`${q + dq},${r + dr}`]?.owned
+      ? ""
+      : `M${borderCorners[side]}L${borderCorners[(side + 1) % 6]}`,
+  ).join("")
+}
 
 // Leaves some ground visible when everything is built on.
 const BUILDING_SIZE = 0.87
@@ -40,6 +53,7 @@ const tiles = computed(() =>
         y: 1.5 * SIZE * r * squash.value,
         state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
+        border: tile.owned ? border(q, r) : "",
         // The name is only needed if there is no picture.
         lines: [
           images ? null : name,
@@ -156,6 +170,12 @@ function select(tile: string) {
         <image v-if="tile.images" :href="tile.images.base" v-bind="FRAME_ON_TILE" />
         <polygon v-else :points="shape" :class="['ground', tile.terrain]" />
         <!-- On the ground, so behind whatever stands on it. -->
+        <path
+          v-if="tile.border"
+          :d="tile.border"
+          :transform="`scale(1 ${squash})`"
+          class="border"
+        />
         <polygon
           v-if="tile.id === selected"
           :points="outline"
@@ -187,6 +207,10 @@ function select(tile: string) {
         :transform="`translate(${tile.x} ${tile.y})`"
         class="overlay"
       >
+        <g v-if="tile.state === 'claimable'" class="buy">
+          <circle r="7" />
+          <path d="M-3.5 0H3.5M0 -3.5V3.5" />
+        </g>
         <text
           v-for="(line, index) in tile.lines"
           :key="index"
