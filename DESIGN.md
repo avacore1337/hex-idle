@@ -122,32 +122,35 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
-- It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
-- Dashed lines show where something hidden grows from an upgrade, so you know which one is the last of its arm. [decided]
+- It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
+- **Each section has clusters.** The first one is near the middle, and one or two more are farther out, each clearly more expensive. In most of them, everything grows from one upgrade, such as +25%, +40% and +100% stone. Thick lines join the clusters. [decided]
+- An upgrade can need several others, and can grow sideways. [decided]
+- Dashed lines show where something hidden grows from an upgrade, so you know which ones are the last. [decided]
 - **Waves:** a later wave of upgrades also needs a second resource, which you can only get on the second map. [owner's idea; details open] Everything built now belongs to the first wave and needs only relics.
 - Starting supplies never pay for anything that gives relics, so they have no metal. Otherwise setting sail again and again at once would be the fastest way to relics. [default]
 - **Each upgrade is worth its price when you can first afford it.** [decided] `cargo run --release -p hex-sim -- upgrades` measures how much time each one saves then, and writes [`reports/upgrades.md`](reports/upgrades.md).
-- **One cheap upgrade leads into each arm**, so it is clear which tree is which. There is free space around the middle and between the arms; not every place has to be filled. [decided]
-- The tree gets smaller on the screen as it grows outwards, so that it always fits. [default]
-- Each arm has its own colour. [default]
-- Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
-- Each upgrade grows from the one that leads to it most logically. The first one of each arm is always visible. [decided]
-- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [decided] It is the first one to buy, and all arms grow from it. [default] The 3 relics from core level 3 leave 2 for a real choice. [default; tune]
+- **One cheap upgrade leads into each section**, so it is clear which is which. There is free space between the clusters; not every place has to be filled. [decided]
+- The ground behind each section has its own colour. [decided]
+- You drag and zoom the tree like the map, and it never moves by itself. [default]
+- Colours show the status: blue is complete, green can be bought, red is too expensive, grey needs something else first. [decided]
+- Each upgrade grows from the one that leads to it most logically. The first one of each section is visible once you have the central one. [decided]
+- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [decided] It is the first one to buy, and all sections grow from it. [default] The 3 relics from core level 3 leave 2 for a real choice. [default; tune]
 - **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] *Not built yet.*
 - The first run has no lumber mill or smelter. [decided]
 - Levels of one bonus add up, and so do all upgrades for the same thing: +25%, +40% and +100% give +165%. [decided]
 - A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
 
-| Arm | Upgrades [tune] |
-|---|---|
-| Middle | +50% income of everything (once) |
-| Wood | +25% timber (5) → lumber mill → stronger mills (3) → +40% (5) → mills on hills. Or cheaper lumberjacks (3) → lumberjacks on plains → +100% (5), or on fields |
-| Stone | +25% stone (5) → quarries on bare mountains → +40% (5) → +100% (5). Or cheaper quarries (3) → quarries on fields → on plains, or in forests |
-| Metal | +25% metal (5) → smelter → stronger smelters (3) → +40% (5) → smelters on bare mountains. Or cheaper mines (3) → mines on bare mountains → +100% (5) |
-| Warehouses | +40% storage (5) → more room in the core (4) → +60% (5). Or cheaper warehouses (3) → warehouses on hills → +150% (5), or in forests |
-| Settling | starting supplies (3) → see further → **Sea chart**, the way to map 2. Or free claims (5) → cheaper land (4) → start at core level 2 → cheaper core levels (3), or much larger supplies (3) |
-| Faith | cheaper churches (5) → +25% faith (5) → +1 relic per church (3). Or churches on fields → +100% faith (3) → even cheaper churches (2), or churches on hills |
+| Section | First cluster, 1 to 5 relics | Second, from about 5 | Third, from about 25 [all tune] |
+|---|---|---|---|
+| Wood | **+25% timber**, lumber mill, stronger mills, cheaper lumberjacks, lumberjacks on plains | **+40%**, lumberjacks on fields, mills on hills, stronger mills | **+100%**, cheaper lumberjacks, stronger mills |
+| Stone | **+25% stone**, cheaper quarries, quarries on fields, on bare mountains | **+40%**, quarries on plains, in forests | **+100%**, cheaper quarries |
+| Metal | **+25% metal**, smelter, stronger smelters, cheaper mines, mines on bare mountains | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
+| Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on hills | **+60%**, more room in the core, warehouses in forests | **+150%**, much more room in the core |
+| Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
+| Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
+
+The direction between metal and storage is free for food.
 
 ## 3. Maps
 
