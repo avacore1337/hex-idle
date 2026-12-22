@@ -177,7 +177,9 @@ pub struct Relics {
     pub owned: u32,
     /// What setting sail now gives for the churches themselves.
     pub from_churches: u32,
-    /// What setting sail now gives for the faith they have made.
+    /// What setting sail now gives for the ruins you own.
+    pub from_ruins: u32,
+    /// What setting sail now gives for the faith churches have made.
     pub from_faith: u32,
     /// All faith made in this run.
     pub faith: Amount,
@@ -190,9 +192,10 @@ pub struct Relics {
     pub next_in_ticks: Option<u64>,
 }
 
-/// What a change to a building does. Only its effect, so before the soft cap.
+/// What a purchase does. Only its effect, so before the soft cap.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Preview {
+    pub cost: PerResource<Amount>,
     pub before: Totals,
     pub after: Totals,
 }
@@ -202,7 +205,8 @@ pub struct Totals {
     pub income_per_second: PerResource<Amount>,
     pub cap: PerResource<Amount>,
     pub faith_per_second: Amount,
-    pub relics_from_churches: u32,
+    /// What setting sail would give, apart from faith.
+    pub relics: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -297,7 +301,8 @@ impl Game {
         self.tile_views(self.revealed())
     }
 
-    /// Cost of the next claim, or `None` when only blocked tiles are left.
+    /// Cost of the next claim on ordinary land, or `None` when only blocked
+    /// tiles are left.
     pub fn claim_cost(&self) -> Option<PerResource<Amount>> {
         let mut unowned = self
             .state
@@ -402,25 +407,32 @@ impl Game {
         }
     }
 
-    /// What building, upgrading or destroying would change, whether or not you
+    /// What claiming, building, upgrading or destroying costs and would change, whether or not you
     /// can afford it, own the tile or have unlocked it. `None` if there is
     /// nothing to compare.
     pub fn preview(&self, action: &Action) -> Option<Preview> {
         let run = &self.state.run;
-        match action {
+        let cost = match action {
+            Action::Claim { tile } => {
+                let open =
+                    self.is_revealed(*tile) && !run.owned.contains(tile) && !self.is_blocked(*tile);
+                open.then(|| self.claim_cost_of(*tile))?
+            }
             Action::Build { tile, building } => {
                 let free = self.is_revealed(*tile)
                     && *tile != Hex::CENTRE
                     && !run.buildings.contains_key(tile);
-                (free && self.data.buildings.contains_key(building)).then_some(())
+                (free && self.data.buildings.contains_key(building))
+                    .then(|| self.build_cost(building))
             }
-            Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?).map(drop),
-            Action::Destroy { tile } => run.buildings.get(tile).map(drop),
+            Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?),
+            Action::Destroy { tile } => run.buildings.get(tile).map(|_| PerResource::default()),
             _ => None,
         }?;
         let mut changed = self.clone();
         changed.apply(action.clone());
         Some(Preview {
+            cost,
             before: self.totals(),
             after: changed.totals(),
         })
@@ -432,7 +444,7 @@ impl Game {
             income_per_second: self.full_income().map(per_second),
             cap: self.cap(),
             faith_per_second: relics.faith_per_second,
-            relics_from_churches: relics.from_churches,
+            relics: relics.from_churches.saturating_add(relics.from_ruins),
         }
     }
 
@@ -472,7 +484,10 @@ impl Game {
             }
             Action::SetSail => {
                 let relics = self.relics();
-                let earned = relics.from_churches.saturating_add(relics.from_faith);
+                let earned = relics
+                    .from_churches
+                    .saturating_add(relics.from_ruins)
+                    .saturating_add(relics.from_faith);
                 self.state.meta.relics = relics.owned.saturating_add(earned);
                 self.state.run.ended = true;
                 Vec::new()
@@ -631,6 +646,10 @@ impl Game {
                     .saturating_add(self.bonuses.relics_per_church);
             }
         }
+        let owned = self.state.run.owned.iter();
+        let from_ruins = owned
+            .map(|tile| self.data.terrain[&self.state.run.map[tile]].relics)
+            .fold(0, u32::saturating_add);
         let mut from_faith = 0;
         let mut left = self.state.run.faith.micros();
         let mut next = None;
@@ -651,6 +670,7 @@ impl Game {
         Relics {
             owned: self.state.meta.relics,
             from_churches,
+            from_ruins,
             from_faith,
             faith: self.state.run.faith,
             faith_per_second: per_second(rate),
@@ -692,10 +712,14 @@ impl Game {
         {
             return Err(Reason::NotAdjacent);
         }
-        let cost = self
-            .claim_cost()
-            .expect("an unowned tile exists, and the data has a cost for every tile");
-        Ok(cost)
+        let cost = self.claim_cost_of(tile);
+        Ok(cost.expect("an unowned tile exists, and the data has a cost for every tile"))
+    }
+
+    /// What claiming this tile next would cost.
+    fn claim_cost_of(&self, tile: Hex) -> Option<PerResource<Amount>> {
+        let terrain = &self.data.terrain[&self.state.run.map[&tile]];
+        Some(self.claim_cost()?.plus(&terrain.extra_claim_cost))
     }
 
     fn build_price(&self, tile: Hex, building: &str) -> Result<PerResource<Amount>, Reason> {
@@ -1479,6 +1503,7 @@ pub(crate) mod tests {
             assert_eq!(preview.after, game.totals());
         }
         assert_eq!(game.preview(&build(EAST, "quarry")), None);
+        assert_eq!(game.preview(&Action::Claim { tile: EAST }), None);
         assert_eq!(game.preview(&Action::Upgrade { tile: mill }), None);
         assert_eq!(game.preview(&Action::SetSail), None);
         assert_eq!(game.preview(&build(mill, "casino")), None);
@@ -1489,6 +1514,34 @@ pub(crate) mod tests {
         assert!(game.preview(&build(mill, "church")).is_some());
         let outside = Hex { q: 30, r: 0 };
         assert_eq!(game.preview(&build(outside, "church")), None);
+    }
+
+    #[test]
+    fn ruins_give_relics_in_every_run() {
+        let mut data = game(units(0, 0)).data;
+        let fixed = [(EAST, "ruins".to_owned())].into();
+        data.maps.get_mut("test").unwrap().fixed = fixed;
+        let mut game = Game::new(data, "test", 1).unwrap();
+        // Free claims don't pay for the digging.
+        game.set_upgrade("free_claims".to_owned(), 1);
+        let claim = Action::Claim { tile: EAST };
+        let missing = micros(0, 0, 200_000_000);
+        let poor = Reason::CannotAfford { missing };
+        assert_refused(&mut game, claim.clone(), poor);
+
+        for owned in [2, 4] {
+            rich(&mut game);
+            let preview = game.preview(&claim).unwrap();
+            assert_eq!(preview.cost, micros(0, 0, 200_000_000));
+            assert_eq!((preview.before.relics, preview.after.relics), (0, 2));
+            let diff = game.dispatch(claim.clone()).unwrap();
+            assert_eq!(diff.relics.from_ruins, 2);
+            assert_refused(&mut game, claim.clone(), Reason::AlreadyOwned);
+            let diff = game.dispatch(Action::SetSail).unwrap();
+            assert_eq!(diff.relics.owned, owned);
+            let diff = game.dispatch(start_run()).unwrap();
+            assert_eq!(diff.relics.from_ruins, 0);
+        }
     }
 
     #[test]

@@ -8,6 +8,7 @@ import {
   describe,
   dispatch,
   freePurchases,
+  preview,
   selected,
   shrine,
   view,
@@ -45,7 +46,10 @@ const actions = computed((): Option[] => {
   if (!tile.value || id === "0,0") return []
   const { owned, building } = tile.value
   if (!owned) {
-    return [{ label: "Claim", action: { type: "claim", tile: id }, cost: view.value.claim_cost }]
+    const action: Action = { type: "claim", tile: id }
+    // Every action replaces this, and only actions change the price.
+    void shrine.value
+    return [{ label: "Claim", action, cost: preview(action)?.cost }]
   }
   if (building) {
     return [

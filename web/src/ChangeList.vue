@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { amount, choices, preview, shrine } from "./game"
 import type { Action, Resource } from "./types"
 
-// What an action on a building would change, as "before → after".
+// What an action on a tile would change, as "before → after".
 const props = defineProps<{ action: Action }>()
 
 const RESOURCES: Resource[] = ["timber", "stone", "metal"]
@@ -30,7 +30,7 @@ const changes = computed(() => {
   const changed = lines
     .filter(({ from, to }) => from !== to)
     .map((line) => ({ ...line, from: amount(line.from), to: amount(line.to) }))
-  const [from, to] = [before.relics_from_churches, after.relics_from_churches]
+  const [from, to] = [before.relics, after.relics]
   if (from !== to) {
     changed.push({ label: "relics", from: `${from}`, to: `${to}`, better: to > from })
   }

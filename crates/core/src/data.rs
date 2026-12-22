@@ -6,8 +6,9 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::map::positions;
 use crate::upgrades::{self, Upgrades};
-use crate::{Amount, TICKS_PER_SECOND};
+use crate::{Amount, Hex, TICKS_PER_SECOND};
 
 /// The text of every data file.
 #[derive(Clone, Copy, Debug)]
@@ -136,6 +137,12 @@ pub struct Terrain {
     /// Can be seen but not claimed.
     #[serde(default)]
     pub blocked: bool,
+    /// What setting sail gives for owning it.
+    #[serde(default)]
+    pub relics: u32,
+    /// On top of the price of any other claim, and not covered by free claims.
+    #[serde(default)]
+    pub extra_claim_cost: PerResource<Amount>,
 }
 
 /// `maps.toml`, by map id.
@@ -153,6 +160,9 @@ pub struct MapSpec {
     /// counterclockwise.
     #[serde(default)]
     pub rings: Vec<Vec<String>>,
+    /// Terrain at exact places, instead of what the rest gives.
+    #[serde(default)]
+    pub fixed: BTreeMap<Hex, String>,
     /// Relative share of each terrain id among the remaining tiles.
     pub mix: BTreeMap<String, u16>,
 }
@@ -518,6 +528,14 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
                 field("rings"),
                 "has more than `tiles`",
             ));
+        }
+        let places = positions(map.tiles.into());
+        for (tile, wanted) in &map.fixed {
+            check_terrain(file, &field("fixed"), wanted, &data.terrain)?;
+            if *tile == Hex::CENTRE || !places.contains(tile) {
+                let problem = format!("`{tile}` isn't a tile around the core");
+                return Err(DataError::new(file, field("fixed"), problem));
+            }
         }
         for wanted in map.mix.keys() {
             check_terrain(file, &field("mix"), wanted, &data.terrain)?;

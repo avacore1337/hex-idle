@@ -103,7 +103,7 @@ export function check(action: Action): Result<Cost> {
   return JSON.parse(game.check(JSON.stringify(wrap(action))))
 }
 
-/** What an action on a building would change. Only actions change the answer. */
+/** What an action on a tile costs and would change. Only actions change the answer. */
 export function preview(action: Action): Preview | null {
   return JSON.parse(game.preview(JSON.stringify(action)))
 }

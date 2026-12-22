@@ -13,14 +13,16 @@ pub fn generate(spec: &MapSpec, seed: u32) -> Map {
     let mut random = share_out(&spec.mix, usize::from(spec.tiles) - terrain.len());
     shuffle(&mut random, seed);
     terrain.extend(random);
-    positions(terrain.len())
+    let mut map: Map = positions(terrain.len())
         .into_iter()
         .zip(terrain.into_iter().map(str::to_owned))
-        .collect()
+        .collect();
+    map.extend(spec.fixed.clone());
+    map
 }
 
 /// The centre, then ring by ring, each from the east going counterclockwise.
-fn positions(count: usize) -> Vec<Hex> {
+pub(crate) fn positions(count: usize) -> Vec<Hex> {
     // Towards the northwest, west, southwest, southeast, east and northeast.
     const SIDES: [(i32, i32); 6] = [(0, -1), (-1, 0), (-1, 1), (0, 1), (1, 0), (1, -1)];
     let mut found = vec![Hex::CENTRE];
@@ -106,6 +108,7 @@ mod tests {
             seed: 0,
             core_terrain: "core".to_owned(),
             rings: Vec::new(),
+            fixed: BTreeMap::new(),
             mix: mix.iter().map(|&(id, w)| (id.to_owned(), w)).collect(),
         }
     }
@@ -133,6 +136,16 @@ mod tests {
             let expected = BTreeMap::from([("a", 10), ("b", 6), ("c", 4), ("core", 1)]);
             assert_eq!(counts(&generate(&spec, seed)), expected);
         }
+    }
+
+    #[test]
+    fn fixed_tiles_replace_one_and_leave_the_rest() {
+        let mut spec = spec(20, &[("a", 1), ("b", 1)]);
+        let mut expected = generate(&spec, 5);
+        let tile = Hex { q: 0, r: 2 };
+        spec.fixed.insert(tile, "ruins".to_owned());
+        expected.insert(tile, "ruins".to_owned());
+        assert_eq!(generate(&spec, 5), expected);
     }
 
     #[test]

@@ -62,6 +62,7 @@ export interface View {
     owned: number
     /** What setting sail now would add. */
     from_churches: number
+    from_ruins: number
     from_faith: number
     /** Everything made in this run. */
     faith: string
@@ -84,10 +85,12 @@ export interface Totals {
   income_per_second: Cost
   cap: Cost
   faith_per_second: string
-  relics_from_churches: number
+  /** What setting sail would give, apart from faith. */
+  relics: number
 }
 
 export interface Preview {
+  cost: Cost
   before: Totals
   after: Totals
 }

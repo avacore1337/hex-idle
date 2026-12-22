@@ -311,6 +311,19 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
 }
 
 #[test]
+fn rejects_fixed_tiles_that_do_not_fit() {
+    let file = DataFiles::MAPS;
+    for (fixed, problem) in [
+        ("{ \"0,0\" = \"ruins\" }", "around the core"),
+        ("{ \"9,0\" = \"ruins\" }", "around the core"),
+        ("{ \"3,0\" = \"lava\" }", "not in terrain.toml"),
+    ] {
+        let to = format!("[first]\nfixed = {fixed}");
+        assert_error(file, "[first]", &to, "first.fixed", problem);
+    }
+}
+
+#[test]
 fn rejects_upgrades_that_make_no_sense() {
     let file = DataFiles::UPGRADES;
     for (from, to, field, problem) in [

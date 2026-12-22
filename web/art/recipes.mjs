@@ -21,6 +21,7 @@ export const sprites = {
   "base-forested_hills": [grass],
   "base-mountain": [rock],
   "base-rich_mountain": [rock],
+  "base-ruins": [grass],
   "base-water": [["hex_water", {}]],
 
   "ground-plains": [
@@ -47,6 +48,7 @@ export const sprites = {
     gold(0.1, 0.12, 0.92, 0.12),
     gold(0.72, 0.12, 0.55, 0.13),
   ],
+  "ground-ruins": [["shadow"], ["building_destroyed", { scale: 1.25 }]],
   "ground-water": [["shadow"]],
 
   "site-plains": [
@@ -64,6 +66,13 @@ export const sprites = {
     ["tree_single_A", { at: [0, -0.85], scale: 0.9 }],
     ["tree_single_A", { at: [0.42, -0.65], scale: 1.1 }],
     ["tree_single_A", { at: [0.74, -0.25], scale: 0.9 }],
+  ],
+  "site-ruins": [
+    ["shadow"],
+    ["rock_single_C", { at: [-0.65, -0.35], scale: 1.6 }],
+    ["rock_single_E", { at: [0.6, -0.45], scale: 1.8 }],
+    ["resource_stone", { at: [-0.6, 0.45], scale: 1.3, turn: 50 }],
+    ["rock_single_D", { at: [0.68, 0.3], scale: 1.5 }],
   ],
   "site-hills": [
     ["shadow"],

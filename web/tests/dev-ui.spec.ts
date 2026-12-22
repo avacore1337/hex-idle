@@ -233,6 +233,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(relics.locator("dd")).toContainText([
     "0",
     "+9",
+    "+0",
     "+2 for 200.0",
     "0.100 faith",
     "65.00 / 93.75",
@@ -330,6 +331,18 @@ test.describe("on a small touch screen", () => {
     await start.click({ position: { x: 20, y: height - 3 } })
     await expect(page.getByRole("region", { name: "Shrine" })).toHaveCount(0)
   })
+})
+
+test("ruins cost metal and give relics", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await tile(page, "3,-3").click()
+  const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
+  await expect(page.getByRole("heading", { name: "Ruins" })).toBeVisible()
+  await expect(claim.locator('[data-amount="metal"]')).toContainText("/ 200.0")
+  await expect(claim.locator('[data-change="relics"]')).toContainText("9 → 11")
+  await button(page, "Claim").click()
+  await expect(button(page, "Set sail for +13")).toBeVisible()
+  await expect(button(page, "Church")).toBeEnabled()
 })
 
 test("cheats", async ({ page }) => {

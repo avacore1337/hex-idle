@@ -5,7 +5,7 @@ import BonusSummary from "./BonusSummary.vue"
 import { amount, dispatch, duration, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
-const earned = computed(() => relics.value.from_churches + relics.value.from_faith)
+const earned = computed(() => relics.value.from_churches + relics.value.from_ruins + relics.value.from_faith)
 
 const asking = ref(false)
 </script>
@@ -21,6 +21,8 @@ const asking = ref(false)
         <dd>{{ relics.owned }}</dd>
         <dt>Churches</dt>
         <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
+        <dt>Ruins</dt>
+        <dd title="From the ruins you own in this run">+{{ relics.from_ruins }}</dd>
         <dt>Faith</dt>
         <dd title="From the faith your churches have made in this run">
           +{{ relics.from_faith }} for {{ amount(relics.faith) }}
