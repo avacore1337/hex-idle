@@ -23,10 +23,6 @@ main {
   height: 100vh;
 }
 
-main.without-dev {
-  grid-template-columns: minmax(320px, 1fr) 320px;
-}
-
 /* Not with `v-show`, which would redraw it at every tick. */
 .without-dev aside {
   display: none;
@@ -46,10 +42,18 @@ aside {
   border-left: 1px solid #333a42;
 }
 
+main.without-dev {
+  grid-template-columns: minmax(320px, 1fr) 320px;
+}
+
 @media (max-width: 1100px) {
   main {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 70vh auto;
+  }
+
+  main.without-dev {
+    grid-template-columns: 1fr;
   }
 
   .stage {
@@ -237,6 +241,10 @@ p {
 
 .claimable .ground {
   opacity: 0.75;
+}
+
+.opening .ground {
+  opacity: 0.95;
 }
 
 .plains {

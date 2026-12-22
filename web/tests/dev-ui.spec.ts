@@ -531,6 +531,42 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(4)
 })
 
+test("tabs that open together still get the latest game", async ({ page, context }) => {
+  await startPreset(page, "first_warehouse")
+  await button(page, "+1 day").click()
+  const tabs = await Promise.all([context.newPage(), context.newPage(), context.newPage()])
+  await Promise.all(tabs.map((tab) => tab.goto("/")))
+  const main = (tab: Page) => tab.getByRole("main")
+  const playing = async () => {
+    const found = []
+    for (const tab of [page, ...tabs]) if (await main(tab).count()) found.push(tab)
+    return found
+  }
+  await expect.poll(async () => (await playing()).length).toBe(1)
+  const [newest] = await playing()
+  const tick = newest!.locator("dt:text-is('Tick') + dd")
+  await expect.poll(async () => Number(await tick.textContent())).toBeGreaterThanOrEqual(864_000)
+})
+
+test("the preview of a core level goes away with its button", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await page.getByLabel("core level").fill("4")
+  await button(page, "Set core level").click()
+  await page.getByLabel("Free purchases").check()
+  await button(page, "Upgrade").click()
+  await expect(button(page, "Upgrade")).toHaveCount(0)
+  await button(page, "Set core level").click()
+  await expect(button(page, "Upgrade")).toBeVisible()
+  await expect(page.locator(".reach")).toHaveCount(1)
+})
+
+test("a narrow window has room for everything", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await button(page, "Hide dev menu").click()
+  const side = await page.locator(".side").boundingBox()
+  expect(side?.width).toBeGreaterThan(900)
+})
+
 test("an old tab that wakes from sleep changes nothing", async ({ page, context }) => {
   // It doesn't hear that the other one took over.
   await page.addInitScript(() => {

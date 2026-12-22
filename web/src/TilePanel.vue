@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, onUnmounted, watch } from "vue"
 import AmountList from "./AmountList.vue"
 import ChangeList from "./ChangeList.vue"
 import {
@@ -91,6 +91,11 @@ const options = computed(() => {
     return { ...base, ok: false, problem: describe(result.Err) }
   })
 })
+
+// A line that disappears under the mouse doesn't tell that the mouse has left.
+const stopPlanning = () => (planningCore.value = false)
+watch([selected, () => options.value.length], stopPlanning)
+onUnmounted(stopPlanning)
 </script>
 
 <template>

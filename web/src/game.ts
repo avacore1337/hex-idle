@@ -43,13 +43,17 @@ export const elsewhere = ref(false)
 // The tab before this one may still have something newer than what is stored.
 // It answers at once, unless it sleeps, and then its answer is too late.
 let awaitsHandover = true
+/** What this tab stored last. */
+let stored: string | null = null
 setTimeout(() => (awaitsHandover = false), 3000)
 
 function firstGame(): Game {
   const save = localStorage.getItem(STORAGE_KEY)
   if (save) {
     try {
-      return Game.load(save)
+      const game = Game.load(save)
+      stored = save
+      return game
     } catch (error) {
       failed(error)
       message.value = `Your stored game can't be loaded, and is replaced once you play. ${message.value}`
@@ -250,20 +254,23 @@ function mayStore(): boolean {
 }
 
 function store() {
-  if (!elsewhere.value && mayStore() && !keepStored) localStorage.setItem(STORAGE_KEY, game.save())
+  if (elsewhere.value || !mayStore() || keepStored) return
+  const save = game.save()
+  localStorage.setItem(STORAGE_KEY, save)
+  stored = save
 }
 
 // Only other tabs' changes arrive here.
 addEventListener("storage", ({ key, newValue }) => {
   if (!newValue || elsewhere.value) return
-  if (key === TAB_KEY && !mayStore() && !keepStored) {
-    localStorage.setItem(HANDOVER_KEY, JSON.stringify({ to: newValue, save: game.save() }))
+  if (key === TAB_KEY && !mayStore()) {
+    // Not if this tab slept while another one played, or has only just opened.
+    const isLatest = localStorage.getItem(STORAGE_KEY) === stored
+    if (isLatest && !awaitsHandover) localStorage.setItem(HANDOVER_KEY, game.save())
   }
   if (key === HANDOVER_KEY && awaitsHandover) {
-    const { to, save } = JSON.parse(newValue)
-    if (to !== tabId) return
     localStorage.removeItem(HANDOVER_KEY)
-    replace(() => Game.load(save))
+    replace(() => Game.load(newValue))
   }
 })
 
