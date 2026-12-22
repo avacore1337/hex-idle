@@ -8,7 +8,7 @@ These players sail when relics come in more slowly than before, and buy the chea
 
 | Player | Can go to map 2 after | Runs | The first runs |
 |---|---|---|---|
-| always there | 44h 41m | 13 | 1h 45m: 6, 48 min: 6, 10h 48m: 28, 2h 06m: 10, 2h 05m: 14, 1h 52m: 14, 2h 47m: 15, 4h 07m: 23, 3h 30m: 23, 3h 42m: 26, 3h 23m: 25, 3h 54m: 25 |
+| always there | 44h 39m | 13 | 1h 45m: 6, 48 min: 6, 10h 48m: 28, 2h 06m: 10, 2h 05m: 14, 1h 52m: 14, 2h 47m: 15, 4h 07m: 23, 3h 30m: 23, 3h 42m: 26, 3h 23m: 25, 3h 54m: 25 |
 | three visits a day | 97h 01m | 9 | 25h 01m: 39, 11h: 14, 5h 01m: 14, 7h 59m: 10, 11h 02m: 32, 4h 58m: 14, 8h 03m: 27, 10h 57m: 35, 13h: 57 |
 
 ## One long run, without sailing

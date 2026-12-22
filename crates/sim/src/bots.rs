@@ -383,8 +383,8 @@ impl Bot<'_> {
         self.before += ticks;
         while let Some(upgrade) = self.next_upgrade() {
             let is_goal = matches!(self.plan.sailing, Sailing::Towards(goal) if goal == upgrade);
-            self.buy(&Action::BuyUpgrade { upgrade });
-            if is_goal {
+            let bought = self.buy(&Action::BuyUpgrade { upgrade });
+            if is_goal && bought {
                 self.log.finished = Some(self.before);
                 return;
             }
@@ -398,15 +398,24 @@ impl Bot<'_> {
         self.sample();
     }
 
-    /// The cheapest one, or any if the player is careless.
+    /// What leads to the goal, once the core allows it. Otherwise the cheapest
+    /// one, or any if the player is careless.
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
         if let Sailing::Towards(goal) = self.plan.sailing
             && let Some(upgrade) = shrine.upgrades.get(goal)
-            && !matches!(upgrade.problem, Some(hex_core::Reason::CoreTooLow { .. }))
+            && upgrade.needs_core_level.is_none()
         {
-            // Only the price is missing, so save for it.
-            return upgrade.affordable.then(|| goal.to_owned());
+            // First what it still requires, then the goal itself. Nothing else
+            // may use up the relics.
+            let missing = upgrade.requires.iter();
+            let next = missing
+                .filter(|id| shrine.upgrades.get(*id).is_some_and(|u| u.level == 0))
+                .min_by_key(|id| shrine.upgrades[*id].cost)
+                .map_or(goal, String::as_str);
+            let next_one = &shrine.upgrades[next];
+            let possible = next_one.affordable && next_one.problem.is_none();
+            return possible.then(|| next.to_owned());
         }
         let mut options: Vec<(u32, String)> = Vec::new();
         for (id, upgrade) in shrine.upgrades {

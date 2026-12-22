@@ -35,6 +35,8 @@ const ACTIVE_CAREER: &str = "goes to map 2, always there";
 const CASUAL_CAREER: &str = "goes to map 2, three visits a day";
 /// The upgrade that leads there.
 const GOAL: &str = "sea_chart";
+/// How many times as long as the others they play.
+const CAREER: u64 = 4;
 
 pub struct Report {
     pub text: String,
@@ -88,8 +90,7 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
         let career = Plan {
             presence,
             sailing: Sailing::Towards(GOAL),
-            // Seven days when the others play for two.
-            ticks: ticks * 7 / 2,
+            ticks: ticks * CAREER,
             ..good
         };
         plans.push((name.to_owned(), career));
@@ -332,17 +333,20 @@ impl Page<'_> {
         ];
         let career = self.log(CASUAL_CAREER);
         let day = 24 * HOUR;
+        // Never is too late, but only if they played long enough to know.
+        let judge = |met: &dyn Fn(u64) -> bool| match career.finished {
+            Some(time) => Some(met(time)),
+            None => (self.ticks * CAREER >= 5 * day).then_some(false),
+        };
         all.push((
             "A player who looks in three times a day can go to map 2 after 3 to 5 days",
             maybe(career.finished),
-            self.within(career.finished, 3 * day, 5 * day),
+            judge(&|time| (3 * day..=5 * day).contains(&time)),
         ));
         all.push((
             "That takes 8 to 12 runs",
             format!("{} runs", career.sailed.len()),
-            career
-                .finished
-                .map(|_| (8..=12).contains(&career.sailed.len())),
+            judge(&|_| (8..=12).contains(&career.sailed.len())),
         ));
         all.extend(self.best_reset());
         all.extend(self.waits());
