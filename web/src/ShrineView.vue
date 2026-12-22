@@ -6,19 +6,13 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 </script>
 
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from "vue"
+import { computed, onUnmounted, ref, watch } from "vue"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { arriving, dispatch, freePurchases, shrine, view, visiting } from "./game"
+import { position, spots, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
-
-// Distances are in steps between neighbours on the hex grid.
-const ROW = Math.sqrt(3) / 2
-function position(at: string) {
-  const [q = 0, r = 0] = at.split(",").map(Number)
-  return { x: q + r / 2, y: r * ROW }
-}
 
 const SECTIONS: Record<string, string> = {
   wood: "#5f9e4a",
@@ -40,10 +34,6 @@ function status({ cost, affordable, needs, needs_core_level }: Upgrade): string 
 const canBuy = ({ problem }: Upgrade) =>
   !problem || (freePurchases.value && problem.type === "not_enough_relics")
 
-interface Point {
-  x: number
-  y: number
-}
 /** Lines between clusters are thicker. */
 const isTrunk = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) > 1.1
 
@@ -96,46 +86,25 @@ const regions = computed(() =>
     // Brighter the more of it you own.
     .map((region) => {
       const owned = region.nodes.filter(({ level }) => level > 0).length
-      return { ...region, opacity: 0.18 + 0.27 * (owned / Math.max(1, region.nodes.length)) }
+      const all = Object.values(shrine.value.layout)
+      const total = all.filter(({ section }) => section === region.section).length
+      return { ...region, opacity: 0.2 + 0.25 * (owned / total) }
     })
     .filter((region) => region.nodes.length > 0),
 )
 
-const NEIGHBOURS = ["1,0", "0,1", "-1,1", "-1,0", "0,-1", "1,-1"].map(position)
+const places = spots(shrine.value.layout)
 
-/** How far a point is from a line. */
-function distance(point: Point, from: Point, to: Point): number {
-  const [dx, dy] = [to.x - from.x, to.y - from.y]
-  const along = ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)
-  const part = Math.min(1, Math.max(0, along))
-  return Math.hypot(from.x + dx * part - point.x, from.y + dy * part - point.y)
-}
-
-/** Something grows beside each upgrade that you own, where there is room. */
-const scenery = computed(() => {
-  const lines = nodes.value.flatMap((node) => [
-    ...node.from.map((from) => [from, node] as const),
-    ...node.hints.map((hint) => [node, hint] as const),
-  ])
-  const placed: (Point & { picture: string; section: string })[] = []
-  nodes.value.forEach((node, index) => {
-    const picture = scene(node.section)
-    if (node.level === 0 || !picture) return
-    // Starts in another direction for each, or it would look like a pattern.
-    for (let turn = 0; turn < 6; turn++) {
-      const step = NEIGHBOURS[(index + turn) % 6]!
-      const spot = { x: node.x + step.x, y: node.y + step.y }
-      const taken = [...nodes.value, ...placed].some(
-        (other) => Math.hypot(other.x - spot.x, other.y - spot.y) < 0.9,
-      )
-      if (taken || lines.some(([from, to]) => distance(spot, from, to) < 0.42)) continue
-      placed.push({ ...spot, picture, section: node.section })
-      return
-    }
-  })
-  // The nearest last, so that it covers what is behind it.
-  return placed.sort((a, b) => a.y - b.y)
-})
+/** Something grows beside each upgrade that you own. */
+const scenery = computed(() =>
+  nodes.value
+    .flatMap(({ id, section, level }) => {
+      const [picture, spot] = [scene(section), places.get(id)]
+      return level > 0 && picture && spot ? [{ id, section, picture, ...spot }] : []
+    })
+    // The nearest last, so that it covers what is behind it.
+    .sort((a, b) => a.y - b.y),
+)
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   // So that the first cluster of each section fits.
@@ -194,24 +163,39 @@ function onClick(id: string, buyable: boolean) {
 }
 
 // The relics of the last run fly to the counter, which counts them.
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
-const brought = calm ? 0 : arriving.value
-arriving.value = 0
 const FLYING = 1400
-const flying = ref(Math.min(brought, 16))
-const counted = ref(brought > 0 ? 0 : 1)
-if (brought > 0) {
-  const start = performance.now()
-  let frame = requestAnimationFrame(function count(now) {
-    counted.value = Math.min(1, Math.max(0, (now - start) / FLYING))
-    if (counted.value < 1) frame = requestAnimationFrame(count)
-    else flying.value = 0
-  })
-  onUnmounted(() => cancelAnimationFrame(frame))
+const flying = ref(0)
+/** Those that the counter doesn't show yet. */
+const underway = ref(0)
+let frame = 0
+function land() {
+  cancelAnimationFrame(frame)
+  flying.value = underway.value = 0
 }
-const relicsShown = computed(
-  () => view.value.relics.owned - Math.round(brought * (1 - counted.value)),
+onUnmounted(land)
+
+// The shrine may already be open when a run ends.
+watch(
+  arriving,
+  (brought) => {
+    if (brought === 0) return
+    arriving.value = 0
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    flying.value = Math.min(brought, 16)
+    underway.value = brought
+    const start = performance.now()
+    frame = requestAnimationFrame(function count(now) {
+      const part = Math.min(1, Math.max(0, (now - start) / FLYING))
+      underway.value = Math.round(brought * (1 - part))
+      if (part < 1) frame = requestAnimationFrame(count)
+      else land()
+    })
+  },
+  { immediate: true },
 )
+// Buying something or leaving doesn't wait for them.
+watch([() => bought.value.count, () => view.value.ended], land)
+const relicsShown = computed(() => view.value.relics.owned - underway.value)
 
 const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id))
 
@@ -286,7 +270,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
                 <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
               </template>
             </template>
-            <template v-for="spot in scenery" :key="`${spot.x},${spot.y}`">
+            <template v-for="spot in scenery" :key="spot.id">
               <circle v-if="spot.section === region.section" :cx="spot.x" :cy="spot.y" r="0.8" />
             </template>
           </g>
@@ -313,11 +297,11 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         </svg>
         <img
           v-for="spot in scenery"
-          :key="`${spot.x},${spot.y}`"
+          :key="spot.id"
           class="scenery"
           :src="spot.picture"
           alt=""
-          :style="{ '--x': spot.x, '--y': spot.y }"
+          :style="{ '--x': spot.x, '--y': spot.y, '--room': spot.size }"
         />
         <div
           v-if="flash"

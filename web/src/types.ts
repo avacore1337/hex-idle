@@ -195,6 +195,8 @@ export interface Upgrade {
 export interface Shrine {
   /** Only those within reach. */
   upgrades: Record<string, Upgrade>
+  /** Where all upgrades are, also the hidden ones. Never changes. */
+  layout: Record<string, { at: string; section: string; requires: string[] }>
   /** All bought upgrades together. */
   bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "discount" | "boost">> & {
     /** By building id. */

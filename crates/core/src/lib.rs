@@ -29,7 +29,8 @@ pub use hex::Hex;
 pub use map::{Map, generate};
 pub use save::{LoadError, Replay, Step};
 pub use upgrades::{
-    Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Upgrade, UpgradeView, Upgrades,
+    Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Upgrade, UpgradePlace, UpgradeView,
+    Upgrades,
 };
 
 /// Simulation steps per second of game time.

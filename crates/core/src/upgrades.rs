@@ -215,6 +215,8 @@ impl Bonuses {
 pub struct Shrine {
     /// By upgrade id. Those that aren't within reach yet are left out.
     pub upgrades: BTreeMap<String, UpgradeView>,
+    /// Where all of them are, for drawing the shrine. Never changes.
+    pub layout: BTreeMap<String, UpgradePlace>,
     pub bonuses: Bonuses,
     /// The map of this run, or another one if it no longer exists.
     pub next_map: String,
@@ -222,6 +224,13 @@ pub struct Shrine {
     pub maps: BTreeMap<String, String>,
     /// By terrain id. Buildings that can never stand there are left out.
     pub fits: BTreeMap<String, Vec<Fit>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct UpgradePlace {
+    pub at: Hex,
+    pub section: String,
+    pub requires: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -323,6 +332,19 @@ impl Game {
         Shrine {
             upgrades: upgrades
                 .filter_map(|(id, upgrade)| Some((id.clone(), view(id, upgrade)?)))
+                .collect(),
+            layout: self
+                .data()
+                .upgrades
+                .iter()
+                .map(|(id, upgrade)| {
+                    let place = UpgradePlace {
+                        at: upgrade.at,
+                        section: upgrade.section.clone(),
+                        requires: upgrade.requires.clone(),
+                    };
+                    (id.clone(), place)
+                })
                 .collect(),
             bonuses: self.bonuses().clone(),
             maps: maps

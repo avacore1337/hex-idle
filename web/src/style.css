@@ -498,8 +498,9 @@ p {
 .node.middle {
   width: calc(var(--step) * 2.9);
   height: calc(var(--step) * 2.5);
+  border-radius: 50%;
   background: none;
-  clip-path: ellipse(50% 50%);
+  clip-path: none;
 }
 
 .node.middle > span,
@@ -513,6 +514,8 @@ p {
 
 .node.middle img {
   width: 88%;
+  /* Its empty corners don't belong to the button. */
+  pointer-events: none;
   filter: drop-shadow(0 0 6px var(--status));
   animation: appear 0.6s;
 }
@@ -526,7 +529,7 @@ p {
   position: absolute;
   left: calc(var(--x) * var(--step));
   top: calc(var(--y) * var(--step));
-  width: calc(var(--step) * 0.8);
+  width: calc(var(--step) * 0.8 * var(--room));
   translate: -50% -57%;
   pointer-events: none;
   animation: appear 0.6s;

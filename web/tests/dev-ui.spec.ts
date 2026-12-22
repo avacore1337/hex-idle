@@ -303,6 +303,31 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(relics).toContainText("+125% stone")
 })
 
+test("relics arrive also when the shrine is already open", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await button(page, "Shrine").click()
+  await button(page, "Set sail for +11").click()
+  await button(page, "Yes, set sail").click()
+  await expect(page.locator(".flight .relic")).toHaveCount(11)
+  // Buying something doesn't wait for them.
+  await page.locator('[data-upgrade="more_stone"]').click()
+  await expect(page.locator(".flight")).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "Shrine" })).toContainText("10 relics to spend")
+})
+
+test("nothing in the shrine moves when more upgrades show up", async ({ page }) => {
+  await startPreset(page, "later_run")
+  await button(page, "Shrine").click()
+  const places = () =>
+    page.locator(".scenery").evaluateAll((all) => all.map((spot) => spot.getAttribute("style")))
+  const before = await places()
+  expect(before.length).toBeGreaterThan(5)
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Volunteers")
+  await button(page, "Set upgrade").click()
+  await expect.poll(async () => (await places()).length).toBe(before.length + 1)
+  expect(await places()).toEqual(expect.arrayContaining(before))
+})
+
 test("the first run ends once it is worth 3 relics, and the middle comes first", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const relics = page.getByRole("region", { name: "Relics" })
