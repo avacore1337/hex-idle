@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { check, choices, claims, selected, showPictures, shrine, view } from "./game"
+import { check, choices, claims, planningCore, preview, selected, showPictures, shrine, view } from "./game"
 import { FRAME_ON_TILE, pictures } from "./pictures"
 
 const SIZE = 40
@@ -38,9 +38,31 @@ const showReach = computed(() => {
   return "Err" in result && result.Err.type === "too_far"
 })
 
-/** A line around all land that the core's level lets you claim. */
-const reach = computed(() => {
-  const limit = view.value.core.claim_distance
+const reach = computed(() => around(view.value.core.claim_distance))
+
+/** What the next level of the core would reach, while the player considers it. */
+const nextReach = computed(() => {
+  void shrine.value
+  if (!planningCore.value || selected.value !== "0,0") return null
+  return preview({ type: "upgrade", tile: "0,0" })?.after.claim_distance ?? null
+})
+
+/** The land that the next level would open up. */
+const opening = computed(() => {
+  const found = new Set<string>()
+  if (nextReach.value === null) return found
+  const next = view.value.core.level + 1
+  for (const tile of Object.keys(view.value.tiles)) {
+    const result = check({ type: "claim", tile })
+    if ("Err" in result && result.Err.type === "too_far" && result.Err.core_level <= next) {
+      found.add(tile)
+    }
+  }
+  return found
+})
+
+/** A line around all land up to this far from the core. */
+function around(limit: number): string {
   const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
   const points = corners(SIZE).map((corner) => corner.split(",").map(Number))
   let path = ""
@@ -55,7 +77,7 @@ const reach = computed(() => {
     }
   }
   return path
-})
+}
 
 // Leaves some ground visible when everything is built on.
 const BUILDING_SIZE = 0.87
@@ -83,6 +105,7 @@ const tiles = computed(() =>
         y: 1.5 * SIZE * r * squash.value,
         state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
+        opening: opening.value.has(id),
         border: tile.owned ? border(q, r) : "",
         // The name is only needed if there is no picture.
         lines: [
@@ -194,7 +217,7 @@ function select(tile: string) {
         v-for="tile in tiles"
         :key="tile.id"
         :transform="`translate(${tile.x} ${tile.y})`"
-        :class="['tile', tile.state, { selected: tile.id === selected }]"
+        :class="['tile', tile.state, { selected: tile.id === selected, opening: tile.opening }]"
         :data-tile="tile.id"
         @click="select(tile.id)"
       >
@@ -233,6 +256,12 @@ function select(tile: string) {
         />
       </g>
       <!-- On top of all pictures. -->
+      <path
+        v-if="nextReach !== null"
+        :d="around(nextReach)"
+        :transform="`scale(1 ${squash})`"
+        class="reach next"
+      />
       <path v-if="showReach" :d="reach" :transform="`scale(1 ${squash})`" class="reach" />
       <g
         v-for="tile in tiles"

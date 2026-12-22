@@ -18,6 +18,8 @@ export const freePurchases = ref(false)
 export const showPictures = ref(true)
 export const selected = ref("0,0")
 export const message = ref("")
+/** Whether the mouse is on the core's upgrade, so the map shows what it opens up. */
+export const planningCore = ref(false)
 
 const failed = (error: unknown) => {
   message.value = error instanceof Error ? error.message : String(error)

@@ -8,6 +8,7 @@ import {
   describe,
   dispatch,
   freePurchases,
+  planningCore,
   preview,
   selected,
   shrine,
@@ -107,7 +108,14 @@ const options = computed(() => {
       </template>
     </p>
     <ul>
-      <li v-for="option in options" :key="option.label" :class="{ locked: option.problem }">
+      <!-- On the whole line, because a disabled button doesn't notice the mouse. -->
+      <li
+        v-for="option in options"
+        :key="option.label"
+        :class="{ locked: option.problem }"
+        @pointerenter="planningCore = selected === '0,0'"
+        @pointerleave="planningCore = false"
+      >
         <button
           :class="{ danger: option.action.type === 'destroy' }"
           :disabled="!option.ok"

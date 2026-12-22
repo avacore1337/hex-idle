@@ -361,7 +361,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await tile(page, "1,2").click()
   await button(page, "Claim").click()
   // A red line shows the limit, but not while looking at land within it.
-  const reach = page.locator(".reach")
+  const reach = page.locator(".reach:not(.next)")
   await expect(reach).toHaveCount(0)
   await tile(page, "1,3").click()
   await expect(reach).toBeVisible()
@@ -370,7 +370,18 @@ test("the core's level decides how far you can claim", async ({ page }) => {
 
   await tile(page, "0,0").click()
   await expect(panel).toContainText("Level 2 of 5")
+  // The mouse on the upgrade shows what it opens up, also when it's too expensive.
+  const opening = page.locator(".tile.opening")
+  await expect(opening).toHaveCount(0)
+  await expect(button(page, "Upgrade")).toBeDisabled()
+  await panel.getByRole("listitem").hover()
+  await expect(page.locator(".reach.next")).toBeVisible()
+  await expect(tile(page, "0,4")).toHaveClass(/opening/)
+  await expect(tile(page, "0,5")).not.toHaveClass(/opening/)
+  // Water stays out of reach.
+  await expect(opening.filter({ hasText: "Water" })).toHaveCount(0)
   await button(page, "3× cap").click()
+  await expect(opening).toHaveCount(0)
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)
   await expect(change("claim distance")).toContainText("3 → 4")
   await expect(change("relics")).toContainText("9 → 10")

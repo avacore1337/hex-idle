@@ -139,6 +139,11 @@ p {
   pointer-events: none;
 }
 
+.reach.next {
+  stroke: #7ddc6a;
+  animation: appear 0.3s;
+}
+
 .border {
   fill: none;
   stroke: #6cc4ff;
@@ -175,6 +180,14 @@ p {
 
 .reachable image {
   filter: brightness(0.6) saturate(0.75);
+}
+
+.opening image {
+  filter: brightness(0.95);
+}
+
+.tile image {
+  transition: filter 0.3s;
 }
 
 .claimable image {
