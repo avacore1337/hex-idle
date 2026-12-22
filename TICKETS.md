@@ -55,6 +55,7 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 
 ### 7. Bots and pacing report
 Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
+- **Length:** two simulated days per run. A placeholder, until the game design says something more specific.
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 
 ### E2. Evaluate the economy

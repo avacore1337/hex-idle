@@ -48,6 +48,8 @@ That is enough for the same bot: with one warehouse built first, it reached 28 b
 
 ## Running it again
 
+The results above come from runs of up to 60 simulated days. The owner has since shortened that to two days, as a placeholder until the game design says how long a run is. So the commands below won't repeat those exact numbers.
+
 ```text
 nvm use
 mkdir -p target/e1

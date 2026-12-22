@@ -26,7 +26,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 ### Tiles
 - One core base in the middle. Any revealed tile next to owned land can be claimed. [decided]
-- Claiming a tile reveals its neighbours. Each claim costs more than the last. [decided]
+- Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
 - Terrain limits which buildings a tile accepts. [decided]
