@@ -14,11 +14,6 @@ fn golden_replays_end_in_the_same_state() {
 }
 
 #[wasm_bindgen_test]
-fn old_saves_still_load() {
-    golden::check_old_saves();
-}
-
-#[wasm_bindgen_test]
 fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let mut game = WasmGame::new("first", None)?;
     let claim = r#"{"type":"claim","tile":"1,-1"}"#;
@@ -54,6 +49,17 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     // The released game doesn't know what a cheat is.
     let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
     assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));
+
+    assert!(
+        game.dispatch(r#"{"type":"set_sail"}"#)?
+            .contains(r#""ended":true"#)
+    );
+    assert!(
+        game.shrine()?
+            .contains(r#""problem":{"type":"not_enough_relics","missing":1}"#)
+    );
+    let start = r#"{"type":"start_run","map":"first"}"#;
+    assert!(game.dispatch(start)?.starts_with(r#"{"Ok":{"tick":0"#));
 
     assert!(WasmGame::load("nonsense").is_err());
     assert!(WasmGame::new("nowhere", None).is_err());

@@ -5,12 +5,13 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::game::State;
+use crate::game::{Meta, State};
 use crate::{Action, Game, GameData, Hex, Map};
 
-/// Raise this when the format changes, and keep loading the old ones.
-const SAVE_VERSION: u32 = 1;
-const REPLAY_VERSION: u32 = 1;
+/// Raise this when the format changes. Older ones aren't supported until the
+/// game has players.
+const SAVE_VERSION: u32 = 2;
+const REPLAY_VERSION: u32 = 2;
 
 /// A year. Playing a damaged replay must not take forever.
 const MAX_REPLAY_TICKS: u64 = 365 * 24 * 60 * 60 * 10;
@@ -42,6 +43,8 @@ struct Versioned<'a, T> {
 /// Everything needed to play a run again from its start.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Replay {
+    /// The upgrades and relics that the run started with.
+    pub(crate) start: Meta,
     pub map: String,
     pub seed: u32,
     /// Included so that changing `maps.toml` can't break it.
@@ -87,6 +90,7 @@ impl Game {
     pub fn replay(&self) -> Replay {
         let run = &self.state().run;
         Replay {
+            start: run.start.clone(),
             map: run.map_id.clone(),
             seed: run.seed,
             layout: run.map.clone(),
@@ -117,9 +121,14 @@ impl Replay {
             return Err(LoadError(format!("tick {} is out of order", late.tick)));
         }
         check_layout(&data, &self.layout)?;
-        let mut game = Game::on_map(data, &self.map, self.seed, self.layout.clone());
+        check_meta(&data, &self.start)?;
+        let (layout, start) = (self.layout.clone(), self.start.clone());
+        let mut game = Game::on_map(data, &self.map, self.seed, layout, start);
         for (index, step) in self.steps.iter().enumerate() {
             advance_to(&mut game, step.tick)?;
+            if matches!(step.action, Action::StartRun { .. }) {
+                return Err(LoadError("a replay can't start another run".into()));
+            }
             game.dispatch(step.action.clone())
                 .map_err(|reason| LoadError(format!("step {index} isn't possible: {reason:?}")))?;
         }
@@ -135,6 +144,9 @@ impl Replay {
 
 fn advance_to(game: &mut Game, tick: u64) -> Result<(), LoadError> {
     while game.tick() != tick {
+        if game.state().run.ended {
+            return Err(LoadError(format!("tick {tick} is after the run's end")));
+        }
         let left = tick
             .checked_sub(game.tick())
             .ok_or_else(|| LoadError(format!("tick {tick} is out of order")))?;
@@ -148,15 +160,21 @@ fn to_json<T: Serialize>(version: u32, content: &T) -> String {
         .expect("maps have text keys, so nothing here can fail")
 }
 
-fn from_json<T: DeserializeOwned>(newest: u32, text: &str) -> Result<T, LoadError> {
+fn from_json<T: DeserializeOwned>(current: u32, text: &str) -> Result<T, LoadError> {
     let unreadable = |e| LoadError(format!("can't read this: {e}"));
     let header: Header = serde_json::from_str(text).map_err(unreadable)?;
     match header.version {
-        1 => serde_json::from_str(text).map_err(unreadable),
-        version if version > newest => Err(LoadError(format!(
-            "made by a newer version of the game (format {version}, this one reads up to {newest})"
-        ))),
-        version => Err(LoadError(format!("unknown format {version}"))),
+        version if version == current => serde_json::from_str(text).map_err(unreadable),
+        version => {
+            let age = if version > current {
+                "a newer"
+            } else {
+                "an older"
+            };
+            Err(LoadError(format!(
+                "made by {age} version of the game (format {version}, this one reads {current})"
+            )))
+        }
     }
 }
 
@@ -176,10 +194,23 @@ fn check_layout(data: &GameData, layout: &Map) -> Result<(), LoadError> {
     check(layout.len() <= limit, "the map is too large")
 }
 
+fn check_meta(data: &GameData, meta: &Meta) -> Result<(), LoadError> {
+    for (id, &level) in &meta.upgrades {
+        let upgrade = data.upgrades.get(id);
+        let upgrade = upgrade.ok_or_else(|| LoadError(format!("damaged: unknown upgrade {id}")))?;
+        check(
+            (1..=upgrade.costs.len()).contains(&usize::from(level)),
+            "impossible upgrade level",
+        )?;
+    }
+    Ok(())
+}
+
 /// A save can be edited or damaged, and the game relies on all of this.
 fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
     let run = &state.run;
     check_layout(data, &run.map)?;
+    check_meta(data, &state.meta)?;
     check(run.owned.contains(&Hex::CENTRE), "the core is missing")?;
     let on_map = |tile| run.map.contains_key(tile);
     check(run.owned.iter().all(on_map), "owned tile outside the map")?;
@@ -231,6 +262,45 @@ mod tests {
     }
 
     #[test]
+    fn a_later_run_can_be_replayed_with_what_it_started_with() {
+        let mut game = played();
+        game.dispatch(Action::SetSail).unwrap();
+        let replay = game.replay();
+        assert!(replay.matches(&replay.play(test_data()).unwrap()));
+        let map = "first".to_owned();
+        game.dispatch(Action::StartRun { map }).unwrap();
+        let mut state = game.state().clone();
+        state.meta.upgrades.insert("smelter".to_owned(), 1);
+        state.run.start = state.meta.clone();
+        let mut game = Game::from_state(test_data(), state);
+        game.advance(500);
+        let replay = game.replay();
+        assert!(replay.steps.is_empty());
+        let end = replay.play(test_data()).unwrap();
+        assert_eq!(end.state(), game.state());
+    }
+
+    #[test]
+    fn a_replay_ends_with_its_run() {
+        let mut game = played();
+        game.dispatch(Action::SetSail).unwrap();
+        let mut replay = game.replay();
+        replay.ticks += 1;
+        let error = replay.play(test_data()).unwrap_err();
+        assert!(error.0.contains("after the run's end"), "{error}");
+        let map = "first".to_owned();
+        let (tick, action) = (replay.steps[0].tick, Action::StartRun { map });
+        replay.steps.insert(0, Step { tick, action });
+        assert!(
+            replay
+                .play(test_data())
+                .unwrap_err()
+                .0
+                .contains("another run")
+        );
+    }
+
+    #[test]
     fn impossible_replays_are_errors() {
         let mut replay = played().replay();
         replay.steps[0].tick = 0;
@@ -257,9 +327,9 @@ mod tests {
         let load = |text: &str| Game::load(test_data(), text).unwrap_err().0;
         assert!(load("hello").contains("can't read this"));
         assert!(load("{}").contains("missing field `version`"));
-        assert!(load(r#"{"version":1}"#).contains("missing field"));
+        assert!(load(r#"{"version":2}"#).contains("missing field"));
         assert!(load(r#"{"version":99}"#).contains("newer version"));
-        assert!(load(r#"{"version":0}"#).contains("unknown format"));
+        assert!(load(r#"{"version":1}"#).contains("older version"));
     }
 
     #[test]
@@ -278,6 +348,16 @@ mod tests {
             (r#""level":2"#, r#""level":0"#, "level"),
             (r#""level":2"#, r#""level":41"#, "level"),
             (r#""timber":""#, r#""timber":"-"#, "decimal"),
+            (
+                r#""upgrades":{"#,
+                r#""upgrades":{"luck":1"#,
+                "unknown upgrade",
+            ),
+            (
+                r#""upgrades":{"#,
+                r#""upgrades":{"smelter":2"#,
+                "upgrade level",
+            ),
             (
                 r#""buildings":{"1,-1""#,
                 r#""buildings":{"0,0""#,

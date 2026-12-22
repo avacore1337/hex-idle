@@ -1,41 +1,50 @@
-//! Generates `data/tables.toml` from the hand-written data, in integers only.
+//! Generates `tables.toml` from the hand-written data, in integers only.
 
 use std::fmt::Write;
 use std::fs;
-use std::path::PathBuf;
+use std::path::Path;
 
 use hex_core::{Amount, Building, Costs, DataFiles, PerResource, SourceData};
 
 use crate::{Result, root};
 
+/// The game's data, and the frozen copy that the core's tests use.
+const FOLDERS: [&str; 2] = ["data", "crates/core/tests/golden/data"];
+
 pub fn write() -> Result {
-    let path = path();
-    fs::write(&path, generate()?).map_err(|e| format!("can't write {}: {e}", path.display()))
+    for folder in FOLDERS {
+        let path = root().join(folder).join(DataFiles::TABLES);
+        let tables = generate(&root().join(folder))?;
+        fs::write(&path, tables).map_err(|e| format!("can't write {}: {e}", path.display()))?;
+    }
+    Ok(())
 }
 
 pub fn check() -> Result {
-    if read(DataFiles::TABLES)? == generate()? {
-        Ok(())
-    } else {
-        Err("data/tables.toml is out of date; run `cargo xtask tables`".to_owned())
+    for folder in FOLDERS {
+        let path = root().join(folder);
+        if read(&path, DataFiles::TABLES)? != generate(&path)? {
+            return Err(format!(
+                "{folder}/tables.toml is out of date; run `cargo xtask tables`"
+            ));
+        }
     }
+    Ok(())
 }
 
-fn path() -> PathBuf {
-    root().join("data").join(DataFiles::TABLES)
-}
-
-fn read(file: &str) -> Result<String> {
-    let path = root().join("data").join(file);
+fn read(folder: &Path, file: &str) -> Result<String> {
+    let path = folder.join(file);
     fs::read_to_string(&path).map_err(|e| format!("can't read {}: {e}", path.display()))
 }
 
-fn generate() -> Result<String> {
+fn generate(folder: &Path) -> Result<String> {
+    let read = |file| read(folder, file);
     let source = SourceData::parse(DataFiles {
         economy: &read(DataFiles::ECONOMY)?,
         terrain: &read(DataFiles::TERRAIN)?,
         maps: &read(DataFiles::MAPS)?,
         buildings: &read(DataFiles::BUILDINGS)?,
+        upgrades: &read(DataFiles::UPGRADES)?,
         costs: &read(DataFiles::COSTS)?,
         tables: "",
     })
@@ -51,6 +60,16 @@ fn render(source: &SourceData) -> Result<String> {
          # in costs.toml, rounded to the nearest millionth. `later_upgrades` are\n\
          # a second series, added on top.\n",
     );
+
+    out.push('\n');
+    let faith = &costs.faith;
+    push_series(
+        &mut out,
+        "faith",
+        faith.first_relic,
+        faith.growth,
+        faith.max_relics,
+    )?;
 
     out.push_str("\n[claim]\n");
     let claim = &costs.claim;

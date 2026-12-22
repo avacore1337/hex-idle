@@ -17,6 +17,7 @@ pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
         terrain: &read(DataFiles::TERRAIN)?,
         maps: &read(DataFiles::MAPS)?,
         buildings: &read(DataFiles::BUILDINGS)?,
+        upgrades: &read(DataFiles::UPGRADES)?,
         costs: &read(DataFiles::COSTS)?,
         tables: &read(DataFiles::TABLES)?,
     })
@@ -31,12 +32,53 @@ pub fn play_randomly(
     choices: u64,
     actions: u32,
 ) -> Result<Game, UnknownMap> {
+    play_runs(data, map, seed, choices, actions, 1)
+}
+
+/// Like [`play_randomly`], but sets sail after `actions` actions, buys random
+/// upgrades and starts again, until the last of `runs` runs.
+pub fn play_runs(
+    data: &GameData,
+    map: &str,
+    seed: u32,
+    choices: u64,
+    actions: u32,
+    runs: u32,
+) -> Result<Game, UnknownMap> {
     let mut game = Game::new(data.clone(), map, seed)?;
     let mut random = Random(choices);
+    for run in 1..=runs {
+        play_run(data, &mut game, &mut random, actions);
+        if run < runs {
+            sail(data, &mut game, &mut random, map);
+        }
+    }
+    Ok(game)
+}
+
+fn sail(data: &GameData, game: &mut Game, random: &mut Random, map: &str) {
+    let possible = "nothing else happens between runs";
+    game.dispatch(Action::SetSail).expect(possible);
+    loop {
+        let all = data.upgrades.keys().map(|upgrade| Action::BuyUpgrade {
+            upgrade: upgrade.clone(),
+        });
+        let mut buys: Vec<Action> = all.filter(|buy| game.check(buy).is_ok()).collect();
+        let Some(count) = u32::try_from(buys.len()).ok().filter(|&n| n > 0) else {
+            break;
+        };
+        let buy = buys.swap_remove(random.below(count) as usize);
+        game.dispatch(buy).expect("it was just checked");
+    }
+    let map = map.to_owned();
+    game.dispatch(Action::StartRun { map }).expect(possible);
+}
+
+fn play_run(data: &GameData, game: &mut Game, random: &mut Random, actions: u32) {
     let mut done = 0;
     while done < actions {
         game.advance(1 + random.below(3000));
-        let mut possible = possible_actions(&game, data);
+        let mut possible = possible_actions(game, data);
         // Destroying is always possible, so keep it rare.
         if random.below(20) > 0 {
             possible.retain(|a| !matches!(a, Action::Destroy { .. }));
@@ -48,10 +90,9 @@ pub fn play_randomly(
         }
     }
     game.advance(random.below(3000));
-    Ok(game)
 }
 
-/// Every action that would succeed now.
+/// Every action on a tile that would succeed now.
 pub fn possible_actions(game: &Game, data: &GameData) -> Vec<Action> {
     let on_tile = |tile: Hex| {
         let builds = data.buildings.keys().map(move |building| Action::Build {

@@ -2,7 +2,7 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
-import type { Action, Choices, Cost, Inspection, Reason, Result, View } from "./types"
+import type { Action, Choices, Cost, Inspection, Reason, Result, Shrine, View } from "./types"
 
 const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
@@ -43,10 +43,14 @@ function firstGame(): Game {
 
 let game = firstGame()
 const readView = (): View => JSON.parse(game.view())
+const readShrine = (): Shrine => JSON.parse(game.shrine())
 const readInspection = (): Inspection => JSON.parse(game.devInspect())
 
 export const view = shallowRef(readView())
 export const inspection = shallowRef(readInspection())
+export const shrine = shallowRef(readShrine())
+/** Whether the player is looking at the shrine during a run. */
+export const visiting = ref(false)
 
 function refresh() {
   view.value = readView()
@@ -65,7 +69,9 @@ function replace(create: () => Game): boolean {
   }
   message.value = ""
   selected.value = "0,0"
+  visiting.value = false
   keepStored = false
+  shrine.value = readShrine()
   refresh()
   store()
   return true
@@ -106,7 +112,14 @@ export function dispatch(action: Action) {
     return failed(error)
   }
   message.value = "Err" in result ? describe(result.Err) : ""
-  if ("Ok" in result) keepStored = false
+  if ("Ok" in result) {
+    keepStored = false
+    if (action.type === "start_run") {
+      visiting.value = false
+      selected.value = "0,0"
+    }
+  }
+  shrine.value = readShrine()
   refresh()
   store()
 }
@@ -159,7 +172,7 @@ const missingText = (missing: Cost) =>
     .map(([resource, value]) => `${amount(value, true)} ${resource}`)
     .join(", ")
 
-const reasons: Record<Exclude<Reason["type"], "cannot_afford">, string> = {
+const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics">, string> = {
   hidden: "This tile is hidden.",
   already_owned: "You already own this.",
   not_owned: "You don't own this tile.",
@@ -171,10 +184,37 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford">, string> = {
   no_building: "There is no building.",
   wrong_terrain: "Wrong terrain.",
   max_level: "That level isn't possible.",
+  run_ended: "This run is over. Start a new one at the shrine.",
+  run_not_ended: "Only possible after setting sail.",
+  unknown_upgrade: "There is no such upgrade.",
+  unknown_map: "There is no such map.",
 }
 
-export const describe = (reason: Reason) =>
-  reason.type === "cannot_afford" ? `Missing ${missingText(reason.missing)}.` : reasons[reason.type]
+export const upgradeName = (id: string) =>
+  Object.values(shrine.value.branches)
+    .flat()
+    .find((upgrade) => upgrade.id === id)?.name ?? id
+
+export function describe(reason: Reason): string {
+  switch (reason.type) {
+    case "cannot_afford":
+      return `Missing ${missingText(reason.missing)}.`
+    case "locked":
+      return `Needs “${upgradeName(reason.upgrade)}” from the shrine.`
+    case "not_enough_relics":
+      return `Missing ${reason.missing} relics.`
+    default:
+      return reasons[reason.type]
+  }
+}
+
+/** Such as 1d 02h 03m 04s. */
+export function duration(ticks: number): string {
+  const seconds = Math.ceil(ticks / TICKS_PER_SECOND)
+  const rest = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
+  const [h, m, s] = rest.map((value) => String(value).padStart(2, "0"))
+  return `${Math.floor(seconds / 86_400)}d ${h}h ${m}m ${s}s`
+}
 
 function store() {
   if (!keepStored) localStorage.setItem(STORAGE_KEY, game.save())

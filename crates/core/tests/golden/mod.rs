@@ -3,14 +3,15 @@
 //! don't matter here. A mismatch means the rules changed.
 //!
 //! To record one: `cargo run -p hex-sim -- record crates/core/tests/golden/data
-//! <map> <seed> <choices> <actions> > crates/core/tests/golden/<name>.json`
+//! <map> <seed> <choices> <actions> [runs] > crates/core/tests/golden/<name>.json`
 
-use hex_core::{DataFiles, Game, GameData, Replay, generate};
+use hex_core::{DataFiles, GameData, Replay, generate};
 
-const GOLDEN: [(&str, &str); 3] = [
+const GOLDEN: [(&str, &str); 4] = [
     ("short", include_str!("short.json")),
     ("long", include_str!("long.json")),
     ("small_map", include_str!("small_map.json")),
+    ("third_run", include_str!("third_run.json")),
 ];
 
 pub fn data() -> GameData {
@@ -19,6 +20,7 @@ pub fn data() -> GameData {
         terrain: include_str!("data/terrain.toml"),
         buildings: include_str!("data/buildings.toml"),
         maps: include_str!("data/maps.toml"),
+        upgrades: include_str!("data/upgrades.toml"),
         costs: include_str!("data/costs.toml"),
         tables: include_str!("data/tables.toml"),
     })
@@ -35,12 +37,4 @@ pub fn check_replays() {
         let game = replay.play(data.clone()).unwrap();
         assert!(replay.matches(&game), "{name}: {}", game.state_hash());
     }
-}
-
-/// A save from every format there has been must load, now and always.
-pub fn check_old_saves() {
-    let save = include_str!("save_v1.json").trim_end();
-    let game = Game::load(data(), save).unwrap();
-    assert_eq!(game.replay().steps.len(), 25);
-    assert_eq!(game.save(), save);
 }

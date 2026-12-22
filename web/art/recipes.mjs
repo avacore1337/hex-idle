@@ -107,6 +107,12 @@ export const sprites = {
   ],
   "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
   "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],
+  "building-church": [["shadow"], ["building_church_blue", { scale: 1.15, at: [0, -0.05] }]],
+
+  // For the panels, not the map.
+  "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
+  "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
+
   "building-warehouse": [
     ["shadow"],
     ["building_home_B_blue", { scale: 1.35, at: [-0.15, -0.1] }],

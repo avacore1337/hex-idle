@@ -6,6 +6,7 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::upgrades::{self, Upgrades};
 use crate::{Amount, TICKS_PER_SECOND};
 
 /// The text of every data file.
@@ -15,6 +16,7 @@ pub struct DataFiles<'a> {
     pub terrain: &'a str,
     pub buildings: &'a str,
     pub maps: &'a str,
+    pub upgrades: &'a str,
     pub costs: &'a str,
     pub tables: &'a str,
 }
@@ -24,6 +26,7 @@ impl DataFiles<'_> {
     pub const BUILDINGS: &'static str = "buildings.toml";
     pub const TERRAIN: &'static str = "terrain.toml";
     pub const MAPS: &'static str = "maps.toml";
+    pub const UPGRADES: &'static str = "upgrades.toml";
     pub const COSTS: &'static str = "costs.toml";
     pub const TABLES: &'static str = "tables.toml";
 }
@@ -87,13 +90,11 @@ impl PerResource<Amount> {
     pub fn map(&self, f: impl Fn(Amount) -> Amount) -> PerResource<Amount> {
         self.zip(self, |amount, _| f(amount))
     }
+}
 
+impl<T: Copy> PerResource<T> {
     /// Combines each resource with the same one in `other`.
-    pub fn zip(
-        &self,
-        other: &PerResource<Amount>,
-        f: impl Fn(Amount, Amount) -> Amount,
-    ) -> PerResource<Amount> {
+    pub fn zip<U: Copy, V>(&self, other: &PerResource<U>, f: impl Fn(T, U) -> V) -> PerResource<V> {
         PerResource {
             timber: f(self.timber, other.timber),
             stone: f(self.stone, other.stone),
@@ -123,14 +124,6 @@ pub struct Economy {
     pub base_cap: Amount,
     /// How many tiles away the player can see from owned land.
     pub sight: u32,
-    pub reset: Reset,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Reset {
-    pub k: i64,
-    pub offset: i64,
 }
 
 /// `terrain.toml`, by terrain id.
@@ -167,7 +160,7 @@ pub struct MapSpec {
 /// `buildings.toml`, by building id.
 pub type Buildings = BTreeMap<String, Building>;
 
-/// A building either boosts, or produces, stores or both.
+/// A building either boosts, or makes faith, or produces, stores or both.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Building {
@@ -181,6 +174,8 @@ pub struct Building {
     /// Cap added by level 1. Each further level adds more; see `Costs`.
     pub capacity: Option<PerResource<Amount>>,
     pub boosts: Option<Boost>,
+    /// Makes it a church, which also gives relics for its levels.
+    pub faith_per_second: Option<Amount>,
     /// Added to the upgrade costs from some level on.
     pub later_upgrades: Option<LaterUpgrades>,
 }
@@ -213,6 +208,16 @@ pub struct Costs {
     pub copies: Growth,
     pub upgrade: Growth,
     pub capacity: Growth,
+    pub faith: Faith,
+}
+
+/// How much faith the relics of one run need.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Faith {
+    pub max_relics: u16,
+    pub first_relic: Amount,
+    pub growth: Amount,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -236,6 +241,8 @@ pub struct Growth {
 pub struct Tables {
     /// Entry `n` is the cost of the next claim after `n` claims.
     pub claim: PerResource<Vec<i64>>,
+    /// Entry `n` is the faith that one more relic needs after `n` relics.
+    pub faith: Vec<i64>,
     pub buildings: BTreeMap<String, BuildingTable>,
 }
 
@@ -258,6 +265,7 @@ pub struct SourceData {
     pub terrain: Terrains,
     pub buildings: Buildings,
     pub maps: Maps,
+    pub upgrades: Upgrades,
     pub costs: Costs,
 }
 
@@ -268,6 +276,7 @@ pub struct GameData {
     pub terrain: Terrains,
     pub buildings: Buildings,
     pub maps: Maps,
+    pub upgrades: Upgrades,
     pub tables: Tables,
 }
 
@@ -279,10 +288,12 @@ impl SourceData {
             terrain: from_toml(DataFiles::TERRAIN, files.terrain)?,
             buildings: from_toml(DataFiles::BUILDINGS, files.buildings)?,
             maps: from_toml(DataFiles::MAPS, files.maps)?,
+            upgrades: from_toml(DataFiles::UPGRADES, files.upgrades)?,
             costs: from_toml(DataFiles::COSTS, files.costs)?,
         };
         data.economy.validate()?;
         validate_buildings(&data.buildings, &data.terrain)?;
+        upgrades::validate(&data.upgrades, &data.buildings, &data.terrain)?;
         data.costs.validate()?;
         validate_maps(&data)?;
         Ok(data)
@@ -298,6 +309,7 @@ impl GameData {
             economy: source.economy,
             terrain: source.terrain,
             buildings: source.buildings,
+            upgrades: source.upgrades,
             maps: source.maps,
             tables,
         })
@@ -329,12 +341,6 @@ impl Economy {
             // Then nothing could ever be claimed.
             return Err(err("sight", "must be at least 1"));
         }
-        if self.reset.k <= 0 {
-            return Err(err("reset.k", "must be above 0"));
-        }
-        if self.reset.offset < 0 {
-            return Err(err("reset.offset", "must not be negative"));
-        }
         Ok(())
     }
 }
@@ -360,41 +366,39 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
                 return Err(DataError::new(file, field, "must be at least 2"));
             }
         }
-        match (
-            &building.produces_per_second,
-            &building.capacity,
-            &building.boosts,
-        ) {
-            (None, None, None) | (Some(_), _, Some(_)) | (_, Some(_), Some(_)) => {
-                let problem = "needs either `boosts`, or `produces_per_second`, `capacity` or both";
-                return Err(DataError::new(file, id, problem));
+        let kinds = [
+            building.produces_per_second.is_some() || building.capacity.is_some(),
+            building.boosts.is_some(),
+            building.faith_per_second.is_some(),
+        ];
+        if kinds.into_iter().filter(|&is| is).count() != 1 {
+            let problem = "needs either `boosts`, or `faith_per_second`, or \
+                           `produces_per_second`, `capacity` or both";
+            return Err(DataError::new(file, id, problem));
+        }
+        if let Some(faith) = building.faith_per_second {
+            check_per_tick(file, &field("faith_per_second"), faith)?;
+        }
+        if let Some(rate) = &building.produces_per_second {
+            check_rate(file, &field("produces_per_second"), rate)?;
+            if *rate == PerResource::default() {
+                let problem = "must produce something";
+                return Err(DataError::new(file, field("produces_per_second"), problem));
             }
-            (rate, capacity, None) => {
-                if let Some(rate) = rate {
-                    check_rate(file, &field("produces_per_second"), rate)?;
-                    if *rate == PerResource::default() {
-                        let problem = "must produce something";
-                        return Err(DataError::new(file, field("produces_per_second"), problem));
-                    }
-                }
-                if *capacity == Some(PerResource::default()) {
-                    let problem = "must store something";
-                    return Err(DataError::new(file, field("capacity"), problem));
-                }
+        }
+        if building.capacity == Some(PerResource::default()) {
+            let problem = "must store something";
+            return Err(DataError::new(file, field("capacity"), problem));
+        }
+        if let Some(boost) = &building.boosts {
+            let target = buildings.get(&boost.building);
+            if target.is_none_or(|b| b.produces_per_second.is_none()) {
+                let problem = format!("`{}` doesn't produce anything", boost.building);
+                return Err(DataError::new(file, field("boosts.building"), problem));
             }
-            (None, None, Some(boost)) => {
-                let target = buildings.get(&boost.building);
-                if target.is_none_or(|b| b.produces_per_second.is_none()) {
-                    let problem = format!("`{}` doesn't produce anything", boost.building);
-                    return Err(DataError::new(file, field("boosts.building"), problem));
-                }
-                if boost.percent == 0 {
-                    return Err(DataError::new(
-                        file,
-                        field("boosts.percent"),
-                        "must be above 0",
-                    ));
-                }
+            if boost.percent == 0 {
+                let problem = "must be above 0";
+                return Err(DataError::new(file, field("boosts.percent"), problem));
             }
         }
     }
@@ -407,17 +411,22 @@ impl Costs {
         for (field, count) in [
             ("max_level", self.max_level),
             ("claim.max_claims", self.claim.max_claims),
+            ("faith.max_relics", self.faith.max_relics),
         ] {
             if count == 0 {
                 return Err(DataError::new(file, field, "must be above 0"));
             }
         }
         check_cost(file, "claim.cost", &self.claim.cost)?;
+        if self.faith.first_relic == Amount::ZERO {
+            return Err(DataError::new(file, "faith.first_relic", "must be above 0"));
+        }
         for (field, growth) in [
             ("claim.growth", self.claim.growth),
             ("copies.growth", self.copies.growth),
             ("upgrade.growth", self.upgrade.growth),
             ("capacity.growth", self.capacity.growth),
+            ("faith.growth", self.faith.growth),
         ] {
             if growth.micros() < Amount::UNIT {
                 return Err(DataError::new(file, field, "must be at least 1"));
@@ -434,6 +443,8 @@ impl Tables {
         let file = DataFiles::TABLES;
         let claim = &source.costs.claim;
         check_cost_table("claim", &self.claim, &claim.cost, claim.max_claims)?;
+        let faith = &source.costs.faith;
+        check_table("faith", &self.faith, faith.first_relic, faith.max_relics)?;
         for id in self.buildings.keys() {
             if !source.buildings.contains_key(id) {
                 let problem = "is not in buildings.toml";
@@ -544,12 +555,17 @@ fn check_rate(file: &str, field: &str, rate: &PerResource<Amount>) -> Result<(),
         ("stone", rate.stone),
         ("metal", rate.metal),
     ] {
-        if amount.micros() % TICKS_PER_SECOND != 0 {
-            let problem = "has more than 5 decimals, so it isn't exact per tick";
-            return Err(DataError::new(file, format!("{field}.{resource}"), problem));
-        }
+        check_per_tick(file, &format!("{field}.{resource}"), amount)?;
     }
     Ok(())
+}
+
+fn check_per_tick(file: &str, field: &str, rate: Amount) -> Result<(), DataError> {
+    if rate.micros() % TICKS_PER_SECOND == 0 {
+        return Ok(());
+    }
+    let problem = "has more than 5 decimals, so it isn't exact per tick";
+    Err(DataError::new(file, field, problem))
 }
 
 fn check_cost_table(

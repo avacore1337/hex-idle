@@ -20,3 +20,9 @@ growth = "1.45"
 # Keep it close to upgrade.growth (DESIGN.md section 5).
 [capacity]
 growth = "1.45"
+
+# How much faith one more relic needs. A new run starts from the first again.
+[faith]
+max_relics = 100
+first_relic = "60"
+growth = "1.25"

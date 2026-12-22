@@ -40,6 +40,10 @@ pub fn times(cap: Amount, factor: Amount) -> Amount {
     clamp(units.saturating_mul(factor.micros()))
 }
 
+pub fn percent_of(amount: Amount, percent: u32) -> Amount {
+    clamp(amount.micros().saturating_mul(i64::from(percent)) / 100)
+}
+
 /// For display.
 pub fn per_second(per_tick: Amount) -> Amount {
     clamp(per_tick.micros().saturating_mul(TICKS_PER_SECOND))

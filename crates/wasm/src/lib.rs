@@ -11,6 +11,7 @@ const FILES: DataFiles = DataFiles {
     terrain: include_str!("../../../data/terrain.toml"),
     maps: include_str!("../../../data/maps.toml"),
     buildings: include_str!("../../../data/buildings.toml"),
+    upgrades: include_str!("../../../data/upgrades.toml"),
     costs: include_str!("../../../data/costs.toml"),
     tables: include_str!("../../../data/tables.toml"),
 };
@@ -78,6 +79,12 @@ impl WasmGame {
     /// Returns a diff that contains every visible tile.
     pub fn view(&self) -> Result<String, JsError> {
         Ok(serde_json::to_string(&self.0.view())?)
+    }
+
+    /// The upgrades, what they add up to, and what fits on which terrain. Only
+    /// actions change it, so there is no need to ask again after `advance`.
+    pub fn shrine(&self) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.0.shrine())?)
     }
 
     /// The run so far, for bug reports.

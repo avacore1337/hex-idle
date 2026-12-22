@@ -5,13 +5,15 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-use crate::income::{per_second, per_tick, soft_cap};
-use crate::{Amount, GameData, Hex, Map, PerResource, Step, generate};
+use crate::income::{per_second, per_tick, percent_of, soft_cap};
+use crate::{Amount, Bonuses, GameData, Hex, Map, PerResource, Step, generate};
 
 #[derive(Clone, Debug)]
 pub struct Game {
     data: GameData,
     state: State,
+    /// Follows from `state.meta.upgrades`.
+    bonuses: Bonuses,
 }
 
 /// Everything that a save contains.
@@ -21,17 +23,21 @@ pub(crate) struct State {
     pub(crate) run: Run,
 }
 
-/// Kept after a reset.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// Kept from run to run.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Meta {
     /// By map id.
     pub(crate) revealed: BTreeMap<String, BTreeSet<Hex>>,
+    /// Not spent yet.
+    pub(crate) relics: u32,
+    /// Level by upgrade id. Never 0.
+    pub(crate) upgrades: BTreeMap<String, u16>,
     /// Whether dev cheats were ever used. Left out of normal saves.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cheated: bool,
 }
 
-/// Cleared by a reset.
+/// Replaced by a new one after setting sail.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Run {
     pub(crate) map_id: String,
@@ -43,9 +49,14 @@ pub(crate) struct Run {
     pub(crate) owned: BTreeSet<Hex>,
     pub(crate) buildings: BTreeMap<Hex, Placed>,
     pub(crate) stock: PerResource<Amount>,
+    pub(crate) faith: Amount,
     /// Income actually received.
     pub(crate) total_produced: PerResource<Amount>,
-    /// Every action so far, so that any save can be replayed.
+    /// Set sail. Now is the time to buy upgrades and start the next run.
+    pub(crate) ended: bool,
+    /// What this run started with, and every action so far, so that any save
+    /// can be replayed.
+    pub(crate) start: Meta,
     pub(crate) steps: Vec<Step>,
 }
 
@@ -72,6 +83,16 @@ pub enum Action {
     Destroy {
         tile: Hex,
     },
+    /// Ends the run and collects its relics.
+    SetSail,
+    /// Only between runs.
+    BuyUpgrade {
+        upgrade: String,
+    },
+    /// Only between runs.
+    StartRun {
+        map: String,
+    },
     #[cfg(feature = "dev")]
     Cheat {
         cheat: crate::Cheat,
@@ -96,6 +117,19 @@ pub enum Reason {
     NoBuilding,
     WrongTerrain,
     MaxLevel,
+    /// Needs an upgrade from the shrine first.
+    Locked {
+        upgrade: String,
+    },
+    /// The run has ended, and the next one hasn't started.
+    RunEnded,
+    /// Only possible between runs.
+    RunNotEnded,
+    UnknownUpgrade,
+    UnknownMap,
+    NotEnoughRelics {
+        missing: u32,
+    },
     CannotAfford {
         missing: PerResource<Amount>,
     },
@@ -127,11 +161,26 @@ pub struct Diff {
     pub cap: PerResource<Amount>,
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
+    pub relics: Relics,
+    /// The run has ended, so nothing happens until the next one starts.
+    pub ended: bool,
     /// `None` when there is nothing left to claim.
     pub claim_cost: Option<PerResource<Amount>>,
     /// Cost of a new building, by building id.
     pub build_costs: BTreeMap<String, PerResource<Amount>>,
     pub tiles: BTreeMap<Hex, TileView>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Relics {
+    /// Not spent yet, from earlier runs.
+    pub owned: u32,
+    /// What setting sail now gives for the churches themselves.
+    pub from_churches: u32,
+    /// What setting sail now gives for the faith they have made.
+    pub from_faith: u32,
+    /// Until faith gives one more. `None` if it never will.
+    pub next_in_ticks: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -153,36 +202,48 @@ impl Game {
             .get(map_id)
             .ok_or_else(|| UnknownMap(map_id.to_owned()))?;
         let map = generate(spec, seed);
-        Ok(Game::on_map(data, map_id, seed, map))
+        Ok(Game::on_map(data, map_id, seed, map, Meta::default()))
     }
 
     /// Starts a run on an existing layout, which must fit `data`.
-    pub(crate) fn on_map(data: GameData, map_id: &str, seed: u32, map: Map) -> Game {
-        let state = State {
-            meta: Meta {
-                revealed: BTreeMap::new(),
-                cheated: false,
-            },
-            run: Run {
-                map_id: map_id.to_owned(),
-                seed,
-                map,
-                tick: 0,
-                owned: BTreeSet::new(),
-                buildings: BTreeMap::new(),
-                stock: data.economy.starting_stock.clone(),
-                total_produced: PerResource::default(),
-                steps: Vec::new(),
-            },
+    pub(crate) fn on_map(data: GameData, map_id: &str, seed: u32, map: Map, meta: Meta) -> Game {
+        let bonuses = Bonuses::new(&data.upgrades, &meta.upgrades);
+        let run = Run {
+            map_id: map_id.to_owned(),
+            seed,
+            map,
+            tick: 0,
+            owned: BTreeSet::new(),
+            buildings: BTreeMap::new(),
+            stock: data.economy.starting_stock.plus(&bonuses.starting_stock),
+            faith: Amount::ZERO,
+            total_produced: PerResource::default(),
+            ended: false,
+            start: meta.clone(),
+            steps: Vec::new(),
         };
-        let mut game = Game { data, state };
+        let mut game = Game {
+            data,
+            state: State { meta, run },
+            bonuses,
+        };
+        // The map may have changed since the last run on it.
+        let map = &game.state.run.map;
+        if let Some(revealed) = game.state.meta.revealed.get_mut(map_id) {
+            revealed.retain(|tile| map.contains_key(tile));
+        }
         game.take(Hex::CENTRE);
         game
     }
 
     /// `state` must have been checked against `data`.
     pub(crate) fn from_state(data: GameData, state: State) -> Game {
-        Game { data, state }
+        let bonuses = Bonuses::new(&data.upgrades, &state.meta.upgrades);
+        Game {
+            data,
+            state,
+            bonuses,
+        }
     }
 
     pub(crate) fn state(&self) -> &State {
@@ -211,8 +272,7 @@ impl Game {
 
     /// Every tile the player can see.
     pub fn tiles(&self) -> BTreeMap<Hex, TileView> {
-        let revealed = self.state.meta.revealed.get(&self.state.run.map_id);
-        self.tile_views(revealed.into_iter().flatten().copied())
+        self.tile_views(self.revealed())
     }
 
     /// Cost of the next claim, or `None` when only blocked tiles are left.
@@ -227,42 +287,92 @@ impl Game {
             return None;
         }
         // The core wasn't claimed.
-        self.data.tables.claim.entry(self.state.run.owned.len() - 1)
+        let claims = self.state.run.owned.len() - 1;
+        if claims < self.bonuses.free_claims as usize {
+            return Some(PerResource::default());
+        }
+        self.data.tables.claim.entry(claims)
     }
 
     /// Cost of a new building. `building` must exist in the data.
     fn build_cost(&self, building: &str) -> PerResource<Amount> {
         let placed = self.state.run.buildings.values();
         let count = placed.filter(|p| p.building == building).count();
-        self.data.tables.buildings[building]
-            .build
-            .entry(count)
-            .expect("the table is as long as the largest map")
+        let cost = self.data.tables.buildings[building].build.entry(count);
+        self.discounted(
+            building,
+            &cost.expect("the table is as long as the largest map"),
+        )
+    }
+
+    fn discounted(&self, building: &str, cost: &PerResource<Amount>) -> PerResource<Amount> {
+        if self.data.buildings[building].faith_per_second.is_none() {
+            return cost.clone();
+        }
+        let percent = 100_u32.saturating_sub(self.bonuses.church_discount);
+        cost.map(|amount| percent_of(amount, percent))
     }
 
     /// The whole view: what a diff would be if everything had changed.
     pub fn view(&self) -> Diff {
+        self.diff(self.revealed())
+    }
+
+    fn revealed(&self) -> impl Iterator<Item = Hex> {
         let revealed = self.state.meta.revealed.get(&self.state.run.map_id);
-        self.diff(revealed.into_iter().flatten().copied())
+        revealed.into_iter().flatten().copied()
     }
 
     /// Whether an action is possible now, and if so, what it costs.
     pub fn check(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
         let cost = self.price(action)?;
-        match self.state.run.stock.missing(&cost) {
-            Some(missing) => Err(Reason::CannotAfford { missing }),
-            None => Ok(cost),
+        if let Some(missing) = self.state.run.stock.missing(&cost) {
+            return Err(Reason::CannotAfford { missing });
         }
+        let missing = self
+            .relic_price(action)
+            .saturating_sub(self.state.meta.relics);
+        if missing > 0 {
+            return Err(Reason::NotEnoughRelics { missing });
+        }
+        Ok(cost)
     }
 
-    /// What an action costs, whether or not that is affordable. Fails if it
-    /// isn't possible for any other reason.
+    /// What an action costs in relics, if it is possible at all.
+    fn relic_price(&self, action: &Action) -> u32 {
+        let Action::BuyUpgrade { upgrade } = action else {
+            return 0;
+        };
+        let costs = self.data.upgrades.get(upgrade).map(|u| &u.costs);
+        let level = usize::from(self.upgrade_level(upgrade));
+        costs.and_then(|c| c.get(level)).copied().unwrap_or(0)
+    }
+
+    /// What an action costs, apart from relics, whether or not that is
+    /// affordable. Fails if it isn't possible for any other reason.
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
+        let between_runs = match action {
+            Action::BuyUpgrade { .. } | Action::StartRun { .. } => true,
+            #[cfg(feature = "dev")]
+            Action::Cheat { .. } => self.state.run.ended,
+            _ => false,
+        };
+        match (self.state.run.ended, between_runs) {
+            (true, false) => return Err(Reason::RunEnded),
+            (false, true) => return Err(Reason::RunNotEnded),
+            _ => {}
+        }
         match action {
             Action::Claim { tile } => self.claim_price(*tile),
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
+            Action::SetSail => Ok(PerResource::default()),
+            Action::BuyUpgrade { upgrade } => self.check_upgrade(upgrade),
+            Action::StartRun { map } => match self.data.maps.get(map) {
+                Some(_) => Ok(PerResource::default()),
+                None => Err(Reason::UnknownMap),
+            },
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
         }
@@ -271,11 +381,13 @@ impl Game {
     /// Does the action, or changes nothing and says why.
     pub fn dispatch(&mut self, action: Action) -> Result<Diff, Reason> {
         let cost = self.check(&action)?;
+        let relics = self.relic_price(&action);
         self.state.run.steps.push(Step {
             tick: self.state.run.tick,
             action: action.clone(),
         });
         self.state.run.stock = self.state.run.stock.minus(&cost);
+        self.state.meta.relics = self.state.meta.relics.saturating_sub(relics);
         let changed = self.apply(action);
         Ok(self.diff(changed))
     }
@@ -299,6 +411,25 @@ impl Game {
             Action::Destroy { tile } => {
                 self.state.run.buildings.remove(&tile);
                 self.with_neighbours(tile)
+            }
+            Action::SetSail => {
+                let relics = self.relics();
+                let earned = relics.from_churches.saturating_add(relics.from_faith);
+                self.state.meta.relics = relics.owned.saturating_add(earned);
+                self.state.run.ended = true;
+                Vec::new()
+            }
+            Action::BuyUpgrade { upgrade } => {
+                let level = self.upgrade_level(&upgrade).saturating_add(1);
+                self.set_upgrade(upgrade, level);
+                Vec::new()
+            }
+            Action::StartRun { map } => {
+                let spec = &self.data.maps[&map];
+                let (seed, layout) = (spec.seed, generate(spec, spec.seed));
+                let meta = std::mem::take(&mut self.state.meta);
+                *self = Game::on_map(self.data.clone(), &map, seed, layout, meta);
+                self.revealed().collect()
             }
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.apply_cheat(cheat),
@@ -328,6 +459,23 @@ impl Game {
                 all
             }
             Cheat::Own { tile } => self.take(tile),
+            Cheat::SetRelics { relics } => {
+                self.state.meta.relics = relics;
+                Vec::new()
+            }
+            Cheat::SetFaith { faith } => {
+                self.state.run.faith = faith;
+                Vec::new()
+            }
+            Cheat::SetUpgrade { upgrade, level } => {
+                self.set_upgrade(upgrade, level);
+                // It may help you see further, and change what buildings show.
+                let owned: Vec<Hex> = self.state.run.owned.iter().copied().collect();
+                for tile in owned {
+                    self.reveal_around(tile);
+                }
+                self.revealed().collect()
+            }
             Cheat::Place {
                 tile,
                 building,
@@ -350,6 +498,9 @@ impl Game {
     }
 
     pub(crate) fn pass_time(&mut self, ticks: u32) {
+        if self.state.run.ended {
+            return;
+        }
         // Only actions change these.
         let income = self.full_income();
         let cap = self.cap();
@@ -359,12 +510,94 @@ impl Game {
             self.state.run.stock = stock.plus(&received);
             self.state.run.total_produced = self.state.run.total_produced.plus(&received);
         }
+        let faith = self.faith_per_tick().micros().saturating_mul(ticks.into());
+        let faith = Amount::from_micros(faith).unwrap_or(Amount::MAX);
+        self.state.run.faith = self.state.run.faith.saturating_add(faith);
         self.state.run.tick = self.state.run.tick.saturating_add(u64::from(ticks));
     }
 
-    #[cfg(feature = "dev")]
     pub(crate) fn data(&self) -> &GameData {
         &self.data
+    }
+
+    pub(crate) fn bonuses(&self) -> &Bonuses {
+        &self.bonuses
+    }
+
+    pub(crate) fn upgrade_level(&self, upgrade: &str) -> u16 {
+        let level = self.state.meta.upgrades.get(upgrade);
+        level.copied().unwrap_or(0)
+    }
+
+    fn set_upgrade(&mut self, upgrade: String, level: u16) {
+        let upgrades = &mut self.state.meta.upgrades;
+        if level == 0 {
+            upgrades.remove(&upgrade);
+        } else {
+            upgrades.insert(upgrade, level);
+        }
+        self.bonuses = Bonuses::new(&self.data.upgrades, upgrades);
+    }
+
+    /// Whether another level can be bought, apart from its price.
+    fn check_upgrade(&self, id: &str) -> Result<PerResource<Amount>, Reason> {
+        let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
+        if usize::from(self.upgrade_level(id)) >= upgrade.costs.len() {
+            return Err(Reason::MaxLevel);
+        }
+        match &upgrade.requires {
+            Some(required) if self.upgrade_level(required) == 0 => Err(Reason::Locked {
+                upgrade: required.clone(),
+            }),
+            _ => Ok(PerResource::default()),
+        }
+    }
+
+    /// What there is, and what setting sail now would add.
+    fn relics(&self) -> Relics {
+        let mut from_churches: u32 = 0;
+        for placed in self.state.run.buildings.values() {
+            if self.data.buildings[&placed.building]
+                .faith_per_second
+                .is_some()
+            {
+                // Level n gives n relics on top of the levels before.
+                let level = u32::from(placed.level);
+                let relics = level * (level + 1) / 2;
+                from_churches = from_churches
+                    .saturating_add(relics)
+                    .saturating_add(self.bonuses.relics_per_church);
+            }
+        }
+        let mut from_faith = 0;
+        let mut left = self.state.run.faith.micros();
+        let mut next = None;
+        for &needed in &self.data.tables.faith {
+            if left < needed {
+                next = Some(needed - left);
+                break;
+            }
+            left -= needed;
+            from_faith += 1;
+        }
+        let per_tick = self.faith_per_tick().micros();
+        let ticks = next.filter(|_| per_tick > 0 && !self.state.run.ended);
+        Relics {
+            owned: self.state.meta.relics,
+            from_churches,
+            from_faith,
+            next_in_ticks: ticks.map(|n| n.unsigned_abs().div_ceil(per_tick.unsigned_abs())),
+        }
+    }
+
+    fn faith_per_tick(&self) -> Amount {
+        let placed = self.state.run.buildings.values();
+        placed
+            .filter_map(|p| {
+                let rate = self.data.buildings[&p.building].faith_per_second?;
+                Some(per_tick(rate, p.level, 0))
+            })
+            .fold(Amount::ZERO, Amount::saturating_add)
     }
 
     #[cfg(feature = "dev")]
@@ -399,7 +632,7 @@ impl Game {
         if self.placed(tile)?.is_some() {
             return Err(Reason::HasBuilding);
         }
-        self.check_fits(tile, building)?;
+        self.fits(&self.state.run.map[&tile], building)?;
         Ok(self.build_cost(building))
     }
 
@@ -424,21 +657,11 @@ impl Game {
         Ok(self.state.run.buildings.get(&tile))
     }
 
-    fn check_fits(&self, tile: Hex, building: &str) -> Result<(), Reason> {
-        let building = self.data.buildings.get(building);
-        let terrain = &building.ok_or(Reason::UnknownBuilding)?.terrain;
-        if terrain.contains(&self.state.run.map[&tile]) {
-            Ok(())
-        } else {
-            Err(Reason::WrongTerrain)
-        }
-    }
-
     /// `None` at the highest level.
     fn upgrade_cost(&self, placed: &Placed) -> Option<PerResource<Amount>> {
-        self.data.tables.buildings[&placed.building]
-            .upgrade
-            .entry(placed.level.into())
+        let table = &self.data.tables.buildings[&placed.building].upgrade;
+        let cost = table.entry(placed.level.into())?;
+        Some(self.discounted(&placed.building, &cost))
     }
 
     /// How much of each resource fits before the soft cap sets in, rounded
@@ -448,9 +671,14 @@ impl Game {
         let mut cap = PerResource::default().map(|_| base);
         for placed in self.state.run.buildings.values() {
             if let Some(table) = &self.data.tables.buildings[&placed.building].capacity {
+                let only_stores = self.data.buildings[&placed.building]
+                    .produces_per_second
+                    .is_none();
+                let bonus = if only_stores { self.bonuses.storage } else { 0 };
+                let percent = bonus.saturating_add(100);
                 let levels = 0..usize::from(placed.level);
                 for added in levels.filter_map(|level| table.entry(level)) {
-                    cap = cap.plus(&added);
+                    cap = cap.plus(&added.map(|amount| percent_of(amount, percent)));
                 }
             }
         }
@@ -467,7 +695,9 @@ impl Game {
                 income = income.plus(&rates.map(|rate| per_tick(rate, placed.level, boost)));
             }
         }
-        income
+        income.zip(&self.bonuses.income, |amount, bonus| {
+            percent_of(amount, bonus.saturating_add(100))
+        })
     }
 
     /// Percent that the neighbours add to the income of `building` on `tile`.
@@ -521,7 +751,7 @@ impl Game {
             .entry(self.state.run.map_id.clone())
             .or_default();
         let mut changed = Vec::new();
-        let sight = self.data.economy.sight;
+        let sight = self.data.economy.sight.saturating_add(self.bonuses.sight);
         let near = self.state.run.map.keys();
         for &next in near.filter(|next| tile.distance(**next) <= sight) {
             if revealed.insert(next) {
@@ -540,6 +770,8 @@ impl Game {
             stock: self.state.run.stock.clone(),
             cap,
             income_per_second: income.map(per_second),
+            relics: self.relics(),
+            ended: self.state.run.ended,
             claim_cost: self.claim_cost(),
             build_costs: buildings
                 .map(|id| (id.clone(), self.build_cost(id)))
@@ -588,6 +820,7 @@ pub(crate) mod tests {
     use crate::DataFiles;
 
     const EAST: Hex = Hex { q: 1, r: 0 };
+    const SOUTH: Hex = Hex { q: -1, r: 1 };
     const FAR_EAST: Hex = Hex { q: 2, r: 0 };
 
     fn same(amount: i64) -> PerResource<Amount> {
@@ -611,6 +844,7 @@ pub(crate) mod tests {
             terrain: include_str!("../tests/golden/data/terrain.toml"),
             buildings: include_str!("../tests/golden/data/buildings.toml"),
             maps: include_str!("../tests/golden/data/maps.toml"),
+            upgrades: include_str!("../tests/golden/data/upgrades.toml"),
             costs: include_str!("../tests/golden/data/costs.toml"),
             tables: include_str!("../tests/golden/data/tables.toml"),
         })
@@ -825,6 +1059,8 @@ pub(crate) mod tests {
         }
         game.state.run.map.insert(EAST, "forest".to_owned());
         game.state.run.map.insert(SOUTH_EAST, "hills".to_owned());
+        game.set_upgrade("lumber_mill".to_owned(), 1);
+        game.set_upgrade("smelter".to_owned(), 1);
         rich(&mut game);
         game
     }
@@ -1065,5 +1301,178 @@ pub(crate) mod tests {
         }
         assert_eq!(game.state.run.buildings.len(), largest - 1);
         assert!(game.view().build_costs["warehouse"].timber > Amount::ZERO);
+    }
+
+    fn buy(upgrade: &str) -> Action {
+        Action::BuyUpgrade {
+            upgrade: upgrade.to_owned(),
+        }
+    }
+
+    fn start_run() -> Action {
+        let map = "test".to_owned();
+        Action::StartRun { map }
+    }
+
+    #[test]
+    fn churches_give_relics_for_their_levels_and_their_faith() {
+        let mut game = settled();
+        assert_eq!(game.view().relics.next_in_ticks, None);
+        game.dispatch(build(WEST, "church")).unwrap();
+        let upgrade = Action::Upgrade { tile: WEST };
+        for expected in [1, 3, 6, 10] {
+            assert_eq!(game.view().relics.from_churches, expected);
+            game.dispatch(upgrade.clone()).unwrap();
+        }
+        // Destroying and building again doesn't add up.
+        game.dispatch(Action::Destroy { tile: WEST }).unwrap();
+        assert_eq!(game.view().relics.from_churches, 0);
+        let diff = game.dispatch(build(WEST, "church")).unwrap();
+        assert_eq!(diff.relics.from_churches, 1);
+
+        // 0.02 per second. The first relic needs 60, the second 75.
+        assert_eq!(diff.relics.next_in_ticks, Some(30_000));
+        let relics = game.advance(29_999).relics;
+        assert_eq!((relics.from_faith, relics.next_in_ticks), (0, Some(1)));
+        let relics = game.advance(1).relics;
+        assert_eq!((relics.from_faith, relics.next_in_ticks), (1, Some(37_500)));
+        assert_eq!(game.advance(37_500).relics.from_faith, 2);
+    }
+
+    #[test]
+    fn setting_sail_ends_the_run_and_starts_another() {
+        let mut game = settled();
+        game.dispatch(build(WEST, "church")).unwrap();
+        game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
+        assert_refused(&mut game, buy("more_stone"), Reason::RunNotEnded);
+        assert_refused(&mut game, start_run(), Reason::RunNotEnded);
+
+        let diff = game.dispatch(Action::SetSail).unwrap();
+        assert!(diff.ended);
+        assert_eq!(diff.relics.owned, 3);
+        // Time stands still, and nothing else can be done with the old run.
+        let before = game.state.clone();
+        game.advance(100);
+        assert_eq!(game.state, before);
+        assert_refused(&mut game, Action::SetSail, Reason::RunEnded);
+        assert_refused(&mut game, build(EAST, "lumberjack"), Reason::RunEnded);
+
+        assert_refused(&mut game, buy("luck"), Reason::UnknownUpgrade);
+        let upgrade = "more_stone".to_owned();
+        let locked = Reason::Locked { upgrade };
+        assert_refused(&mut game, buy("mountain_quarry"), locked);
+        assert_refused(&mut game, buy("smelter"), Reason::MaxLevel);
+        for left in [2, 1] {
+            let diff = game.dispatch(buy("more_stone")).unwrap();
+            assert_eq!(diff.relics.owned, left);
+        }
+        let poor = Reason::NotEnoughRelics { missing: 1 };
+        assert_refused(&mut game, buy("more_stone"), poor);
+        let map = "nowhere".to_owned();
+        assert_refused(&mut game, Action::StartRun { map }, Reason::UnknownMap);
+
+        let diff = game.dispatch(start_run()).unwrap();
+        assert_eq!(diff, game.view());
+        assert!(!diff.ended);
+        assert_eq!((diff.tick, diff.stock), (0, units(30, 15)));
+        assert_eq!((diff.relics.owned, diff.relics.from_churches), (1, 0));
+        // Core only: 0.5 stone and 30% more.
+        assert_eq!(diff.income_per_second, micros(1_000_000, 650_000, 0));
+        // What was seen stays visible.
+        assert_eq!(diff.tiles.len(), 20);
+        assert_eq!(diff.tiles.values().filter(|t| t.owned).count(), 1);
+    }
+
+    #[test]
+    fn upgrades_add_up() {
+        let mut game = settled();
+        game.state.run.stock = units(0, 0);
+        game.set_upgrade("more_timber".to_owned(), 10);
+        game.set_upgrade("much_more_timber".to_owned(), 5);
+        // 100% + 10 × 15% + 5 × 100%
+        assert_eq!(game.view().income_per_second.timber.micros(), 7_500_000);
+
+        rich(&mut game);
+        game.dispatch(build(WEST, "warehouse")).unwrap();
+        game.set_upgrade("more_storage".to_owned(), 2);
+        // 100 + 80 × 140%
+        assert_eq!(game.view().cap, same(212));
+
+        let before = game.view().build_costs;
+        game.set_upgrade("cheaper_churches".to_owned(), 3);
+        let after = game.view().build_costs;
+        assert_eq!(before["church"].timber.micros(), 150_000_000);
+        assert_eq!(after["church"].timber.micros(), 105_000_000);
+        assert_eq!(after["quarry"], before["quarry"]);
+        game.dispatch(build(SOUTH, "church")).unwrap();
+        game.set_upgrade("more_relics".to_owned(), 2);
+        assert_eq!(game.view().relics.from_churches, 3);
+    }
+
+    #[test]
+    fn upgrades_change_how_a_run_starts() {
+        let data = game(units(0, 0)).data;
+        let map = generate(&data.maps["first"], 1);
+        let meta = Meta {
+            upgrades: ["supplies", "free_claims", "longer_sight"]
+                .map(|id| (id.to_owned(), 1))
+                .into(),
+            ..Meta::default()
+        };
+        let mut game = Game::on_map(data, "first", 1, map, meta);
+        assert_eq!(*game.stock(), units(70, 35));
+        // Two steps instead of one.
+        assert_eq!(game.tiles().len(), 19);
+        assert_eq!(game.claim_cost(), Some(units(0, 0)));
+        let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        assert_eq!(diff.stock, units(70, 35));
+        // The free one still makes the next one dearer.
+        let second = game.data.tables.claim.entry(1);
+        assert_eq!(diff.claim_cost, second);
+    }
+
+    #[test]
+    fn upgrades_unlock_buildings_and_terrain() {
+        let mut game = settled();
+        game.set_upgrade("smelter".to_owned(), 0);
+        let locked = |upgrade: &str| Reason::Locked {
+            upgrade: upgrade.to_owned(),
+        };
+        assert_refused(&mut game, build(WEST, "smelter"), locked("smelter"));
+        let planting = locked("tree_planting");
+        assert_refused(&mut game, build(WEST, "lumberjack"), planting);
+        let fits = game.shrine().fits;
+        let needs = |terrain: &str, building: &str| {
+            let mut fits = fits[terrain].iter();
+            fits.find(|f| f.building == building)
+                .map(|f| f.needs.as_deref())
+        };
+        assert_eq!(needs("plains", "smelter"), Some(Some("smelter")));
+        assert_eq!(needs("plains", "warehouse"), Some(None));
+        assert_eq!(needs("mountain", "quarry"), Some(Some("mountain_quarry")));
+        assert_eq!(needs("mountain", "mine"), None);
+
+        game.set_upgrade("smelter".to_owned(), 1);
+        game.set_upgrade("tree_planting".to_owned(), 1);
+        game.dispatch(build(WEST, "smelter")).unwrap();
+        game.dispatch(build(SOUTH, "lumberjack")).unwrap();
+    }
+
+    #[test]
+    fn the_shrine_lists_upgrades_after_what_they_need() {
+        let game = settled();
+        let shrine = game.shrine();
+        let count: usize = shrine.branches.values().map(Vec::len).sum();
+        assert_eq!(count, game.data.upgrades.len());
+        for branch in shrine.branches.values() {
+            for (index, view) in branch.iter().enumerate() {
+                let required = &game.data.upgrades[&view.id].requires;
+                let mut before = branch[..index].iter();
+                let found = required
+                    .as_ref()
+                    .is_none_or(|id| before.any(|v| v.id == *id));
+                assert!(found, "{}", view.id);
+            }
+        }
     }
 }

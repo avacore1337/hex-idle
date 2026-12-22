@@ -24,6 +24,17 @@ pub enum Cheat {
         caps: Amount,
     },
     RevealAll,
+    SetRelics {
+        relics: u32,
+    },
+    SetFaith {
+        faith: Amount,
+    },
+    /// Also during a run. Level 0 takes it away.
+    SetUpgrade {
+        upgrade: String,
+        level: u16,
+    },
     /// Any tile on the map, even water.
     Own {
         tile: Hex,
@@ -53,6 +64,13 @@ pub struct Preset {
     /// The starting stock if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stock: Option<PerResource<Amount>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relics: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub faith: Option<Amount>,
+    /// Level by upgrade id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub upgrades: BTreeMap<String, u16>,
     /// Level by tile, by building id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub buildings: BTreeMap<String, BTreeMap<Hex, u16>>,
@@ -83,6 +101,12 @@ impl Preset {
         let mut game = Game::new(data, &self.map, seed).map_err(|e| e.to_string())?;
 
         let mut cheats: Vec<Cheat> = Vec::new();
+        cheats.extend(self.upgrades.iter().map(|(upgrade, &level)| {
+            let upgrade = upgrade.clone();
+            Cheat::SetUpgrade { upgrade, level }
+        }));
+        cheats.extend(self.relics.map(|relics| Cheat::SetRelics { relics }));
+        cheats.extend(self.faith.map(|faith| Cheat::SetFaith { faith }));
         cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
         for (building, tiles) in &self.buildings {
             cheats.extend(tiles.iter().map(|(&tile, &level)| Cheat::Place {
@@ -125,6 +149,9 @@ impl Game {
             fill: None,
             empty_tiles: run.owned.iter().filter(empty).copied().collect(),
             stock: Some(run.stock.clone()),
+            relics: Some(self.state().meta.relics),
+            faith: Some(run.faith),
+            upgrades: self.state().meta.upgrades.clone(),
             buildings,
         };
         toml::to_string(&BTreeMap::from([(name, preset)])).expect("a preset is valid TOML")
@@ -198,7 +225,20 @@ impl Game {
         };
         match cheat {
             Cheat::Free { action } => self.price(action).map(drop),
-            Cheat::SetStock { .. } | Cheat::Fill { .. } | Cheat::RevealAll => Ok(()),
+            Cheat::SetStock { .. }
+            | Cheat::Fill { .. }
+            | Cheat::RevealAll
+            | Cheat::SetRelics { .. }
+            | Cheat::SetFaith { .. } => Ok(()),
+            Cheat::SetUpgrade { upgrade, level } => {
+                let upgrade = self.data().upgrades.get(upgrade);
+                let levels = upgrade.ok_or(Reason::UnknownUpgrade)?.costs.len();
+                if usize::from(*level) <= levels {
+                    Ok(())
+                } else {
+                    Err(Reason::MaxLevel)
+                }
+            }
             Cheat::Own { tile } => on_map(tile),
             Cheat::Place {
                 tile,
@@ -289,6 +329,34 @@ mod tests {
     }
 
     #[test]
+    fn relics_and_upgrades() {
+        let mut game = new_game();
+        let set = |upgrade: &str, level| Cheat::SetUpgrade {
+            upgrade: upgrade.to_owned(),
+            level,
+        };
+        // Sees two steps instead of one, during the run.
+        let diff = cheat(&mut game, set("longer_sight", 1)).unwrap();
+        assert_eq!(diff.tiles.len(), 19);
+        cheat(&mut game, set("longer_sight", 0)).unwrap();
+        assert!(game.state().meta.upgrades.is_empty());
+        assert_eq!(
+            cheat(&mut game, set("luck", 1)),
+            Err(Reason::UnknownUpgrade)
+        );
+        assert_eq!(cheat(&mut game, set("smelter", 2)), Err(Reason::MaxLevel));
+
+        let relics = Cheat::SetRelics { relics: 9 };
+        assert_eq!(cheat(&mut game, relics).unwrap().relics.owned, 9);
+        game.dispatch(Action::SetSail).unwrap();
+        let upgrade = "smelter".to_owned();
+        let action = Box::new(Action::BuyUpgrade { upgrade });
+        let diff = cheat(&mut game, Cheat::Free { action }).unwrap();
+        assert_eq!(diff.relics.owned, 9);
+        assert_eq!(game.shrine().bonuses.unlocked.len(), 1);
+    }
+
+    #[test]
     fn revealing_everything() {
         let mut game = new_game();
         let diff = cheat(&mut game, Cheat::RevealAll).unwrap();
@@ -320,6 +388,11 @@ mod tests {
 
         // No metal without a mine, so don't even try.
         cheat(&mut game, Cheat::Own { tile: EAST }).unwrap();
+        let unlock = Cheat::SetUpgrade {
+            upgrade: "lumber_mill".to_owned(),
+            level: 1,
+        };
+        cheat(&mut game, unlock).unwrap();
         let mill = Action::Build {
             tile: EAST,
             building: "lumber_mill".to_owned(),
@@ -355,6 +428,7 @@ mod tests {
             terrain: include_str!("../../../data/terrain.toml"),
             buildings: include_str!("../../../data/buildings.toml"),
             maps: include_str!("../../../data/maps.toml"),
+            upgrades: include_str!("../../../data/upgrades.toml"),
             costs: include_str!("../../../data/costs.toml"),
             tables: include_str!("../../../data/tables.toml"),
         })

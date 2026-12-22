@@ -5,8 +5,3 @@ core_income_per_second = { timber = "1.0", stone = "0.5" }
 base_cap = "100"
 # How many tiles away you can see from land you own.
 sight = 2
-
-# reward = max(0, isqrt(total_produced / k) - offset), in whole units
-[reset]
-k = 400
-offset = 12

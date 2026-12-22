@@ -21,8 +21,8 @@ struct Choices {
     buildings: BTreeMap<String, String>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
-    /// Ids of the buildings that each terrain accepts.
-    fits: BTreeMap<String, Vec<String>>,
+    /// Highest level by upgrade id.
+    upgrades: BTreeMap<String, usize>,
 }
 
 #[wasm_bindgen(js_class = Game)]
@@ -31,16 +31,11 @@ impl WasmGame {
     pub fn dev_choices() -> Result<String, JsError> {
         let data = embedded_data()?;
         let presets = Preset::parse_all(PRESETS)?.into_iter();
-        let fitting = |terrain: &String| {
-            let buildings = data.buildings.iter();
-            let fits = buildings.filter(|(_, b)| b.terrain.contains(terrain));
-            fits.map(|(id, _)| id.clone()).collect()
-        };
         let choices = Choices {
-            fits: data
-                .terrain
-                .keys()
-                .map(|t| (t.clone(), fitting(t)))
+            upgrades: data
+                .upgrades
+                .into_iter()
+                .map(|(id, u)| (id, u.costs.len()))
                 .collect(),
             maps: data.maps.into_iter().map(|(id, m)| (id, m.seed)).collect(),
             presets: presets.map(|(id, p)| (id, p.description)).collect(),

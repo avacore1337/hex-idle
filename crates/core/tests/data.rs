@@ -6,6 +6,7 @@ const ECONOMY: &str = include_str!("golden/data/economy.toml");
 const BUILDINGS: &str = include_str!("golden/data/buildings.toml");
 const TERRAIN: &str = include_str!("golden/data/terrain.toml");
 const MAPS: &str = include_str!("golden/data/maps.toml");
+const UPGRADES: &str = include_str!("golden/data/upgrades.toml");
 const COSTS: &str = include_str!("golden/data/costs.toml");
 const TABLES: &str = include_str!("golden/data/tables.toml");
 
@@ -25,6 +26,7 @@ fn load_with(file: &str, from: &str, to: &str) -> Result<GameData, DataError> {
         buildings: &edit(DataFiles::BUILDINGS, BUILDINGS),
         terrain: &edit(DataFiles::TERRAIN, TERRAIN),
         maps: &edit(DataFiles::MAPS, MAPS),
+        upgrades: &edit(DataFiles::UPGRADES, UPGRADES),
         costs: &edit(DataFiles::COSTS, COSTS),
         tables: &edit(DataFiles::TABLES, TABLES),
     })
@@ -53,9 +55,10 @@ fn reads_every_value() {
     assert_eq!(data.economy.starting_stock, units("30", "15"));
     assert_eq!(data.economy.core_income_per_second, units("1", "0.5"));
     assert_eq!(data.economy.base_cap, Amount::parse("100").unwrap());
-    assert_eq!((data.economy.reset.k, data.economy.reset.offset), (400, 12));
 
-    assert_eq!(data.buildings.len(), 6);
+    assert_eq!(data.buildings.len(), 7);
+    let church = data.buildings["church"].faith_per_second;
+    assert_eq!(church, Some(Amount::parse("0.02").unwrap()));
     let camp = &data.buildings["lumberjack"];
     assert_eq!(camp.cost, units("15", "5"));
     assert_eq!(camp.produces_per_second, Some(units("1", "0")));
@@ -138,14 +141,6 @@ fn rejects_bad_values() {
         "base_cap = \"0.9\"",
         "base_cap",
         "at least 1",
-    );
-    assert_error(economy, "k = 400", "k = 0", "reset.k", "above 0");
-    assert_error(
-        economy,
-        "offset = 12",
-        "offset = -1",
-        "reset.offset",
-        "negative",
     );
     assert_error(
         economy,
@@ -313,4 +308,61 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
     assert_eq!(error.file, DataFiles::TABLES);
     assert_eq!(error.field, "buildings.lumberjack.build.timber");
     assert!(error.problem.contains("cargo xtask tables"));
+}
+
+#[test]
+fn rejects_upgrades_that_make_no_sense() {
+    let file = DataFiles::UPGRADES;
+    for (from, to, field, problem) in [
+        (
+            "costs = [5]",
+            "costs = []",
+            "tree_planting.costs",
+            "price above 0",
+        ),
+        (
+            "costs = [5]",
+            "costs = [0]",
+            "tree_planting.costs",
+            "price above 0",
+        ),
+        (
+            "costs = [5]",
+            "costs = [5, 6]",
+            "tree_planting.effect",
+            "one level",
+        ),
+        (
+            "requires = \"more_stone\"",
+            "requires = \"luck\"",
+            "mountain_quarry.requires",
+            "no upgrade `luck`",
+        ),
+        (
+            "costs = [1]",
+            "costs = [1]\nrequires = \"more_timber\"",
+            "lumber_mill.requires",
+            "circle",
+        ),
+        (
+            "unlock = \"lumber_mill\"",
+            "unlock = \"casino\"",
+            "lumber_mill.effect",
+            "unknown building",
+        ),
+        (
+            "terrain = \"mountain\"",
+            "terrain = \"lava\"",
+            "mountain_quarry.effect",
+            "unknown terrain",
+        ),
+        (
+            "church_discount = 10",
+            "church_discount = 20",
+            "cheaper_churches.effect",
+            "free",
+        ),
+    ] {
+        assert_error(file, from, to, field, problem);
+    }
 }

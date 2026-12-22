@@ -43,6 +43,7 @@ buildings = { lumberjack = { "1,-1" = 2, "-1,1" = 1 }, warehouse = { "1,0" = 2 }
 description = "No warehouse or quarry, and every price needs more stone than fits. Destroying something is the way out."
 map = "first"
 fill = "2.9"
+upgrades = { lumber_mill = 1, smelter = 1 }
 
 [stuck.buildings]
 lumberjack = { "1,-1" = 12, "-1,1" = 12, "2,0" = 12, "1,-2" = 12, "-1,2" = 12 }
@@ -54,6 +55,7 @@ smelter = { "-1,0" = 8, "1,1" = 8 }
 description = "About a third of the map, with some of every building."
 map = "first"
 fill = "0.5"
+upgrades = { lumber_mill = 1, smelter = 1 }
 empty_tiles = ["1,1", "1,-2"]
 
 [mid_run.buildings]
@@ -68,6 +70,7 @@ warehouse = { "1,0" = 5, "-1,0" = 4 }
 description = "Every tile except water has a level 10 building. Only upgrades are left."
 map = "first"
 fill = "1"
+upgrades = { lumber_mill = 1, smelter = 1 }
 
 [everything_built.buildings]
 lumber_mill = { "-4,3" = 10, "-3,2" = 10, "-3,4" = 10, "-2,-1" = 10, "-1,0" = 10, "-1,1" = 10, "-1,3" = 10, "1,-3" = 10, "1,-1" = 10, "1,0" = 10, "1,3" = 10, "2,-2" = 10, "3,-3" = 10, "3,-2" = 10, "4,-2" = 10, "4,0" = 10 }
@@ -76,3 +79,26 @@ mine = { "-4,2" = 10, "-3,0" = 10, "0,3" = 10, "2,-4" = 10, "2,-1" = 10, "2,1" =
 quarry = { "-3,-1" = 10, "-3,3" = 10, "-2,0" = 10, "-2,4" = 10, "-1,-2" = 10, "0,-2" = 10, "1,1" = 10, "3,-1" = 10, "3,1" = 10 }
 smelter = { "-4,1" = 10, "-4,4" = 10, "-2,3" = 10, "-1,4" = 10, "0,-1" = 10, "0,1" = 10, "0,4" = 10, "1,2" = 10, "4,-4" = 10 }
 warehouse = { "-3,1" = 10, "-2,-2" = 10, "-2,1" = 10, "-1,-3" = 10, "-1,-1" = 10, "0,-3" = 10, "0,2" = 10, "2,-3" = 10 }
+
+[before_sailing]
+description = "Two churches and some faith: a good moment to set sail."
+map = "first"
+fill = "0.8"
+faith = "200"
+upgrades = { lumber_mill = 1, smelter = 1 }
+
+[before_sailing.buildings]
+church = { "0,2" = 3, "-2,1" = 2 }
+lumberjack = { "1,-1" = 6, "-1,1" = 5, "2,0" = 4, "-1,2" = 3 }
+lumber_mill = { "0,1" = 3 }
+quarry = { "0,-1" = 5, "-2,2" = 3 }
+mine = { "2,-1" = 4, "0,-2" = 3 }
+smelter = { "2,-2" = 3, "-1,-1" = 2 }
+warehouse = { "1,0" = 5, "-1,0" = 4 }
+
+[later_run]
+description = "The start of a later run, with a few upgrades and relics to spend after it."
+map = "first"
+stock = { timber = "110", stone = "55" }
+relics = 5
+upgrades = { lumber_mill = 1, more_timber = 3, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }

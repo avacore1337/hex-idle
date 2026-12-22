@@ -174,6 +174,66 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })
 
+test("upgrades that are missing are greyed out with their name", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const plan = (name: string) =>
+    page
+      .getByRole("list", { name: "Can be built here" })
+      .getByRole("listitem")
+      .filter({ hasText: name })
+  await tile(page, "1,0").click()
+  await expect(plan("Warehouse")).not.toHaveClass(/locked/)
+  await expect(plan("Church")).not.toHaveClass(/locked/)
+  await expect(plan("Smelter")).toHaveClass(/locked/)
+  await expect(plan("Lumberjack")).toContainText("Needs “Tree planting”")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("smelter")
+  await button(page, "Set upgrade").click()
+  await expect(plan("Smelter")).not.toHaveClass(/locked/)
+})
+
+test("setting sail, buying upgrades and starting again", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  const relics = page.getByRole("region", { name: "Relics" })
+  const shrine = page.getByRole("region", { name: "Shrine" })
+  const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
+  // Levels 3 and 2: 6 + 3. And 200 faith is worth 60 + 75.
+  await expect(relics.locator("dd")).toContainText(["0", "+9", "+2"])
+
+  // Looking is always possible, buying isn't.
+  await button(page, "Shrine").click()
+  await expect(upgrade("more_stone").getByRole("button")).toBeDisabled()
+  await button(page, "Back to the map").click()
+  await expect(shrine).toHaveCount(0)
+
+  await button(page, "Set sail for +11").click()
+  await button(page, "Not yet").click()
+  await button(page, "Set sail for +11").click()
+  await button(page, "Yes, set sail").click()
+  await expect(shrine).toContainText("11 relics to spend")
+  await button(page, "+1 h").click()
+  await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("0")
+
+  await expect(upgrade("mountain_quarry")).toContainText("Needs “Better chisels”")
+  await upgrade("more_stone").getByRole("button").click()
+  await upgrade("more_stone").getByRole("button").click()
+  await upgrade("mountain_quarry").getByRole("button").click()
+  await expect(shrine).toContainText("5 relics to spend")
+  await expect(upgrade("mountain_quarry")).toContainText("1/1")
+  const summary = page.getByRole("region", { name: "Your bonuses" })
+  await expect(summary).toContainText("+30% stone")
+  await expect(summary).toContainText("Quarry on bare mountain")
+
+  // Being between runs survives a reload.
+  await page.reload()
+  await expect(shrine).toContainText("5 relics to spend")
+  await button(page, "Start a new run").click()
+  await expect(shrine).toHaveCount(0)
+  await expect(page.locator(".tile.owned")).toHaveCount(1)
+  await expect(relics.locator("dd").first()).toHaveText("5")
+  await relics.getByText("Your bonuses").click()
+  await expect(relics).toContainText("+30% stone")
+})
+
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()
@@ -182,7 +242,7 @@ test("cheats", async ({ page }) => {
   await expect(stock(page, "metal")).toHaveText("200.0")
 
   await tile(page, "3,0").click()
-  await page.getByLabel("level").fill("3")
+  await page.getByLabel("level", { exact: true }).fill("3")
   await button(page, "Place on 3,0").click()
   await expect(tile(page, "3,0")).toContainText("level 3")
 

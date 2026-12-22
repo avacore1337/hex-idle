@@ -8,13 +8,8 @@ import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
 
-const time = computed(() => {
-  const seconds = Math.floor(view.value.tick / 10)
-  const [days, hours] = [Math.floor(seconds / 86_400), Math.floor(seconds / 3600) % 24]
-  const rest = [Math.floor(seconds / 60) % 60, seconds % 60]
-  const [h, m, s] = [hours, ...rest].map((value) => String(value).padStart(2, "0"))
-  return `${days}d ${h}h ${m}m ${s}s`
-})
+// Only whole seconds that have passed.
+const time = computed(() => game.duration(view.value.tick - (view.value.tick % 10)))
 
 const preset = ref(Object.keys(choices.presets)[0] ?? "")
 const map = ref("first")
@@ -25,6 +20,9 @@ const cheat = (cheat: Cheat) => dispatch({ type: "cheat", cheat })
 const stock = reactive({ timber: "1000", stone: "1000", metal: "1000" })
 const building = ref("warehouse")
 const level = ref(1)
+const relics = ref(10)
+const upgrade = ref(Object.keys(choices.upgrades)[0] ?? "")
+const upgradeLevel = ref(1)
 
 const text = ref("")
 const copied = ref(false)
@@ -118,6 +116,25 @@ async function show(value: string) {
         <label>level <input v-model.number="level" type="number" min="1" max="40" /></label>
         <button @click="cheat({ type: 'place', tile: selected, building, level })">
           Place on {{ selected }}
+        </button>
+      </div>
+      <div class="row">
+        <label>relics <input v-model.number="relics" type="number" min="0" /></label>
+        <button @click="cheat({ type: 'set_relics', relics })">Set relics</button>
+      </div>
+      <div class="row">
+        <select v-model="upgrade" aria-label="Upgrade">
+          <option v-for="(_, id) in choices.upgrades" :key="id">{{ id }}</option>
+        </select>
+        <input
+          v-model.number="upgradeLevel"
+          aria-label="Upgrade level"
+          type="number"
+          min="0"
+          :max="choices.upgrades[upgrade]"
+        />
+        <button @click="cheat({ type: 'set_upgrade', upgrade, level: upgradeLevel })">
+          Set upgrade
         </button>
       </div>
     </fieldset>

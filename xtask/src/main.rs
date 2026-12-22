@@ -10,8 +10,8 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: cargo xtask <task>
 
   verify            run every check
-  tables            regenerate data/tables.toml
-  tables --check    fail if data/tables.toml is out of date";
+  tables            regenerate tables.toml
+  tables --check    fail if tables.toml is out of date";
 
 type Result<T = ()> = std::result::Result<T, String>;
 

@@ -1,5 +1,6 @@
 # `terrain` lists where it can stand.
-# A building either `boosts`, or has `produces_per_second`, `capacity` or both.
+# A building either `boosts`, or has `faith_per_second`, or has
+# `produces_per_second`, `capacity` or both.
 # `cost` is for the first one at level 1; costs.toml says how it grows.
 # Resources that aren't mentioned are 0.
 # After changing costs or capacity, run `cargo xtask tables`.
@@ -41,3 +42,11 @@ name = "Smelter"
 terrain = ["plains", "fields", "hills"]
 cost = { timber = "30", stone = "35" }
 boosts = { building = "mine", percent = 25 }
+
+# A church makes faith, and each relic in a run needs more faith than the last.
+# Level n also gives n relics by itself, if it still stands when you set sail.
+[church]
+name = "Church"
+terrain = ["plains"]
+cost = { timber = "150", stone = "200", metal = "60" }
+faith_per_second = "0.02"

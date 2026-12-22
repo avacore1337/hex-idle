@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate, unpack};
-use hex_sim::play_randomly;
+use hex_sim::play_runs;
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
 
@@ -14,8 +14,8 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
   replay <file> [data folder]
                           play a replay, or the run in an exported save, and
                           print the end state
-  record <data folder> <map> <seed> <choices> <actions>
-                          print a random replay
+  record <data folder> <map> <seed> <choices> <actions> [runs]
+                          print a random replay, of the last run
   bench                   time 30 simulated days; use `cargo run --release`";
 
 fn main() -> ExitCode {
@@ -25,7 +25,12 @@ fn main() -> ExitCode {
         ["check"] => check("data"),
         ["check", dir] => check(dir),
         ["bench"] => bench(),
-        ["record", dir, map, seed, choices, actions] => record(dir, map, seed, choices, actions),
+        ["record", dir, map, seed, choices, actions] => {
+            record(dir, map, seed, choices, actions, "1")
+        }
+        ["record", dir, map, seed, choices, actions, runs] => {
+            record(dir, map, seed, choices, actions, runs)
+        }
         ["replay", file] => replay(file, "data"),
         ["replay", file, dir] => replay(file, dir),
         ["map", id, ref seeds @ ..] => print_maps(id, seeds),
@@ -55,14 +60,22 @@ fn number<T: std::str::FromStr>(text: &str) -> Result<T, String> {
         .map_err(|_| format!("error: `{text}` is not a valid number"))
 }
 
-fn record(dir: &str, map: &str, seed: &str, choices: &str, actions: &str) -> Result<(), String> {
+fn record(
+    dir: &str,
+    map: &str,
+    seed: &str,
+    choices: &str,
+    actions: &str,
+    runs: &str,
+) -> Result<(), String> {
     let data = load(dir)?;
-    let game = play_randomly(
+    let game = play_runs(
         &data,
         map,
         number(seed)?,
         number(choices)?,
         number(actions)?,
+        number(runs)?,
     )
     .map_err(|e| format!("error: {e}"))?;
     println!("{}", game.replay().to_json());

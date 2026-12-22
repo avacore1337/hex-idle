@@ -4,8 +4,3 @@ starting_stock = { timber = "30", stone = "15" }
 core_income_per_second = { timber = "1.0", stone = "0.5" }
 base_cap = "100"
 sight = 1
-
-# reward = max(0, isqrt(total_produced / k) - offset), in whole units
-[reset]
-k = 400
-offset = 12

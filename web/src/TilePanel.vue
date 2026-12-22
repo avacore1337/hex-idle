@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import AmountList from "./AmountList.vue"
-import { check, choices, describe, dispatch, freePurchases, selected, view, waitFor } from "./game"
+import {
+  check,
+  choices,
+  describe,
+  dispatch,
+  freePurchases,
+  selected,
+  shrine,
+  view,
+  waitFor,
+} from "./game"
 import type { Action, Cost } from "./types"
 
 const NOTHING: Cost = { timber: "0", stone: "0", metal: "0" }
@@ -14,13 +24,19 @@ interface Option {
 
 const tile = computed(() => view.value.tiles[selected.value])
 
-/** What this terrain accepts. Buildings that never fit aren't mentioned. */
+/**
+ * What this terrain accepts, and after that what it could accept with an
+ * upgrade. Buildings that never fit aren't mentioned.
+ */
 const fitting = computed(() =>
-  (choices.fits[tile.value?.terrain ?? ""] ?? []).map((id) => ({
-    id,
-    name: choices.buildings[id] ?? id,
-    cost: view.value.build_costs[id] ?? NOTHING,
-  })),
+  (shrine.value.fits[tile.value?.terrain ?? ""] ?? [])
+    .map(({ building, needs }) => ({
+      id: building,
+      name: choices.buildings[building] ?? building,
+      cost: view.value.build_costs[building] ?? NOTHING,
+      problem: needs ? describe({ type: "locked", upgrade: needs }) : "",
+    }))
+    .sort((a, b) => Number(a.problem !== "") - Number(b.problem !== "")),
 )
 
 const actions = computed((): Option[] => {
@@ -69,7 +85,7 @@ const options = computed(() => {
       </template>
     </p>
     <ul>
-      <li v-for="option in options" :key="option.label">
+      <li v-for="option in options" :key="option.label" :class="{ locked: option.problem }">
         <button :disabled="!option.ok" @click="dispatch(option.action)">{{ option.label }}</button>
         <span v-if="option.problem">{{ option.problem }}</span>
         <template v-else>
@@ -89,9 +105,10 @@ const options = computed(() => {
     <template v-if="!tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
-        <li v-for="building in fitting" :key="building.id">
+        <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">
           <span>{{ building.name }}</span>
-          <AmountList :amounts="building.cost" />
+          <span v-if="building.problem">{{ building.problem }}</span>
+          <AmountList v-else :amounts="building.cost" />
         </li>
       </ul>
     </template>
