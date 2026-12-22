@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import centre from "./art/icon-shrine.webp"
 import { effectLines } from "./effects"
-import { describe, dispatch, freePurchases, shrine, view, visiting } from "./game"
+import { dispatch, freePurchases, shrine, view, visiting } from "./game"
 import { icon, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
@@ -35,10 +35,10 @@ function colour(id: string | null): string {
   return ARMS[upgrade.at] ?? colour(upgrade.requires)
 }
 
-const status = ({ cost, affordable, problem }: Upgrade) =>
+const status = ({ cost, affordable, needs_core_level }: Upgrade) =>
   cost === null
     ? "complete"
-    : affordable && problem?.type !== "core_too_low" ? "affordable" : "expensive"
+    : affordable && needs_core_level === null ? "affordable" : "expensive"
 
 const canBuy = ({ problem }: Upgrade) =>
   !problem || (freePurchases.value && problem.type === "not_enough_relics")
@@ -212,7 +212,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <template v-else>
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
           </template>
-          <p v-if="shown.problem?.type === 'core_too_low'">{{ describe(shown.problem) }}</p>
+          <p v-if="shown.needs_core_level !== null">Reach core level {{ shown.needs_core_level }} first.</p>
           <p v-if="shown.hints.length > 0">Opens up more</p>
           <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
         </div>

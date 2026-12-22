@@ -777,7 +777,7 @@ impl Game {
     }
 
     /// Whether another level can be bought, apart from its price.
-    fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
+    pub(crate) fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
         let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
         if usize::from(self.upgrade_level(id)) >= upgrade.costs.len() {
             return Err(Reason::MaxLevel);
@@ -1867,17 +1867,24 @@ pub(crate) mod tests {
         data.maps.insert("far".to_owned(), far);
         let mut game = Game::new(data, "test", 1).unwrap();
         game.state.meta.relics = 9;
+        // The page also says so during a run.
+        assert_eq!(game.shrine().upgrades["chart"].needs_core_level, Some(2));
         let map = "far".to_owned();
         let (start, buy) = (Action::StartRun { map }, buy("chart"));
 
         game.dispatch(Action::SetSail).unwrap();
         let upgrade = "chart".to_owned();
         assert_refused(&mut game, start.clone(), Reason::Locked { upgrade });
+        // Someone who got there by cheating has to leave again.
+        let here = std::mem::replace(&mut game.state.run.map_id, "far".to_owned());
+        assert_eq!(game.shrine().next_map, "first");
+        game.state.run.map_id = here;
         assert_refused(&mut game, buy.clone(), Reason::CoreTooLow { core_level: 2 });
         // Reaching it once is enough.
         game.dispatch(start_run()).unwrap();
         let tile = Hex::CENTRE;
         game.dispatch(Action::Upgrade { tile }).unwrap();
+        assert_eq!(game.shrine().upgrades["chart"].needs_core_level, None);
         game.dispatch(Action::SetSail).unwrap();
         game.dispatch(buy).unwrap();
         game.dispatch(start).unwrap();

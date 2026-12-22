@@ -219,6 +219,8 @@ pub struct UpgradeView {
     pub cost: Option<u32>,
     /// Whether there are enough relics for the next level.
     pub affordable: bool,
+    /// The core level that some run must reach first. `None` once it has.
+    pub needs_core_level: Option<u16>,
     /// Why it can't be bought now.
     pub problem: Option<Reason>,
 }
@@ -260,6 +262,10 @@ impl Game {
                 max_level: upgrade.costs.len(),
                 cost,
                 affordable: cost.is_some_and(|cost| cost <= self.relics_owned()),
+                needs_core_level: match self.check_upgrade(id) {
+                    Err(Reason::CoreTooLow { core_level }) => Some(core_level),
+                    _ => None,
+                },
                 problem: self.check(&action).err(),
             })
         };
@@ -280,8 +286,9 @@ impl Game {
                 .collect()
         };
         let maps = &self.data().maps;
-        let same = maps.get_key_value(self.map_id());
-        let next = same.or_else(|| maps.first_key_value());
+        let is_open = |id: &str| self.check_map(id).is_ok();
+        let same = Some(self.map_id()).filter(|id| is_open(id));
+        let next = same.or_else(|| maps.keys().map(String::as_str).find(|id| is_open(id)));
         let terrain = self.data().terrain.keys();
         Shrine {
             upgrades: upgrades
@@ -290,10 +297,12 @@ impl Game {
             bonuses: self.bonuses().clone(),
             maps: maps
                 .iter()
-                .filter(|(id, _)| self.check_map(id).is_ok())
+                .filter(|(id, _)| is_open(id))
                 .filter_map(|(id, map)| Some((id.clone(), map.name.clone()?)))
                 .collect(),
-            next_map: next.expect("the data has at least one map").0.clone(),
+            next_map: next
+                .expect("the data has a map that is open from the start")
+                .to_owned(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
         }
     }
@@ -413,6 +422,15 @@ pub(crate) fn validate(
             }
         };
         return err("effect", problem.into());
+    }
+
+    let needs_chart = |id: &String| {
+        let mut effects = upgrades.values().map(|upgrade| &upgrade.effect);
+        effects.any(|effect| matches!(effect, Effect::Map(map) if map == id))
+    };
+    if maps.keys().all(needs_chart) {
+        let problem = "leaves no map that is open from the start";
+        return Err(DataError::new(DataFiles::UPGRADES, "map", problem));
     }
 
     // Or sailing again and again at once would be the fastest way to relics.

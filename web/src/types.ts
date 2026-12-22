@@ -169,6 +169,8 @@ export interface Upgrade {
   requires: string | null
   /** Where those are that grow from it, also the hidden ones. */
   leads_to: string[]
+  /** The core level that some run must reach first. */
+  needs_core_level: number | null
   /** What each level adds. */
   effect: Effect
   /** What the levels you have add up to, and with one more. */
