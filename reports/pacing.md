@@ -9,7 +9,7 @@ Written by `cargo run --release -p hex-sim -- report`; don't edit it. Bots playe
 | production-heavy | 23 min | 9 | 18 | 73 | 170 | 44 | 4 | 350 |
 | good player | 22 min | 9 | 14 | 58 | 164 | 41 | 4 | 330 |
 | storage-heavy | 1h 17m | 2 | 10 | 34 | 117 | 32 | 4 | 118 |
-| casual | 22 min | 9 | 9 | 9 | 101 | 35 | 4 | 330 |
+| casual | 22 min | 9 | 9 | 9 | 90 | 28 | 4 | 330 |
 | careless 1 | 13h 47m | 0 | 2 | 2 | 5 | 41 | 3 | 152 |
 | careless 2 | never | 0 | 0 | 3 | 3 | 42 | 3 | 174 |
 | careless 3 | 1h 28m | 2 | 5 | 5 | 9 | 42 | 3 | 160 |
@@ -49,15 +49,15 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 30 min | 96 | 2031 | 9 | 36 |
-| 1h | 1h | 48 | 1498 | 9 | 55 |
-| 2h | 2h | 24 | 1304 | 9 | 90 |
-| 3h | 3h | 16 | 1098 | 10 | 104 |
-| 4h | 4h | 12 | 983 | 14 | 129 |
-| 6h | 6h | 8 | 772 | 31 | 137 |
-| 8h | 8h | 6 | 659 | 46 | 158 |
-| 12h | 12h | 4 | 524 | 58 | 202 |
-| 24h | 24h | 2 | 267 | 98 | 169 |
+| 30 min | 40 min | 70 | 1323 | 9 | 21 |
+| 1h | 1h | 47 | 1306 | 9 | 50 |
+| 2h | 2h | 24 | 1196 | 9 | 81 |
+| 3h | 3h | 16 | 1061 | 10 | 103 |
+| 4h | 4h | 12 | 970 | 14 | 122 |
+| 6h | 6h | 8 | 759 | 31 | 137 |
+| 8h | 8h | 6 | 660 | 46 | 162 |
+| 12h | 12h | 4 | 504 | 58 | 188 |
+| 24h | 24h | 2 | 282 | 98 | 184 |
 
 ## Targets from `DESIGN.md`
 
@@ -69,10 +69,10 @@ The good player sails again and again, and buys the cheapest upgrades in between
 | The first reset is possible after 60 to 120 minutes | 22 min for the good player | **no** |
 | The best first reset comes after 60 to 120 minutes and gives 3 to 9 relics | most relics per hour at 23 min, with 9 relics | **no** |
 | Missing the best reset time by 20% costs less than 10% | 72% when early, 15% when late | **no** |
-| Over many runs, the best reset time stays above 1 hour | runs of 30 min on average | **no** |
+| Over many runs, the best reset time stays above 1 hour | runs of 40 min on average | **no** |
 | The longest wait for a purchase is under 3 minutes in the first 30 minutes | 225 s | **no** |
 | The first hour is active: never 5 minutes without a purchase | 229 s | yes |
-| A player who looks in three times a day always has something to buy | purchases per visit: 38, 63, 18, 41, 26 | yes |
+| A player who looks in three times a day always has something to buy | purchases per visit: 9, 35, 4, 29, 2 | yes |
 | No building type fills more than half the tiles in the best runs | quarry, on 11 of 41 tiles | yes |
-| At least three of the first eight claims in run 4 are not among those in run 1 | 4 are new | yes |
+| At least three of the first eight claims in run 4 are not among those in run 1 | 3 are new | yes |
 | No amount can exceed 1e12 units | the most in store was 89.8M | yes |

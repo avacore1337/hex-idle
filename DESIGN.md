@@ -95,7 +95,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
-- **The button only appears once the core is level 3**, in the first run, so that nobody resets too early without knowing what it does. [decided; default: only in the first run] It counts as the first run until you have relics or an upgrade.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 20. [tune] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -127,6 +127,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Waves:** a later wave of upgrades also needs a second resource, which you can only get on the second map. [owner's idea; details open] Everything built now belongs to the first wave and needs only relics.
 - Starting supplies never pay for anything that gives relics, so they have no metal. Otherwise setting sail again and again at once would be the fastest way to relics. [default]
 - **Each upgrade is worth its price when you can first afford it.** [decided] `cargo run --release -p hex-sim -- upgrades` measures how much time each one saves then, and writes [`reports/upgrades.md`](reports/upgrades.md).
+- **One cheap upgrade leads into each arm**, so it is clear which tree is which. There is free space around the middle and between the arms; not every place has to be filled. [decided]
 - The tree gets smaller on the screen as it grows outwards, so that it always fits. [default]
 - Each arm has its own colour. [default]
 - Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
@@ -141,14 +142,17 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Arm | Upgrades [tune] |
 |---|---|
 | Middle | +50% income of everything (once) |
-| Wood | +25% timber (5) → lumber mill → stronger mills (3) → +40% (5). Or cheaper lumberjacks (3) → lumberjacks on plains → +100% (5), and lumberjacks on fields |
-| Stone | +25% stone (5) → quarries on bare mountains → +40% (5) → +100% (5). Or cheaper quarries (3) → quarries on fields, and on plains |
-| Metal | +25% metal (5) → smelter → stronger smelters (3) → +40% (5). Or cheaper mines (3) → mines on bare mountains → +100% (5) |
-| Warehouses | +40% storage (5) → more room in the core (4) → +60% (5). Or cheaper warehouses (3) → warehouses on hills → +150% (5) |
-| Settling | starting supplies (3) → free claims (5) → cheaper land (4). Or see further → start at core level 2 → cheaper core levels (3), and much larger supplies (3) |
-| Faith | cheaper churches (5) → +25% faith (5) → +1 relic per church (3). Or churches on fields → +100% faith (3) → even cheaper churches (2) |
+| Wood | +25% timber (5) → lumber mill → stronger mills (3) → +40% (5) → mills on hills. Or cheaper lumberjacks (3) → lumberjacks on plains → +100% (5), or on fields |
+| Stone | +25% stone (5) → quarries on bare mountains → +40% (5) → +100% (5). Or cheaper quarries (3) → quarries on fields → on plains, or in forests |
+| Metal | +25% metal (5) → smelter → stronger smelters (3) → +40% (5) → smelters on bare mountains. Or cheaper mines (3) → mines on bare mountains → +100% (5) |
+| Warehouses | +40% storage (5) → more room in the core (4) → +60% (5). Or cheaper warehouses (3) → warehouses on hills → +150% (5), or in forests |
+| Settling | starting supplies (3) → see further → **Sea chart**, the way to map 2. Or free claims (5) → cheaper land (4) → start at core level 2 → cheaper core levels (3), or much larger supplies (3) |
+| Faith | cheaper churches (5) → +25% faith (5) → +1 relic per church (3). Or churches on fields → +100% faith (3) → even cheaper churches (2), or churches on hills |
 
 ## 3. Maps
+
+- **The way to map 2:** once the core has reached level 5 in any run, the Sea chart can be bought for 40 relics. [decided for now; tune] The aim is to get there after 8 to 12 runs, or 3 to 5 days. [default]
+- Map 2 is a coast. For now it is only a simple layout with the same terrain, so that there is a goal to balance towards. Its own resource and buildings come later. [decided]
 
 - **Maps are part fixed, part random.** The rings around the core are fixed by hand (two on map 1). The rest comes from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now, evaluated in E3]
 - **Map 1 is the same every run**, because its seed is fixed. 127 tiles, 6 steps in every direction. [decided: same map; tune: size, mix, seed]

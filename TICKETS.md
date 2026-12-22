@@ -83,7 +83,7 @@ See `DECISIONS.md`. Settle D1 and D2 here.
 
 ### 7b. Tutorial system
 Comes after E2, because its steps depend on the numbers. One step at a time, each with a short text, something to point at and a goal.
-- **First run:** claim a tile, build a lumberjack, build a warehouse, upgrade a building, upgrade the core, claim ruins, set sail at core level 3.
+- **First run:** claim a tile, build a lumberjack, build a warehouse, upgrade a building, upgrade the core, claim ruins, set sail at 3 relics.
 - **First time at the shrine:** what relics are for, and the central upgrade.
 - **Later:** a hint the first time something new shows up, such as a church, a boosting building or a full store.
 - The steps are in `data/`, and `core` decides when one is done. The UI only shows it. A step that you have already done is skipped.
