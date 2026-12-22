@@ -380,7 +380,8 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(tile(page, "0,5")).not.toHaveClass(/opening/)
   // Water stays out of reach.
   await expect(opening.filter({ hasText: "Water" })).toHaveCount(0)
-  await button(page, "3× cap").click()
+  for (const name of ["timber", "stone", "metal"]) await page.getByLabel(name).fill("20000")
+  await button(page, "Set").click()
   await expect(opening).toHaveCount(0)
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)
   await expect(change("claim distance")).toContainText("3 → 4")
@@ -420,6 +421,23 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Plains" })).toBeVisible()
   await expect(button(page, "Church")).toBeVisible()
   await expect(button(page, "Claim ruins")).toHaveCount(0)
+})
+
+test("ruins farther away give more relics", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await button(page, "Reveal map").click()
+  await page.getByLabel("core level").fill("5")
+  await button(page, "Set core level").click()
+  const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
+  for (const [id, change] of [
+    ["3,-3", "15 → 17"],
+    ["-4,3", "15 → 19"],
+    ["1,4", "15 → 23"],
+    ["6,-3", "15 → 30"],
+  ] as const) {
+    await tile(page, id).click()
+    await expect(relics).toContainText(change)
+  }
 })
 
 test("cheats", async ({ page }) => {
