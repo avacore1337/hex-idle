@@ -489,6 +489,7 @@ li {
 }
 
 li .changes {
+  font-size: 13px;
   grid-column: 2;
   color: #a9b1b9;
 }
