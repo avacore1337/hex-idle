@@ -54,6 +54,10 @@ pub fn play_runs(
     for run in 1..=runs {
         play_run(data, &mut game, &mut random, actions);
         if run < runs {
+            // The first run can't end before the core is high enough.
+            while game.check(&Action::SetSail).is_err() {
+                play_run(data, &mut game, &mut random, 10);
+            }
             sail(data, &mut game, &mut random, map);
         }
     }

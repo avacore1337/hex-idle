@@ -71,3 +71,11 @@ fn sailing_starts_a_new_run() {
     let last = log.samples.last().unwrap();
     assert_eq!(last.run as usize, log.sailed.len() + 1);
 }
+
+#[test]
+fn a_random_player_keeps_playing_until_it_can_sail() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = hex_sim::load_data(&dir).unwrap();
+    let game = hex_sim::play_runs(&data, "first", 1, 1, 20, 2).unwrap();
+    assert!(!game.view().ended);
+}

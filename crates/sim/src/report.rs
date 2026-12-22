@@ -11,8 +11,9 @@ use crate::parquet::{self, Column};
 
 /// A first run is worth ending at this many relics.
 const ENOUGH: u32 = 5;
-/// And at most this many, or relics come too easily.
-const PLENTY: u32 = 8;
+/// What the best first run should give, for a player in a hurry and for one
+/// who also claims the near ruins.
+const FIRST_RELICS: std::ops::RangeInclusive<u32> = 3..=9;
 const GOOD: &str = "good player";
 const PRODUCTION: &str = "production-heavy";
 const STORAGE: &str = "storage-heavy";
@@ -42,7 +43,13 @@ pub struct Report {
 /// If the map doesn't exist.
 pub fn write(data: &GameData, map: &str, ticks: u64) -> Report {
     let logs = play_all(data, map, ticks);
-    let text = Page { logs: &logs, ticks }.write();
+    let first_sail = data.economy.first_sail_core_level;
+    let text = Page {
+        logs: &logs,
+        ticks,
+        first_sail,
+    }
+    .write();
     Report { text, logs }
 }
 
@@ -88,6 +95,8 @@ fn sailing(minutes: u64) -> String {
 struct Page<'a> {
     logs: &'a [(String, Log)],
     ticks: u64,
+    /// The core level that the first run needs before it can end.
+    first_sail: u16,
 }
 
 /// Whether a target was met, or `None` if this length can't tell.
@@ -253,6 +262,11 @@ impl Page<'_> {
 
     fn verdicts(&self) -> Vec<(&'static str, String, Verdict)> {
         let good = self.log(GOOD);
+        let first = good.samples.iter().take_while(|s| s.run == 1);
+        let possible = first
+            .into_iter()
+            .find(|s| s.core_level >= self.first_sail)
+            .map(|s| s.tick);
         let (best_name, best) = self.best_first_run();
         let mut all = vec![
             self.extremes(),
@@ -267,9 +281,9 @@ impl Page<'_> {
                 best.and_then(|best| self.within(self.careless_time(), 0, 4 * best)),
             ),
             (
-                "A first run gives 5 relics after 2 to 4 hours",
-                format!("{} for the good player", maybe(good.time_to(ENOUGH))),
-                self.within(good.time_to(ENOUGH), 2 * HOUR, 4 * HOUR),
+                "The first reset is possible after 60 to 120 minutes",
+                format!("{} for the good player", maybe(possible)),
+                self.within(possible, HOUR, 2 * HOUR),
             ),
         ];
         all.extend(self.best_reset());
@@ -358,15 +372,15 @@ impl Page<'_> {
         let (early, late) = (loss(0.8), loss(1.2));
         vec![
             (
-                "The best first reset comes after 2 to 4 hours and gives 5 to 8 relics",
+                "The best first reset comes after 60 to 120 minutes and gives 3 to 9 relics",
                 format!(
                     "most relics per hour at {}, with {} relics",
                     maybe(peak.map(|sample| sample.tick)),
                     peak.map_or(0, |sample| sample.relics)
                 ),
-                self.within(peak.map(|s| s.tick), 2 * HOUR, 4 * HOUR)
+                self.within(peak.map(|s| s.tick), HOUR, 2 * HOUR)
                     .map(|in_time| {
-                        in_time && peak.is_some_and(|s| (ENOUGH..=PLENTY).contains(&s.relics))
+                        in_time && peak.is_some_and(|s| FIRST_RELICS.contains(&s.relics))
                     }),
             ),
             (

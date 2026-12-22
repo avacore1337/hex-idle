@@ -308,6 +308,12 @@ test("the first run ends from core level 3 on, and the middle comes first", asyn
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   await upgrade("more_stone").click()
   await expect(page.getByRole("tooltip")).toContainText("Tier I")
+  // One you own lights up under the mouse too.
+  const background = () =>
+    upgrade("more_stone").locator("span").evaluate((span) => getComputedStyle(span).background)
+  const lit = await background()
+  await upgrade("supplies").hover()
+  expect(await background()).not.toBe(lit)
   // Nothing grows from the last one of an arm.
   await upgrade("much_more_stone").hover()
   await expect(page.getByRole("tooltip")).toContainText("Tier II")

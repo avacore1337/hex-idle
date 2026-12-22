@@ -451,11 +451,6 @@ p {
   clip-path: inherit;
 }
 
-.node:hover > span,
-.node:focus-visible > span {
-  background: color-mix(in srgb, var(--arm) 55%, #39434e);
-}
-
 /* Brighter once you have a level. */
 .node.owned > span {
   background: radial-gradient(
@@ -463,6 +458,11 @@ p {
     color-mix(in srgb, var(--arm) 90%, #fff),
     color-mix(in srgb, var(--arm) 40%, #1d2228)
   );
+}
+
+.node:hover > span,
+.node:focus-visible > span {
+  background: color-mix(in srgb, var(--arm) 60%, #8b98a6);
 }
 
 /* In the pictures, the middle of the tile is 57% from the top. */
