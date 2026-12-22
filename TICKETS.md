@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, **E1**, 5b, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, **E1**, 5b, 6a, 6b, 6c, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
@@ -50,12 +50,20 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 - **Inspect:** tick, income per resource, soft cap percentage, boosts per tile, why an action is locked, state hash. Copy and load saves and replays, with saves as exported text or as readable JSON to edit.
 - **Checks:** every preset loads, tested in `verify`, so a preset that no longer fits the game fails the build. Cheats go through `core` behind a `dev` feature, and the release build doesn't contain them. Cheats are recorded in replays, and a save that used them is marked.
 
-### 6. Reset and first permanent upgrades
-`Reset`, the reward formula, `BuyPermanent` and four upgrades: extra starting tile, longer sight, a softer cap curve, and opening the mountain pass.
-- **More terrain (owner's wish):** an upgrade that lets buildings stand on terrain they normally can't.
-- **Boosters (owner's wish):** the smelter and lumber mill are locked until an upgrade unlocks them.
-- Until then, the tile panel shows both kinds greyed out, with the upgrade they need. `core` says which, not the UI.
-- **Checks:** a reset clears `run` and keeps `meta`. The reward matches a table of known values.
+### 6a. Storage per resource
+Each resource gets its own cap. Production buildings add a little to the cap of what they make.
+- **Checks:** hand-calculated caps, and a store that is full of one resource doesn't slow the others.
+
+### 6b. Churches, setting sail and the shrine
+Churches with base relics and faith, `Reset { map }`, `BuyPermanent`, the upgrade tree and its summary. See `DESIGN.md`. All prices are placeholders until E2.
+- **Boosters (owner's wish):** the smelter and lumber mill are locked until an upgrade unlocks them. Until then the tile panel shows them greyed out, with the upgrade they need. `core` says which, not the UI.
+- **Pictures:** church, ship and shrine, all from the KayKit pack.
+- **Dev UI:** give relics, buy upgrades for free, a preset just before a reset and one with some upgrades.
+- **Checks:** a reset clears `run` and keeps `meta`. Relics match a table of known values. Destroying and rebuilding a church gains nothing.
+
+### 6c. Ruins and more terrain
+Ruins that give relics when claimed, in every run. The upgrades that let buildings stand on terrain they normally can't, greyed out in the tile panel until you have them.
+- **Checks:** a ruin pays once per run. It is far enough out that a very short run can't reach it cheaply.
 
 ### 7. Bots and pacing report
 Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
@@ -92,7 +100,7 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 | # | Question | Needed by | Starting point |
 |---|---|---|---|
 | D1 | How do we make overbuilding storage cost more? | E2 | Partly answered: each warehouse makes the next one dearer. Simulate whether that is enough |
-| D2 | How should the reward offset grow with permanent upgrades? With a fixed one, each doubling of income halves the best run length | E2 | Raise it with each reset or map, then simulate runs 1-8 |
+| D2 | Do later runs become too short as permanent upgrades raise income? | E2 | Church and faith costs grow exponentially, which should help. Simulate runs 1-8 |
 | D3 | Can a building be replaced, and what is refunded? | 3 | Answered: destroy it for free, no refund |
 | D4 | Are more adjacency bonuses needed than lumber mill and smelter? | 8 | No. Bonuses are visible before you build |
 | D5 | Is metal worth having, and what is it spent on besides lumber mills? | E2 | Bridges and later buildings |

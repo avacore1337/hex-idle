@@ -39,9 +39,9 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 | Building | Stands on | Does |
 |---|---|---|
-| Lumberjack | forest, forested hills | timber |
-| Quarry | hills, forested hills, rich mountain | stone |
-| Mine | hills, forested hills, rich mountain | metal |
+| Lumberjack | forest, forested hills | timber, and a little room for it |
+| Quarry | hills, forested hills, rich mountain | stone, and a little room for it |
+| Mine | hills, forested hills, rich mountain | metal, and a little room for it |
 | Warehouse | plains, fields, bare mountain | raises the cap of every resource |
 | Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
 | Smelter | plains, fields, hills | boosts neighbouring mines |
@@ -57,6 +57,8 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 Below the cap, income is 100%. Above it, income falls along a smooth curve, not in steps. A small drop right at the cap is allowed if it plays better.
 
+Each resource has its own cap. Warehouses raise all three, and each production building raises the cap of what it makes a little. [decided; tune: a tenth of a warehouse of the same level]
+
 Caps are rounded down to whole units.
 
 Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3× cap.
@@ -71,16 +73,34 @@ Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3
 
 Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default]
 
-### Reset
-- Resets the run: tiles, buildings, resources. Keeps permanent upgrades and unlocked maps. [decided]
-- Reward: `max(0, isqrt(total_produced / K) - OFFSET)`, using integer square root. `total_produced` counts only income actually received. [tune]
-- The offset is essential. Without it, very short runs pay best (section 6).
-- `OFFSET` must also grow as permanent upgrades raise income, or later runs become too short. The rule is open (ticket D2).
-- The UI shows the reward now, points per minute so far, and time to the next point.
+### Reset: setting sail
+- A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
+- Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
+- **Relics** are what a run earns. They come from churches and ruins, not from total production. [decided]
+- Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
 
-### Permanent upgrades
-- Mostly change how you play: extra starting tiles, see one ring further, new buildings, a softer cap curve, passes to closed regions. [default]
+**Churches** stand on plains and give relics in two ways: [decided; tune: numbers]
+- **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
+- **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
+- The first church is fairly expensive and needs metal, so that very short runs don't pay best. [default]
+- The UI shows the relics you would get now and the time to the next one.
+
+**Ruins** are places on the map, a few rings out, that give relics when claimed, in every run. [decided: ruins; default: every run]
+
+### Permanent upgrades: the shrine
+- A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
+- The first run has no lumber mill or smelter. [decided]
+- Levels of one bonus add up, and so do the small and the large upgrade for the same thing: ten times +15% and five times +100% give +650%, or 7.5×. [decided]
+- A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
+
+| Branch | Upgrades [tune] |
+|---|---|
+| Wood | lumber mill (once), +15% timber (10 levels), lumberjacks on plains (once), +100% timber (5 levels) |
+| Stone and metal | smelter (once), +15% and +100% for stone and for metal, quarries and mines on bare mountains (once) |
+| Warehouses | +20% warehouse storage, then +100% |
+| Settling | starting supplies, first claims free, see one step further (once) |
+| Faith | cheaper churches, then +1 relic per church |
 
 ## 3. Maps
 
@@ -115,8 +135,8 @@ xtask/        verify
 
 ```text
 Game { version, meta, run }
-meta  permanent upgrades, points, unlocked maps, revealed tiles per map
-run   map id, seed, tick, tiles, resources, total_produced
+meta  permanent upgrades, relics, unlocked maps, revealed tiles per map
+run   map id, seed, tick, tiles, resources, faith, total_produced
 ```
 
 ### API
@@ -144,7 +164,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`
 3. **Every tick is stepped.** There is no skip-ahead. A tick uses the stock at its start to find the income on the soft cap curve.
 4. **No hidden order.** `BTreeMap`, not `HashMap` iteration. No `usize` in saves or hashes.
 5. **No rules in the UI, dev panel included.** The core returns costs, affordability and the reason something is locked.
-6. **Every save has a version** and every old version still loads.
+6. **Every save has a version.** Until the game has players, the format may change without keeping old saves working. [decided]
 
 ## 5. Starting numbers [tune]
 
@@ -161,8 +181,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`
 | Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
-| Cap | 100 + warehouses; level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total) |
-| Reset | K = 400, OFFSET = 12 |
+| Cap, per resource | 100 + warehouses + production buildings. Warehouses: level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
 
 **Keep warehouse capacity growth close to warehouse cost growth** (both ×1.45 here). In the rough simulation, faster capacity growth meant one giant warehouse was best, and slower growth meant filling most slots with small ones.
 
@@ -172,7 +191,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`
 
 These results are for runs of about an hour, which is now far too short: a run should last hours to days. The starting numbers in section 5 must be slowed down to match (E2).
 
-A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Strategy results shift by a few percent from tiny rounding changes.
+A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Its reward came from total production, which churches have since replaced. Strategy results shift by a few percent from tiny rounding changes.
 
 | Check | Result |
 |---|---|
@@ -183,7 +202,7 @@ A throwaway greedy bot played one 75-minute first run with the numbers above. It
 | Production-heavy play | loses 36-52% |
 | Storage-heavy play | loses only 0-13% (**too little**) |
 | Plain square-root reward, no offset | best reset at about 15 min (**broken**) |
-| Same reward with 2× / 4× / 8× income | best reset drops to 33 / 16 / 8 min (**broken**, ticket D2) |
+| Same reward with 2× / 4× / 8× income | best reset drops to 33 / 16 / 8 min (**broken**; compare with churches in E2) |
 
 ### Targets for `verify`
 

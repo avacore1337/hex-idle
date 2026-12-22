@@ -28,7 +28,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 9 | Small API returning diffs, around five calls | Firm | Small boundary; the exact number doesn't matter; passed E1 | - |
 | 10 | One building per tile: production, storage, later boosts and refining | Trial, E2 | Creates the main choice | Fails E2 |
 | 11 | Smooth softcap from 1× to 3× cap, no steps | Trial, E2 | Low storage stays playable, without sudden changes | Fails E2 |
-| 12 | Square-root reward minus an offset | Trial, E2 | First-run timing works; later runs don't yet | Fails E2 |
+| 12 | Relics from churches: a base per level, and faith over time where each relic needs more than the last. Replaces a reward from total production | Trial, E2 | Owner's idea; a goal to build towards that competes for land | Fails E2 |
 | 13 | Pixi for the map | Trial, E3 | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
 | 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
 | 15 | Maps with fixed inner rings and the rest from terrain mix and seed | Trial, E3 | A reliable start, and easy to test without handmade content | Fails E3 |
@@ -43,6 +43,9 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
 | 25 | A tutorial in the first run has the player build a warehouse, and a tooltip says when a price doesn't fit in the store. No extra rule against getting stuck | Firm | Owner's choice; in E1, one early warehouse was enough for the careless bot | Players still get stuck |
 | 26 | Map pictures rendered from the KayKit Medieval Hexagon Pack (CC0) | Trial, E3 | Covers all our terrain and buildings in one style, and has bridges and rivers for later. The game loads only small images | Owner wants another style |
+| 27 | One permanent upgrade tree, bought with relics between runs, without refunds. Levels add up | Firm | Owner's choice | - |
+| 28 | A cap per resource, with a little storage in production buildings | Trial, E2 | Owner's choice | Fails E2, for example if warehouses stop mattering |
+| 29 | No support for old saves until the game has players | Firm | Owner's choice; saves work | The game gets players |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
