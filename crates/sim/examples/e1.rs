@@ -1,0 +1,190 @@
+//! The native half of evaluation E1. Writes the input for the browser half to
+//! a folder, and prints the results that don't need a browser.
+//!
+//! `cargo run --release -p hex-sim --example e1 -- <folder>`
+
+use std::fmt::Write;
+use std::path::Path;
+use std::time::Instant;
+
+use hex_core::{Action, Amount, Game, GameData, TICKS_PER_SECOND};
+use hex_sim::{load_data, play_randomly, possible_actions};
+
+const REPLAYS: u32 = 1000;
+const TICKS_PER_DAY: u32 = 24 * 60 * 60 * 10;
+
+fn main() {
+    let folder = std::env::args().nth(1).expect("give an output folder");
+    let folder = Path::new(&folder);
+    let data = load_data(Path::new("data")).unwrap();
+
+    replays(&data, folder);
+    println!("\nbuys the first thing it can, never destroys:");
+    greedy(&data, 7, |_| true);
+    println!("\nthe same, but leaves out lumber mills and smelters:");
+    let full = greedy(&data, 60, |building| {
+        data.buildings[building].boosts.is_none()
+    });
+    println!();
+    std::fs::write(folder.join("full.json"), full.save()).unwrap();
+    integers(&data, &full);
+
+    let mut game = full;
+    for _ in 0..3 {
+        let start = Instant::now();
+        game.advance(30 * TICKS_PER_DAY);
+        println!("native, 30 days: {} ms", start.elapsed().as_millis());
+    }
+}
+
+/// Random runs of different lengths, on both maps and many layouts.
+fn replays(data: &GameData, folder: &Path) {
+    let mut lines = String::new();
+    let (mut actions, mut ticks) = (0, 0);
+    for index in 0..REPLAYS {
+        let map = if index % 4 == 0 { "test" } else { "first" };
+        let count = 20 + index % 180;
+        let game = play_randomly(data, map, index, u64::from(index) + 1, count).unwrap();
+        let replay = game.replay();
+        actions += replay.steps.len();
+        ticks += replay.ticks;
+        writeln!(lines, "{}", replay.to_json()).unwrap();
+    }
+    std::fs::write(folder.join("replays.jsonl"), lines).unwrap();
+    println!("{REPLAYS} replays: {actions} actions, {ticks} ticks");
+}
+
+/// Buys everything it can, every 10 minutes. 60 days is far longer than a run
+/// should last.
+fn greedy(data: &GameData, days: u32, wants: impl Fn(&str) -> bool) -> Game {
+    let mut game = Game::new(data.clone(), "first", data.maps["first"].seed).unwrap();
+    for day in 1..=days {
+        for _ in 0..24 * 6 {
+            game.advance(TICKS_PER_DAY / 24 / 6);
+            loop {
+                let mut possible = possible_actions(&game, data);
+                possible.retain(|action| match action {
+                    Action::Destroy { .. } => false,
+                    Action::Build { building, .. } => wants(building),
+                    _ => true,
+                });
+                if possible.is_empty() {
+                    break;
+                }
+                for action in possible {
+                    // An earlier one may have used up the resources.
+                    let _ = game.dispatch(action);
+                }
+            }
+        }
+        if [1, 7, 30, 60].contains(&day) {
+            let view = game.view();
+            let built = view.tiles.values().filter(|t| t.building.is_some());
+            let total = game.total_produced();
+            println!(
+                "day {day}: {} buildings, cap {}, timber produced {}, income {}/s",
+                built.count(),
+                view.cap,
+                total.timber,
+                view.income_per_second.timber
+            );
+        }
+    }
+    game
+}
+
+/// Compares the integer simulation with one in double precision, which is
+/// far more exact than the 0.1% that matters here.
+fn integers(data: &GameData, full: &Game) {
+    let mut worst: f64 = 0.0;
+    for choices in 0..20 {
+        let replay = play_randomly(data, "first", choices, u64::from(choices) + 5000, 300)
+            .unwrap()
+            .replay();
+        let mut game = Game::new(data.clone(), "first", choices).unwrap();
+        let mut reference = Reference::new(&game);
+        for step in replay.steps {
+            reference.advance(&mut game, data, step.tick);
+            let before = game.stock().clone();
+            game.dispatch(step.action).unwrap();
+            // Prices are the same in both.
+            let after = game.stock();
+            reference.stock[0] -= units(before.timber) - units(after.timber);
+            reference.stock[1] -= units(before.stone) - units(after.stone);
+            reference.stock[2] -= units(before.metal) - units(after.metal);
+        }
+        reference.advance(&mut game, data, replay.ticks);
+        worst = worst.max(reference.error(&game));
+    }
+    println!(
+        "integers, 20 random runs: worst error {:.7}%",
+        worst * 100.0
+    );
+
+    // A week of idling at a full store, where the income rounds the most.
+    let mut game = Game::load(data.clone(), &full.save()).unwrap();
+    let mut reference = Reference::new(&game);
+    let end = game.tick() + 7 * u64::from(TICKS_PER_DAY);
+    reference.advance(&mut game, data, end);
+    println!(
+        "integers, idle week: worst error {:.7}%",
+        reference.error(&game) * 100.0
+    );
+}
+
+struct Reference {
+    stock: [f64; 3],
+    produced: [f64; 3],
+}
+
+impl Reference {
+    fn new(game: &Game) -> Reference {
+        let list = |r: &hex_core::PerResource<Amount>| [r.timber, r.stone, r.metal].map(units);
+        Reference {
+            stock: list(game.stock()),
+            produced: list(game.total_produced()),
+        }
+    }
+
+    /// Advances both to `tick`.
+    fn advance(&mut self, game: &mut Game, data: &GameData, tick: u64) {
+        let view = game.view();
+        let cap = units(view.cap);
+        let core = &data.economy.core_income_per_second;
+        let mut income = [core.timber, core.stone, core.metal].map(units);
+        for placed in view.tiles.values().filter_map(|t| t.building.as_ref()) {
+            if let Some(rate) = &data.buildings[&placed.building].produces_per_second {
+                let factor = f64::from(placed.level) * (1.0 + f64::from(placed.boost) / 100.0);
+                for (sum, rate) in income.iter_mut().zip([rate.timber, rate.stone, rate.metal]) {
+                    *sum += units(rate) * factor;
+                }
+            }
+        }
+        let ticks = tick - game.tick();
+        for _ in 0..ticks {
+            let totals = self.stock.iter_mut().zip(&mut self.produced);
+            for ((stock, produced), income) in totals.zip(income) {
+                let room = ((3.0 * cap - *stock) / (2.0 * cap)).clamp(0.0, 1.0);
+                let received = income * room * room / TICKS_PER_SECOND as f64;
+                *stock += received;
+                *produced += received;
+            }
+        }
+        game.advance(u32::try_from(ticks).unwrap());
+    }
+
+    /// Largest relative difference in the total produced.
+    fn error(&self, game: &Game) -> f64 {
+        let total = game.total_produced();
+        let totals = [total.timber, total.stone, total.metal].map(units);
+        let pairs = totals.into_iter().zip(self.produced);
+        pairs
+            .filter(|&(_, exact)| exact > 0.0)
+            .map(|(actual, exact)| (actual / exact - 1.0).abs())
+            .fold(0.0, f64::max)
+    }
+}
+
+fn units(amount: Amount) -> f64 {
+    amount.micros() as f64 / Amount::UNIT as f64
+}
