@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, **E1**, 5b, 6a, 6b, 6c, 6d, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, **E1**, 5b, 6a, 6b, 6c, 6d, 7, **E2**, 7b, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
@@ -77,7 +77,18 @@ Bots: mixed, careless (follows the tutorial, then random purchases), production-
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 
 ### E2. Evaluate the economy
+Also builds what the owner asked for after the first pacing report: the sail button appears at core level 3, the central upgrade, and a first batch of upgrades priced to match the first run.
 See `DECISIONS.md`. Settle D1 and D2 here.
+
+### 7b. Tutorial system
+Comes after E2, because its steps depend on the numbers. One step at a time, each with a short text, something to point at and a goal.
+- **First run:** claim a tile, build a lumberjack, build a warehouse, upgrade a building, upgrade the core, claim ruins, set sail at core level 3.
+- **First time at the shrine:** what relics are for, and the central upgrade.
+- **Later:** a hint the first time something new shows up, such as a church, a boosting building or a full store.
+- The steps are in `data/`, and `core` decides when one is done. The UI only shows it. A step that you have already done is skipped.
+- It can be turned off and on again, and what you finished is saved.
+- **Dev UI:** jump to any step, and start over.
+- **Checks:** a bot that only follows the tutorial gets to its first reset. Every step can be finished, and none can block another.
 
 ### 8. Map 1
 Choose the size, mix and seed (127 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
@@ -89,7 +100,7 @@ Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and cl
 
 ### 10. Playable slice
 The map in Pixi with the pictures from `web/art`, Vue panels for resources, buildings and reset. No further art. Expose `window.__game` and the dev panel in dev builds.
-- **Tutorial:** a few short steps in the first run: claim a tile, build a lumberjack, build a warehouse. It can be skipped.
+- **Tutorial:** the one from 7b, in the new screens.
 - **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
 - **Checks:** a Playwright test follows the tutorial, then claims, builds, saves, reloads and resets. No costs or rules are calculated in `web/`.
 

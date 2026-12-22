@@ -95,6 +95,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
+- **The button only appears once the core is level 3**, in the first run, so that nobody resets too early without knowing what it does. [decided; default: only in the first run] *Not built yet.*
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -124,6 +125,8 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
 - Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
 - Each upgrade grows from the one that leads to it most logically. The first one of each arm is always visible. [decided]
+- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It is the first one to buy, all arms grow from it, and it costs exactly what core level 3 gives. It doubles all income. [default; tune] *Not built yet.*
+- **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] *Not built yet.*
 - The first run has no lumber mill or smelter. [decided]
 - Levels of one bonus add up, and so do the small and the large upgrade for the same thing: ten times +15% and five times +100% give +650%, or 7.5×. [decided]
 - A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
@@ -258,7 +261,7 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 - A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Production-heavy currently fails.*
 - Neither extreme gets stuck.
 - A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
-- **A run lasts hours to days.** [decided] The best first reset comes after 2-4 hours and gives 5-8 relics. [decided] Deep runs on harder maps take days. [tune]
+- **A run lasts hours to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
 - **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
 - Missing the best reset time by 20% costs less than 10%.
 - Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
