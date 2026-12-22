@@ -91,7 +91,13 @@ const options = computed(() => {
     </p>
     <ul>
       <li v-for="option in options" :key="option.label" :class="{ locked: option.problem }">
-        <button :disabled="!option.ok" @click="dispatch(option.action)">{{ option.label }}</button>
+        <button
+          :class="{ danger: option.action.type === 'destroy' }"
+          :disabled="!option.ok"
+          @click="dispatch(option.action)"
+        >
+          {{ option.label }}
+        </button>
         <span v-if="option.problem">{{ option.problem }}</span>
         <template v-else>
           <AmountList :amounts="option.cost" :missing="option.missing" />
