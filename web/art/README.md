@@ -1,8 +1,16 @@
 # Map pictures
 
-The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 180 kB in total).
+The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 370 kB in total).
 
-**Source:** [KayKit Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) by Kay Lousberg. The license is CC0: free for any use, also commercial, without credit. The gold nuggets are our own.
+**Sources**, all by Kay Lousberg and all CC0, so free for any use, also commercial, without credit:
+
+| Pack | In `pack/` as | Used for |
+|---|---|---|
+| [Medieval Hexagon Pack 1.0](https://kaylousberg.itch.io/kaykit-medieval-hexagon) | `hexagon` | terrain, buildings, some upgrades |
+| RPG Tools Bits 1.0 | `tools` | upgrades |
+| Resource Bits 1.0 | `resources` | resources, relics, upgrades |
+
+The owner bought the Extra and Source versions of all three. The gold nuggets are our own.
 
 **Also considered:** [Kenney's Hexagon Pack](https://opengameart.org/content/hexagon-pack-310x), also CC0. It has ready-made pictures and good mills and warehouses, but no water, grain or hills.
 
@@ -14,8 +22,12 @@ The pictures in `web/src/art` are rendered from 3D models, so the game itself on
 - `ground-<terrain>`: what stands on it when it's empty
 - `site-<terrain>`: the same, but with room for a building
 - `building-<id>`: goes on top of a site
+- `upgrade-<id>`: an upgrade at the shrine
+- `icon-<name>`: a resource, relics and other things in the panels
 
-The models aren't in git. Unzip the pack and copy its `Assets` and `Textures` folders to `web/art/pack`, then:
+Models from the other two packs are named with their pack, such as `tools/axe`.
+
+The models aren't in git. Unzip each Extra version and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`, then:
 
 ```text
 cd web
@@ -28,8 +40,10 @@ A terrain or building without a picture is shown as a plain hex with its name, a
 
 ## For later
 
-The game only uses models from the free version so far. The owner has also bought Extra and Source, under the same CC0 license. Nothing below has to be used.
+Nothing below has to be used.
 
-- **Free:** bridges, rivers, coasts, roads, windmill, watermill, market, tavern, church, towers, walls
-- **Extra:** town hall, workshop, stables, shrine, docks, shipyard, watchtower, tent, carts, ships, horses, simple units, and colours for summer, fall and winter (the seasons could suit different maps)
-- **Source:** the Blender file, for making our own models in the same style
+- **Hexagon, free:** bridges, rivers, coasts, roads, windmill, watermill, market, tavern, church, towers, walls
+- **Hexagon, Extra:** town hall, workshop, stables, shrine, docks, shipyard, watchtower, tent, carts, ships, horses, simple units, and colours for summer, fall and winter (the seasons could suit different maps)
+- **Hexagon, Source:** the Blender file, for making our own models in the same style
+- **Resource Bits:** food, coins, gems, textiles and copper, for new resources such as food and gold
+- **RPG Tools Bits:** anvil, fishing rod, lantern, keys, compass, magnifying glass

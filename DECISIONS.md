@@ -42,7 +42,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 23 | A run lasts hours to days | Firm | Owner's choice | - |
 | 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
 | 25 | A tutorial in the first run has the player build a warehouse, and a tooltip says when a price doesn't fit in the store. No extra rule against getting stuck | Firm | Owner's choice; in E1, one early warehouse was enough for the careless bot | Players still get stuck |
-| 26 | Map pictures rendered from the KayKit Medieval Hexagon Pack (CC0) | Trial, E3 | Covers all our terrain and buildings in one style, and has bridges and rivers for later. The game loads only small images | Owner wants another style |
+| 26 | Pictures rendered from KayKit packs (CC0): Medieval Hexagon, RPG Tools Bits and Resource Bits | Trial, E3 | Covers all our terrain and buildings in one style, and has bridges and rivers for later. The game loads only small images | Owner wants another style |
 | 27 | One permanent upgrade tree, bought with relics between runs, without refunds. Levels add up | Firm | Owner's choice | - |
 | 28 | A cap per resource, with a little storage in production buildings | Trial, E2 | Owner's choice | Fails E2, for example if warehouses stop mattering |
 | 29 | No support for old saves until the game has players | Firm | Owner's choice; saves work | The game gets players |
