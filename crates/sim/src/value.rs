@@ -48,7 +48,7 @@ pub fn write(data: &GameData, map: &str, ticks: u64) -> String {
     // Writing to a string can't fail.
     let _ = write!(
         out,
-        "Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each upgrade, bots start a run with everything that is cheaper, once without it and once with its first level. The numbers show how much sooner they reach a goal, as an average of {} players. Differences of a few percent can be chance. They play for at most {} hours.\n\n| Steps out | Upgrade | Price | Spent before |",
+        "Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each upgrade, bots start a run with everything that is cheaper, once without it and once with its first level. The numbers show how much sooner they reach a goal, as an average of {} players. Differences of a few percent can be chance. The bots don't see what a market is good for, so its upgrades show nothing. They play for at most {} hours.\n\n| Steps out | Upgrade | Price | Spent before |",
         PLAYERS.len(),
         ticks / HOUR
     );

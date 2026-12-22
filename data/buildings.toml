@@ -70,8 +70,8 @@ terrain = ["shallows"]
 cost = { timber = "80", stone = "60", metal = "30" }
 boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 15 }
 
-# Sells what is above its cap for what there is least of: `percent` of the
-# income for each level, for `returns` percent of the amount.
+# Sells what is above its cap for what is below it: `percent` of the income for
+# each level, for `returns` percent of the amount.
 [market]
 name = "Market"
 terrain = ["plains", "fields"]

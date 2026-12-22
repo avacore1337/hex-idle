@@ -199,7 +199,8 @@ impl Game {
             let mut next = trial.clone();
             if passed + u64::from(step) <= u64::from(max_ticks) {
                 next.pass_time(step);
-                // If one of the missing resources stands still, it always will.
+                // If one of the missing resources stands still, it always will,
+                // unless a market starts to sell something later.
                 let gained = next.stock().minus(trial.stock());
                 let stuck = missing.zip(&gained, |missing, gained| {
                     if gained == Amount::ZERO {
@@ -208,7 +209,7 @@ impl Game {
                         Amount::ZERO
                     }
                 });
-                if stuck != PerResource::default() {
+                if stuck != PerResource::default() && !self.has_market() {
                     break;
                 }
                 if next.stock().missing(&cost).is_some() {

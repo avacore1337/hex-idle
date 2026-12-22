@@ -59,8 +59,8 @@ export interface Tile {
 }
 
 export interface View {
-  /** What the markets do now, not counted in the income. */
-  trade: { from: Resource; to: Resource; sold_per_second: string; bought_per_second: string } | null
+  /** What the markets do per second, not counted in the income. */
+  trade: { sold: Cost; bought: Cost } | null
   tick: number
   stock: Cost
   cap: Cost

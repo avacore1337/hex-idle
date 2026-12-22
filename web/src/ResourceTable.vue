@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import ItemName from "./ItemName.vue"
 import { amount, inspection, view } from "./game"
-import { RESOURCES } from "./types"
+import { RESOURCES, type Cost } from "./types"
 
 const rows = computed(() =>
   RESOURCES.map((name) => {
@@ -21,6 +21,11 @@ const rows = computed(() =>
     }
   }),
 )
+
+const perSecond = (amounts: Cost) =>
+  RESOURCES.filter((name) => Number(amounts[name]) > 0)
+    .map((name) => `${amount(amounts[name])} ${name}/s`)
+    .join(", ")
 </script>
 
 <template>
@@ -44,8 +49,7 @@ const rows = computed(() =>
       </tbody>
     </table>
     <p v-if="view.trade" aria-label="Markets">
-      Markets sell {{ amount(view.trade.sold_per_second) }} {{ view.trade.from }}/s for
-      {{ amount(view.trade.bought_per_second) }} {{ view.trade.to }}/s.
+      Markets sell {{ perSecond(view.trade.sold) }} for {{ perSecond(view.trade.bought) }}.
     </p>
   </section>
 </template>

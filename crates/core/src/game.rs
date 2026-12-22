@@ -211,8 +211,8 @@ pub struct Diff {
     pub cap: PerResource<Amount>,
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
-    /// What the markets do now, not counted in the income.
-    pub trade: Option<TradeView>,
+    /// What the markets do per second, not counted in the income.
+    pub trade: Option<Trade>,
     pub relics: Relics,
     pub core: CoreView,
     /// The run has ended, so nothing happens until the next one starts.
@@ -731,7 +731,8 @@ impl Game {
             self.state.run.stock = stock.plus(&received);
             self.state.run.total_produced = self.state.run.total_produced.plus(&received);
             if let Some(trade) = trade(&market, &received, &self.state.run.stock, &cap) {
-                trade.apply(&mut self.state.run.stock);
+                let left = self.state.run.stock.minus(&trade.sold);
+                self.state.run.stock = left.plus(&trade.bought);
             }
         }
         let faith = self.faith_per_tick().micros().saturating_mul(ticks.into());
@@ -1042,6 +1043,11 @@ impl Game {
         })
     }
 
+    #[cfg(feature = "dev")]
+    pub(crate) fn has_market(&self) -> bool {
+        self.market().percent > 0
+    }
+
     fn market(&self) -> Market {
         let mut market = Market::default();
         for placed in self.state.run.buildings.values() {
@@ -1128,7 +1134,10 @@ impl Game {
         Diff {
             tick: self.state.run.tick,
             stock: self.state.run.stock.clone(),
-            trade: trade(&self.market(), &income, &self.state.run.stock, &cap).map(|t| t.view()),
+            trade: trade(&self.market(), &income, &self.state.run.stock, &cap).map(|trade| Trade {
+                sold: trade.sold.map(per_second),
+                bought: trade.bought.map(per_second),
+            }),
             cap,
             income_per_second: income.map(per_second),
             relics: self.relics(),
@@ -1177,46 +1186,18 @@ struct Market {
     returns: u32,
 }
 
-/// Per tick.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Trade {
-    from: &'static str,
-    to: &'static str,
-    sold: Amount,
-    bought: Amount,
-}
-
+/// What all markets do, per tick or per second.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct TradeView {
-    pub from: &'static str,
-    pub to: &'static str,
-    pub sold_per_second: Amount,
-    pub bought_per_second: Amount,
+pub struct Trade {
+    pub sold: PerResource<Amount>,
+    pub bought: PerResource<Amount>,
 }
 
-impl Trade {
-    fn apply(self, stock: &mut PerResource<Amount>) {
-        for (name, amount) in stock.each_mut() {
-            if name == self.from {
-                *amount = amount.saturating_sub(self.sold);
-            } else if name == self.to {
-                *amount = amount.saturating_add(self.bought);
-            }
-        }
-    }
-
-    fn view(self) -> TradeView {
-        TradeView {
-            from: self.from,
-            to: self.to,
-            sold_per_second: per_second(self.sold),
-            bought_per_second: per_second(self.bought),
-        }
-    }
-}
-
-/// Sells what is fullest, but only the part above its cap, for what is
-/// emptiest. Never more than comes in, so that no stock ever falls by waiting.
+/// Sells a share of the income of everything above its cap, and splits what
+/// that gives evenly over everything below its cap. `None` if there is nothing
+/// to sell, or nothing that needs it.
+///
+/// Never sells more than comes in, so that no stock ever falls by waiting.
 fn trade(
     market: &Market,
     income: &PerResource<Amount>,
@@ -1226,27 +1207,21 @@ fn trade(
     if market.percent == 0 {
         return None;
     }
-    // In thousandths of the cap.
-    let fill = stock.zip(cap, |stock, cap| {
-        i128::from(stock.micros()) * 1000 / i128::from(cap.micros().max(1))
+    let above = stock.minus(cap);
+    let sold = income.zip(&above, |income, above| {
+        percent_of(income, market.percent).min(above)
     });
-    let fills = fill.each();
-    let (from, _) = fills.into_iter().max_by_key(|(_, fill)| **fill)?;
-    let (to, _) = fills.into_iter().min_by_key(|(_, fill)| **fill)?;
-    let of = |amounts: &PerResource<Amount>| {
-        let mut each = amounts.each().into_iter();
-        each.find(|(name, _)| *name == from)
-            .map(|(_, amount)| *amount)
-    };
-    let above = of(stock)?.saturating_sub(of(cap)?);
-    let sold = percent_of(of(income)?, market.percent).min(above);
-    let bought = percent_of(sold, market.returns);
-    (from != to && bought > Amount::ZERO).then_some(Trade {
-        from,
-        to,
-        sold,
-        bought,
-    })
+    let sum = sold.each().into_iter();
+    let sum = sum.fold(Amount::ZERO, |sum, (_, sold)| sum.saturating_add(*sold));
+    let short = stock.zip(cap, |stock, cap| stock < cap);
+    let buyers = short.each().into_iter().filter(|(_, short)| **short);
+    let buyers = i64::try_from(buyers.count()).ok()?;
+    let each = percent_of(sum, market.returns)
+        .micros()
+        .checked_div(buyers)?;
+    let each = Amount::from_micros(each).filter(|each| *each > Amount::ZERO)?;
+    let bought = short.zip(&short, |short, _| if short { each } else { Amount::ZERO });
+    Some(Trade { sold, bought })
 }
 
 /// Each resource has its own cap.
@@ -2078,18 +2053,38 @@ pub(crate) mod tests {
         // 40% of that is sold.
         game.state.run.stock = micros(100_100_000, 50_000_000, 0);
         let trade = game.view().trade.unwrap();
-        assert_eq!((trade.from, trade.to), ("timber", "metal"));
-        let amounts = (trade.sold_per_second, trade.bought_per_second);
         let amount = |text| Amount::parse(text).unwrap();
-        assert_eq!(amounts, (amount("0.3996"), amount("0.1998")));
-        // It takes turns between those that are empty.
+        assert_eq!(trade.sold, micros(399_600, 0, 0));
+        // Half as much, split over the three that are below their cap.
+        let third = amount("0.0666");
+        let PerResource {
+            stone, metal, food, ..
+        } = trade.bought;
+        assert_eq!([stone, metal, food], [third; 3]);
         game.advance(10);
-        let PerResource { metal, food, .. } = game.stock();
-        assert!(
-            *metal > amount("0.05") && *food > amount("0.05"),
-            "{metal} {food}"
-        );
+        assert!(game.stock().metal > amount("0.06"));
         assert!(game.stock().timber > amount("100.1"));
+
+        // Waiting for something that only the market brings, and not yet.
+        #[cfg(feature = "dev")]
+        {
+            let quarry = build(WEST, "quarry");
+            let mut game = game.clone();
+            let data = Arc::make_mut(&mut game.data);
+            data.buildings.get_mut("quarry").unwrap().terrain = vec!["plains".to_owned()];
+            let table = &mut data.tables.buildings.get_mut("quarry").unwrap().build;
+            table.metal = vec![100_000; table.metal.len()];
+            game.state.run.owned.insert(WEST);
+            game.state.run.stock = units(99, 50);
+            assert_eq!(game.view().trade, None);
+            game.advance_until(&quarry, 1000).unwrap();
+        }
+
+        // Nothing is sold if nothing needs it, or without income.
+        game.state.run.stock = same(150);
+        assert_eq!(game.view().trade, None);
+        game.state.run.stock = units(300, 50);
+        assert_eq!(game.view().trade, None);
 
         // Never below the cap.
         game.state.run.stock = micros(100_000_001, 50_000_000, 0);

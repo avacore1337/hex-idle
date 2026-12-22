@@ -55,7 +55,7 @@ const trade = computed(() => {
   const found = action.type === "build" && choices.trades[action.building]
   if (!found) return ""
   const returns = found.returns + shrine.value.bonuses.trade
-  return `Each level sells ${found.percent}% of the income of what is above its cap, and gets ${returns}% as much of what you have least of`
+  return `Each level sells ${found.percent}% of the income of what is above its cap, and gets ${returns}% as much of what is below its cap`
 })
 </script>
 

@@ -49,8 +49,8 @@ rings = [
     [
         "plains", "forest", "plains",
         "forested_hills", "hills", "fields",
-        "rich_mountain", "plains", "water",
-        "water", "plains", "water",
+        "rich_mountain", "plains", "shallows",
+        "shallows", "plains", "water",
     ],
 ]
 
@@ -62,7 +62,8 @@ hills = 8
 forested_hills = 6
 rich_mountain = 5
 mountain = 3
-water = 30
+water = 18
+shallows = 12
 
 [test]
 tiles = 20

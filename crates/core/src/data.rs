@@ -301,7 +301,7 @@ pub struct LaterUpgrades {
     pub cost: PerResource<Amount>,
 }
 
-/// Sells some of what is above its cap for what there is least of.
+/// Sells some of what is above its cap for what is below it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Trades {
