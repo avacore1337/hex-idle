@@ -2,40 +2,44 @@
 
 use crate::{Amount, TICKS_PER_SECOND};
 
+/// The soft cap works in millionths of the full income.
+const FULL: i64 = 1_000_000;
+
 /// Income per tick of one building or the core. `boost` is in percent.
 pub fn per_tick(per_second: Amount, level: u16, boost: u32) -> Amount {
     // The data only allows rates that divide evenly into ticks.
-    let base = i128::from(per_second.micros() / TICKS_PER_SECOND);
-    clamp(base * i128::from(level) * i128::from(100 + boost) / 100)
+    let base = per_second.micros() / TICKS_PER_SECOND;
+    let percent = i64::from(level) * (100 + i64::from(boost));
+    clamp(base.saturating_mul(percent) / 100)
 }
 
 /// What is left of `income` at this stock: all of it up to the cap, then
 /// `((3 × cap - stock) / (2 × cap))²` of it, and nothing from 3× cap.
+///
+/// `cap` must be at least 1 unit. Above 9 million units per tick, income
+/// stops growing instead of overflowing.
 pub fn soft_cap(income: Amount, stock: Amount, cap: Amount) -> Amount {
     if stock <= cap {
         return income;
     }
-    let cap = i128::from(cap.micros());
-    let room = 3 * cap - i128::from(stock.micros());
+    let room = 3 * cap.micros() - stock.micros();
     if room <= 0 {
         return Amount::ZERO;
     }
-    // Two steps, because squaring first could overflow. Each rounds to the
-    // nearest, since always rounding down would add up over many ticks.
-    let scale = |micros: i128| (micros * room + cap) / (2 * cap);
-    clamp(scale(scale(i128::from(income.micros()))))
+    // Dividing the cap first keeps every step within 64 bits.
+    let step = 2 * cap.micros() / FULL;
+    let share = ((room + step / 2) / step).min(FULL);
+    let scale = |micros: i64| micros.saturating_mul(share).saturating_add(FULL / 2) / FULL;
+    clamp(scale(scale(income.micros())))
 }
 
 /// For display.
 pub fn per_second(per_tick: Amount) -> Amount {
-    clamp(i128::from(per_tick.micros()) * i128::from(TICKS_PER_SECOND))
+    clamp(per_tick.micros().saturating_mul(TICKS_PER_SECOND))
 }
 
-fn clamp(micros: i128) -> Amount {
-    i64::try_from(micros)
-        .ok()
-        .and_then(Amount::from_micros)
-        .unwrap_or(Amount::MAX)
+fn clamp(micros: i64) -> Amount {
+    Amount::from_micros(micros).unwrap_or(Amount::MAX)
 }
 
 #[cfg(test)]
@@ -80,13 +84,31 @@ mod tests {
         }
     }
 
+    /// Caps are rarely whole numbers, which costs a little precision.
+    #[test]
+    fn stays_close_to_the_exact_curve() {
+        for cap in ["100", "464.2", "708.09", "123456.789", "1000000"] {
+            let cap = units(cap);
+            for step in 101..300 {
+                let stock = Amount::from_micros(cap.micros() / 100 * step).unwrap();
+                let income = soft_cap(units("1000"), stock, cap).micros();
+                let room = i128::from(3 * cap.micros() - stock.micros());
+                let whole = i128::from(2 * cap.micros());
+                let exact = 1_000_000_000 * room * room / (whole * whole);
+                let error = (i128::from(income) - exact).abs();
+                assert!(error <= exact / 500 + 100, "{cap:?} {stock:?}: {error}");
+            }
+        }
+    }
+
     #[test]
     fn largest_amounts_do_not_overflow() {
         let max = Amount::MAX;
         assert_eq!(soft_cap(max, max, max), max);
         let half = Amount::from_micros(max.micros() / 2).unwrap();
-        assert_eq!(soft_cap(max, max, half).micros(), max.micros() / 4);
-        assert_eq!(per_tick(max, u16::MAX, u32::from(u16::MAX)), max);
+        assert!(soft_cap(max, max, half) >= units("1000000"));
+        assert!(per_tick(max, u16::MAX, u32::from(u16::MAX)) > units("1000000000"));
+        assert_eq!(per_second(max), max);
     }
 
     #[test]

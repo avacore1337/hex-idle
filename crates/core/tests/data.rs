@@ -132,9 +132,9 @@ fn rejects_bad_values() {
     assert_error(
         economy,
         "base_cap = \"100\"",
-        "base_cap = \"0\"",
+        "base_cap = \"0.9\"",
         "base_cap",
-        "above 0",
+        "at least 1",
     );
     assert_error(economy, "k = 400", "k = 0", "reset.k", "above 0");
     assert_error(

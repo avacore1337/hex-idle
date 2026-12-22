@@ -320,8 +320,8 @@ impl Economy {
             "core_income_per_second",
             &self.core_income_per_second,
         )?;
-        if self.base_cap == Amount::ZERO {
-            return Err(err("base_cap", "must be above 0"));
+        if self.base_cap.micros() < Amount::UNIT {
+            return Err(err("base_cap", "must be at least 1"));
         }
         if self.reset.k <= 0 {
             return Err(err("reset.k", "must be above 0"));
