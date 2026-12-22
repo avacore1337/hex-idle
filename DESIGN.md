@@ -259,12 +259,12 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 - Neither extreme gets stuck.
 - A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
 - **A run lasts hours to days.** [decided] The best first reset comes after 2-4 hours and gives 5-8 relics. [decided] Deep runs on harder maps take days. [tune]
-- **The first hour is active, and after that a few visits a day are enough.** [decided]
+- **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
 - Missing the best reset time by 20% costs less than 10%.
 - Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]
 - No building type fills more than half the tiles in the best runs.
-- On map 1, the best first eight claims in run 4 differ from run 1 in at least three places.
+- On map 1, at least three of the best first eight claims in run 4 are not among those in run 1.
 - No amount can exceed 1e12 units.
 
 Bots can show that choices matter. Only playing shows whether they are fun.
