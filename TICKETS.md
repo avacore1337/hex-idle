@@ -117,11 +117,11 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 
 | # | Question | Needed by | Starting point |
 |---|---|---|---|
-| D1 | How do we make overbuilding storage cost more? | E2 | Partly answered: each warehouse makes the next one dearer. Simulate whether that is enough |
-| D2 | Do later runs become too short as permanent upgrades raise income? | E2 | Church and faith costs grow exponentially, which should help. Simulate runs 1-8 |
+| D1 | How do we make overbuilding storage cost more? | E2 | Answered: each warehouse makes the next one dearer, and the storage-heavy bot is by far the slowest |
+| D2 | Do later runs become too short as permanent upgrades raise income? | E2 | Answered: no. The minimum to set sail rises, and later runs take 2 to 4 hours for a player who is always there |
 | D3 | Can a building be replaced, and what is refunded? | 3 | Answered: destroy it for free, no refund |
 | D4 | Are more adjacency bonuses needed than lumber mill and smelter? | 8 | No. Bonuses are visible before you build |
-| D5 | Is metal worth having, and what is it spent on besides lumber mills? | E2 | Bridges and later buildings |
+| D5 | Is metal worth having, and what is it spent on besides lumber mills? | E2 | Answered: core levels, warehouses, ruins and churches |
 | D6 | What are the full upgrade list and prices? | After slice | About 12 upgrades |
 | D7 | What rule makes maps 2 and 3 different? | After slice | Map 2: scarce stone. Map 3: stock slowly decays |
 | D8 | When do new maps unlock? | After slice | Resets 3 and 5 |

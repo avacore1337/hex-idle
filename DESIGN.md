@@ -48,8 +48,8 @@ A feature that doesn't sharpen one of these doesn't go in.
 | 1 | - | 2 | - | 0 |
 | 2 | 1,000 timber, 700 stone | 3 | +10% | 0 |
 | 3 | 10,000 timber, 8,000 stone, 2,000 metal, 1,500 food | 4 | +20% | 3 |
-| 4 | 200,000 timber, 150,000 stone, 50,000 metal, 40,000 food | 5 | +35% | 5 |
-| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal, 800,000 food | 6 | +50% | 8 |
+| 4 | 90,000 timber, 70,000 stone, 22,000 metal, 18,000 food | 5 | +35% | 7 |
+| 5 | 320,000 timber, 240,000 stone, 80,000 metal, 64,000 food | 6 | +50% | 14 |
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
@@ -102,7 +102,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 20. [tune] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [tune] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -122,10 +122,10 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 | Steps from the core | Relics [tune] | Metal [tune] |
 |---|---|---|
-| 1 to 3 | 1, 1, 2 | 100, 100, 200 |
-| 4 | 4 | 2,000 |
-| 5 | 8 | 20,000 |
-| 6 or more | 15 | 200,000 |
+| 1 to 3 | 1 | 100, 100, 500 |
+| 4 | 2 | 5,000 |
+| 5 | 4 | 50,000 |
+| 6 or more | 8 | 500,000 |
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
@@ -230,12 +230,12 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Item | Value |
 |---|---|
 | Starting stock | 30 timber, 15 stone |
-| Core income | 1.0 timber/s, 0.5 stone/s |
+| Core income | 0.6 timber/s, 0.3 stone/s |
 | Claim cost | 40 timber + 20 stone, ×1.26 each |
-| Lumberjack | 15 timber + 5 stone, +1.0/s per level |
-| Quarry | 10 timber + 12 stone, +0.7/s per level |
-| Mine | 25 timber + 20 stone, +0.4/s per level |
-| Farm | 20 timber + 8 stone, +0.6/s per level |
+| Lumberjack | 15 timber + 5 stone, +0.6/s per level |
+| Quarry | 10 timber + 12 stone, +0.42/s per level |
+| Mine | 25 timber + 20 stone, +0.24/s per level |
+| Farm | 20 timber + 8 stone, +0.36/s per level |
 | Warehouse | 18 timber + 12 stone. Upgrades from level 3 on also cost metal, starting at 10 |
 | Lumber mill | 30 timber + 20 stone + 10 metal, +25% per level to each neighbouring lumberjack |
 | Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
@@ -245,8 +245,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Food for higher levels | lumberjacks and quarries from level 6, starting at 12 food. Mines at 15 |
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
-| Cap, per resource | 100 + warehouses + production buildings. Warehouses: level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
-| Church | 40,000 timber + 60,000 stone + 20,000 metal, ×2 for each further church and ×2 per level. 0.02 faith/s per level |
+| Cap, per resource | 200 + warehouses + production buildings. Warehouses: level 1 adds 400, each further level adds ×1.45 more than the one before (level 2 adds 580, for 980 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
+| Church | 120,000 timber + 180,000 stone + 60,000 metal, ×2 for each further church and ×2 per level. 0.012 faith/s per level |
 | Faith per relic | 60 for the first in a run, ×1.25 for each further one |
 | Upgrade prices | in `data/upgrades.toml` |
 
@@ -256,9 +256,9 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 ### What the rough simulation showed
 
-These results are for runs of about an hour, which is now far too short: a run should last hours to days. The starting numbers in section 5 must be slowed down to match (E2).
+These results are for runs of about an hour, which is now far too short: a run should last hours to days. The numbers it used have since changed (E2).
 
-A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Its reward came from total production, which churches have since replaced. Strategy results shift by a few percent from tiny rounding changes.
+A throwaway greedy bot played one 75-minute first run with the numbers of that time. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Its reward came from total production, which churches have since replaced. Strategy results shift by a few percent from tiny rounding changes.
 
 | Check | Result |
 |---|---|
@@ -273,11 +273,28 @@ A throwaway greedy bot played one 75-minute first run with the numbers above. It
 
 ### What the bots show now
 
-`cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. Large differences from the rough simulation:
+`cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
-- **Best reset time:** about 25 minutes instead of 65-70. Relics now come in lumps, from core level 3 and the two nearest ruins, and those are all within reach that early. After that nothing gives relics until the first church.
-- **Production-heavy play** loses almost nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap.
+- **The way to map 2** takes a player who looks in three times a day about 4 days and 9 runs. Somebody who never stops playing needs about 2 days and 13 runs, so being there all the time helps, but not much more than twice.
+- **Best reset time:** about 95 minutes for the first run, with 6 relics: core level 3 and the nearest ruins.
+- **Production-heavy play** loses nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.
+
+### What changed to get there
+
+- **All income is 40% lower.** The first reset was possible after about 40 minutes, and now it is after about 90.
+- **Warehouses hold five times as much**, and so do the other buildings. Before, everything was full minutes after closing the game.
+- **The far ruins give about half as much and cost more.** Together they gave more than three times as much as the highest core level.
+- **Core levels 4 and 5 are much cheaper and give more relics** (7 and 14), so that they are the goal of a run and not of a week.
+- **Churches cost three times as much and make 40% less faith.** Otherwise the best plan was a few very long runs full of churches.
+- **The minimum to set sail grows by 2 each time**, not 1. With 1, somebody always there sails about 18 times.
+
+### What still misses its target
+
+- Ignoring warehouses is best for somebody who never leaves. That may be fine, because the game is meant for a few visits a day.
+- The careless bot needs far more than 4 times as long. It spends on anything it can buy, so it rarely saves up for the core.
+- Sailing 20% too early costs a lot. Relics come in lumps, and just before core level 3 a run has almost none. The minimum to set sail already prevents that mistake.
+- A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.
 
 ### Targets for `verify`
 
@@ -288,6 +305,7 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 - A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
 - **A run lasts hours to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
 - **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
+- **The first map lasts until the player can go to the second one.** A player who looks in three times a day gets there after 3 to 5 days and 8 to 12 runs. [default; tune]
 - Missing the best reset time by 20% costs less than 10%.
 - Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]
