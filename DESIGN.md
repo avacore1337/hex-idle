@@ -106,6 +106,7 @@ crates/sim    native CLI: bots, parameter sweeps, Parquet output
 crates/wasm   thin wasm-bindgen wrapper
 data/         terrain, buildings, maps, upgrades, costs
 web/          Vue + Pixi
+web/art/      how the map's pictures are made
 xtask/        verify
 ```
 

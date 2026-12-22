@@ -8,6 +8,7 @@ Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
 A ticket is done when its checks pass in `cargo xtask verify` and nothing outside its scope has changed.
 
+A new terrain or building needs a picture (`web/art/README.md`).
 From ticket 5b on, it must also keep the dev UI current: whatever the ticket adds to the game can be set, triggered or inspected there, and has a preset if it takes a while to reach by playing.
 
 ## Build
@@ -70,7 +71,7 @@ Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and cl
 - **Checks:** each target fails when its data is deliberately broken. Any surviving mutant has a written reason.
 
 ### 10. Playable slice
-Coloured hexes in Pixi, Vue panels for resources, buildings and reset. No art. Expose `window.__game` and the dev panel in dev builds.
+The map in Pixi with the pictures from `web/art`, Vue panels for resources, buildings and reset. No further art. Expose `window.__game` and the dev panel in dev builds.
 - **Tutorial:** a few short steps in the first run: claim a tile, build a lumberjack, build a warehouse. It can be skipped.
 - **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
 - **Checks:** a Playwright test follows the tutorial, then claims, builds, saves, reloads and resets. No costs or rules are calculated in `web/`.

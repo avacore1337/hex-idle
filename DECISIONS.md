@@ -42,6 +42,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 23 | A run lasts hours to days | Firm | Owner's choice | - |
 | 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
 | 25 | A tutorial in the first run has the player build a warehouse, and a tooltip says when a price doesn't fit in the store. No extra rule against getting stuck | Firm | Owner's choice; in E1, one early warehouse was enough for the careless bot | Players still get stuck |
+| 26 | Map pictures rendered from the KayKit Medieval Hexagon Pack (CC0) | Trial, E3 | Covers all our terrain and buildings in one style, and has bridges and rivers for later. The game loads only small images | Owner wants another style |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
