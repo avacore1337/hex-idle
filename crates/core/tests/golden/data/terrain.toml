@@ -30,4 +30,4 @@ blocked = true
 
 [ruins]
 name = "Ruins"
-ruins = { relics = 2, cost = { metal = "200" }, becomes = "plains" }
+ruins = { becomes = "plains", by_distance = [{ relics = 2, cost = { metal = "200" } }] }

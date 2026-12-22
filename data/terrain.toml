@@ -30,4 +30,16 @@ blocked = true
 
 [ruins]
 name = "Ruins"
-ruins = { relics = 2, cost = { metal = "200" }, becomes = "plains" }
+
+# The farther from the core, the better. One entry for each step, and the last
+# one is also for everything beyond. Map 1 has ruins from 3 steps on.
+[ruins.ruins]
+becomes = "plains"
+by_distance = [
+    { relics = 1, cost = { metal = "100" } },
+    { relics = 1, cost = { metal = "100" } },
+    { relics = 2, cost = { metal = "200" } },
+    { relics = 4, cost = { metal = "2000" } },
+    { relics = 8, cost = { metal = "20000" } },
+    { relics = 15, cost = { metal = "200000" } },
+]

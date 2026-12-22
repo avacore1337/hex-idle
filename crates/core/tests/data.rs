@@ -352,7 +352,7 @@ fn rejects_ruins_that_make_no_sense() {
         assert_error(file, "becomes = \"plains\"", &to, field, "ordinary land");
     }
     let (from, to) = ("metal = \"200\"", "metal = \"0\"");
-    assert_error(file, from, to, "ruins.ruins.cost", "free");
+    assert_error(file, from, to, "ruins.ruins.by_distance[0].cost", "free");
 }
 
 #[test]

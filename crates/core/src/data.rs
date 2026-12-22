@@ -163,11 +163,27 @@ pub struct Terrain {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ruins {
+    /// The terrain that is left afterwards.
+    pub becomes: String,
+    /// The first entry is for ruins next to the core, the second for ruins two
+    /// tiles away, and so on. The last one is also for all that are farther.
+    pub by_distance: Vec<RuinsPrize>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuinsPrize {
     /// What setting sail gives for having claimed them.
     pub relics: u32,
     pub cost: PerResource<Amount>,
-    /// The terrain that is left afterwards.
-    pub becomes: String,
+}
+
+impl Ruins {
+    pub(crate) fn prize(&self, distance: u32) -> &RuinsPrize {
+        let index = usize::try_from(distance).unwrap_or(usize::MAX);
+        let last = self.by_distance.len() - 1;
+        &self.by_distance[index.saturating_sub(1).min(last)]
+    }
 }
 
 /// `maps.toml`, by map id.
@@ -430,7 +446,14 @@ fn validate_terrain(terrain: &Terrains) -> Result<(), DataError> {
     let file = DataFiles::TERRAIN;
     for (id, kind) in terrain {
         if let Some(ruins) = &kind.ruins {
-            check_cost(file, &format!("{id}.ruins.cost"), &ruins.cost)?;
+            if ruins.by_distance.is_empty() {
+                let field = format!("{id}.ruins.by_distance");
+                return Err(DataError::new(file, field, "must not be empty"));
+            }
+            for (index, prize) in ruins.by_distance.iter().enumerate() {
+                let field = format!("{id}.ruins.by_distance[{index}].cost");
+                check_cost(file, &field, &prize.cost)?;
+            }
             let becomes = terrain.get(&ruins.becomes);
             if becomes.is_none_or(|t| t.blocked || t.ruins.is_some()) {
                 let problem = format!("`{}` isn't ordinary land", ruins.becomes);

@@ -6,7 +6,9 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
-use crate::{Amount, Bonuses, CoreLevel, GameData, Hex, Map, PerResource, Ruins, Step, generate};
+use crate::{
+    Amount, Bonuses, CoreLevel, GameData, Hex, Map, PerResource, Ruins, RuinsPrize, Step, generate,
+};
 
 #[derive(Clone, Debug)]
 pub struct Game {
@@ -484,7 +486,7 @@ impl Game {
             Action::Upgrade { tile: Hex::CENTRE } => self.core_upgrade_cost(),
             Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?),
             Action::ClaimRuins { tile } if self.is_revealed(*tile) => {
-                self.ruins(*tile).map(|ruins| ruins.cost.clone())
+                self.ruins(*tile).map(|prize| prize.cost.clone())
             }
             Action::Destroy { tile } => run.buildings.get(tile).map(|_| PerResource::default()),
             _ => None,
@@ -719,8 +721,13 @@ impl Game {
         }
         let claimed = self.state.run.claimed_ruins.iter();
         let from_ruins = claimed
-            .filter_map(|tile| self.ruins_at_start(*tile))
-            .map(|ruins| ruins.relics)
+            .filter_map(|tile| {
+                Some(
+                    self.ruins_at_start(*tile)?
+                        .prize(tile.distance(Hex::CENTRE)),
+                )
+            })
+            .map(|prize| prize.relics)
             .fold(0, u32::saturating_add);
         let mut from_faith = 0;
         let mut left = self.state.run.faith.micros();
@@ -807,9 +814,12 @@ impl Game {
     }
 
     /// What can still be claimed on this tile of the map.
-    fn ruins(&self, tile: Hex) -> Option<&Ruins> {
-        let claimed = self.state.run.claimed_ruins.contains(&tile);
-        self.ruins_at_start(tile).filter(|_| !claimed)
+    fn ruins(&self, tile: Hex) -> Option<&RuinsPrize> {
+        if self.state.run.claimed_ruins.contains(&tile) {
+            return None;
+        }
+        let ruins = self.ruins_at_start(tile)?;
+        Some(ruins.prize(tile.distance(Hex::CENTRE)))
     }
 
     fn ruins_at_start(&self, tile: Hex) -> Option<&Ruins> {
@@ -1688,6 +1698,30 @@ pub(crate) mod tests {
             let diff = game.dispatch(start_run()).unwrap();
             assert_eq!(diff.relics.from_ruins, 0);
             assert_eq!(diff.tiles[&EAST].terrain, "ruins");
+        }
+    }
+
+    #[test]
+    fn ruins_farther_away_give_more() {
+        let mut data = game(units(0, 0)).data;
+        let ruins = data.terrain.get_mut("ruins").unwrap().ruins.as_mut();
+        let prize = |relics, timber| RuinsPrize {
+            relics,
+            cost: units(timber, 0),
+        };
+        ruins.unwrap().by_distance = vec![prize(1, 10), prize(5, 70)];
+        let tiles = [EAST, FAR_EAST, Hex { q: 3, r: 0 }];
+        let fixed = tiles.map(|tile| (tile, "ruins".to_owned()));
+        data.maps.get_mut("test").unwrap().fixed = fixed.into();
+        let mut game = Game::new(data, "test", 1).unwrap();
+        // The last one is beyond the list, so it is like the one before.
+        for (tile, timber, total) in [(tiles[0], 10, 1), (tiles[1], 70, 6), (tiles[2], 70, 11)] {
+            rich(&mut game);
+            game.dispatch(Action::Claim { tile }).unwrap();
+            let claim = Action::ClaimRuins { tile };
+            assert_eq!(game.check(&claim), Ok(units(timber, 0)));
+            let diff = game.dispatch(claim).unwrap();
+            assert_eq!(diff.relics.from_ruins, total);
         }
     }
 
