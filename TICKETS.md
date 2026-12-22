@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, 5b, **E1**, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, **E1**, 5b, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
@@ -12,7 +12,12 @@ From ticket 5b on, it must also keep the dev UI current: whatever the ticket add
 
 ## Build
 
-Tickets 1-7 and 9 are reviewed line by line by the owner. Everything later depends on them.
+The owner reviews the `.md` files and judges results. A bigger code review comes later, once the game is close to the idea. So for every ticket:
+
+- One pull request into `main`, merged by the owner or on their word. Changes to `.md` files get their own commit.
+- The agent does a separate code review pass before calling the ticket done, and fixes what it finds.
+- The summary ends with a short list of things to try: in the terminal at first, in the browser from ticket 5b on.
+- Changes to rules and balance numbers go to the owner in plain language.
 
 ### 1. Workspace and data loading
 Create the layout from `DESIGN.md`. Load `data/` at runtime in `sim`, and embed it in `wasm`. Add `cargo xtask verify` with formatting, Clippy and tests. Generate the integer cost tables.
@@ -33,6 +38,9 @@ Dropped: decision 8 is firm.
 The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text export, and replays stored as `(seed, [(tick, action)])`.
 - **Checks:** save then load gives identical state. Three golden replays give the same state hash on native and WASM.
 
+### E1. Evaluate core and engine
+See `DECISIONS.md`. The agent writes the measuring scripts and a one-page report with a recommendation for each question. It changes nothing else.
+
 ### 5b. Dev UI
 A plain web page for testing, long before the real UI: the map as simple hexes, and a dev panel. In ticket 10 the panel moves into the real game, in dev builds only.
 - **Presets:** start from a chosen situation, such as fresh start, first warehouse, stock at 1×, 2× and 3× cap, mid run, everything built on, just before a reset. They live in `data/dev/presets.toml`. The current state can be exported as a new preset.
@@ -40,9 +48,6 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 - **Cheats:** set resources, free purchases, claim or reveal any tile, place a building at any level, pick map and seed. Later tickets add points, permanent upgrades, bridges and so on.
 - **Inspect:** tick, income per resource, soft cap percentage, boosts per tile, why an action is locked, state hash. Copy and load saves and replays.
 - **Checks:** every preset loads, tested in `verify`, so a preset that no longer fits the game fails the build. Cheats go through `core` behind a `dev` feature, and the release build doesn't contain them. Cheats are recorded in replays, and a save that used them is marked.
-
-### E1. Evaluate core and engine
-See `DECISIONS.md`. The agent writes the measuring scripts and a one-page report with a recommendation for each question. It changes nothing else.
 
 ### 6. Reset and first permanent upgrades
 `Reset`, the reward formula, `BuyPermanent` and four upgrades: extra starting tile, longer sight, a softer cap curve, and opening the mountain pass.

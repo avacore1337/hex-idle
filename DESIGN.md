@@ -145,7 +145,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Replace`, `Reset { map }`, `BuyPermanent`
 | Lumberjack | 15 timber + 5 stone, +1.0/s per level |
 | Quarry | 10 timber + 12 stone, +0.7/s per level |
 | Mine | 25 timber + 20 stone, +0.4/s per level |
-| Warehouse | 18 timber + 12 stone |
+| Warehouse | 18 timber + 12 stone. Upgrades from level 3 on also cost metal, starting at 10 |
 | Lumber mill | 30 timber + 20 stone + 10 metal, +25% per level to each neighbouring lumberjack |
 | Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
 | Next building of the same type | ×1.15 for each one you have |
