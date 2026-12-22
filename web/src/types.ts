@@ -165,8 +165,11 @@ export interface Upgrade {
   name: string
   /** On a hex grid around the shrine. */
   at: string
-  /** The upgrade that it grows from. */
-  requires: string | null
+  section: string
+  /** The upgrades that it grows from. */
+  requires: string[]
+  /** The names of those that are still missing. */
+  needs: string[]
   /** Where those are that grow from it, also the hidden ones. */
   leads_to: string[]
   /** The core level that some run must reach first. */

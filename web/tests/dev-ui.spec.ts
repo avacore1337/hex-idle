@@ -12,6 +12,12 @@ async function startPreset(page: Page, name: string) {
   await page.getByRole("group", { name: "Presets" }).getByRole("button").click()
 }
 
+/** Far enough to see the whole shrine. */
+async function zoomOut(page: Page) {
+  const shrine = page.getByRole("region", { name: "Shrine" })
+  for (let i = 0; i < 4; i++) await shrine.getByRole("button", { name: "Zoom out" }).click()
+}
+
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error
@@ -312,13 +318,12 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   // One you own lights up under the mouse too.
   const background = () =>
     upgrade("more_stone").locator("span").evaluate((span) => getComputedStyle(span).background)
-  // The tree got smaller, away from the mouse.
-  await upgrade("more_stone").hover()
   const lit = await background()
   await upgrade("supplies").hover()
   expect(await background()).not.toBe(lit)
-  // Nothing grows from the last one of an arm.
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Field stones")
+  // Nothing grows from the last one of a section.
+  await zoomOut(page)
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Iron wedges")
   await button(page, "Set upgrade").click()
   await upgrade("gravel_pits").hover()
   await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
@@ -684,14 +689,43 @@ test("the Sea chart says that it needs a higher core, also during a run", async 
   await startPreset(page, "later_run")
   await page.getByRole("spinbutton", { name: "relics" }).fill("50")
   await button(page, "Set relics").click()
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Lookouts")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Old foundations")
   await button(page, "Set upgrade").click()
   await button(page, "Shrine").click()
   const chart = page.locator('[data-upgrade="sea_chart"]')
-  await expect(chart).toHaveClass(/expensive/)
+  await expect(chart).toHaveClass(/blocked/)
+  await zoomOut(page)
   await chart.hover()
   await expect(page.getByRole("tooltip")).toContainText("Reach core level 5 first.")
+  // It needs two upgrades, and this is the second one.
+  await expect(page.getByRole("tooltip")).toContainText("Also needs Full holds")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Full holds")
+  await button(page, "Set upgrade").click()
+  await expect(chart).toHaveClass(/blocked/)
   await page.getByLabel("core level").fill("5")
   await button(page, "Set core level").click()
   await expect(chart).toHaveClass(/affordable/)
+})
+
+test("the shrine can be dragged and zoomed without buying anything", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await button(page, "Set sail for +11").click()
+  await button(page, "Yes, set sail").click()
+  const upgrade = page.locator('[data-upgrade="more_stone"]')
+  const box = async () => (await upgrade.boundingBox())!
+  // It grows into view.
+  await upgrade.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
+  const before = await box()
+  const [x, y] = [before.x + before.width / 2, before.y + before.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 40, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(async () => Math.round((await box()).x - before.x)).toBe(60)
+  expect(Math.round((await box()).y - before.y)).toBe(40)
+  await expect(upgrade).toContainText("0/5")
+  await page.mouse.wheel(0, 300)
+  await expect.poll(async () => (await box()).width).toBeLessThan(before.width)
+  await page.getByRole("region", { name: "Shrine" }).getByRole("button", { name: "Centre" }).click()
+  await expect.poll(async () => Math.round((await box()).x)).toBe(Math.round(before.x))
 })

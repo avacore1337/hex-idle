@@ -88,19 +88,16 @@ fn saved(before: f64, after: f64, limit: f64) -> String {
 /// Everything that costs less, and what it grows from.
 fn bought_before(data: &GameData, id: &str, cost: u32) -> Levels {
     let mut levels = Levels::new();
-    let mut next = data.upgrades[id].requires.as_ref();
-    while let Some(required) = next {
+    let mut next: Vec<&String> = data.upgrades[id].requires.iter().collect();
+    while let Some(required) = next.pop() {
         levels.insert(required.clone(), 1);
-        next = data.upgrades[required].requires.as_ref();
+        next.extend(&data.upgrades[required].requires);
     }
     loop {
         let level = |levels: &Levels, id: &String| levels.get(id).copied().unwrap_or(0);
         let cheaper = data.upgrades.iter().find(|(other, upgrade)| {
             let price = upgrade.costs.get(usize::from(level(&levels, other)));
-            let open = upgrade
-                .requires
-                .as_ref()
-                .is_none_or(|r| level(&levels, r) > 0);
+            let open = upgrade.requires.iter().all(|r| level(&levels, r) > 0);
             *other != id && open && price.is_some_and(|&price| price < cost)
         });
         let Some((other, _)) = cheaper else {

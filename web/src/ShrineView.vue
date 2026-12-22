@@ -1,6 +1,15 @@
+<script lang="ts">
+import { reactive } from "vue"
+
+const START = { x: 0, y: 0, zoom: 66 }
+// Coming back to the shrine shows the same place.
+const place = reactive({ ...START })
+</script>
+
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import centre from "./art/icon-shrine.webp"
+import middle from "./art/icon-shrine.webp"
+import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { dispatch, freePurchases, shrine, view, visiting } from "./game"
 import { icon, upgradeIcon } from "./pictures"
@@ -8,101 +17,132 @@ import type { Upgrade } from "./types"
 
 // Distances are in steps between neighbours on the hex grid.
 const ROW = Math.sqrt(3) / 2
-function place(at: string) {
+function position(at: string) {
   const [q = 0, r = 0] = at.split(",").map(Number)
   return { x: q + r / 2, y: r * ROW }
 }
 
-// Each arm has the colour of the first upgrade on it, by its place.
-const ARMS: Record<string, string> = {
-  "0,-2": "#5f9e4a",
-  "2,-2": "#8b9bb0",
-  "2,0": "#d9793b",
-  "0,2": "#b98a4e",
-  "-2,2": "#d6b93c",
-  "-2,0": "#a06fd8",
+const SECTIONS: Record<string, string> = {
+  wood: "#5f9e4a",
+  stone: "#8b9bb0",
+  metal: "#d9793b",
+  food: "#d8566b",
+  storage: "#b98a4e",
+  land: "#d6c43c",
+  faith: "#a06fd8",
 }
 const MIDDLE = "#ffc46b"
-/** The number of steps from the middle. */
-function steps(at: string): number {
-  const [q = 0, r = 0] = at.split(",").map(Number)
-  return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
-}
 
-function colour(id: string | null): string {
-  const upgrade = id ? shrine.value.upgrades[id] : undefined
-  if (!upgrade) return MIDDLE
-  return ARMS[upgrade.at] ?? colour(upgrade.requires)
+function status({ cost, affordable, needs, needs_core_level }: Upgrade): string {
+  if (cost === null) return "complete"
+  if (needs.length > 0 || needs_core_level !== null) return "blocked"
+  return affordable ? "affordable" : "expensive"
 }
-
-const status = ({ cost, affordable, needs_core_level }: Upgrade) =>
-  cost === null
-    ? "complete"
-    : affordable && needs_core_level === null ? "affordable" : "expensive"
 
 const canBuy = ({ problem }: Upgrade) =>
   !problem || (freePurchases.value && problem.type === "not_enough_relics")
 
+interface Point {
+  x: number
+  y: number
+}
+/** Lines between clusters are thicker. */
+const isTrunk = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) > 1.1
+
 const nodes = computed(() => {
   const { upgrades } = shrine.value
+  const visible = new Set(Object.values(upgrades).map(({ at }) => at))
   return Object.entries(upgrades).map(([id, upgrade]) => {
-    const parent = upgrade.requires && upgrades[upgrade.requires]
+    const here = position(upgrade.at)
+    const from = upgrade.requires.flatMap((required) => {
+      const parent = upgrades[required]
+      if (!parent) return []
+      const there = position(parent.at)
+      const inside = parent.section === upgrade.section
+      return { ...there, trunk: isTrunk(here, there), inside }
+    })
+    // What it leads to is a surprise, but not that there is more.
+    const hidden = upgrade.leads_to.filter((at) => !visible.has(at))
     return {
       id,
       ...upgrade,
-      ...place(upgrade.at),
-      from: parent ? place(parent.at) : null,
-      colour: colour(id),
-      // What it leads to is a surprise, but not that there is more.
-      hints: upgrade.level > 0 ? [] : upgrade.leads_to.map(place),
+      ...here,
+      from,
+      hints: hidden.map(position).map((there) => {
+        // The whole way would be too long between clusters.
+        const length = Math.hypot(there.x - here.x, there.y - here.y)
+        const part = Math.min(0.72, 1.1 / length)
+        return { x: here.x + (there.x - here.x) * part, y: here.y + (there.y - here.y) * part }
+      }),
+      colour: SECTIONS[upgrade.section] ?? MIDDLE,
       status: status(upgrade),
       canBuy: canBuy(upgrade),
-      icon: upgradeIcon(id) ?? (upgrade.at === "0,0" ? centre : undefined),
+      icon: upgradeIcon(id) ?? (upgrade.at === "0,0" ? middle : undefined),
     }
   })
 })
+
+/** The coloured ground behind each section, as far as it is visible. */
+const regions = computed(() =>
+  Object.entries(SECTIONS)
+    .map(([section, colour]) => ({
+      section,
+      colour,
+      nodes: nodes.value.filter((node) => node.section === section),
+    }))
+    .filter((region) => region.nodes.length > 0),
+)
+
+const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
+  START,
+  [28, 160],
+  place,
+)
 
 // The details of one upgrade, beside it.
 const shownId = ref("")
 const shown = computed(() => nodes.value.find(({ id }) => id === shownId.value))
 
-// Buying can make the tree smaller, which moves it away under the mouse. The
-// details of what was bought stay then.
-let moved = false
 function hover(event: PointerEvent, id: string) {
-  if (event.pointerType !== "mouse") return
-  if (id || !moved) shownId.value = id
-  moved = false
+  if (event.pointerType === "mouse") shownId.value = id
 }
+
+/** Keeps the details on the screen, whichever edge the upgrade is near. */
+const side = computed(() => {
+  if (!shown.value) return {}
+  const y = ((shown.value.y - camera.y) * camera.zoom) / (size.height / 2)
+  const share = Math.min(1, Math.max(-1, y))
+  return { "--up": `${-50 - 48 * share}%` }
+})
 
 // Without a mouse, the first tap only shows the details and the second one
 // buys. Focus changes `shownId` before the click arrives, so remember it.
 let tap: { shown: string } | null = null
-function onDown(event: PointerEvent) {
+function onTap(event: PointerEvent) {
   tap = event.pointerType === "mouse" ? null : { shown: shownId.value }
+}
+
+// With a keyboard you can reach upgrades that are off the screen.
+function onFocus(event: FocusEvent, node: Point & { id: string }) {
+  shownId.value = node.id
+  const byKeyboard = (event.target as HTMLElement).matches(":focus-visible")
+  const [x, y] = [Math.abs(node.x - camera.x), Math.abs(node.y - camera.y)]
+  const outside = x * camera.zoom > size.width / 2 - 40 || y * camera.zoom > size.height / 2 - 40
+  if (byKeyboard && outside) Object.assign(camera, { x: node.x, y: node.y })
 }
 
 // A flash on what was just bought.
 const bought = ref({ id: "", count: 0 })
 
 function onClick(id: string, buyable: boolean) {
+  if (dragging.value) return
   const buys = !tap || tap.shown === id
   tap = null
   shownId.value = id
   if (!buys || !buyable) return
-  const before = reach.value
   dispatch({ type: "buy_upgrade", upgrade: id })
-  moved = reach.value !== before
   bought.value = { id, count: bought.value.count + 1 }
 }
-
-/** How many steps out to make room for. The tree gets smaller as it grows. */
-const reach = computed(() => {
-  const places = Object.values(shrine.value.upgrades).flatMap(({ at, level, leads_to }) =>
-    level > 0 ? [at] : [at, ...leads_to],
-  )
-  return Math.max(3, ...places.map(steps))
-})
 
 const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id))
 
@@ -132,6 +172,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <span class="affordable">Can buy</span>
           <span class="expensive">Too expensive</span>
           <span class="complete">Complete</span>
+          <span class="blocked">Needs something else first</span>
         </p>
       </div>
       <div v-if="view.ended" class="row">
@@ -147,15 +188,43 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
       <button v-else @click="visiting = false">Back to the map</button>
     </header>
 
-    <div class="tree">
-      <div class="grid" :style="{ '--reach': reach }">
-        <svg viewBox="-6 -6 12 12" aria-hidden="true">
+    <div
+      ref="area"
+      class="tree"
+      :class="{ dragging }"
+      @wheel.prevent="onWheel"
+      @pointerdown="onDown"
+      @pointermove="onMove"
+      @pointerup="onUp"
+      @pointercancel="onUp"
+      @dragstart.prevent
+    >
+      <div
+        class="grid"
+        :style="{ '--step': `${camera.zoom}px`, '--camera-x': camera.x, '--camera-y': camera.y }"
+      >
+        <svg viewBox="-13 -13 26 26" aria-hidden="true">
+          <g
+            v-for="region in regions"
+            :key="region.section"
+            class="region"
+            :data-section="region.section"
+            :style="{ '--arm': region.colour }"
+          >
+            <template v-for="node in region.nodes" :key="node.id">
+              <circle :cx="node.x" :cy="node.y" r="0.95" />
+              <template v-for="(from, index) in node.from" :key="index">
+                <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
+              </template>
+            </template>
+          </g>
           <template v-for="node in nodes" :key="node.id">
             <line
-              v-if="node.from"
-              :class="[node.status, { owned: node.level > 0 }]"
-              :x1="node.from.x"
-              :y1="node.from.y"
+              v-for="(from, index) in node.from"
+              :key="index"
+              :class="['link', node.status, { owned: node.level > 0, trunk: from.trunk }]"
+              :x1="from.x"
+              :y1="from.y"
               :x2="node.x"
               :y2="node.y"
             />
@@ -165,8 +234,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
               class="hint"
               :x1="node.x"
               :y1="node.y"
-              :x2="node.x + (hint.x - node.x) * 0.72"
-              :y2="node.y + (hint.y - node.y) * 0.72"
+              :x2="hint.x"
+              :y2="hint.y"
             />
           </template>
         </svg>
@@ -187,8 +256,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           :aria-disabled="!node.canBuy"
           @pointerenter="hover($event, node.id)"
           @pointerleave="hover($event, '')"
-          @pointerdown="onDown"
-          @focus="shownId = node.id"
+          @pointerdown="onTap"
+          @focus="onFocus($event, node)"
           @blur="shownId = ''"
           @click="onClick(node.id, node.canBuy)"
         >
@@ -198,8 +267,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         <div
           v-if="shown"
           class="details"
-          :class="[shown.status, { left: shown.x > 0 }]"
-          :style="{ '--x': shown.x, '--y': shown.y }"
+          :class="[shown.status, { left: shown.x > camera.x }]"
+          :style="{ '--x': shown.x, '--y': shown.y, ...side }"
           role="tooltip"
         >
           <h3>
@@ -212,11 +281,17 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <template v-else>
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
           </template>
+          <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
           <p v-if="shown.needs_core_level !== null">Reach core level {{ shown.needs_core_level }} first.</p>
           <p v-if="shown.hints.length > 0">Opens up more</p>
           <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
         </div>
       </div>
+    </div>
+    <div class="camera">
+      <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
+      <button aria-label="Zoom out" @click="zoom(0.8)">−</button>
+      <button @click="centre">Centre</button>
     </div>
   </section>
 </template>

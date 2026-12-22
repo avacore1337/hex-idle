@@ -2,11 +2,24 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::data::{Buildings, Economy, Maps, Terrains};
 use crate::income::percent_of;
 use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
+
+fn one_or_more<'de, D: Deserializer<'de>>(source: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Requires {
+        One(String),
+        More(Vec<String>),
+    }
+    Ok(match Requires::deserialize(source)? {
+        Requires::One(id) => vec![id],
+        Requires::More(ids) => ids,
+    })
+}
 
 /// `upgrades.toml`, by upgrade id.
 pub type Upgrades = BTreeMap<String, Upgrade>;
@@ -17,8 +30,13 @@ pub struct Upgrade {
     pub name: String,
     /// Its place in the tree, with the shrine in the centre.
     pub at: Hex,
-    /// The upgrade that it grows from. Hidden until that one is bought.
-    pub requires: Option<String>,
+    /// Which part of the tree it belongs to, only for looks.
+    #[serde(default)]
+    pub section: String,
+    /// The upgrades that it grows from. It needs all of them, and is hidden
+    /// until one of them is bought.
+    #[serde(default, deserialize_with = "one_or_more")]
+    pub requires: Vec<String>,
     /// The price of each level, in relics.
     pub costs: Vec<u32>,
     /// What each level adds.
@@ -204,7 +222,10 @@ pub struct Shrine {
 pub struct UpgradeView {
     pub name: String,
     pub at: Hex,
-    pub requires: Option<String>,
+    pub section: String,
+    pub requires: Vec<String>,
+    /// The names of those that are still missing.
+    pub needs: Vec<String>,
     /// Where the upgrades are that grow from it, also those that are hidden.
     pub leads_to: Vec<Hex>,
     /// What each level adds.
@@ -235,8 +256,9 @@ pub struct Fit {
 impl Game {
     pub fn shrine(&self) -> Shrine {
         let view = |id: &String, upgrade: &Upgrade| {
-            let hidden = upgrade.requires.as_ref();
-            if hidden.is_some_and(|required| self.upgrade_level(required) == 0) {
+            let missing = |id: &&String| self.upgrade_level(id) == 0;
+            let needs: Vec<&String> = upgrade.requires.iter().filter(missing).collect();
+            if !needs.is_empty() && needs.len() == upgrade.requires.len() {
                 return None;
             }
             let level = self.upgrade_level(id);
@@ -247,12 +269,17 @@ impl Game {
             Some(UpgradeView {
                 name: upgrade.name.clone(),
                 at: upgrade.at,
+                section: upgrade.section.clone(),
                 requires: upgrade.requires.clone(),
+                needs: needs
+                    .into_iter()
+                    .map(|id| self.data().upgrades[id].name.clone())
+                    .collect(),
                 leads_to: self
                     .data()
                     .upgrades
                     .values()
-                    .filter(|other| other.requires.as_ref() == Some(id))
+                    .filter(|other| other.requires.contains(id))
                     .map(|other| other.at)
                     .collect(),
                 effect: upgrade.effect.clone(),
@@ -262,10 +289,7 @@ impl Game {
                 max_level: upgrade.costs.len(),
                 cost,
                 affordable: cost.is_some_and(|cost| cost <= self.relics_owned()),
-                needs_core_level: match self.check_upgrade(id) {
-                    Err(Reason::CoreTooLow { core_level }) => Some(core_level),
-                    _ => None,
-                },
+                needs_core_level: self.missing_core_level(upgrade),
                 problem: self.check(&action).err(),
             })
         };
@@ -364,23 +388,31 @@ pub(crate) fn validate(
         if usize::from(upgrade.core_level) > economy.core_levels.len() {
             return err("core_level", "is above the highest level".into());
         }
-        let mut next = upgrade.requires.as_ref();
-        for _ in 0..=upgrades.len() {
-            let Some(required) = next else { break };
-            match upgrades.get(required) {
-                None => return err("requires", format!("there is no upgrade `{required}`")),
-                Some(found) => next = found.requires.as_ref(),
+        let mut before: Vec<&String> = upgrade.requires.iter().collect();
+        let mut next = 0;
+        while let Some(&required) = before.get(next) {
+            let Some(found) = upgrades.get(required) else {
+                return err("requires", format!("there is no upgrade `{required}`"));
+            };
+            for id in &found.requires {
+                if !before.contains(&id) {
+                    before.push(id);
+                }
             }
+            next += 1;
         }
-        if next.is_some() {
+        if before.contains(&id) {
             return err("requires", "goes round in a circle".into());
         }
-        let parent = upgrade.requires.as_ref().map(|id| upgrades[id].at);
         // The central one is the shrine itself, and grows from nothing.
-        let is_central = parent.is_none() && upgrade.at == Hex::CENTRE;
-        let steps = parent.unwrap_or(Hex::CENTRE).distance(upgrade.at);
-        if !is_central && !(1..=2).contains(&steps) {
-            return err("at", "isn't 1 or 2 steps from what it grows from".into());
+        let is_central = upgrade.requires.is_empty() && upgrade.at == Hex::CENTRE;
+        let mut parents: Vec<Hex> = upgrade.requires.iter().map(|id| upgrades[id].at).collect();
+        if parents.is_empty() {
+            parents.push(Hex::CENTRE);
+        }
+        let is_near = |parent: &Hex| (1..=5).contains(&parent.distance(upgrade.at));
+        if !is_central && !parents.iter().all(is_near) {
+            return err("at", "isn't within 5 steps of what it grows from".into());
         }
         if !taken.insert(upgrade.at) {
             return err("at", "is already taken".into());

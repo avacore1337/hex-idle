@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from "vue"
+import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
+import { useCamera } from "./camera"
 import { check, choices, claims, planningCore, preview, selected, showPictures, shrine, view } from "./game"
 import { FRAME_ON_TILE, pictures } from "./pictures"
 
@@ -125,75 +126,15 @@ const tiles = computed(() =>
     .sort((a, b) => a.r - b.r || a.x - b.x),
 )
 
-// The camera only moves when the player moves it. `x` and `y` are the point of
-// the map in the middle of the screen, and `zoom` is in pixels per map unit.
-const START = { x: 0, y: 0, zoom: 1.25 }
-const camera = reactive({ ...START })
-const svg = ref<SVGSVGElement>()
-const size = reactive({ width: 1, height: 1 })
-
-const observer = new ResizeObserver(([entry]) => {
-  if (entry) Object.assign(size, { width: entry.contentRect.width, height: entry.contentRect.height })
-})
-onMounted(() => svg.value && observer.observe(svg.value))
-onUnmounted(() => observer.disconnect())
+const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
+  { x: 0, y: 0, zoom: 1.25 },
+  [0.3, 4],
+)
 
 const box = computed(() => {
   const [width, height] = [size.width / camera.zoom, size.height / camera.zoom]
   return `${camera.x - width / 2} ${camera.y - height / 2} ${width} ${height}`
 })
-
-/** Zooms while keeping one point in place, given in pixels from the middle. */
-function zoom(factor: number, x = 0, y = 0) {
-  const next = Math.min(4, Math.max(0.3, camera.zoom * factor))
-  camera.x += x / camera.zoom - x / next
-  camera.y += y / camera.zoom - y / next
-  camera.zoom = next
-}
-
-function onWheel(event: WheelEvent) {
-  const area = svg.value?.getBoundingClientRect()
-  if (!area) return
-  const x = event.clientX - area.left - area.width / 2
-  const y = event.clientY - area.top - area.height / 2
-  // Some browsers count lines instead of pixels.
-  const pixels = event.deltaMode === 0 ? event.deltaY : event.deltaY * 30
-  zoom(Math.exp(-pixels / 600), x, y)
-}
-
-// Small movements are still a click.
-const DRAG_FROM = 5
-let drag: { id: number; x: number; y: number } | null = null
-const dragging = ref(false)
-
-function onDown(event: PointerEvent) {
-  if (event.button > 1 || drag) return
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
-  dragging.value = false
-}
-
-function onMove(event: PointerEvent) {
-  if (drag?.id !== event.pointerId) return
-  // The button may have been released outside the map.
-  if (event.buttons === 0) return onUp(event)
-  const [x, y] = [event.clientX - drag.x, event.clientY - drag.y]
-  if (!dragging.value) {
-    if (Math.hypot(x, y) < DRAG_FROM) return
-    dragging.value = true
-    svg.value?.setPointerCapture(event.pointerId)
-  }
-  camera.x -= x / camera.zoom
-  camera.y -= y / camera.zoom
-  drag = { id: drag.id, x: event.clientX, y: event.clientY }
-}
-
-function onUp(event: PointerEvent) {
-  // Another finger doesn't end this drag.
-  if (drag?.id !== event.pointerId) return
-  drag = null
-  // The click event comes after this one, and must still see it.
-  setTimeout(() => (dragging.value = false))
-}
 
 function select(tile: string) {
   if (!dragging.value) selected.value = tile
@@ -203,7 +144,7 @@ function select(tile: string) {
 <template>
   <div class="map">
     <svg
-      ref="svg"
+      ref="area"
       :viewBox="box"
       :class="{ dragging }"
       aria-label="Map"
@@ -285,7 +226,7 @@ function select(tile: string) {
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>
-      <button @click="Object.assign(camera, START)">Centre</button>
+      <button @click="centre">Centre</button>
     </div>
   </div>
 </template>

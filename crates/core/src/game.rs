@@ -777,14 +777,21 @@ impl Game {
     }
 
     /// Whether another level can be bought, apart from its price.
+    /// The core level that no run has reached yet, but this upgrade needs.
+    pub(crate) fn missing_core_level(&self, upgrade: &crate::Upgrade) -> Option<u16> {
+        let best = self.state.meta.best_core_level;
+        (best < upgrade.core_level.into()).then_some(upgrade.core_level)
+    }
+
     pub(crate) fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
         let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
         if usize::from(self.upgrade_level(id)) >= upgrade.costs.len() {
             return Err(Reason::MaxLevel);
         }
-        match &upgrade.requires {
-            Some(required) if self.upgrade_level(required) == 0 => Err(Reason::Locked {
-                upgrade: required.clone(),
+        let mut required = upgrade.requires.iter();
+        match required.find(|id| self.upgrade_level(id) == 0) {
+            Some(missing) => Err(Reason::Locked {
+                upgrade: missing.clone(),
             }),
             _ if self.state.meta.best_core_level < upgrade.core_level.into() => {
                 Err(Reason::CoreTooLow {
@@ -1889,6 +1896,27 @@ pub(crate) mod tests {
         game.dispatch(buy).unwrap();
         game.dispatch(start).unwrap();
         assert_eq!(game.map_id(), "far");
+    }
+
+    #[test]
+    fn an_upgrade_can_need_two_others() {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let mut both = data.upgrades["more_stone"].clone();
+        both.requires = vec!["more_stone".to_owned(), "smelter".to_owned()];
+        data.upgrades.insert("both".to_owned(), both);
+        let mut game = Game::new(data, "test", 1).unwrap();
+        game.state.meta.relics = 99;
+        game.dispatch(Action::SetSail).unwrap();
+        assert!(!game.shrine().upgrades.contains_key("both"));
+        game.dispatch(buy("smelter")).unwrap();
+        // Now you can see it, and what is missing.
+        let needs = &game.shrine().upgrades["both"].needs;
+        assert_eq!(*needs, [game.data.upgrades["more_stone"].name.clone()]);
+        let upgrade = "more_stone".to_owned();
+        assert_refused(&mut game, buy("both"), Reason::Locked { upgrade });
+        game.dispatch(buy("more_stone")).unwrap();
+        assert!(game.shrine().upgrades["both"].needs.is_empty());
+        game.dispatch(buy("both")).unwrap();
     }
 
     #[test]
