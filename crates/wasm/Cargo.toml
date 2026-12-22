@@ -7,6 +7,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# For testing. Never in the released game.
+dev = []
+
 [dependencies]
 hex-core.workspace = true
 serde_json.workspace = true

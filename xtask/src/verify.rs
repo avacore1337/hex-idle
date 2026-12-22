@@ -10,7 +10,7 @@ type Step = (&'static str, fn() -> Result);
 
 /// Groups run at the same time, and the steps in a group one after another.
 /// Cargo locks its build folder, so steps that share one belong together.
-const GROUPS: [&[Step]; 3] = [
+const GROUPS: [&[Step]; 4] = [
     &[
         ("formatting", || cargo("fmt --all --check")),
         ("cost tables are up to date", tables::check),
@@ -25,15 +25,28 @@ const GROUPS: [&[Step]; 3] = [
     &[
         ("wasm build", || {
             wasm(
+                "target/wasm",
                 "cargo",
                 "build --quiet --locked --package hex-wasm --target wasm32-unknown-unknown",
             )
         }),
         ("tests in wasm", || {
             check_node()?;
-            wasm("wasm-pack", "test --node crates/wasm --locked")
+            wasm(
+                "target/wasm",
+                "wasm-pack",
+                "test --node crates/wasm --locked",
+            )
         }),
     ],
+    &[("tests in wasm, dev build", || {
+        check_node()?;
+        wasm(
+            "target/wasm-dev",
+            "wasm-pack",
+            "test --node crates/wasm --locked --features dev",
+        )
+    })],
 ];
 
 pub fn run() -> Result {
@@ -74,14 +87,13 @@ fn cargo(args: &str) -> Result {
     output(Command::new("cargo").args(args.split(' '))).map(drop)
 }
 
-/// WASM has its own build folder, so that it can build next to the rest.
-fn wasm(tool: &str, args: &str) -> Result {
-    let folder = root().join("target/wasm");
+/// WASM has its own build folders, so that it can build next to the rest.
+fn wasm(folder: &str, tool: &str, args: &str) -> Result {
     let mut command = Command::new(tool);
     output(
         command
             .args(args.split(' '))
-            .env("CARGO_TARGET_DIR", folder),
+            .env("CARGO_TARGET_DIR", root().join(folder)),
     )
     .map(drop)
 }

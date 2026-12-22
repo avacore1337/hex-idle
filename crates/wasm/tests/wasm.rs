@@ -45,6 +45,12 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let replayed = WasmGame::play_replay(&game.replay())?;
     assert_eq!(replayed.view()?, game.view()?);
 
+    let imported = WasmGame::import_save(&game.export_save())?;
+    assert_eq!(imported.state_hash(), game.state_hash());
+    assert!(WasmGame::import_save("nonsense").is_err());
+    let from_json = WasmGame::import_save(&game.save());
+    assert_eq!(from_json.is_ok(), cfg!(feature = "dev"));
+
     assert!(WasmGame::load("nonsense").is_err());
     assert!(WasmGame::new("nowhere", None).is_err());
     assert!(game.dispatch("nonsense").is_err());

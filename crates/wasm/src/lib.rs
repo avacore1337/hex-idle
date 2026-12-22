@@ -1,6 +1,6 @@
 //! The browser build: a thin layer over `hex_core::Game` that speaks JSON.
 
-use hex_core::{Action, DataError, DataFiles, Game, GameData, Replay};
+use hex_core::{Action, DataError, DataFiles, Game, GameData, Replay, pack, unpack};
 use wasm_bindgen::prelude::*;
 
 const FILES: DataFiles = DataFiles {
@@ -35,9 +35,24 @@ impl WasmGame {
         Ok(WasmGame(Game::load(embedded_data()?, save)?))
     }
 
-    /// The save is text, so it is also the export format.
+    /// JSON, for the browser's storage. Players get `exportSave`.
     pub fn save(&self) -> String {
         self.0.save()
+    }
+
+    /// The save as gzip and base64, for copying.
+    #[wasm_bindgen(js_name = exportSave)]
+    pub fn export_save(&self) -> String {
+        pack(&self.0.save())
+    }
+
+    /// Reads an exported save. Dev builds also accept JSON.
+    #[wasm_bindgen(js_name = importSave)]
+    pub fn import_save(text: &str) -> Result<WasmGame, JsError> {
+        if cfg!(feature = "dev") && text.trim_start().starts_with('{') {
+            return WasmGame::load(text);
+        }
+        WasmGame::load(&unpack(text)?)
     }
 
     /// Returns `{"Ok": diff}`, or `{"Err": reason}` if nothing happened.

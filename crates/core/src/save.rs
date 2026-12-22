@@ -1,4 +1,4 @@
-//! Saves and replays. Both are JSON text, so they can be copied and pasted.
+//! Saves and replays, as JSON. `export` turns saves into text for players.
 
 use std::fmt;
 

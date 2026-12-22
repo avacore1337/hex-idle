@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate};
+use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate, unpack};
 use hex_sim::play_randomly;
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
@@ -12,7 +12,8 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
   check [data folder]     validate the game data
   map <id> [seed]...      print a map, by default with its own seed
   replay <file> [data folder]
-                          play a replay and print the end state
+                          play a replay, or the run in an exported save, and
+                          print the end state
   record <data folder> <map> <seed> <choices> <actions>
                           print a random replay
   bench                   time 30 simulated days; use `cargo run --release`";
@@ -71,7 +72,14 @@ fn record(dir: &str, map: &str, seed: &str, choices: &str, actions: &str) -> Res
 fn replay(file: &str, dir: &str) -> Result<(), String> {
     let text = fs::read_to_string(file).map_err(|e| format!("error: {file}: {e}"))?;
     let data = load(dir)?;
-    let replay = Replay::from_json(&text).map_err(|e| format!("error: {e}"))?;
+    let replay = if text.trim_start().starts_with('{') {
+        Replay::from_json(&text)
+    } else {
+        unpack(&text)
+            .and_then(|json| Game::load(data.clone(), &json))
+            .map(|game| game.replay())
+    }
+    .map_err(|e| format!("error: {e}"))?;
     let game = replay.play(data).map_err(|e| format!("error: {e}"))?;
     if !replay.matches(&game) {
         println!("warning: it ends differently now, so the rules or numbers have changed");

@@ -2,6 +2,7 @@
 
 mod amount;
 mod data;
+mod export;
 mod game;
 mod hex;
 mod income;
@@ -14,6 +15,7 @@ pub use data::{
     GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, Reset, SourceData, Tables,
     Terrain, Terrains,
 };
+pub use export::{pack, unpack};
 pub use game::{Action, BuildingView, Diff, Game, Reason, TileView, UnknownMap};
 pub use hex::Hex;
 pub use map::{Map, generate};
