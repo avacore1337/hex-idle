@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { choices, claims, selected, showPictures, view } from "./game"
+import { check, choices, claims, selected, showPictures, shrine, view } from "./game"
 import { FRAME_ON_TILE, pictures } from "./pictures"
 
 const SIZE = 40
@@ -28,6 +28,34 @@ function border(q: number, r: number): string {
       : `M${borderCorners[side]}L${borderCorners[(side + 1) % 6]}`,
   ).join("")
 }
+
+/** Whether the core or a tile that it doesn't reach is selected. */
+const showReach = computed(() => {
+  // Every action replaces this, and only actions change the answer.
+  void shrine.value
+  if (selected.value === "0,0") return true
+  const result = check({ type: "claim", tile: selected.value })
+  return "Err" in result && result.Err.type === "too_far"
+})
+
+/** A line around all land that the core's level lets you claim. */
+const reach = computed(() => {
+  const limit = view.value.core.claim_distance
+  const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
+  const points = corners(SIZE).map((corner) => corner.split(",").map(Number))
+  let path = ""
+  for (let q = -limit; q <= limit; q++) {
+    for (let r = -limit; r <= limit; r++) {
+      if (away(q, r) !== limit) continue
+      const [x, y] = [WIDTH * (q + r / 2), 1.5 * SIZE * r]
+      const at = ([dx = 0, dy = 0]: number[] = []) => `${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`
+      SIDES.forEach(([dq, dr], side) => {
+        if (away(q + dq, r + dr) > limit) path += `M${at(points[side])}L${at(points[(side + 1) % 6])}`
+      })
+    }
+  }
+  return path
+})
 
 // Leaves some ground visible when everything is built on.
 const BUILDING_SIZE = 0.87
@@ -205,6 +233,7 @@ function select(tile: string) {
         />
       </g>
       <!-- On top of all pictures. -->
+      <path v-if="showReach" :d="reach" :transform="`scale(1 ${squash})`" class="reach" />
       <g
         v-for="tile in tiles"
         :key="tile.id"

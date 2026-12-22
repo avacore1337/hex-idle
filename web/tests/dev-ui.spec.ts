@@ -355,7 +355,11 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await button(page, "Reveal map").click()
   await tile(page, "1,2").click()
   await button(page, "Claim").click()
+  // A red line shows the limit, but not while looking at land within it.
+  const reach = page.locator(".reach")
+  await expect(reach).toHaveCount(0)
   await tile(page, "1,3").click()
+  await expect(reach).toBeVisible()
   await expect(panel).toContainText("Too far away. Needs core level 3.")
   await expect(button(page, "Claim")).toBeDisabled()
 
@@ -365,8 +369,12 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)
   await expect(change("claim distance")).toContainText("3 → 4")
   await expect(change("relics")).toContainText("9 → 10")
+  const width = async () => (await reach.boundingBox())?.width ?? 0
+  const before = await width()
   await button(page, "Upgrade").click()
   await expect(tile(page, "0,0")).toContainText("Core level 3")
+  // It grows from 7 to 9 tiles across.
+  await expect.poll(async () => (await width()) / before).toBeCloseTo(9 / 7, 1)
   await tile(page, "1,3").click()
   await expect(button(page, "Claim")).toBeEnabled()
 
