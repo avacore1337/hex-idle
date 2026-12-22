@@ -549,6 +549,17 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(4)
 })
 
+test("the game is stored when its tab is hidden", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  const saved = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("hex-idle-dev") ?? "").run.tick as number)
+  await button(page, "1000×").click()
+  await expect.poll(async () => Number(await page.locator("dt:text-is('Tick') + dd").textContent())).toBeGreaterThan(2000)
+  // Playwright's tabs never count as hidden, so only the event is real.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  expect(await saved()).toBeGreaterThan(2000)
+})
+
 test("tabs that open together still get the latest game", async ({ page, context }) => {
   await startPreset(page, "first_warehouse")
   await button(page, "+1 day").click()

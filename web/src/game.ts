@@ -253,7 +253,7 @@ function store() {
 }
 
 // Only other tabs' changes arrive here. The new tab goes on from what is
-// stored, which is at most a few seconds old.
+// stored: when this tab was hidden, or at most a few seconds ago.
 addEventListener("storage", ({ key, newValue }) => {
   if (key === TAB_KEY && newValue) mayStore()
 })
@@ -273,3 +273,5 @@ setInterval(() => {
 }, 100)
 setInterval(store, 5000)
 addEventListener("pagehide", store)
+// Opening another tab hides this one, and the other may be the game too.
+document.addEventListener("visibilitychange", store)
