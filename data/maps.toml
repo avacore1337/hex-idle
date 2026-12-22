@@ -1,14 +1,15 @@
 # `tiles` includes the core. `rings` are the fixed tiles around it: 6 in the
 # first ring, 12 in the second, and so on, each starting in the east and going
 # counterclockwise. The remaining tiles are shared out by the weights in `mix`,
-# then shuffled using `seed`. `fixed` tiles then replace what is in their place. To look at a layout, or try other seeds:
+# then shuffled using `seed`. `fixed` tiles then replace what is in their
+# place. To look at a layout, or try other seeds:
 #   cargo run -p hex-sim -- map first 1 2 3
 
 [first]
-tiles = 61
+tiles = 127
 seed = 1
 core_terrain = "plains"
-fixed = { "3,-3" = "ruins", "-4,3" = "ruins" }
+fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins" }
 rings = [
     ["plains", "forest", "hills", "plains", "forest", "fields"],
     [

@@ -6,7 +6,10 @@ import { icon } from "./pictures"
 import { amount, dispatch, duration, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
-const earned = computed(() => relics.value.from_churches + relics.value.from_ruins + relics.value.from_faith)
+const earned = computed(() => {
+  const { from_core, from_churches, from_ruins, from_faith } = relics.value
+  return from_core + from_churches + from_ruins + from_faith
+})
 
 const asking = ref(false)
 </script>
@@ -20,6 +23,8 @@ const asking = ref(false)
       <dl>
         <dt>You have</dt>
         <dd>{{ relics.owned }} <img class="small-icon" :src="icon('relics')" alt="" /></dd>
+        <dt>Core</dt>
+        <dd title="From the level of your core">+{{ relics.from_core }}</dd>
         <dt>Churches</dt>
         <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
         <dt>Ruins</dt>

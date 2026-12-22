@@ -6,7 +6,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
-use crate::{Amount, Bonuses, GameData, Hex, Map, PerResource, Step, generate};
+use crate::{Amount, Bonuses, CoreLevel, GameData, Hex, Map, PerResource, Step, generate};
 
 #[derive(Clone, Debug)]
 pub struct Game {
@@ -47,6 +47,8 @@ pub(crate) struct Run {
     pub(crate) tick: u64,
     /// Includes the core.
     pub(crate) owned: BTreeSet<Hex>,
+    /// Starts at 1.
+    pub(crate) core_level: u16,
     pub(crate) buildings: BTreeMap<Hex, Placed>,
     pub(crate) stock: PerResource<Amount>,
     pub(crate) faith: Amount,
@@ -76,6 +78,7 @@ pub enum Action {
         tile: Hex,
         building: String,
     },
+    /// A building, or the core.
     Upgrade {
         tile: Hex,
     },
@@ -108,9 +111,14 @@ pub enum Reason {
     AlreadyOwned,
     NotOwned,
     NotAdjacent,
+    /// Farther from the core than its level allows.
+    TooFar {
+        /// The level that reaches it.
+        core_level: u16,
+    },
     /// The terrain can't be claimed.
     Blocked,
-    /// The core can't be built on, upgraded or destroyed.
+    /// The core can't be built on or destroyed.
     IsCore,
     UnknownBuilding,
     HasBuilding,
@@ -153,6 +161,16 @@ pub struct BuildingView {
     pub upgrade_cost: Option<PerResource<Amount>>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct CoreView {
+    pub level: u16,
+    pub max_level: usize,
+    /// How many tiles away from the core land can be claimed.
+    pub claim_distance: u32,
+    /// `None` at the highest level.
+    pub upgrade_cost: Option<PerResource<Amount>>,
+}
+
 /// New values for whatever may have changed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Diff {
@@ -162,6 +180,7 @@ pub struct Diff {
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
     pub relics: Relics,
+    pub core: CoreView,
     /// The run has ended, so nothing happens until the next one starts.
     pub ended: bool,
     /// `None` when there is nothing left to claim.
@@ -179,6 +198,8 @@ pub struct Relics {
     pub from_churches: u32,
     /// What setting sail now gives for the ruins you own.
     pub from_ruins: u32,
+    /// What setting sail now gives for the level of the core.
+    pub from_core: u32,
     /// What setting sail now gives for the faith churches have made.
     pub from_faith: u32,
     /// All faith made in this run.
@@ -190,6 +211,15 @@ pub struct Relics {
     pub next_needs: Option<Amount>,
     /// Until faith gives one more. `None` if it never will.
     pub next_in_ticks: Option<u64>,
+}
+
+impl Relics {
+    /// What setting sail now gives, apart from faith.
+    fn without_faith(&self) -> u32 {
+        self.from_churches
+            .saturating_add(self.from_ruins)
+            .saturating_add(self.from_core)
+    }
 }
 
 /// What a purchase does. Only its effect, so before the soft cap.
@@ -207,6 +237,7 @@ pub struct Totals {
     pub faith_per_second: Amount,
     /// What setting sail would give, apart from faith.
     pub relics: u32,
+    pub claim_distance: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -240,6 +271,7 @@ impl Game {
             map,
             tick: 0,
             owned: BTreeSet::new(),
+            core_level: 1,
             buildings: BTreeMap::new(),
             stock: data.economy.starting_stock.plus(&bonuses.starting_stock),
             faith: Amount::ZERO,
@@ -425,6 +457,7 @@ impl Game {
                 (free && self.data.buildings.contains_key(building))
                     .then(|| self.build_cost(building))
             }
+            Action::Upgrade { tile: Hex::CENTRE } => self.core_upgrade_cost(),
             Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?),
             Action::Destroy { tile } => run.buildings.get(tile).map(|_| PerResource::default()),
             _ => None,
@@ -444,7 +477,8 @@ impl Game {
             income_per_second: self.full_income().map(per_second),
             cap: self.cap(),
             faith_per_second: relics.faith_per_second,
-            relics: relics.from_churches.saturating_add(relics.from_ruins),
+            relics: relics.without_faith(),
+            claim_distance: self.core().claim_distance,
         }
     }
 
@@ -472,6 +506,10 @@ impl Game {
                 self.state.run.buildings.insert(tile, placed);
                 self.with_neighbours(tile)
             }
+            Action::Upgrade { tile: Hex::CENTRE } => {
+                self.state.run.core_level += 1;
+                Vec::new()
+            }
             Action::Upgrade { tile } => {
                 if let Some(placed) = self.state.run.buildings.get_mut(&tile) {
                     placed.level += 1;
@@ -484,10 +522,7 @@ impl Game {
             }
             Action::SetSail => {
                 let relics = self.relics();
-                let earned = relics
-                    .from_churches
-                    .saturating_add(relics.from_ruins)
-                    .saturating_add(relics.from_faith);
+                let earned = relics.without_faith().saturating_add(relics.from_faith);
                 self.state.meta.relics = relics.owned.saturating_add(earned);
                 self.state.run.ended = true;
                 Vec::new()
@@ -534,6 +569,10 @@ impl Game {
             Cheat::Own { tile } => self.take(tile),
             Cheat::SetRelics { relics } => {
                 self.state.meta.relics = relics;
+                Vec::new()
+            }
+            Cheat::SetCoreLevel { level } => {
+                self.state.run.core_level = level;
                 Vec::new()
             }
             Cheat::SetFaith { faith } => {
@@ -671,6 +710,7 @@ impl Game {
             owned: self.state.meta.relics,
             from_churches,
             from_ruins,
+            from_core: self.core().relics,
             from_faith,
             faith: self.state.run.faith,
             faith_per_second: per_second(rate),
@@ -705,6 +745,11 @@ impl Game {
         if self.is_blocked(tile) {
             return Err(Reason::Blocked);
         }
+        let distance = tile.distance(Hex::CENTRE);
+        if distance > self.core().claim_distance {
+            let core_level = self.core_level_reaching(distance);
+            return Err(Reason::TooFar { core_level });
+        }
         if !tile
             .neighbours()
             .iter()
@@ -731,6 +776,9 @@ impl Game {
     }
 
     fn upgrade_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
+        if tile == Hex::CENTRE {
+            return self.core_upgrade_cost().ok_or(Reason::MaxLevel);
+        }
         let placed = self.placed(tile)?.ok_or(Reason::NoBuilding)?;
         self.upgrade_cost(placed).ok_or(Reason::MaxLevel)
     }
@@ -756,6 +804,26 @@ impl Game {
         let table = &self.data.tables.buildings[&placed.building].upgrade;
         let cost = table.entry(placed.level.into())?;
         Some(self.discounted(&placed.building, &cost))
+    }
+
+    /// What the core does at its current level.
+    fn core(&self) -> &CoreLevel {
+        &self.data.economy.core_levels[usize::from(self.state.run.core_level) - 1]
+    }
+
+    /// `None` at the highest level.
+    fn core_upgrade_cost(&self) -> Option<PerResource<Amount>> {
+        let levels = &self.data.economy.core_levels;
+        let next = levels.get(usize::from(self.state.run.core_level))?;
+        Some(next.cost.clone())
+    }
+
+    /// The lowest level at which land this far away can be claimed. A run on an
+    /// older, larger map may have land that no level reaches.
+    fn core_level_reaching(&self, distance: u32) -> u16 {
+        let levels = (1..).zip(&self.data.economy.core_levels);
+        let mut reaching = levels.filter(|(_, level)| level.claim_distance >= distance);
+        reaching.next().map_or(u16::MAX, |(level, _)| level)
     }
 
     /// How much of each resource fits before the soft cap sets in, rounded
@@ -790,7 +858,7 @@ impl Game {
             }
         }
         income.zip(&self.bonuses.income, |amount, bonus| {
-            percent_of(amount, bonus.saturating_add(100))
+            percent_of(amount, bonus.saturating_add(100 + self.core().income))
         })
     }
 
@@ -865,6 +933,12 @@ impl Game {
             cap,
             income_per_second: income.map(per_second),
             relics: self.relics(),
+            core: CoreView {
+                level: self.state.run.core_level,
+                max_level: self.data.economy.core_levels.len(),
+                claim_distance: self.core().claim_distance,
+                upgrade_cost: self.core_upgrade_cost(),
+            },
             ended: self.state.run.ended,
             claim_cost: self.claim_cost(),
             build_costs: buildings
@@ -1542,6 +1616,76 @@ pub(crate) mod tests {
             let diff = game.dispatch(start_run()).unwrap();
             assert_eq!(diff.relics.from_ruins, 0);
         }
+    }
+
+    /// Like `game`, but land 2 tiles away needs core level 2.
+    fn small_core() -> Game {
+        let mut data = game(units(0, 0)).data;
+        let level = |cost, claim_distance, income, relics| CoreLevel {
+            cost,
+            claim_distance,
+            income,
+            relics,
+        };
+        data.economy.core_levels = vec![
+            level(units(0, 0), 1, 0, 0),
+            level(units(50, 10), 2, 10, 1),
+            level(units(70, 30), 3, 50, 3),
+        ];
+        let mut game = Game::new(data, "test", 1).unwrap();
+        rich(&mut game);
+        game
+    }
+
+    #[test]
+    fn the_core_level_limits_how_far_you_can_claim() {
+        let mut game = small_core();
+        let upgrade = Action::Upgrade { tile: Hex::CENTRE };
+        game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        let too_far = Reason::TooFar { core_level: 2 };
+        assert_rejected(&mut game, FAR_EAST, too_far);
+        let diff = game.dispatch(upgrade.clone()).unwrap();
+        assert_eq!((diff.core.level, diff.core.claim_distance), (2, 2));
+        let diff = game.dispatch(Action::Claim { tile: FAR_EAST }).unwrap();
+        assert!(diff.tiles[&FAR_EAST].owned);
+        let tile = Hex { q: 3, r: 0 };
+        assert_rejected(&mut game, tile, Reason::TooFar { core_level: 3 });
+        game.dispatch(upgrade).unwrap();
+        game.dispatch(Action::Claim { tile }).unwrap();
+    }
+
+    #[test]
+    fn core_levels_cost_and_give_income_and_relics() {
+        let mut game = small_core();
+        let upgrade = Action::Upgrade { tile: Hex::CENTRE };
+        game.state.run.stock = units(49, 10);
+        let missing = units(1, 0);
+        assert_refused(&mut game, upgrade.clone(), Reason::CannotAfford { missing });
+
+        game.state.run.stock = units(120, 40);
+        let preview = game.preview(&upgrade).unwrap();
+        assert_eq!(preview.cost, units(50, 10));
+        assert_eq!((preview.before.relics, preview.after.relics), (0, 1));
+        assert_eq!(preview.after.claim_distance, 2);
+        // The core makes 1 timber and 0.5 stone per second at level 1.
+        let income = micros(1_100_000, 550_000, 0);
+        assert_eq!(preview.after.income_per_second, income);
+
+        game.dispatch(upgrade.clone()).unwrap();
+        let diff = game.dispatch(upgrade.clone()).unwrap();
+        assert_eq!(diff.stock, units(0, 0));
+        // Each level replaces the one before.
+        assert_eq!(diff.income_per_second, micros(1_500_000, 750_000, 0));
+        assert_eq!(diff.relics.from_core, 3);
+        assert_eq!(diff.core.upgrade_cost, None);
+        assert_eq!(game.preview(&upgrade), None);
+        assert_refused(&mut game, upgrade, Reason::MaxLevel);
+
+        let loaded = Game::load(game.data.clone(), &game.save()).unwrap();
+        assert_eq!(loaded.view(), game.view());
+        assert_eq!(game.dispatch(Action::SetSail).unwrap().relics.owned, 3);
+        let diff = game.dispatch(start_run()).unwrap();
+        assert_eq!((diff.core.level, diff.relics.from_core), (1, 0));
     }
 
     #[test]

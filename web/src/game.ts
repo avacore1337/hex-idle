@@ -177,13 +177,13 @@ const missingText = (missing: Cost) =>
     .map(([resource, value]) => `${amount(value, true)} ${resource}`)
     .join(", ")
 
-const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics">, string> = {
+const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "too_far">, string> = {
   hidden: "This tile is hidden.",
   already_owned: "You already own this.",
   not_owned: "You don't own this tile.",
   not_adjacent: "It isn't next to your land.",
   blocked: "Water can't be claimed yet.",
-  is_core: "The core stays as it is.",
+  is_core: "The core can only be upgraded.",
   unknown_building: "There is no such building.",
   has_building: "There is already a building.",
   no_building: "There is no building.",
@@ -204,6 +204,8 @@ export function describe(reason: Reason): string {
       return `Needs “${choices.upgrades[reason.upgrade]?.name ?? reason.upgrade}” from the shrine.`
     case "not_enough_relics":
       return `Missing ${reason.missing} relics.`
+    case "too_far":
+      return `Too far away. Needs core level ${reason.core_level}.`
     default:
       return reasons[reason.type]
   }

@@ -311,6 +311,39 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
 }
 
 #[test]
+fn rejects_core_levels_that_make_no_sense() {
+    let level = "claim_distance = 10";
+    for (to, field, problem) in [
+        (
+            "claim_distance = 0",
+            "core_levels[0].claim_distance",
+            "at least 1",
+        ),
+        (
+            "claim_distance = 10\ncost = { timber = \"1\" }",
+            "core_levels[0].cost",
+            "left out",
+        ),
+        (
+            "claim_distance = 10\n[[core_levels]]\nclaim_distance = 11",
+            "core_levels[1].cost",
+            "free",
+        ),
+        (
+            "claim_distance = 10\n[[core_levels]]\nclaim_distance = 9\ncost = { timber = \"1\" }",
+            "core_levels[1].claim_distance",
+            "level before",
+        ),
+    ] {
+        assert_error(DataFiles::ECONOMY, level, to, field, problem);
+    }
+    // The first map reaches 4 tiles away.
+    let error = load_with(DataFiles::ECONOMY, level, "claim_distance = 3").unwrap_err();
+    assert_eq!(error.field, "first.tiles", "{error}");
+    assert!(error.problem.contains("4 tiles away"), "{error}");
+}
+
+#[test]
 fn rejects_costs_that_shrink() {
     let to = "[church]\ngrowth = { copies = \"2\", upgrade = \"0.9\" }";
     let field = "church.growth.upgrade";

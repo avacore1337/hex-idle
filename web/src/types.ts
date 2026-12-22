@@ -18,6 +18,7 @@ export type Cheat =
   | { type: "reveal_all" }
   | { type: "set_relics"; relics: number }
   | { type: "set_upgrade"; upgrade: string; level: number }
+  | { type: "set_core_level"; level: number }
   | { type: "own"; tile: string }
   | { type: "place"; tile: string; building: string; level: number }
 
@@ -25,6 +26,7 @@ export type Reason =
   | { type: "cannot_afford"; missing: Cost }
   | { type: "locked"; upgrade: string }
   | { type: "not_enough_relics"; missing: number }
+  | { type: "too_far"; core_level: number }
   | {
       type:
         | "hidden"
@@ -63,6 +65,7 @@ export interface View {
     /** What setting sail now would add. */
     from_churches: number
     from_ruins: number
+    from_core: number
     from_faith: number
     /** Everything made in this run. */
     faith: string
@@ -72,6 +75,13 @@ export interface View {
     next_needs: string | null
     /** Until faith gives one more. */
     next_in_ticks: number | null
+  }
+  core: {
+    level: number
+    max_level: number
+    /** How many tiles away from the core land can be claimed. */
+    claim_distance: number
+    upgrade_cost: Cost | null
   }
   /** Between runs, at the shrine. */
   ended: boolean
@@ -87,6 +97,7 @@ export interface Totals {
   faith_per_second: string
   /** What setting sail would give, apart from faith. */
   relics: number
+  claim_distance: number
 }
 
 export interface Preview {

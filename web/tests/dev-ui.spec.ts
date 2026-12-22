@@ -126,7 +126,7 @@ test("the map only moves when the player moves it", async ({ page }) => {
   }
   const before = await place()
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(61)
+  await expect(page.locator(".tile")).toHaveCount(127)
   expect(await place()).toEqual(before)
 
   // Dragging moves the map and doesn't select the tile below.
@@ -347,6 +347,35 @@ test("every resource has an icon next to its name", async ({ page }) => {
   }
 })
 
+test("the core's level decides how far you can claim", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await button(page, "Reveal map").click()
+  await tile(page, "1,2").click()
+  await button(page, "Claim").click()
+  await tile(page, "1,3").click()
+  await expect(panel).toContainText("Too far away. Needs core level 3.")
+  await expect(button(page, "Claim")).toBeDisabled()
+
+  await tile(page, "0,0").click()
+  await expect(panel).toContainText("Level 2 of 5")
+  await button(page, "3× cap").click()
+  const change = (label: string) => panel.locator(`[data-change="${label}"]`)
+  await expect(change("claim distance")).toContainText("3 → 4")
+  await expect(change("relics")).toContainText("9 → 10")
+  await button(page, "Upgrade").click()
+  await expect(tile(page, "0,0")).toContainText("Core level 3")
+  await tile(page, "1,3").click()
+  await expect(button(page, "Claim")).toBeEnabled()
+
+  await page.getByLabel("core level").fill("5")
+  await button(page, "Set core level").click()
+  await expect(button(page, "Set sail for +17")).toBeVisible()
+  await tile(page, "0,0").click()
+  await expect(panel).toContainText("Level 5 of 5")
+  await expect(button(page, "Upgrade")).toHaveCount(0)
+})
+
 test("ruins cost metal and give relics", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await tile(page, "3,-3").click()
@@ -362,7 +391,7 @@ test("ruins cost metal and give relics", async ({ page }) => {
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(61)
+  await expect(page.locator(".tile")).toHaveCount(127)
   await button(page, "2× cap").click()
   await expect(stock(page, "metal")).toHaveText("200.0")
 

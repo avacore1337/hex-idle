@@ -41,9 +41,11 @@ const tiles = computed(() =>
       const [q = 0, r = 0] = id.split(",").map(Number)
       const claim = claims.value.get(id)
       const { building } = tile
-      const name = id === "0,0" ? "Core" : building && choices.buildings[building.building]
+      const core = id === "0,0"
+      const name = core ? "Core" : building && choices.buildings[building.building]
+      const level = core ? view.value.core.level : building?.level
       const images = showPictures.value
-        ? pictures(tile.terrain, id === "0,0" ? "core" : building?.building)
+        ? pictures(tile.terrain, core ? "core" : building?.building)
         : null
       return {
         id,
@@ -57,12 +59,12 @@ const tiles = computed(() =>
         // The name is only needed if there is no picture.
         lines: [
           images ? null : name,
-          building && (images ? `${building.level}` : `level ${building.level}`),
+          level && (images ? `${level}` : `level ${level}`),
           building?.boost ? `+${building.boost}%` : null,
         ].filter((line) => line),
         title: [
           `${id}: ${choices.terrain[tile.terrain]}`,
-          building ? `${name} level ${building.level}` : name,
+          level ? `${name} level ${level}` : name,
         ]
           .filter((part) => part)
           .join(", "),

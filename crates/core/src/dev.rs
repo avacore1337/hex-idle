@@ -30,6 +30,9 @@ pub enum Cheat {
     SetFaith {
         faith: Amount,
     },
+    SetCoreLevel {
+        level: u16,
+    },
     /// Also during a run. Level 0 takes it away.
     SetUpgrade {
         upgrade: String,
@@ -68,6 +71,9 @@ pub struct Preset {
     pub relics: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub faith: Option<Amount>,
+    /// 1 if left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub core_level: Option<u16>,
     /// Level by upgrade id.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub upgrades: BTreeMap<String, u16>,
@@ -107,6 +113,7 @@ impl Preset {
         }));
         cheats.extend(self.relics.map(|relics| Cheat::SetRelics { relics }));
         cheats.extend(self.faith.map(|faith| Cheat::SetFaith { faith }));
+        cheats.extend(self.core_level.map(|level| Cheat::SetCoreLevel { level }));
         cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
         for (building, tiles) in &self.buildings {
             cheats.extend(tiles.iter().map(|(&tile, &level)| Cheat::Place {
@@ -151,6 +158,7 @@ impl Game {
             stock: Some(run.stock.clone()),
             relics: Some(self.state().meta.relics),
             faith: Some(run.faith),
+            core_level: Some(run.core_level),
             upgrades: self.state().meta.upgrades.clone(),
             buildings,
         };
@@ -234,6 +242,14 @@ impl Game {
                 let upgrade = self.data().upgrades.get(upgrade);
                 let levels = upgrade.ok_or(Reason::UnknownUpgrade)?.costs.len();
                 if usize::from(*level) <= levels {
+                    Ok(())
+                } else {
+                    Err(Reason::MaxLevel)
+                }
+            }
+            Cheat::SetCoreLevel { level } => {
+                let levels = 1..=self.data().economy.core_levels.len();
+                if levels.contains(&usize::from(*level)) {
                     Ok(())
                 } else {
                     Err(Reason::MaxLevel)
@@ -346,6 +362,11 @@ mod tests {
         );
         assert_eq!(cheat(&mut game, set("smelter", 2)), Err(Reason::MaxLevel));
 
+        for level in [0, 2] {
+            let refused = cheat(&mut game, Cheat::SetCoreLevel { level });
+            assert_eq!(refused, Err(Reason::MaxLevel));
+        }
+        cheat(&mut game, Cheat::SetCoreLevel { level: 1 }).unwrap();
         let relics = Cheat::SetRelics { relics: 9 };
         assert_eq!(cheat(&mut game, relics).unwrap().relics.owned, 9);
         game.dispatch(Action::SetSail).unwrap();

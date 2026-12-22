@@ -4,7 +4,7 @@
 max_level = 40
 
 [claim]
-max_claims = 100
+max_claims = 130
 cost = { timber = "40", stone = "20" }
 growth = "1.26"
 

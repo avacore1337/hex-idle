@@ -30,9 +30,12 @@ const changes = computed(() => {
   const changed = lines
     .filter(({ from, to }) => from !== to)
     .map((line) => ({ ...line, from: amount(line.from), to: amount(line.to) }))
-  const [from, to] = [before.relics, after.relics]
-  if (from !== to) {
-    changed.push({ label: "relics", from: `${from}`, to: `${to}`, better: to > from })
+  const counts = [
+    { label: "relics", from: before.relics, to: after.relics },
+    { label: "claim distance", from: before.claim_distance, to: after.claim_distance },
+  ]
+  for (const { label, from, to } of counts) {
+    if (from !== to) changed.push({ label, from: `${from}`, to: `${to}`, better: to > from })
   }
   return changed
 })

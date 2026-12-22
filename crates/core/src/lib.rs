@@ -14,15 +14,16 @@ mod upgrades;
 
 pub use amount::Amount;
 pub use data::{
-    Boost, Building, BuildingTable, Buildings, Claim, Costs, DataError, DataFiles, Economy, Faith,
-    GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, SourceData, Tables, Terrain,
-    Terrains,
+    Boost, Building, BuildingTable, Buildings, Claim, CoreLevel, Costs, DataError, DataFiles,
+    Economy, Faith, GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, SourceData,
+    Tables, Terrain, Terrains,
 };
 #[cfg(feature = "dev")]
 pub use dev::{Cheat, Inspection, Preset};
 pub use export::{pack, unpack};
 pub use game::{
-    Action, BuildingView, Diff, Game, Preview, Reason, Relics, TileView, Totals, UnknownMap,
+    Action, BuildingView, CoreView, Diff, Game, Preview, Reason, Relics, TileView, Totals,
+    UnknownMap,
 };
 pub use hex::Hex;
 pub use map::{Map, generate};

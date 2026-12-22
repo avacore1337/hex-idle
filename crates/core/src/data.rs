@@ -125,6 +125,25 @@ pub struct Economy {
     pub base_cap: Amount,
     /// How many tiles away the player can see from owned land.
     pub sight: u32,
+    /// The first one is what every run starts with.
+    pub core_levels: Vec<CoreLevel>,
+}
+
+/// What the core does at one level. Replaces what the level before did.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoreLevel {
+    /// Of going to this level from the one before.
+    #[serde(default)]
+    pub cost: PerResource<Amount>,
+    /// How many tiles away from the core land can be claimed.
+    pub claim_distance: u32,
+    /// Added to all income, in percent.
+    #[serde(default)]
+    pub income: u32,
+    /// What setting sail gives for it.
+    #[serde(default)]
+    pub relics: u32,
 }
 
 /// `terrain.toml`, by terrain id.
@@ -361,6 +380,38 @@ impl Economy {
             // Then nothing could ever be claimed.
             return Err(err("sight", "must be at least 1"));
         }
+        let Some(first) = self.core_levels.first() else {
+            return Err(err("core_levels", "must have at least one level"));
+        };
+        if first.cost != PerResource::default() {
+            let problem = "must be left out, because every run starts with this level";
+            return Err(err("core_levels[0].cost", problem));
+        }
+        if first.claim_distance == 0 {
+            return Err(err("core_levels[0].claim_distance", "must be at least 1"));
+        }
+        if u16::try_from(self.core_levels.len()).is_err() {
+            return Err(err("core_levels", "has too many levels"));
+        }
+        for (index, pair) in self.core_levels.windows(2).enumerate() {
+            let (before, level) = (&pair[0], &pair[1]);
+            let field = |name: &str| format!("core_levels[{}].{name}", index + 1);
+            check_cost(DataFiles::ECONOMY, &field("cost"), &level.cost)?;
+            for (name, before, now) in [
+                (
+                    "claim_distance",
+                    before.claim_distance,
+                    level.claim_distance,
+                ),
+                ("income", before.income, level.income),
+                ("relics", before.relics, level.relics),
+            ] {
+                if now < before {
+                    let problem = "must not be less than at the level before";
+                    return Err(err(&field(name), problem));
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -548,6 +599,14 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
             ));
         }
         let places = positions(map.tiles.into());
+        let farthest = places.last().map_or(0, |t| t.distance(Hex::CENTRE));
+        let reach = data.economy.core_levels.last();
+        if reach.is_none_or(|level| level.claim_distance < farthest) {
+            let problem = format!(
+                "reaches {farthest} tiles away, farther than claim_distance in economy.toml"
+            );
+            return Err(DataError::new(file, field("tiles"), problem));
+        }
         for (tile, wanted) in &map.fixed {
             check_terrain(file, &field("fixed"), wanted, &data.terrain)?;
             if *tile == Hex::CENTRE || !places.contains(tile) {

@@ -43,7 +43,11 @@ const fitting = computed(() =>
 
 const actions = computed((): Option[] => {
   const id = selected.value
-  if (!tile.value || id === "0,0") return []
+  if (!tile.value) return []
+  if (id === "0,0") {
+    const cost = view.value.core.upgrade_cost
+    return cost ? [{ label: "Upgrade", action: { type: "upgrade", tile: id }, cost }] : []
+  }
   const { owned, building } = tile.value
   if (!owned) {
     const action: Action = { type: "claim", tile: id }
@@ -82,7 +86,11 @@ const options = computed(() => {
 <template>
   <section v-if="tile" aria-label="Selected tile">
     <h2>{{ selected === "0,0" ? "Core" : choices.terrain[tile.terrain] }}</h2>
-    <p>
+    <p v-if="selected === '0,0'">
+      Level {{ view.core.level }} of {{ view.core.max_level }} · you can claim land up to
+      {{ view.core.claim_distance }} tiles away
+    </p>
+    <p v-else>
       {{ selected }}
       <template v-if="tile.building">
         · {{ choices.buildings[tile.building.building] }} level {{ tile.building.level }}

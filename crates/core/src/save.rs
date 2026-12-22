@@ -10,7 +10,7 @@ use crate::{Action, Game, GameData, Hex, Map};
 
 /// Raise this when the format changes. Older ones aren't supported until the
 /// game has players.
-const SAVE_VERSION: u32 = 2;
+const SAVE_VERSION: u32 = 3;
 const REPLAY_VERSION: u32 = 2;
 
 /// A year. Playing a damaged replay must not take forever.
@@ -212,6 +212,11 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
     check_layout(data, &run.map)?;
     check_meta(data, &state.meta)?;
     check(run.owned.contains(&Hex::CENTRE), "the core is missing")?;
+    let levels = 1..=data.economy.core_levels.len();
+    check(
+        levels.contains(&usize::from(run.core_level)),
+        "impossible core level",
+    )?;
     let on_map = |tile| run.map.contains_key(tile);
     check(run.owned.iter().all(on_map), "owned tile outside the map")?;
     let revealed = state.meta.revealed.get(&run.map_id);
@@ -327,7 +332,7 @@ mod tests {
         let load = |text: &str| Game::load(test_data(), text).unwrap_err().0;
         assert!(load("hello").contains("can't read this"));
         assert!(load("{}").contains("missing field `version`"));
-        assert!(load(r#"{"version":2}"#).contains("missing field"));
+        assert!(load(r#"{"version":3}"#).contains("missing field"));
         assert!(load(r#"{"version":99}"#).contains("newer version"));
         assert!(load(r#"{"version":1}"#).contains("older version"));
     }
@@ -345,6 +350,8 @@ mod tests {
                 r#""building":"casino","level":2"#,
                 "casino",
             ),
+            (r#""core_level":1"#, r#""core_level":0"#, "core level"),
+            (r#""core_level":1"#, r#""core_level":2"#, "core level"),
             (r#""level":2"#, r#""level":0"#, "level"),
             (r#""level":2"#, r#""level":41"#, "level"),
             (r#""timber":""#, r#""timber":"-"#, "decimal"),

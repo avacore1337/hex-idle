@@ -4,3 +4,7 @@ starting_stock = { timber = "30", stone = "15" }
 core_income_per_second = { timber = "1.0", stone = "0.5" }
 base_cap = "100"
 sight = 1
+
+# Only one level, so that it doesn't limit anything in the tests.
+[[core_levels]]
+claim_distance = 10
