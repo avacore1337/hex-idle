@@ -35,7 +35,7 @@ Axial coordinates, terrain types, maps made from fixed inner rings plus a mix an
 Dropped: decision 8 is firm.
 
 ### 5. Saves, replays and WASM wrapper
-The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text export, and replays stored as `(seed, [(tick, action)])`.
+The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text export, and replays stored as `(map, seed, [(tick, action)])`. Golden replays use a frozen copy of the data, so balance changes don't break them.
 - **Checks:** save then load gives identical state. Three golden replays give the same state hash on native and WASM.
 
 ### E1. Evaluate core and engine

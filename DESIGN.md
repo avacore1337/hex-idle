@@ -120,10 +120,14 @@ run   map id, seed, tick, tiles, resources, total_produced
 ### API
 
 ```text
-new(map, seed) | load(bytes) | save() -> bytes
+new(map, seed) | load(text) | save() -> text
 dispatch(action) -> Result<Diff, Reason>
 advance(ticks)   -> Diff
 ```
+
+Everything crosses the boundary as JSON. Amounts are exact decimals in text, such as `"1.5"`.
+
+A save is JSON text too, so it can be copied and pasted. It holds the run's tile layout, so changing `maps.toml` doesn't break old saves, and every action so far, so any save can be replayed from the start of its run.
 
 The number of calls may grow, but should stay around five.
 
@@ -196,7 +200,7 @@ Bots can show that choices matter. Only playing shows whether they are fun.
 
 ## 7. Development rules
 
-- Work in WSL2. Unattended runs happen in a container that mounts only this repo.
+- Work in WSL2, with Node 20 or newer (`nvm use` picks the right one). Unattended runs happen in a container that mounts only this repo.
 - The outer script, not the agent, runs `verify` and merges to `main`. There is no `develop` branch.
 - The agent can't edit `verify`, balance targets or golden replays. It proposes changes as a ticket.
 - Work stops at each evaluation in `DECISIONS.md` until the owner records a result.
