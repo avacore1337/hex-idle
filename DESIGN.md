@@ -45,6 +45,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 | Warehouse | plains, fields, bare mountain | raises the cap of every resource |
 | Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
 | Smelter | plains, fields, hills | boosts neighbouring mines |
+| Church | plains | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
@@ -97,7 +98,8 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Branch | Upgrades [tune] |
 |---|---|
 | Wood | lumber mill (once), +15% timber (10 levels), lumberjacks on plains (once), +100% timber (5 levels) |
-| Stone and metal | smelter (once), +15% and +100% for stone and for metal, quarries and mines on bare mountains (once) |
+| Stone | +15% stone (10 levels), quarries on bare mountains (once), +100% stone (5 levels) |
+| Metal | smelter (once), +15% metal (10 levels), +100% metal (5 levels) |
 | Warehouses | +20% warehouse storage, then +100% |
 | Settling | starting supplies, first claims free, see one step further (once) |
 | Faith | cheaper churches, then +1 relic per church |
@@ -136,7 +138,7 @@ xtask/        verify
 ```text
 Game { version, meta, run }
 meta  permanent upgrades, relics, unlocked maps, revealed tiles per map
-run   map id, seed, tick, tiles, resources, faith, total_produced
+run   what it started with, whether it has ended, map id, seed, tick, tiles, resources, faith, total_produced
 ```
 
 ### API
@@ -155,7 +157,7 @@ A save holds the run's tile layout, so changing `maps.toml` doesn't break old sa
 
 The number of calls may grow, but should stay around five.
 
-Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`.
+Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `SetSail`, and between runs `BuyUpgrade` and `StartRun { map }`.
 
 ### Invariants
 
@@ -182,6 +184,9 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
 | Cap, per resource | 100 + warehouses + production buildings. Warehouses: level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
+| Church | 150 timber + 200 stone + 60 metal, 0.02 faith/s per level |
+| Faith per relic | 60 for the first in a run, ×1.25 for each further one |
+| Upgrade prices | in `data/upgrades.toml` |
 
 **Keep warehouse capacity growth close to warehouse cost growth** (both ×1.45 here). In the rough simulation, faster capacity growth meant one giant warehouse was best, and slower growth meant filling most slots with small ones.
 

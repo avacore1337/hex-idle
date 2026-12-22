@@ -55,14 +55,15 @@ Each resource gets its own cap. Production buildings add a little to the cap of 
 - **Checks:** hand-calculated caps, and a store that is full of one resource doesn't slow the others.
 
 ### 6b. Churches, setting sail and the shrine
-Churches with base relics and faith, `Reset { map }`, `BuyPermanent`, the upgrade tree and its summary. See `DESIGN.md`. All prices are placeholders until E2.
+Churches with base relics and faith, `SetSail`, `BuyUpgrade`, `StartRun { map }`, the upgrade tree and its summary. See `DESIGN.md`. All prices are placeholders until E2.
 - **Boosters (owner's wish):** the smelter and lumber mill are locked until an upgrade unlocks them. Until then the tile panel shows them greyed out, with the upgrade they need. `core` says which, not the UI.
 - **Pictures:** church, ship and shrine, all from the KayKit pack.
 - **Dev UI:** give relics, buy upgrades for free, a preset just before a reset and one with some upgrades.
 - **Checks:** a reset clears `run` and keeps `meta`. Relics match a table of known values. Destroying and rebuilding a church gains nothing.
+- **More terrain (owner's wish):** upgrades for quarries on bare mountains and lumberjacks on plains.
 
-### 6c. Ruins and more terrain
-Ruins that give relics when claimed, in every run. The upgrades that let buildings stand on terrain they normally can't, greyed out in the tile panel until you have them.
+### 6c. Ruins
+Ruins that give relics when claimed, in every run.
 - **Checks:** a ruin pays once per run. It is far enough out that a very short run can't reach it cheaply.
 
 ### 7. Bots and pacing report
