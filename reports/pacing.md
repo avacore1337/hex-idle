@@ -66,8 +66,8 @@ The good player sails again and again, and buys the cheapest upgrades in between
 | Mixed play is at least 15% faster than production-heavy and storage-heavy play | production-heavy takes +5% time, storage-heavy takes +250% time | **no** |
 | Neither extreme gets stuck | neither did | yes |
 | A careless player gets 5 relics within 4× the best time | 1h 41m, against 20 min for the best (storage ×0.5) | **no** |
-| A first run gives 5 relics after 2 to 4 hours | 22 min for the good player | **no** |
-| The best first reset comes after 2 to 4 hours and gives 5 to 8 relics | most relics per hour at 23 min, with 9 relics | **no** |
+| The first reset is possible after 60 to 120 minutes | 22 min for the good player | **no** |
+| The best first reset comes after 60 to 120 minutes and gives 3 to 9 relics | most relics per hour at 23 min, with 9 relics | **no** |
 | Missing the best reset time by 20% costs less than 10% | 72% when early, 15% when late | **no** |
 | Over many runs, the best reset time stays above 1 hour | runs of 30 min on average | **no** |
 | The longest wait for a purchase is under 3 minutes in the first 30 minutes | 225 s | **no** |
