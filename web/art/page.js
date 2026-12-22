@@ -46,8 +46,9 @@ function shadow() {
   return mesh
 }
 
-/** `parts` is a list of [model, { at: [x, z], y, scale, turn (degrees), tint }]. */
-window.render = async (parts, paths) => {
+/** Tints are made for the spring colours, so other seasons go without.
+ * `parts` is a list of [model, { at: [x, z], y, scale, turn (degrees), tint }]. */
+window.render = async (parts, paths, tinted) => {
   const scene = new THREE.Scene()
   scene.add(new THREE.HemisphereLight("#ffffff", "#7d86a8", 1.5))
   const sun = new THREE.DirectionalLight("#fff0d8", 2.0)
@@ -68,7 +69,7 @@ window.render = async (parts, paths) => {
       if (!paths[name]) throw new Error(`there is no model called ${name}`)
       object = await model(paths[name])
       const { at = [0, 0], y = 0, scale = 1, turn = 0, tint } = options
-      if (tint) recolour(object, tint)
+      if (tint && tinted) recolour(object, tint)
       object.position.set(at[0], y, at[1])
       object.scale.setScalar(scale)
       object.rotation.y = (turn * Math.PI) / 180

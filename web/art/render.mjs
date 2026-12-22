@@ -1,24 +1,33 @@
 // Turns the 3D models of the KayKit Medieval Hexagon Pack into the pictures in
 // `web/src/art`. See README.md in this folder.
 //
-//   node art/render.mjs <pack folder>            renders everything
-//   node art/render.mjs <pack folder> --models   an overview of all models
+//   node art/render.mjs            the game's pictures
+//   node art/render.mjs winter     the same in another season, into target/art
+//   node art/render.mjs --models   an overview of all models, into target/art
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import { extname, join, relative } from "node:path"
 import { chromium } from "@playwright/test"
 import { sprites } from "./recipes.mjs"
 
-const [pack, mode] = process.argv.slice(2)
-if (!pack) throw new Error("give the folder of the KayKit pack")
-const models = join(pack, "addons/kaykit_medieval_hexagon_pack/Assets/gltf")
+const mode = process.argv[2]
+const pack = join(import.meta.dirname, "pack")
+const models = join(pack, "Assets/gltf")
 const web = join(import.meta.dirname, "..")
-const output = mode === "--models" ? join(web, "../target/art") : join(web, "src/art")
+const output = mode ? join(web, "../target/art", mode.replace("--", "")) : join(web, "src/art")
 
 // Models are named without their folder, so find out where each one is.
 const paths = {}
 for (const file of await readdir(models, { recursive: true })) {
   if (file.endsWith(".gltf")) paths[file.split("/").pop().replace(".gltf", "")] = file
 }
+
+const SEASONS = {
+  spring: "hexagons_medieval.png",
+  summer: "hexagons_medieval_Summer.png",
+  fall: "hexagons_medieval_Fall.png",
+  winter: "hexagons_medieval_Winter.png",
+}
+const season = mode in SEASONS ? mode : "spring"
 
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".gltf": "model/gltf+json" }
 const folders = { models, three: join(web, "node_modules/three"), art: import.meta.dirname }
@@ -37,28 +46,30 @@ await page.route("http://art.test/**", async (route) => {
   const path = join(folders[folder] ?? "", ...rest)
   if (!folders[folder] || relative(folders[folder], path).startsWith("..")) return route.abort()
   try {
-    const body = await readFile(path)
+    // All models share one texture, and each season has its own version of it.
+    const isTexture = path.endsWith("hexagons_medieval.png")
+    const body = await readFile(isTexture ? join(pack, "Textures", SEASONS[season]) : path)
     await route.fulfill({ body, contentType: types[extname(path)] ?? "application/octet-stream" })
   } catch {
     await route.fulfill({ status: 404 })
   }
 })
-await page.goto("http://art.test/")
-await page.waitForFunction(() => window.render)
-
 const jobs =
   mode === "--models"
     ? Object.fromEntries(
         Object.keys(paths)
-          .filter((name) => !/_(red|green|yellow)$|^(hex_road|hex_river|hex_coast|wall)/.test(name))
+          .filter((name) => !/_(red|green|yellow)(_|$)|_accent$|^(hex_road|hex_river|hex_coast|wall)/.test(name))
           .map((name) => [name, [["hex_grass"], [name]]]),
       )
     : sprites
 
+await page.goto("http://art.test/")
+await page.waitForFunction(() => window.render)
 await mkdir(output, { recursive: true })
 let bytes = 0
 for (const [name, parts] of Object.entries(jobs)) {
-  const image = await page.evaluate(([parts, paths]) => window.render(parts, paths), [parts, paths])
+  const job = [parts, paths, season === "spring"]
+  const image = await page.evaluate((job) => window.render(...job), job)
   const data = Buffer.from(image, "base64")
   bytes += data.length
   await writeFile(join(output, `${name}.webp`), data)

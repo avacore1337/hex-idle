@@ -1,3 +1,5 @@
 pkg/
 dist/
 test-results/
+# The models. Only the rendered pictures are in git.
+art/pack/
