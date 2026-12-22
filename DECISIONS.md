@@ -46,6 +46,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 27 | One permanent upgrade tree, bought with relics between runs, without refunds. Levels add up | Firm | Owner's choice | - |
 | 28 | A cap per resource, with a little storage in production buildings | Trial, E2 | Owner's choice | Fails E2, for example if warehouses stop mattering |
 | 29 | No support for old saves until the game has players | Firm | Owner's choice; saves work | The game gets players |
+| 30 | The core's level limits how far away land can be claimed, and gives relics at the higher levels | Trial, E2 | Owner's idea; a goal for each run, and the map opens up step by step | E2 shows that upgrading the core first is always best |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 

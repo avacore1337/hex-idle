@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, **E1**, 5b, 6a, 6b, 6c, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, **E1**, 5b, 6a, 6b, 6c, 6d, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
@@ -63,8 +63,13 @@ Churches with base relics and faith, `SetSail`, `BuyUpgrade`, `StartRun { map }`
 - **More terrain (owner's wish):** upgrades for quarries on bare mountains and lumberjacks on plains.
 
 ### 6c. Ruins
-Two ruins on map 1 that count as relics when you own them, in every run. Their places are fixed in `maps.toml`.
+Ruins on map 1 that give relics, in every run. You claim the land first and then the ruins, which leaves plains. Their places are fixed in `maps.toml`.
 - **Checks:** a ruin pays once per run. Claiming one costs metal, so a very short run can't reach it.
+
+### 6d. Core levels
+Upgrades for the core that raise income, give relics at the higher levels, and decide how far away land can be claimed. Two more rings on map 1.
+- **Dev UI:** set the core level, and `core_level` and `claimed_ruins` in presets.
+- **Checks:** land that is too far away says which level it needs. A new run starts at level 1. The highest level reaches the edge of every map.
 
 ### 7. Bots and pacing report
 Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
@@ -75,7 +80,7 @@ Bots: mixed, careless (follows the tutorial, then random purchases), production-
 See `DECISIONS.md`. Settle D1 and D2 here.
 
 ### 8. Map 1
-Choose the size, mix and seed (61 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
+Choose the size, mix and seed (127 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
 - **Checks:** every tile is reachable, counting bridges. The pacing report runs on it.
 
 ### 9. Full `verify`

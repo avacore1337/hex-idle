@@ -25,7 +25,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 ## 2. Run rules
 
 ### Tiles
-- One core base in the middle. Any revealed tile next to owned land can be claimed. [decided]
+- One core base in the middle. Any revealed tile next to owned land can be claimed, up to a distance from the core that depends on the core's level. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
@@ -34,6 +34,22 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
 - Neighbouring tiles affect each other. [default]
 - Each tile holds **one building**, of any kind. [decided]
+
+### The core
+- The core can be upgraded. Its level decides how far away you can claim land. [decided]
+- Each level also raises all income, and the higher levels count as relics when you set sail. [decided: relics; default: income]
+- Every run starts at level 1 again. [default]
+- A tile that is too far away says which core level it needs.
+
+| Level | Cost [tune] | Claim distance | Income | Relics |
+|---|---|---|---|---|
+| 1 | - | 2 | - | 0 |
+| 2 | 300 timber, 200 stone | 3 | +10% | 0 |
+| 3 | 3,000 timber, 2,500 stone, 500 metal | 4 | +20% | 1 |
+| 4 | 30,000 timber, 25,000 stone, 6,000 metal | 5 | +35% | 3 |
+| 5 | 250,000 timber, 200,000 stone, 60,000 metal | 6 | +50% | 6 |
+
+Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
 ### Buildings
 - Three resources: timber, stone and metal. [default]
@@ -46,7 +62,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 | Warehouse | plains, fields, bare mountain | raises the cap of every resource |
 | Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
 | Smelter | plains, fields, hills | boosts neighbouring mines |
-| Church | plains, ruins | relics: a base for each level, and more over time |
+| Church | plains | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
@@ -78,18 +94,19 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
-- **Relics** are what a run earns. They come from churches and ruins, not from total production. [decided]
+- **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
 
 **Churches** give relics in two ways: [decided; tune: numbers]
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
-- Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins are. [decided; tune: numbers]
+- Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
 - The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
 
-**Ruins** are places on the map, a few rings out, that count as 2 relics each when you own them, in every run. [decided: ruins; default: every run; tune: number]
-- Claiming one also costs 200 metal. Free claims don't cover that, so that sailing again and again to the nearest ruin doesn't pay. [default; tune]
-- A church can stand on one. [default]
+**Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: 2 relics when you set sail, in every run. [decided; default: every run; tune: number]
+- That costs 200 metal, so that sailing again and again to the nearest ruin doesn't pay. [default; tune]
+- Afterwards the tile is plains, for this run. [decided]
+- Map 1 has four, 3, 4, 5 and 6 steps from the core, so each needs a higher core level. [default]
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
@@ -113,7 +130,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ## 3. Maps
 
 - **Maps are part fixed, part random.** The rings around the core are fixed by hand (two on map 1). The rest comes from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now, evaluated in E3]
-- **Map 1 is the same every run**, because its seed is fixed. 61 tiles. [decided: same map; tune: size, mix, seed]
+- **Map 1 is the same every run**, because its seed is fixed. 127 tiles, 6 steps in every direction. [decided: same map; tune: size, mix, seed]
 - **More maps unlock later.** [decided]
 - One map is active at a time. [decided]
 - **At a reset you choose:** play this map again, or move on to the next one, which is harder but pays more. Quick runs on an easy map compete with deep runs on a hard one. [decided]
@@ -144,7 +161,7 @@ xtask/        verify
 ```text
 Game { version, meta, run }
 meta  permanent upgrades, relics, unlocked maps, revealed tiles per map
-run   what it started with, whether it has ended, map id, seed, tick, tiles, resources, faith, total_produced
+run   what it started with, whether it has ended, map id, seed, tick, tiles, core level, claimed ruins, resources, faith, total_produced
 ```
 
 ### API
@@ -163,7 +180,7 @@ A save holds the run's tile layout, so changing `maps.toml` doesn't break old sa
 
 The number of calls may grow, but should stay around five.
 
-Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `SetSail`, and between runs `BuyUpgrade` and `StartRun { map }`.
+Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and between runs `BuyUpgrade` and `StartRun { map }`.
 
 ### Invariants
 
