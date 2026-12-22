@@ -413,7 +413,8 @@ struct Choice {
     action: Action,
     /// The price, in seconds of income for each resource added up.
     seconds: f64,
-    /// The highest price compared to the cap for that resource.
+    /// The highest price compared to the cap for that resource. Infinite if
+    /// waiting won't ever pay for it.
     fill: f64,
     /// Relics for a prize. Otherwise how much income grows, where 1 doubles
     /// one resource.
@@ -485,7 +486,11 @@ impl Options {
         let choice = Choice {
             action: step,
             seconds,
-            fill: fill(&cost, &view.cap),
+            fill: if comes_in(&cost, view, &before.income_per_second) {
+                fill(&cost, &view.cap)
+            } else {
+                f64::INFINITY
+            },
             value: grown(
                 &before.income_per_second,
                 &after.income_per_second,
@@ -505,9 +510,6 @@ impl Options {
 
     /// The land on the way to the ruins counts towards their price.
     fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff) {
-        let income = &game.preview(&Action::Upgrade { tile: Hex::CENTRE });
-        let income = income.as_ref().map(|p| p.before.income_per_second.clone());
-        let income = income.unwrap_or_else(|| view.income_per_second.clone());
         for (&tile, info) in &view.tiles {
             if data.terrain[&info.terrain].ruins.is_none() {
                 continue;
@@ -517,6 +519,7 @@ impl Options {
                 continue;
             };
             let mut cost = preview.cost;
+            let income = &preview.before.income_per_second;
             let mut fullest = fill(&cost, &view.cap);
             if let (false, Some(price)) = (path.is_empty(), &view.claim_cost) {
                 for _ in &path {
@@ -527,8 +530,12 @@ impl Options {
             }
             self.prizes.push(Choice {
                 action: path.first().map_or(claim, |&tile| Action::Claim { tile }),
-                seconds: in_seconds(&cost, &income),
-                fill: fullest,
+                seconds: in_seconds(&cost, income),
+                fill: if comes_in(&cost, view, income) {
+                    fullest
+                } else {
+                    f64::INFINITY
+                },
                 value: f64::from(preview.after.relics - preview.before.relics),
                 room: 0.0,
             });
@@ -590,6 +597,13 @@ fn sum(values: &PerResource<f64>) -> f64 {
 fn in_seconds(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
     // Never 0, because everything is divided by it.
     sum(&cost.zip(income, |c, i| units(c) / units(i).max(LOWEST_INCOME))).max(0.001)
+}
+
+/// Whether every resource that is still missing has income.
+fn comes_in(cost: &PerResource<Amount>, view: &Diff, income: &PerResource<Amount>) -> bool {
+    let short = cost.zip(&view.stock, |c, stock| c > stock);
+    let hopeless = short.zip(income, |short, income| short && income == Amount::ZERO);
+    !(hopeless.timber || hopeless.stone || hopeless.metal)
 }
 
 fn longest(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {

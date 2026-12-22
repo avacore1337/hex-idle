@@ -11,6 +11,8 @@ use crate::parquet::{self, Column};
 
 /// A first run is worth ending at this many relics.
 const ENOUGH: u32 = 5;
+/// And at most this many, or relics come too easily.
+const PLENTY: u32 = 8;
 const GOOD: &str = "good player";
 const PRODUCTION: &str = "production-heavy";
 const STORAGE: &str = "storage-heavy";
@@ -19,7 +21,7 @@ const CARELESS: &str = "careless";
 /// How much a planner values storage.
 const STORAGE_LEVELS: [(&str, f64); 6] = [
     (PRODUCTION, 0.0),
-    ("storage ×0.25", 0.25),
+    ("storage ×0.5", 0.25),
     (GOOD, 0.5),
     ("storage ×2", 1.0),
     ("storage ×4", 2.0),
@@ -219,7 +221,7 @@ impl Page<'_> {
     fn resets(&self, out: &mut String) {
         let _ = writeln!(
             out,
-            "## When to sail\n\nThe good player sails again and again, and buys the cheapest upgrades in between. Total over {}.\n\n| Length of a run | Runs | Relics in all | First run | Last run |\n|---|---|---|---|---|",
+            "## When to sail\n\nThe good player sails again and again, and buys the cheapest upgrades in between. Total over {}.\n\n| Planned run | Real average | Runs | Relics in all | First run | Last run |\n|---|---|---|---|---|---|",
             time(self.ticks)
         );
         for minutes in RUN_MINUTES {
@@ -229,8 +231,9 @@ impl Page<'_> {
             };
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {} | {} |",
+                "| {} | {} | {} | {} | {} | {} |",
                 time(minutes * MINUTE),
+                maybe(average_run(log)),
                 log.sailed.len(),
                 log.collected(),
                 relics(log.sailed.first()),
@@ -261,17 +264,16 @@ impl Page<'_> {
                     maybe(self.careless_time()),
                     maybe(best)
                 ),
-                best.map(|best| self.careless_time().is_some_and(|t| t <= 4 * best)),
+                best.and_then(|best| self.within(self.careless_time(), 0, 4 * best)),
             ),
             (
                 "A first run gives 5 relics after 2 to 4 hours",
                 format!("{} for the good player", maybe(good.time_to(ENOUGH))),
-                good.time_to(ENOUGH)
-                    .map(|t| (2 * HOUR..=4 * HOUR).contains(&t)),
+                self.within(good.time_to(ENOUGH), 2 * HOUR, 4 * HOUR),
             ),
         ];
         all.extend(self.best_reset());
-        all.push(self.waits());
+        all.extend(self.waits());
         all.push(self.visits());
         all.push(self.variety());
         all.push(self.claims());
@@ -284,6 +286,14 @@ impl Page<'_> {
             Some(most < Amount::MAX),
         ));
         all
+    }
+
+    /// Never is too late, but only if the bots played long enough to know.
+    fn within(&self, time: Option<u64>, from: u64, until: u64) -> Verdict {
+        match time {
+            Some(time) => Some((from..=until).contains(&time)),
+            None => (self.ticks >= until).then_some(false),
+        }
     }
 
     fn extremes(&self) -> (&'static str, String, Verdict) {
@@ -328,11 +338,11 @@ impl Page<'_> {
     /// The moment in the first run with the most relics per hour, and what
     /// missing it costs.
     fn best_reset(&self) -> Vec<(&'static str, String, Verdict)> {
-        let totals = RUN_MINUTES.map(|minutes| (minutes, self.log(&sailing(minutes)).collected()));
-        // The longest of equally good ones.
-        let best = totals.into_iter().max_by_key(|&(_, relics)| relics);
-        let (minutes, relics) = best.expect("there are several lengths");
-        let known = (relics > 0).then_some(());
+        let logs = RUN_MINUTES.map(|minutes| self.log(&sailing(minutes)));
+        // The longest of equally good ones. A run can last longer than planned,
+        // because nobody sails without a relic.
+        let best = logs.into_iter().max_by_key(|log| log.collected());
+        let length = best.and_then(average_run);
 
         let samples = &self.log(GOOD).samples;
         let rate = |s: &Sample| f64::from(s.relics) / s.tick.max(1) as f64;
@@ -348,12 +358,16 @@ impl Page<'_> {
         let (early, late) = (loss(0.8), loss(1.2));
         vec![
             (
-                "The best first reset comes after 2 to 4 hours",
+                "The best first reset comes after 2 to 4 hours and gives 5 to 8 relics",
                 format!(
-                    "most relics per hour at {}",
-                    maybe(peak.map(|sample| sample.tick))
+                    "most relics per hour at {}, with {} relics",
+                    maybe(peak.map(|sample| sample.tick)),
+                    peak.map_or(0, |sample| sample.relics)
                 ),
-                peak.map(|s| (2 * HOUR..=4 * HOUR).contains(&s.tick)),
+                self.within(peak.map(|s| s.tick), 2 * HOUR, 4 * HOUR)
+                    .map(|in_time| {
+                        in_time && peak.is_some_and(|s| (ENOUGH..=PLENTY).contains(&s.relics))
+                    }),
             ),
             (
                 "Missing the best reset time by 20% costs less than 10%",
@@ -362,25 +376,41 @@ impl Page<'_> {
             ),
             (
                 "Over many runs, the best reset time stays above 1 hour",
-                format!("sailing every {}", time(minutes * MINUTE)),
-                known.map(|()| minutes > 60),
+                format!("runs of {} on average", maybe(length)),
+                length.map(|length| length > HOUR),
             ),
         ]
     }
 
-    fn waits(&self) -> (&'static str, String, Verdict) {
-        let until = 30 * MINUTE;
+    /// The longest time without a purchase, from the start of the first run.
+    fn longest_wait(&self, until: u64) -> u64 {
         let mut ticks = vec![0];
         let events = self.log(GOOD).events.iter().map(|event| event.tick);
         ticks.extend(events.take_while(|&tick| tick <= until));
         ticks.push(until);
         let longest = ticks.windows(2).map(|pair| pair[1] - pair[0]).max();
-        let longest = longest.unwrap_or(until);
-        (
-            "The longest wait for a purchase is under 3 minutes in the first 30 minutes",
-            format!("{} s", longest / (MINUTE / 60)),
-            (self.ticks >= until).then_some(longest < 3 * MINUTE),
-        )
+        longest.unwrap_or(until)
+    }
+
+    fn waits(&self) -> [(&'static str, String, Verdict); 2] {
+        let row = |target, until, most| {
+            let longest = self.longest_wait(until);
+            let measured = format!("{} s", longest / (MINUTE / 60));
+            let known = self.ticks >= until;
+            (target, measured, known.then_some(longest < most))
+        };
+        [
+            row(
+                "The longest wait for a purchase is under 3 minutes in the first 30 minutes",
+                30 * MINUTE,
+                3 * MINUTE,
+            ),
+            row(
+                "The first hour is active: never 5 minutes without a purchase",
+                HOUR,
+                5 * MINUTE,
+            ),
+        ]
     }
 
     fn visits(&self) -> (&'static str, String, Verdict) {
@@ -409,13 +439,12 @@ impl Page<'_> {
     fn claims(&self) -> (&'static str, String, Verdict) {
         let log = self.log(&sailing(240));
         let (first, fourth) = (log.first_claims(1, 8), log.first_claims(4, 8));
-        let pairs = first.iter().zip(&fourth);
-        let differ = pairs.filter(|(a, b)| a != b).count();
+        let differ = fourth.iter().filter(|tile| !first.contains(tile)).count();
         let known = first.len() == 8 && fourth.len() == 8;
         (
-            "The first eight claims in run 4 differ from run 1 in at least three places",
+            "At least three of the first eight claims in run 4 are not among those in run 1",
             if known {
-                format!("{differ} differ")
+                format!("{differ} are new")
             } else {
                 "too few claims to compare".to_owned()
             },
@@ -506,6 +535,11 @@ impl Report {
             .iter()
             .flat_map(move |(bot, log)| part(log).iter().map(move |row| (bot.as_str(), row)))
     }
+}
+
+fn average_run(log: &Log) -> Option<u64> {
+    let ticks: u64 = log.sailed.iter().map(|run| run.ticks).sum();
+    ticks.checked_div(log.sailed.len() as u64)
 }
 
 fn largest(amounts: &PerResource<Amount>) -> Amount {

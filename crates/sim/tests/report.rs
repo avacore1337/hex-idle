@@ -15,7 +15,7 @@ fn the_report_is_always_the_same() {
     assert_eq!(first.text, second.text);
     // One line for each target in DESIGN.md, and the one for the first run.
     let targets = first.text.split("## Targets").nth(1).unwrap();
-    assert_eq!(targets.lines().filter(|l| l.starts_with("| ")).count(), 13);
+    assert_eq!(targets.lines().filter(|l| l.starts_with("| ")).count(), 14);
 
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
     first.write_parquet(folder).unwrap();
@@ -38,6 +38,22 @@ fn a_casual_player_only_buys_during_visits() {
     hours.dedup();
     assert_eq!(hours, [0, 12, 17]);
     assert_eq!(log.visits.len(), 2);
+}
+
+/// Higher levels of a warehouse need metal.
+#[test]
+fn nobody_waits_for_something_that_never_comes() {
+    let mut data = data();
+    data.buildings.get_mut("mine").unwrap().terrain.clear();
+    let plan = Plan {
+        style: Style::Planner { storage: 8.0 },
+        presence: Presence::Always,
+        run_length: None,
+        ticks: 6 * HOUR,
+    };
+    let log = play(&data, "first", plan);
+    let last = log.events.last().unwrap().tick;
+    assert!(last > 5 * HOUR || log.stuck.is_some(), "waits since {last}");
 }
 
 #[test]
