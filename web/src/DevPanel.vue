@@ -150,7 +150,7 @@ async function show(value: string) {
         <dt>Cheated</dt>
         <dd>{{ inspection.cheated ? "yes" : "no" }}</dd>
         <dt>Produced</dt>
-        <dd><AmountList :amounts="inspection.total_produced" all /></dd>
+        <dd><AmountList :amounts="inspection.total_produced" total /></dd>
         <dt>Next claim</dt>
         <dd>
           <AmountList v-if="view.claim_cost" :amounts="view.claim_cost" />

@@ -65,4 +65,6 @@ export interface Choices {
   presets: Record<string, string>
   buildings: Record<string, string>
   terrain: Record<string, string>
+  /** The buildings that each terrain accepts. */
+  fits: Record<string, string[]>
 }

@@ -24,7 +24,8 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await tile(page, "1,-1").click()
   await expect(button(page, "Claim")).toBeDisabled()
-  const price = page.getByRole("listitem").locator("[data-amount]")
+  const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
+  const price = claim.locator("[data-amount]")
   await expect(price).toHaveText([/30\.00 \/ 40\.00/, /15\.00 \/ 20\.00/])
   await expect(price.first()).toHaveClass(/short/)
 
@@ -148,6 +149,21 @@ test("the map shows what you own and what you can buy", async ({ page }) => {
   await expect(page.locator(".border")).toHaveCount(2)
   expect(await sides("0,0")).toBe(5)
   expect(await sides("1,0")).toBe(5)
+})
+
+test("a tile shows only what fits, also before you own it", async ({ page }) => {
+  await startPreset(page, "mid_run")
+  const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
+  // A rich mountain that isn't ours yet.
+  await tile(page, "-2,0").click()
+  await expect(plans).toHaveText([/^Mine.*33\.07/, /^Quarry/])
+  // Hills that we own.
+  await tile(page, "1,1").click()
+  await expect(plans).toHaveCount(0)
+  await expect(button(page, "Quarry")).toBeEnabled()
+  await expect(page.getByText("/ 33.07")).toBeVisible()
+  await expect(button(page, "Warehouse")).toHaveCount(0)
+  await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })
 
 test("cheats", async ({ page }) => {

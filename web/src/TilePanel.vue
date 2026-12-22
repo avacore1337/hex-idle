@@ -14,6 +14,15 @@ interface Option {
 
 const tile = computed(() => view.value.tiles[selected.value])
 
+/** What this terrain accepts. Buildings that never fit aren't mentioned. */
+const fitting = computed(() =>
+  (choices.fits[tile.value?.terrain ?? ""] ?? []).map((id) => ({
+    id,
+    name: choices.buildings[id] ?? id,
+    cost: view.value.build_costs[id] ?? NOTHING,
+  })),
+)
+
 const actions = computed((): Option[] => {
   const id = selected.value
   if (!tile.value || id === "0,0") return []
@@ -27,10 +36,10 @@ const actions = computed((): Option[] => {
       { label: "Destroy", action: { type: "destroy", tile: id } },
     ]
   }
-  return Object.entries(choices.buildings).map(([building, name]) => ({
+  return fitting.value.map(({ id: building, name, cost }) => ({
     label: name,
     action: { type: "build", tile: id, building },
-    cost: view.value.build_costs[building],
+    cost,
   }))
 })
 
@@ -77,5 +86,14 @@ const options = computed(() => {
         </template>
       </li>
     </ul>
+    <template v-if="!tile.owned">
+      <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
+      <ul aria-label="Can be built here">
+        <li v-for="building in fitting" :key="building.id">
+          <span>{{ building.name }}</span>
+          <AmountList :amounts="building.cost" />
+        </li>
+      </ul>
+    </template>
   </section>
 </template>

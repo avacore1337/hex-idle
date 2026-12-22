@@ -4,12 +4,13 @@ import { amount, view } from "./game"
 import type { Cost, Resource } from "./types"
 
 // One line per resource. With `missing`, each line says how much you have of
-// what is needed, in red if that isn't enough.
-const props = defineProps<{ amounts: Cost; missing?: Cost; all?: boolean }>()
+// what is needed, in red if that isn't enough. `total` is for amounts that
+// aren't prices: it also lists zeros, and rounds down.
+const props = defineProps<{ amounts: Cost; missing?: Cost; total?: boolean }>()
 
 const rows = computed(() =>
   (Object.keys(props.amounts) as Resource[]).filter(
-    (name) => props.all || Number(props.amounts[name]) > 0,
+    (name) => props.total || Number(props.amounts[name]) > 0,
   ),
 )
 </script>
@@ -24,7 +25,7 @@ const rows = computed(() =>
     >
       <span>{{ name }}</span>
       <span v-if="missing">{{ amount(view.stock[name]) }} / {{ amount(amounts[name], true) }}</span>
-      <span v-else>{{ amount(amounts[name]) }}</span>
+      <span v-else>{{ amount(amounts[name], !total) }}</span>
     </div>
     <div v-if="rows.length === 0">free</div>
   </div>
