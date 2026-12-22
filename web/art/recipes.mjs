@@ -113,6 +113,44 @@ export const sprites = {
   "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
   "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
 
+  // One for each upgrade in upgrades.toml. They fill a small round space.
+  "upgrade-lumber_mill": [["building_lumbermill_blue", { scale: 1.3 }]],
+  "upgrade-more_timber": [["resource_lumber", { scale: 3.2, turn: 35 }]],
+  "upgrade-tree_planting": [
+    ["tree_single_A", { at: [-0.35, 0.1], scale: 1.8 }],
+    ["shovel", { at: [0.4, 0.2], scale: 3 }],
+  ],
+  "upgrade-much_more_timber": [["trees_A_large", { scale: 0.85 }]],
+  "upgrade-more_stone": [
+    ["resource_stone", { at: [-0.15, 0.1], scale: 3 }],
+    ["hammer", { at: [0.4, 0.3], scale: 3 }],
+  ],
+  "upgrade-mountain_quarry": [["mountain_A", { scale: 0.85 }]],
+  "upgrade-much_more_stone": [
+    ["resource_stone", { at: [-0.35, 0.3], scale: 2.4 }],
+    ["resource_stone", { at: [0.35, 0.3], scale: 2.4, turn: 40 }],
+    ["resource_stone", { at: [0, -0.2], scale: 2.4, turn: 80 }],
+    ["resource_stone", { at: [0, 0.05], y: 0.3, scale: 2.4, turn: 20 }],
+  ],
+  "upgrade-smelter": [["building_blacksmith_blue", { scale: 1.2 }]],
+  "upgrade-more_metal": [gold(-0.3, 0.25, 0.25, 0.32), gold(0.35, 0.22, 0.3, 0.28), gold(0.05, 0.3, -0.2, 0.34)],
+  "upgrade-much_more_metal": [
+    ["mountain_B", { scale: 0.85 }],
+    gold(-0.4, 0.4, 0.36, 0.2),
+    gold(0.3, 0.45, 0.45, 0.22),
+    gold(0.05, 0.15, 0.7, 0.2),
+  ],
+  "upgrade-more_storage": [
+    ["crate_A_big", { at: [-0.25, 0], scale: 3 }],
+    ["barrel", { at: [0.45, 0.25], scale: 3 }],
+  ],
+  "upgrade-much_more_storage": [["building_home_B_blue", { scale: 1.5 }]],
+  "upgrade-supplies": [["cart_merchant", { scale: 1.3 }]],
+  "upgrade-free_claims": [["flag_blue", { scale: 3, at: [-0.1, 0.3] }]],
+  "upgrade-longer_sight": [["building_tower_A_blue", { scale: 1 }]],
+  "upgrade-cheaper_churches": [["building_church_blue", { scale: 1.2 }]],
+  "upgrade-more_relics": [["building_shrine_blue", { scale: 1.3 }]],
+
   "building-warehouse": [
     ["shadow"],
     ["building_home_B_blue", { scale: 1.35, at: [-0.15, -0.1] }],

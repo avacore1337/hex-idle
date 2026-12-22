@@ -2,7 +2,7 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
-import type { Action, Choices, Cost, Inspection, Reason, Result, Shrine, View } from "./types"
+import type { Action, Choices, Cost, Inspection, Preview, Reason, Result, Shrine, View } from "./types"
 
 const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
@@ -103,6 +103,11 @@ export function check(action: Action): Result<Cost> {
   return JSON.parse(game.check(JSON.stringify(wrap(action))))
 }
 
+/** What an action on a building would change. Only actions change the answer. */
+export function preview(action: Action): Preview | null {
+  return JSON.parse(game.preview(JSON.stringify(action)))
+}
+
 export function dispatch(action: Action) {
   let result: Result<View>
   try {
@@ -190,17 +195,13 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   unknown_map: "There is no such map.",
 }
 
-export const upgradeName = (id: string) =>
-  Object.values(shrine.value.branches)
-    .flat()
-    .find((upgrade) => upgrade.id === id)?.name ?? id
 
 export function describe(reason: Reason): string {
   switch (reason.type) {
     case "cannot_afford":
       return `Missing ${missingText(reason.missing)}.`
     case "locked":
-      return `Needs “${upgradeName(reason.upgrade)}” from the shrine.`
+      return `Needs “${choices.upgrades[reason.upgrade]?.name ?? reason.upgrade}” from the shrine.`
     case "not_enough_relics":
       return `Missing ${reason.missing} relics.`
     default:

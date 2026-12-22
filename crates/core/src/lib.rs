@@ -21,13 +21,13 @@ pub use data::{
 #[cfg(feature = "dev")]
 pub use dev::{Cheat, Inspection, Preset};
 pub use export::{pack, unpack};
-pub use game::{Action, BuildingView, Diff, Game, Reason, Relics, TileView, UnknownMap};
+pub use game::{
+    Action, BuildingView, Diff, Game, Preview, Reason, Relics, TileView, Totals, UnknownMap,
+};
 pub use hex::Hex;
 pub use map::{Map, generate};
 pub use save::{LoadError, Replay, Step};
-pub use upgrades::{
-    Bonuses, Branch, Effect, ExtraTerrain, Fit, Shrine, Upgrade, UpgradeView, Upgrades,
-};
+pub use upgrades::{Bonuses, Effect, ExtraTerrain, Fit, Shrine, Upgrade, UpgradeView, Upgrades};
 
 /// Simulation steps per second of game time.
 pub const TICKS_PER_SECOND: i64 = 10;

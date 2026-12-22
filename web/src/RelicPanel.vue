@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
-import { dispatch, duration, view, visiting } from "./game"
+import { amount, dispatch, duration, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
 const earned = computed(() => relics.value.from_churches + relics.value.from_faith)
@@ -20,10 +20,19 @@ const asking = ref(false)
         <dt>You have</dt>
         <dd>{{ relics.owned }}</dd>
         <dt>Churches</dt>
-        <dd>+{{ relics.from_churches }}</dd>
+        <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
         <dt>Faith</dt>
-        <dd>+{{ relics.from_faith }}</dd>
-        <dt>Next</dt>
+        <dd title="From the faith your churches have made in this run">
+          +{{ relics.from_faith }} for {{ amount(relics.faith) }}
+        </dd>
+        <dt>Per second</dt>
+        <dd>{{ amount(relics.faith_per_second) }} faith</dd>
+        <dt>Next one</dt>
+        <dd title="Faith towards the next relic, and what it needs">
+          {{ amount(relics.towards_next) }} /
+          {{ relics.next_needs === null ? "–" : amount(relics.next_needs, true) }}
+        </dd>
+        <dt>Ready in</dt>
         <dd>
           {{ relics.next_in_ticks === null ? "needs a church" : duration(relics.next_in_ticks) }}
         </dd>

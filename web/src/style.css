@@ -230,24 +230,21 @@ p {
 .shrine {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
-  padding: 16px;
-  background: #15181cf2;
+  display: flex;
+  flex-direction: column;
+  background: #15181cf5;
 }
 
 .shrine header {
   display: flex;
   gap: 12px;
-  align-items: center;
+  align-items: start;
+  justify-content: space-between;
+  padding: 16px 16px 0;
 }
 
-.shrine header > div {
-  flex: 1;
-}
-
-.shrine header img,
-.relics img {
-  width: 72px;
+.shrine header p {
+  margin: 0;
 }
 
 .shrine h1 {
@@ -255,7 +252,7 @@ p {
   font-size: 20px;
 }
 
-.shrine strong {
+.shrine header strong {
   color: #ffc46b;
 }
 
@@ -264,37 +261,163 @@ p {
   padding: 8px 14px;
 }
 
-.branches {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 16px 12px;
-  margin: 16px 0;
+/* Every part of the tree that has a status is drawn in its colour. */
+.complete {
+  --status: #6cc4ff;
 }
 
-.branches h2::first-letter {
-  text-transform: uppercase;
+.affordable {
+  --status: #7ddc6a;
 }
 
-article {
-  margin-bottom: 8px;
+.expensive {
+  --status: #e5645c;
+}
+
+.legend span {
+  margin-right: 12px;
+  color: var(--status);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+/* `--step` is the distance between neighbours. The tree reaches 3 steps out,
+   with half a node beyond that. */
+.grid {
+  --step: min(140px, 14cqw, 16cqh);
+  --size: calc(var(--step) * 0.68);
+  position: absolute;
+  left: 50%;
+  top: 54%;
+}
+
+.grid svg {
+  position: absolute;
+  width: calc(var(--step) * 8);
+  height: calc(var(--step) * 8);
+  translate: -50% -50%;
+}
+
+.grid line {
+  stroke: var(--status);
+  stroke-width: 0.03;
+  animation: appear 0.4s;
+}
+
+.node {
+  position: absolute;
+  left: calc(var(--x, 0) * var(--step));
+  top: calc(var(--y, 0) * var(--step));
+  width: var(--size);
+  height: calc(var(--size) * 1.1547);
+  padding: 0;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 0;
+  background: var(--status, #ffc46b);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  animation: appear 0.4s;
+}
+
+.node:hover:enabled {
+  background: var(--status);
+}
+
+.node[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* The inside, which leaves a border in the colour of the status. */
+.node > span {
+  position: absolute;
+  inset: 3px;
+  overflow: hidden;
+  background: #1d2228;
+  clip-path: inherit;
+}
+
+.node:hover > span,
+.node:focus-visible > span {
+  background: #39434e;
+}
+
+/* In the pictures, the middle of the tile is 57% from the top. */
+.node img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 118%;
+  translate: -50% -54%;
+}
+
+.node.expensive img {
+  filter: brightness(0.6) saturate(0.7);
+}
+
+.node small {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  font-size: 12px;
+  text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+.details {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--x) * var(--step) + var(--size) * 0.6);
+  top: calc(var(--y) * var(--step));
+  translate: 0 -50%;
+  box-sizing: border-box;
+  width: 210px;
   padding: 8px 10px;
-  border: 1px solid #333a42;
+  border: 1px solid var(--status);
   border-radius: 6px;
+  background: #15181c;
+  pointer-events: none;
 }
 
-article.bought {
-  border-color: #6cc4ff;
+.details.left {
+  left: calc(var(--x) * var(--step) - var(--size) * 0.6);
+  translate: -100% -50%;
 }
 
-article h3 {
+.details h3 {
   display: flex;
   justify-content: space-between;
   margin: 0;
   color: inherit;
 }
 
-article p {
+.details p {
   margin: 0 0 4px;
+}
+
+.details strong {
+  color: var(--status);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node,
+  .grid line {
+    animation: none;
+  }
+}
+
+.relics img {
+  width: 72px;
 }
 
 .locked {
@@ -354,7 +477,7 @@ ul {
 
 li {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: 94px 1fr;
   gap: 2px 8px;
   align-items: start;
   margin-bottom: 10px;
@@ -363,6 +486,28 @@ li {
 .amounts > div {
   display: flex;
   justify-content: space-between;
+}
+
+li .changes {
+  grid-column: 2;
+  color: #a9b1b9;
+}
+
+.changes > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.changes [data-change] {
+  white-space: nowrap;
+}
+
+.better {
+  color: #7ddc6a;
+}
+
+.worse {
+  color: #ff7b72;
 }
 
 .short {

@@ -71,6 +71,13 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.check(&action))?)
     }
 
+    /// What building, upgrading or destroying would change, as `before` and
+    /// `after`, or `null`. Works for land that isn't owned yet, too.
+    pub fn preview(&self, action: &str) -> Result<String, JsError> {
+        let action: Action = serde_json::from_str(action)?;
+        Ok(serde_json::to_string(&self.0.preview(&action))?)
+    }
+
     /// Returns a diff.
     pub fn advance(&mut self, ticks: u32) -> Result<String, JsError> {
         Ok(serde_json::to_string(&self.0.advance(ticks))?)

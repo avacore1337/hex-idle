@@ -1,128 +1,131 @@
 # The shrine: permanent upgrades, bought with relics between runs.
 #
 # `costs` has one price in relics per level, so its length is the highest level.
-# `requires` is the upgrade that you need at least one level of first.
+# `requires` is the upgrade that it grows from. It stays hidden until you have at
+# least one level of that one.
+# `at` is its place on a hex grid with the shrine at "0,0". It must be next to
+# the one it requires, or next to the shrine.
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
 #
 # Effects: unlock, terrain, income, storage, starting_stock, free_claims, sight,
 # church_discount, relics_per_church. All prices are placeholders until E2.
 
-# Wood
+# Wood, northwest
 [lumber_mill]
 name = "Lumber mill"
-branch = "wood"
+at = "0,-1"
 costs = [1]
 effect = { unlock = "lumber_mill" }
 
 [more_timber]
 name = "Sharper axes"
-branch = "wood"
+at = "0,-2"
 requires = "lumber_mill"
 costs = [1, 1, 2, 3, 4, 6, 8, 11, 15, 20]
 effect = { income = { timber = 15 } }
 
 [tree_planting]
 name = "Tree planting"
-branch = "wood"
+at = "-1,-2"
 requires = "more_timber"
 costs = [5]
 effect = { terrain = { building = "lumberjack", terrain = "plains" } }
 
 [much_more_timber]
 name = "Great forests"
-branch = "wood"
-requires = "tree_planting"
+at = "0,-3"
+requires = "more_timber"
 costs = [20, 30, 45, 70, 100]
 effect = { income = { timber = 100 } }
 
-# Stone
+# Stone, northeast
 [more_stone]
 name = "Better chisels"
-branch = "stone"
+at = "1,-1"
 costs = [1, 1, 2, 3, 4, 6, 8, 11, 15, 20]
 effect = { income = { stone = 15 } }
 
 [mountain_quarry]
 name = "Mountain quarries"
-branch = "stone"
+at = "2,-1"
 requires = "more_stone"
 costs = [4]
 effect = { terrain = { building = "quarry", terrain = "mountain" } }
 
 [much_more_stone]
 name = "Deep quarries"
-branch = "stone"
-requires = "mountain_quarry"
+at = "2,-2"
+requires = "more_stone"
 costs = [20, 30, 45, 70, 100]
 effect = { income = { stone = 100 } }
 
-# Metal
+# Metal, east
 [smelter]
 name = "Smelter"
-branch = "metal"
+at = "1,0"
 costs = [1]
 effect = { unlock = "smelter" }
 
 [more_metal]
 name = "Stronger picks"
-branch = "metal"
+at = "2,0"
 requires = "smelter"
 costs = [1, 1, 2, 3, 4, 6, 8, 11, 15, 20]
 effect = { income = { metal = 15 } }
 
 [much_more_metal]
 name = "Rich veins"
-branch = "metal"
+at = "3,0"
 requires = "more_metal"
 costs = [20, 30, 45, 70, 100]
 effect = { income = { metal = 100 } }
 
-# Warehouses
+# Warehouses, southeast
 [more_storage]
 name = "Taller shelves"
-branch = "warehouses"
+at = "0,1"
 costs = [1, 2, 3, 4, 6, 8, 11, 15, 20, 27]
 effect = { storage = 20 }
 
 [much_more_storage]
 name = "Deep cellars"
-branch = "warehouses"
+at = "0,2"
 requires = "more_storage"
 costs = [25, 40, 60, 90, 130]
 effect = { storage = 100 }
 
-# Settling
+# Settling, southwest
 [supplies]
 name = "Supplies"
-branch = "settling"
+at = "-1,1"
 costs = [1, 2, 3]
 effect = { starting_stock = { timber = "40", stone = "20" } }
 
 [free_claims]
 name = "Land rights"
-branch = "settling"
+at = "-2,2"
 requires = "supplies"
 costs = [2, 4, 8]
 effect = { free_claims = 1 }
 
 [longer_sight]
 name = "Lookouts"
-branch = "settling"
-requires = "free_claims"
+at = "-1,2"
+requires = "supplies"
 costs = [4]
 effect = { sight = 1 }
 
-# Faith
+# Faith, west
 [cheaper_churches]
 name = "Volunteers"
-branch = "faith"
+at = "-1,0"
 costs = [2, 4, 7, 11, 16]
 effect = { church_discount = 10 }
 
 [more_relics]
 name = "Pilgrims"
-branch = "faith"
+at = "-2,0"
 requires = "cheaper_churches"
 costs = [10, 25, 50]
 effect = { relics_per_church = 1 }

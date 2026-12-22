@@ -63,6 +63,12 @@ export interface View {
     /** What setting sail now would add. */
     from_churches: number
     from_faith: number
+    /** Everything made in this run. */
+    faith: string
+    faith_per_second: string
+    /** The part that counts towards the next relic, and what that one needs. */
+    towards_next: string
+    next_needs: string | null
     /** Until faith gives one more. */
     next_in_ticks: number | null
   }
@@ -71,6 +77,19 @@ export interface View {
   claim_cost: Cost | null
   build_costs: Record<string, Cost>
   tiles: Record<string, Tile>
+}
+
+/** Before the soft cap. */
+export interface Totals {
+  income_per_second: Cost
+  cap: Cost
+  faith_per_second: string
+  relics_from_churches: number
+}
+
+export interface Preview {
+  before: Totals
+  after: Totals
 }
 
 export interface Inspection {
@@ -86,9 +105,11 @@ export interface Choices {
   maps: Record<string, number>
   presets: Record<string, string>
   buildings: Record<string, string>
+  /** What a building adds to each neighbour of one type, per level. */
+  boosts: Record<string, { building: string; percent: number }>
   terrain: Record<string, string>
-  /** The highest level of each upgrade. */
-  upgrades: Record<string, number>
+  /** Also those that the shrine still hides. */
+  upgrades: Record<string, { name: string; max_level: number }>
 }
 
 export interface ExtraTerrain {
@@ -110,17 +131,26 @@ export interface Effect {
 }
 
 export interface Upgrade {
-  id: string
   name: string
+  /** On a hex grid around the shrine. */
+  at: string
+  /** The upgrade that it grows from. */
+  requires: string | null
+  /** What each level adds. */
   effect: Effect
+  /** What the levels you have add up to, and with one more. */
+  now: Effect | null
+  next: Effect | null
   level: number
   max_level: number
   cost: number | null
+  affordable: boolean
   problem: Reason | null
 }
 
 export interface Shrine {
-  branches: Record<string, Upgrade[]>
+  /** Only those within reach. */
+  upgrades: Record<string, Upgrade>
   /** All bought upgrades together. */
   bonuses: Required<Omit<Effect, "unlock" | "terrain">> & {
     unlocked: string[]

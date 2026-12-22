@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import AmountList from "./AmountList.vue"
+import ChangeList from "./ChangeList.vue"
 import {
   check,
   choices,
@@ -100,6 +101,7 @@ const options = computed(() => {
             Skip until affordable
           </button>
         </template>
+        <ChangeList :action="option.action" />
       </li>
     </ul>
     <template v-if="!tile.owned">
@@ -109,6 +111,7 @@ const options = computed(() => {
           <span>{{ building.name }}</span>
           <span v-if="building.problem">{{ building.problem }}</span>
           <AmountList v-else :amounts="building.cost" />
+          <ChangeList :action="{ type: 'build', tile: selected, building: building.id }" />
         </li>
       </ul>
     </template>

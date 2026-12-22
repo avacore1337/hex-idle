@@ -142,6 +142,19 @@ test("there is a picture for every terrain and building", async ({ page }) => {
   await expect(page.locator(".ground.pictured")).toHaveCount(0)
 })
 
+test("there is an icon for every upgrade", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const choice = page.getByLabel("Upgrade", { exact: true })
+  const names = await choice.locator("option").allTextContents()
+  for (const name of names) {
+    await choice.selectOption(name)
+    await button(page, "Set upgrade").click()
+  }
+  await button(page, "Shrine").click()
+  await expect(page.locator("[data-upgrade]")).toHaveCount(names.length)
+  await expect(page.locator("[data-upgrade] img")).toHaveCount(names.length)
+})
+
 test("the map shows what you own and what you can buy", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const sides = async (id: string) =>
@@ -180,13 +193,13 @@ test("upgrades that are missing are greyed out with their name", async ({ page }
     page
       .getByRole("list", { name: "Can be built here" })
       .getByRole("listitem")
-      .filter({ hasText: name })
+      .filter({ hasText: new RegExp(`^${name}`) })
   await tile(page, "1,0").click()
   await expect(plan("Warehouse")).not.toHaveClass(/locked/)
   await expect(plan("Church")).not.toHaveClass(/locked/)
   await expect(plan("Smelter")).toHaveClass(/locked/)
   await expect(plan("Lumberjack")).toContainText("Needs “Tree planting”")
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("smelter")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Smelter")
   await button(page, "Set upgrade").click()
   await expect(plan("Smelter")).not.toHaveClass(/locked/)
 })
@@ -197,13 +210,21 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   const shrine = page.getByRole("region", { name: "Shrine" })
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   // Levels 3 and 2: 6 + 3. And 200 faith is worth 60 + 75.
-  await expect(relics.locator("dd")).toContainText(["0", "+9", "+2"])
+  await expect(relics.locator("dd")).toContainText([
+    "0",
+    "+9",
+    "+2 for 200.0",
+    "0.100 faith",
+    "65.00 / 93.75",
+    "0d 00h 04m 48s",
+  ])
 
   // Looking is always possible, buying isn't.
   await button(page, "Shrine").click()
-  await expect(upgrade("more_stone").getByRole("button")).toBeDisabled()
-  await expect(upgrade("more_stone")).not.toHaveClass(/locked/)
-  await expect(upgrade("mountain_quarry")).toHaveClass(/locked/)
+  await expect(upgrade("more_stone")).toHaveClass(/expensive/)
+  // The test tool waits for elements that say they are disabled.
+  await upgrade("more_stone").click({ force: true })
+  await expect(upgrade("more_stone")).toContainText("0/10")
   await button(page, "Back to the map").click()
   await expect(shrine).toHaveCount(0)
 
@@ -215,12 +236,19 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await button(page, "+1 h").click()
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("0")
 
-  await expect(upgrade("mountain_quarry")).toContainText("Needs “Better chisels”")
-  await upgrade("more_stone").getByRole("button").click()
-  await upgrade("more_stone").getByRole("button").click()
-  await upgrade("mountain_quarry").getByRole("button").click()
+  // Upgrades hide behind the one they grow from.
+  await expect(upgrade("mountain_quarry")).toHaveCount(0)
+  await expect(upgrade("more_stone")).toHaveClass(/affordable/)
+  await upgrade("more_stone").click()
+  await expect(page.getByRole("tooltip")).toContainText("Now: +15% stone")
+  await expect(page.getByRole("tooltip")).toContainText("Next: +30% stone")
+  await upgrade("more_stone").click()
+  await expect(upgrade("much_more_stone")).toHaveClass(/expensive/)
+  await upgrade("much_more_stone").click({ force: true })
+  await expect(upgrade("much_more_stone")).toContainText("0/5")
+  await upgrade("mountain_quarry").click()
+  await expect(upgrade("mountain_quarry")).toHaveClass(/complete/)
   await expect(shrine).toContainText("5 relics to spend")
-  await expect(upgrade("mountain_quarry")).toContainText("1/1")
   const summary = page.getByRole("region", { name: "Your bonuses" })
   await expect(summary).toContainText("+30% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
@@ -234,6 +262,27 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(relics.locator("dd").first()).toHaveText("5")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+30% stone")
+})
+
+test("buildings show what they would change", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  const option = (name: string) => page.getByRole("listitem").filter({ hasText: name })
+  const change = (name: string, label: string) =>
+    option(name).locator(`[data-change="${label}"]`)
+  // A lumberjack at level 1, next to the core.
+  await tile(page, "1,-1").click()
+  await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 3.000")
+  await expect(change("Upgrade", "timber cap")).toContainText("188.0 → 199.0")
+  await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
+
+  // Before you own the land. The mill counts the lumberjack beside it.
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Lumber mill")
+  await button(page, "Set upgrade").click()
+  await tile(page, "0,-1").click()
+  await expect(change("Quarry", "stone/s")).toContainText("0.500 → 1.200")
+  await tile(page, "2,-2").click()
+  await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.250")
+  await expect(change("Church", "relics")).toContainText("0 → 1")
 })
 
 test("cheats", async ({ page }) => {

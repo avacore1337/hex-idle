@@ -19,10 +19,25 @@ struct Choices {
     presets: BTreeMap<String, String>,
     /// Name by building id.
     buildings: BTreeMap<String, String>,
+    /// By building id, for those that raise the income of their neighbours.
+    boosts: BTreeMap<String, BoostChoice>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
-    /// Highest level by upgrade id.
-    upgrades: BTreeMap<String, usize>,
+    /// By upgrade id, also those that the shrine still hides.
+    upgrades: BTreeMap<String, UpgradeChoice>,
+}
+
+#[derive(Serialize)]
+struct BoostChoice {
+    building: String,
+    /// For each level.
+    percent: u16,
+}
+
+#[derive(Serialize)]
+struct UpgradeChoice {
+    name: String,
+    max_level: usize,
 }
 
 #[wasm_bindgen(js_class = Game)]
@@ -35,10 +50,24 @@ impl WasmGame {
             upgrades: data
                 .upgrades
                 .into_iter()
-                .map(|(id, u)| (id, u.costs.len()))
+                .map(|(id, u)| {
+                    let max_level = u.costs.len();
+                    let name = u.name;
+                    (id, UpgradeChoice { name, max_level })
+                })
                 .collect(),
             maps: data.maps.into_iter().map(|(id, m)| (id, m.seed)).collect(),
             presets: presets.map(|(id, p)| (id, p.description)).collect(),
+            boosts: data
+                .buildings
+                .iter()
+                .filter_map(|(id, b)| {
+                    let boost = b.boosts.as_ref()?;
+                    let building = boost.building.clone();
+                    let percent = boost.percent;
+                    Some((id.clone(), BoostChoice { building, percent }))
+                })
+                .collect(),
             buildings: data
                 .buildings
                 .into_iter()

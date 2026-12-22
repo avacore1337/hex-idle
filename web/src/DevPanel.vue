@@ -124,14 +124,14 @@ async function show(value: string) {
       </div>
       <div class="row">
         <select v-model="upgrade" aria-label="Upgrade">
-          <option v-for="(_, id) in choices.upgrades" :key="id">{{ id }}</option>
+          <option v-for="({ name }, id) in choices.upgrades" :key="id" :value="id">{{ name }}</option>
         </select>
         <input
           v-model.number="upgradeLevel"
           aria-label="Upgrade level"
           type="number"
           min="0"
-          :max="choices.upgrades[upgrade]"
+          :max="choices.upgrades[upgrade]?.max_level"
         />
         <button @click="cheat({ type: 'set_upgrade', upgrade, level: upgradeLevel })">
           Set upgrade

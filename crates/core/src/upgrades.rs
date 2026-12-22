@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Buildings, Terrains};
-use crate::{Action, Amount, DataError, DataFiles, Game, GameData, PerResource, Reason};
+use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
 
 /// `upgrades.toml`, by upgrade id.
 pub type Upgrades = BTreeMap<String, Upgrade>;
@@ -14,25 +14,14 @@ pub type Upgrades = BTreeMap<String, Upgrade>;
 #[serde(deny_unknown_fields)]
 pub struct Upgrade {
     pub name: String,
-    pub branch: Branch,
-    /// The upgrade that must be bought first.
+    /// Its place in the tree, with the shrine in the centre.
+    pub at: Hex,
+    /// The upgrade that it grows from. Hidden until that one is bought.
     pub requires: Option<String>,
     /// The price of each level, in relics.
     pub costs: Vec<u32>,
     /// What each level adds.
     pub effect: Effect,
-}
-
-/// In the order that the shrine shows them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Branch {
-    Wood,
-    Stone,
-    Metal,
-    Warehouses,
-    Settling,
-    Faith,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,15 +64,33 @@ pub struct Bonuses {
     pub relics_per_church: u32,
 }
 
+impl Effect {
+    fn times(&self, levels: u16) -> Effect {
+        let times = |value: u32| value.saturating_mul(levels.into());
+        match self {
+            Effect::Unlock(_) | Effect::Terrain(_) => self.clone(),
+            Effect::Income(percent) => Effect::Income(percent.zip(percent, |p, _| times(p))),
+            Effect::Storage(percent) => Effect::Storage(times(*percent)),
+            Effect::StartingStock(stock) => {
+                let none = PerResource::default();
+                let all = (0..levels).fold(none, |sum, _| stock.plus(&sum));
+                Effect::StartingStock(all)
+            }
+            Effect::FreeClaims(claims) => Effect::FreeClaims(times(*claims)),
+            Effect::Sight(steps) => Effect::Sight(times(*steps)),
+            Effect::ChurchDiscount(percent) => Effect::ChurchDiscount(times(*percent)),
+            Effect::RelicsPerChurch(relics) => Effect::RelicsPerChurch(times(*relics)),
+        }
+    }
+}
+
 impl Bonuses {
     /// Ignores upgrades that don't exist.
     pub(crate) fn new(upgrades: &Upgrades, levels: &BTreeMap<String, u16>) -> Bonuses {
         let mut total = Bonuses::default();
         for (id, &level) in levels {
             if let Some(upgrade) = upgrades.get(id) {
-                for _ in 0..level {
-                    total.add(&upgrade.effect);
-                }
+                total.add(&upgrade.effect.times(level));
             }
         }
         total
@@ -115,8 +122,8 @@ impl Bonuses {
 /// change it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Shrine {
-    /// Each upgrade comes after the one it requires.
-    pub branches: BTreeMap<Branch, Vec<UpgradeView>>,
+    /// By upgrade id. Those that aren't within reach yet are left out.
+    pub upgrades: BTreeMap<String, UpgradeView>,
     pub bonuses: Bonuses,
     /// The map of this run, or another one if it no longer exists.
     pub next_map: String,
@@ -126,13 +133,21 @@ pub struct Shrine {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct UpgradeView {
-    pub id: String,
     pub name: String,
+    pub at: Hex,
+    pub requires: Option<String>,
+    /// What each level adds.
     pub effect: Effect,
+    /// What the levels you have add up to. `None` without any.
+    pub now: Option<Effect>,
+    /// The same with one level more. `None` at the highest level.
+    pub next: Option<Effect>,
     pub level: u16,
     pub max_level: usize,
     /// In relics. `None` at the highest level.
     pub cost: Option<u32>,
+    /// Whether there are enough relics for the next level.
+    pub affordable: bool,
     /// Why it can't be bought now.
     pub problem: Option<Reason>,
 }
@@ -146,28 +161,31 @@ pub struct Fit {
 
 impl Game {
     pub fn shrine(&self) -> Shrine {
-        let upgrades = &self.data().upgrades;
-        let mut branches: BTreeMap<Branch, Vec<UpgradeView>> = BTreeMap::new();
-        let mut ordered: Vec<_> = upgrades.iter().collect();
-        ordered.sort_by_key(|(id, _)| steps_from_root(upgrades, id));
-        for (id, upgrade) in ordered {
+        let view = |id: &String, upgrade: &Upgrade| {
+            let hidden = upgrade.requires.as_ref();
+            if hidden.is_some_and(|required| self.upgrade_level(required) == 0) {
+                return None;
+            }
+            let level = self.upgrade_level(id);
+            let cost = upgrade.costs.get(usize::from(level)).copied();
             let action = Action::BuyUpgrade {
                 upgrade: id.clone(),
             };
-            let level = self.upgrade_level(id);
-            branches
-                .entry(upgrade.branch)
-                .or_default()
-                .push(UpgradeView {
-                    id: id.clone(),
-                    name: upgrade.name.clone(),
-                    effect: upgrade.effect.clone(),
-                    level,
-                    max_level: upgrade.costs.len(),
-                    cost: upgrade.costs.get(usize::from(level)).copied(),
-                    problem: self.check(&action).err(),
-                });
-        }
+            Some(UpgradeView {
+                name: upgrade.name.clone(),
+                at: upgrade.at,
+                requires: upgrade.requires.clone(),
+                effect: upgrade.effect.clone(),
+                now: (level > 0).then(|| upgrade.effect.times(level)),
+                next: cost.map(|_| upgrade.effect.times(level.saturating_add(1))),
+                level,
+                max_level: upgrade.costs.len(),
+                cost,
+                affordable: cost.is_some_and(|cost| cost <= self.relics_owned()),
+                problem: self.check(&action).err(),
+            })
+        };
+        let upgrades = self.data().upgrades.iter();
         let fits = |terrain: &str| {
             let buildings = self.data().buildings.keys();
             let fit = |building: &String| match self.fits(terrain, building) {
@@ -188,7 +206,9 @@ impl Game {
         let next = same.or_else(|| maps.first_key_value());
         let terrain = self.data().terrain.keys();
         Shrine {
-            branches,
+            upgrades: upgrades
+                .filter_map(|(id, upgrade)| Some((id.clone(), view(id, upgrade)?)))
+                .collect(),
             bonuses: self.bonuses().clone(),
             next_map: next.expect("the data has at least one map").0.clone(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
@@ -229,23 +249,13 @@ impl Game {
     }
 }
 
-/// `requires` never loops, because the data has been validated.
-fn steps_from_root(upgrades: &Upgrades, id: &str) -> usize {
-    let mut steps = 0;
-    let mut next = upgrades[id].requires.as_ref();
-    while let Some(id) = next {
-        steps += 1;
-        next = upgrades[id].requires.as_ref();
-    }
-    steps
-}
-
 pub(crate) fn validate(
     upgrades: &Upgrades,
     buildings: &Buildings,
     terrain: &Terrains,
 ) -> Result<(), DataError> {
     let mut discount: u32 = 0;
+    let mut taken = BTreeSet::from([Hex::CENTRE]);
     for (id, upgrade) in upgrades {
         let err = |field: &str, problem: String| {
             let field = format!("{id}.{field}");
@@ -267,6 +277,17 @@ pub(crate) fn validate(
         }
         if next.is_some() {
             return err("requires", "goes round in a circle".into());
+        }
+        let parent = upgrade.requires.as_ref().map(|id| upgrades[id].at);
+        if !parent
+            .unwrap_or(Hex::CENTRE)
+            .neighbours()
+            .contains(&upgrade.at)
+        {
+            return err("at", "isn't next to what it grows from".into());
+        }
+        if !taken.insert(upgrade.at) {
+            return err("at", "is already taken".into());
         }
         let known = |building: &String| buildings.contains_key(building);
         let once = upgrade.costs.len() == 1;

@@ -345,6 +345,18 @@ fn rejects_upgrades_that_make_no_sense() {
             "circle",
         ),
         (
+            "at = \"2,-1\"",
+            "at = \"3,-1\"",
+            "mountain_quarry.at",
+            "next to",
+        ),
+        (
+            "at = \"2,-1\"",
+            "at = \"2,-2\"",
+            "much_more_stone.at",
+            "taken",
+        ),
+        (
             "unlock = \"lumber_mill\"",
             "unlock = \"casino\"",
             "lumber_mill.effect",

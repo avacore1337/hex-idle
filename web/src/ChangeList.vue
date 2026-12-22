@@ -1,0 +1,58 @@
+<script setup lang="ts">
+import { computed } from "vue"
+import { amount, choices, preview, shrine } from "./game"
+import type { Action, Resource } from "./types"
+
+// What an action on a building would change, as "before → after".
+const props = defineProps<{ action: Action }>()
+
+const RESOURCES: Resource[] = ["timber", "stone", "metal"]
+
+const changes = computed(() => {
+  // Every action replaces this, and only actions change a preview.
+  void shrine.value
+  const result = preview(props.action)
+  if (!result) return []
+  const { before, after } = result
+  const lines = [
+    ...RESOURCES.map((name) => ({
+      label: `${name}/s`,
+      from: before.income_per_second[name],
+      to: after.income_per_second[name],
+    })),
+    ...RESOURCES.map((name) => ({
+      label: `${name} cap`,
+      from: before.cap[name],
+      to: after.cap[name],
+    })),
+    { label: "faith/s", from: before.faith_per_second, to: after.faith_per_second },
+  ].map((line) => ({ ...line, better: Number(line.to) > Number(line.from) }))
+  const changed = lines
+    .filter(({ from, to }) => from !== to)
+    .map((line) => ({ ...line, from: amount(line.from), to: amount(line.to) }))
+  const [from, to] = [before.relics_from_churches, after.relics_from_churches]
+  if (from !== to) {
+    changed.push({ label: "relics", from: `${from}`, to: `${to}`, better: to > from })
+  }
+  return changed
+})
+
+/** What a building does for its neighbours, even if it has none yet. */
+const boost = computed(() => {
+  const { action } = props
+  const found = action.type === "build" && choices.boosts[action.building]
+  if (!found) return ""
+  const target = (choices.buildings[found.building] ?? found.building).toLowerCase()
+  return `+${found.percent}% per level for each neighbouring ${target}`
+})
+</script>
+
+<template>
+  <div class="changes">
+    <div v-for="line in changes" :key="line.label" :data-change="line.label">
+      <span>{{ line.label }}</span>
+      <span :class="line.better ? 'better' : 'worse'">{{ line.from }} → {{ line.to }}</span>
+    </div>
+    <div v-if="boost">{{ boost }}</div>
+  </div>
+</template>

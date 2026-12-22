@@ -26,6 +26,8 @@ export function pictures(terrain: string, building?: string): Pictures | null {
   return top ? { base, things: [file(`site-${terrain}`) ?? ground, top] } : null
 }
 
+export const upgradeIcon = (id: string) => file(`upgrade-${id}`)
+
 // A tile is 2 units wide in the pictures, and √3 × 40 on the map.
 const UNIT = (Math.sqrt(3) * 40) / 2
 export const FRAME_ON_TILE = {

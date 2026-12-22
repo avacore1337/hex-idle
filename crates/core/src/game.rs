@@ -179,8 +179,30 @@ pub struct Relics {
     pub from_churches: u32,
     /// What setting sail now gives for the faith they have made.
     pub from_faith: u32,
+    /// All faith made in this run.
+    pub faith: Amount,
+    pub faith_per_second: Amount,
+    /// The part of `faith` that counts towards the next relic.
+    pub towards_next: Amount,
+    /// What the next relic needs. `None` if there are no more.
+    pub next_needs: Option<Amount>,
     /// Until faith gives one more. `None` if it never will.
     pub next_in_ticks: Option<u64>,
+}
+
+/// What a change to a building does. Only its effect, so before the soft cap.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Preview {
+    pub before: Totals,
+    pub after: Totals,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Totals {
+    pub income_per_second: PerResource<Amount>,
+    pub cap: PerResource<Amount>,
+    pub faith_per_second: Amount,
+    pub relics_from_churches: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -351,11 +373,6 @@ impl Game {
     /// What an action costs, apart from relics, whether or not that is
     /// affordable. Fails if it isn't possible for any other reason.
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
-        // Before the check below, so that the shrine can also show during a run
-        // what an upgrade needs.
-        if let Action::BuyUpgrade { upgrade } = action {
-            self.check_upgrade(upgrade)?;
-        }
         let between_runs = match action {
             Action::BuyUpgrade { .. } | Action::StartRun { .. } => true,
             #[cfg(feature = "dev")]
@@ -372,14 +389,50 @@ impl Game {
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
-            // Upgrades were checked above, and cost only relics.
-            Action::SetSail | Action::BuyUpgrade { .. } => Ok(PerResource::default()),
+            Action::SetSail => Ok(PerResource::default()),
+            Action::BuyUpgrade { upgrade } => {
+                self.check_upgrade(upgrade).map(|()| PerResource::default())
+            }
             Action::StartRun { map } => match self.data.maps.get(map) {
                 Some(_) => Ok(PerResource::default()),
                 None => Err(Reason::UnknownMap),
             },
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
+        }
+    }
+
+    /// What building, upgrading or destroying would change, whether or not you
+    /// can afford it, own the tile or have unlocked it. `None` if there is
+    /// nothing to compare.
+    pub fn preview(&self, action: &Action) -> Option<Preview> {
+        let run = &self.state.run;
+        match action {
+            Action::Build { tile, building } => {
+                let free = self.is_revealed(*tile)
+                    && *tile != Hex::CENTRE
+                    && !run.buildings.contains_key(tile);
+                (free && self.data.buildings.contains_key(building)).then_some(())
+            }
+            Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?).map(drop),
+            Action::Destroy { tile } => run.buildings.get(tile).map(drop),
+            _ => None,
+        }?;
+        let mut changed = self.clone();
+        changed.apply(action.clone());
+        Some(Preview {
+            before: self.totals(),
+            after: changed.totals(),
+        })
+    }
+
+    fn totals(&self) -> Totals {
+        let relics = self.relics();
+        Totals {
+            income_per_second: self.full_income().map(per_second),
+            cap: self.cap(),
+            faith_per_second: relics.faith_per_second,
+            relics_from_churches: relics.from_churches,
         }
     }
 
@@ -529,6 +582,10 @@ impl Game {
         &self.bonuses
     }
 
+    pub(crate) fn relics_owned(&self) -> u32 {
+        self.state.meta.relics
+    }
+
     pub(crate) fn upgrade_level(&self, upgrade: &str) -> u16 {
         let level = self.state.meta.upgrades.get(upgrade);
         level.copied().unwrap_or(0)
@@ -579,19 +636,27 @@ impl Game {
         let mut next = None;
         for &needed in &self.data.tables.faith {
             if left < needed {
-                next = Some(needed - left);
+                next = Some(needed);
                 break;
             }
             left -= needed;
             from_faith += 1;
         }
-        let per_tick = self.faith_per_tick().micros();
-        let ticks = next.filter(|_| per_tick > 0 && !self.state.run.ended);
+        let rate = self.faith_per_tick();
+        let waits = next.filter(|_| rate > Amount::ZERO && !self.state.run.ended);
+        let ticks = |needed: i64| {
+            let missing = (needed - left).unsigned_abs();
+            missing.div_ceil(rate.micros().unsigned_abs())
+        };
         Relics {
             owned: self.state.meta.relics,
             from_churches,
             from_faith,
-            next_in_ticks: ticks.map(|n| n.unsigned_abs().div_ceil(per_tick.unsigned_abs())),
+            faith: self.state.run.faith,
+            faith_per_second: per_second(rate),
+            towards_next: Amount::from_micros(left).unwrap_or(Amount::MAX),
+            next_needs: next.and_then(Amount::from_micros),
+            next_in_ticks: waits.map(ticks),
         }
     }
 
@@ -1341,7 +1406,12 @@ pub(crate) mod tests {
         assert_eq!((relics.from_faith, relics.next_in_ticks), (0, Some(1)));
         let relics = game.advance(1).relics;
         assert_eq!((relics.from_faith, relics.next_in_ticks), (1, Some(37_500)));
-        assert_eq!(game.advance(37_500).relics.from_faith, 2);
+        let relics = game.advance(37_400).relics;
+        assert_eq!(relics.faith.to_string(), "134.8");
+        assert_eq!(relics.towards_next.to_string(), "74.8");
+        assert_eq!(relics.next_needs, Some(units(75, 0).timber));
+        assert_eq!(relics.faith_per_second.to_string(), "0.02");
+        assert_eq!(game.advance(100).relics.from_faith, 2);
     }
 
     #[test]
@@ -1386,6 +1456,39 @@ pub(crate) mod tests {
         // What was seen stays visible.
         assert_eq!(diff.tiles.len(), 20);
         assert_eq!(diff.tiles.values().filter(|t| t.owned).count(), 1);
+    }
+
+    #[test]
+    fn previews_show_exactly_what_happens() {
+        let mut game = settled();
+        let mill = Hex { q: 1, r: -1 };
+        for action in [
+            build(EAST, "lumberjack"),
+            // Counts what it does for the lumberjack next to it.
+            build(mill, "lumber_mill"),
+            Action::Upgrade { tile: EAST },
+            build(WEST, "warehouse"),
+            build(SOUTH, "church"),
+            Action::Upgrade { tile: SOUTH },
+            Action::Destroy { tile: mill },
+        ] {
+            let preview = game.preview(&action).unwrap();
+            assert_eq!(preview.before, game.totals());
+            assert_ne!(preview.before, preview.after);
+            game.dispatch(action).unwrap();
+            assert_eq!(preview.after, game.totals());
+        }
+        assert_eq!(game.preview(&build(EAST, "quarry")), None);
+        assert_eq!(game.preview(&Action::Upgrade { tile: mill }), None);
+        assert_eq!(game.preview(&Action::SetSail), None);
+        assert_eq!(game.preview(&build(mill, "casino")), None);
+
+        // Also for land that isn't yours, and without enough resources.
+        game.state.run.stock = units(0, 0);
+        game.state.run.owned.remove(&mill);
+        assert!(game.preview(&build(mill, "church")).is_some());
+        let outside = Hex { q: 30, r: 0 };
+        assert_eq!(game.preview(&build(outside, "church")), None);
     }
 
     #[test]
@@ -1464,19 +1567,33 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_shrine_shows_what_is_locked_during_a_run_too() {
+    fn upgrades_stay_hidden_behind_the_one_before() {
         let mut game = settled();
-        let problem = |game: &Game, id: &str| {
-            let shrine = game.shrine();
-            let mut all = shrine.branches.into_values().flatten();
-            all.find(|v| v.id == id).unwrap().problem
-        };
-        let upgrade = "more_stone".to_owned();
-        let locked = Some(Reason::Locked { upgrade });
-        assert_eq!(problem(&game, "mountain_quarry"), locked);
-        assert_eq!(problem(&game, "more_stone"), Some(Reason::RunNotEnded));
+        let visible = |game: &Game| -> Vec<String> { game.shrine().upgrades.into_keys().collect() };
+        let start = visible(&game);
+        assert!(start.contains(&"more_stone".to_owned()));
+        assert!(!start.contains(&"mountain_quarry".to_owned()));
+
+        game.state.meta.relics = 1;
+        let next = |game: &Game| game.shrine().upgrades["more_stone"].clone();
+        // During a run you can see what you could buy, but not buy it.
+        assert!(next(&game).affordable);
+        assert_eq!(next(&game).problem, Some(Reason::RunNotEnded));
         game.dispatch(Action::SetSail).unwrap();
-        assert_eq!(problem(&game, "mountain_quarry"), locked);
+        assert_eq!(next(&game).problem, None);
+        game.dispatch(buy("more_stone")).unwrap();
+        assert!(!next(&game).affordable);
+        let stone = |percent| {
+            Some(crate::Effect::Income(PerResource {
+                stone: percent,
+                ..PerResource::default()
+            }))
+        };
+        assert_eq!((next(&game).now, next(&game).next), (stone(15), stone(30)));
+
+        let new = visible(&game);
+        let new: Vec<_> = new.iter().filter(|id| !start.contains(id)).collect();
+        assert_eq!(new, ["mountain_quarry", "much_more_stone"]);
     }
 
     #[test]
@@ -1489,23 +1606,5 @@ pub(crate) mod tests {
         assert_eq!(map, "first");
         game.dispatch(Action::StartRun { map }).unwrap();
         assert_eq!(game.map_id(), "first");
-    }
-
-    #[test]
-    fn the_shrine_lists_upgrades_after_what_they_need() {
-        let game = settled();
-        let shrine = game.shrine();
-        let count: usize = shrine.branches.values().map(Vec::len).sum();
-        assert_eq!(count, game.data.upgrades.len());
-        for branch in shrine.branches.values() {
-            for (index, view) in branch.iter().enumerate() {
-                let required = &game.data.upgrades[&view.id].requires;
-                let mut before = branch[..index].iter();
-                let found = required
-                    .as_ref()
-                    .is_none_or(|id| before.any(|v| v.id == *id));
-                assert!(found, "{}", view.id);
-            }
-        }
     }
 }
