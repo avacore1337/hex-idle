@@ -1,0 +1,117 @@
+# Decisions and evaluations
+
+## Rules
+
+1. **Keeping is the default.** We change a decision only if it fails a limit below, or if a simpler option passes the same tests.
+2. **Limits come first.** They are written before measuring and aren't adjusted to fit the result.
+3. **Change one thing at a time**, with the golden replays as proof that behaviour is the same.
+4. **The agent measures and recommends. The owner decides.**
+5. **Work stops at an evaluation** until its result is recorded here.
+6. **Closed means closed.** A decision is reopened only when its "reopen when" condition happens.
+
+Possible results: **keep**, **adjust** (same idea, new values) or **replace** (after a time-boxed trial).
+
+## Decision log
+
+*Firm* is settled. *Trial* is in use but must pass its evaluation.
+
+| # | Decision | Status | Why | Reopen when |
+|---|---|---|---|---|
+| 1 | One base, tile claiming, resets | Firm | The game we want to make | E3 shows it isn't fun |
+| 2 | One active map at a time, more unlock later | Firm | Owner's choice; keeps state and saves simple | - |
+| 3 | Same map every run at the start | Firm | Owner's choice | Runs repeat one opening (E2 or later) |
+| 4 | Core separate from UI, no rules in the UI | Firm | Makes bots and tests possible | - |
+| 5 | Fixed ticks, 10 per second | Firm | Exact replays | - |
+| 6 | Rust core compiled to WASM | Trial, E1 | Strict compiler, test tooling, owner has shipped this setup | Fails E1 |
+| 7 | Integers in millionths | Trial, E1 | Same result on native and WASM | Fails E1, or the game becomes endless |
+| 8 | Step every tick, no skip-ahead | Trial, E1 | Simple, and the benchmark suggests it is fast enough | Fails E1 |
+| 9 | Five-call API returning diffs | Trial, E1 | Small boundary | Fails E1 |
+| 10 | One slot: production or storage | Trial, E2 | Creates the main choice | Fails E2 |
+| 11 | Softcap at 1×/2×/3× cap | Trial, E2 | Low storage stays playable | Fails E2 |
+| 12 | Square-root reward minus an offset | Trial, E2 | First-run timing works; later runs don't yet | Fails E2 |
+| 13 | Pixi for the map | Trial, E3 | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
+| 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
+
+**Note on 8.** Skip-ahead was planned from the start. A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, but this is close enough to measure before adding complexity.
+
+**Note on 6.** The same benchmark means speed alone doesn't justify Rust here. It has to earn its place through fewer mistakes and better tests.
+
+## E1. Core and engine
+
+**When:** after tickets 1, 2, 3 and 5. This is the cheapest point to change, because nothing else depends on the core yet.
+**Time limit:** half a day to measure. One day per trial, and only for a failed limit.
+
+| Question | Measure | Keep if |
+|---|---|---|
+| Is the feedback loop fast? | `verify` after a one-line change / from clean | Under 60 s / 5 min |
+| Is stepping fast enough? | `advance` over 30 days, in WASM in a browser | Under 500 ms |
+| Is it deterministic? | 1,000 random replays, native against WASM | Zero differences |
+| Do integers work? | Income over a full run against exact arithmetic | Within 0.1% |
+| Is there headroom? | Largest amount expected over a whole game (`i64` holds about 9e12 units) | Under 1e12 units |
+| Is the boundary cheap? | `dispatch` plus diff on 60 tiles, in a browser | Under 2 ms |
+| Does Rust help or hinder the agent? | Failed attempts caused by language, build or WASM rather than game logic | Under 25% (few tickets so far, so read the cases, not just the number) |
+| Is it easy to extend? | Add a production building using data only | No change in `core` |
+
+**If a limit fails**
+
+- *Stepping:* build ticket 4 (skip-ahead).
+- *Boundary:* return a full snapshot, or a compact buffer, and measure again.
+- *Integers:* adjust the unit before considering floats.
+- *Feedback loop or agent failures:* fix the build first. If it still fails, port tickets 2 and 3 to TypeScript in one day and compare both using the same replays.
+
+## E2. Economy
+
+**When:** after ticket 7, before the real map is built.
+**Time limit:** one day.
+
+| Question | Keep if |
+|---|---|
+| Is storage vs production a real choice? | Mixed play beats both extremes by at least 15% |
+| Is low storage playable? | The production-heavy bot finishes a first run |
+| Is reset timing interesting? | Best at 45-90 min in run 1 and at least 30 min in runs 2-8; missing by 20% costs under 10% |
+| Do upgrades change play? | At least two upgrades change the best bot's first eight claims |
+| Do two resources pull their weight? | Removing one makes the best and second-best next purchase clearly easier to tell apart |
+
+**If a limit fails:** change numbers first, then formulas, then rules. Two rounds of changing numbers without passing means moving to the next level.
+
+## E3. Playable slice
+
+**When:** after ticket 10. The owner plays one full first run, plus the start of a second.
+
+**Fun.** Set a timer for every 5 minutes and note: *was I weighing at least two options just now?*
+
+| Question | Keep if |
+|---|---|
+| Are there real choices? | Yes at 60% or more of the timers |
+| Is the reset tempting? | You hesitated over when to do it |
+| Do you want another run? | You start the second one without having to |
+
+**UI engine**
+
+| Question | Keep Pixi if |
+|---|---|
+| Is it smooth? | 60 fps on a normal laptop |
+| Is it worth having? | We plan effects that SVG or HTML would struggle with |
+
+With about 60 tiles, SVG may be enough and is easier to test. Trial it for half a day only if the second answer is no.
+
+**If fun fails:** change the rules and repeat E2 and E3. Don't add content or art.
+
+## E4. Unattended work
+
+**When:** after 10 supervised tickets, before the first overnight run.
+
+| Question | Allow unattended runs if |
+|---|---|
+| Does the agent finish the work? | At least 7 of 10 merge without the owner editing code |
+| Does `verify` catch mistakes? | It catches at least 9 of 10 bugs planted by the owner |
+| Which effort level? | Low, medium and high compared by cost per merged ticket |
+| Is the cost acceptable? | Average cost fits the nightly budget |
+
+**If a limit fails:** each missed bug becomes a new check. Run 10 more supervised tickets.
+
+## Results
+
+| Date | Evaluation | Result | Changes |
+|---|---|---|---|
+| | | | |
