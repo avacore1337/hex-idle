@@ -2,11 +2,13 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, **E1**, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, 5b, **E1**, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
 A ticket is done when its checks pass in `cargo xtask verify` and nothing outside its scope has changed.
+
+From ticket 5b on, it must also keep the dev UI current: whatever the ticket adds to the game can be set, triggered or inspected there, and has a preset if it takes a while to reach by playing.
 
 ## Build
 
@@ -31,6 +33,14 @@ Dropped: decision 8 is firm.
 The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text export, and replays stored as `(seed, [(tick, action)])`.
 - **Checks:** save then load gives identical state. Three golden replays give the same state hash on native and WASM.
 
+### 5b. Dev UI
+A plain web page for testing, long before the real UI: the map as simple hexes, and a dev panel. In ticket 10 the panel moves into the real game, in dev builds only.
+- **Presets:** start from a chosen situation, such as fresh start, first warehouse, stock at 1×, 2× and 3× cap, mid run, everything built on, just before a reset. They live in `data/dev/presets.toml`. The current state can be exported as a new preset.
+- **Time:** pause, speeds 1×, 10×, 100× and 1000×, step 1 tick, 1 second, 1 minute or 1 hour, and run until a chosen purchase is affordable.
+- **Cheats:** set resources, free purchases, claim or reveal any tile, place a building at any level, pick map and seed. Later tickets add points, permanent upgrades, bridges and so on.
+- **Inspect:** tick, income per resource, soft cap percentage, boosts per tile, why an action is locked, state hash. Copy and load saves and replays.
+- **Checks:** every preset loads, tested in `verify`, so a preset that no longer fits the game fails the build. Cheats go through `core` behind a `dev` feature, and the release build doesn't contain them. Cheats are recorded in replays, and a save that used them is marked.
+
 ### E1. Evaluate core and engine
 See `DECISIONS.md`. The agent writes the measuring scripts and a one-page report with a recommendation for each question. It changes nothing else.
 
@@ -54,7 +64,7 @@ Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and cl
 - **Checks:** each target fails when its data is deliberately broken. Any surviving mutant has a written reason.
 
 ### 10. Playable slice
-Coloured hexes in Pixi, Vue panels for resources, buildings and reset. No art. Expose `window.__game` in dev builds.
+Coloured hexes in Pixi, Vue panels for resources, buildings and reset. No art. Expose `window.__game` and the dev panel in dev builds.
 - **Checks:** a Playwright test claims, builds, saves, reloads and resets. No costs or rules are calculated in `web/`.
 
 ### E3. Evaluate the slice

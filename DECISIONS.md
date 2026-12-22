@@ -38,6 +38,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 19 | Each building of a type raises the price of the next | Trial, E2 | Balance; discourages filling the map with one type | Fails E2 |
 | 20 | Metal as third resource, and buildings that boost neighbours | Trial, E2 | More interesting choices per tile | Fails E2 |
 | 21 | Water blocks early on | Firm | Owner's choice; shapes where you can grow | - |
+| 22 | A dev UI with presets, speed control and cheats, updated by every ticket | Firm | Owner's choice; makes every stage of the game quick to test | - |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
