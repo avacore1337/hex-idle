@@ -2,8 +2,9 @@
 // Each part is [model, { at: [x, z], y, scale, turn, tint }]. x goes right, z
 // towards the viewer, and a tile is 2 units wide.
 //
-// `ground-*` is an empty tile, `site-*` the same terrain with room for a
-// building, and `building-*` goes on top of that.
+// `base-*` is the bare tile. On top of it goes either `ground-*`, or `site-*`,
+// which leaves room for a building, and then `building-*`. They are separate so
+// that the ring around the selected tile can lie on the ground, behind things.
 
 const grass = ["hex_grass", { tint: "#a9d683" }]
 const soil = ["hex_grass", { tint: "#c9b070" }]
@@ -13,18 +14,32 @@ const green = { tint: "#a9d683" }
 const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
 
 export const sprites = {
+  "base-plains": [grass],
+  "base-fields": [soil],
+  "base-forest": [grass],
+  "base-hills": [soil],
+  "base-forested_hills": [grass],
+  "base-mountain": [rock],
+  "base-rich_mountain": [rock],
+  "base-water": [["hex_water", {}]],
+
   "ground-plains": [
-    grass,
+    ["shadow"],
     ["tree_single_B", { at: [-0.5, -0.35], scale: 0.7 }],
     ["rock_single_B", { at: [0.45, 0.3] }],
   ],
-  "ground-fields": [soil, ["building_grain", { scale: 0.98 }]],
-  "ground-forest": [grass, ["trees_A_large", { scale: 0.92 }]],
-  "ground-hills": [soil, ["hills_A", { scale: 1.05, tint: "#e8c890" }]],
-  "ground-forested_hills": [grass, ["hills_C_trees", { scale: 1.05, ...green }]],
-  "ground-mountain": [rock, ["mountain_A", {}]],
+  "ground-fields": [
+    ["shadow"], ["building_grain", { scale: 0.98 }]],
+  "ground-forest": [
+    ["shadow"], ["trees_A_large", { scale: 0.92 }]],
+  "ground-hills": [
+    ["shadow"], ["hills_A", { scale: 1.05, tint: "#e8c890" }]],
+  "ground-forested_hills": [
+    ["shadow"], ["hills_C_trees", { scale: 1.05, ...green }]],
+  "ground-mountain": [
+    ["shadow"], ["mountain_A", {}]],
   "ground-rich_mountain": [
-    rock,
+    ["shadow"],
     ["mountain_B", {}],
     gold(-0.45, 0.42, 0.42, 0.13),
     gold(0.32, 0.5, 0.5, 0.15),
@@ -32,17 +47,18 @@ export const sprites = {
     gold(0.1, 0.12, 0.92, 0.12),
     gold(0.72, 0.12, 0.55, 0.13),
   ],
-  "ground-water": [["hex_water", {}]],
+  "ground-water": [["shadow"]],
 
-  "site-plains": [grass],
+  "site-plains": [
+    ["shadow"],],
   "site-fields": [
-    soil,
+    ["shadow"],
     ["building_grain", { at: [-0.58, -0.38], scale: 0.4 }],
     ["building_grain", { at: [0.58, -0.38], scale: 0.4 }],
     ["building_grain", { at: [0, -0.7], scale: 0.4 }],
   ],
   "site-forest": [
-    grass,
+    ["shadow"],
     ["tree_single_A", { at: [-0.72, -0.3] }],
     ["tree_single_A", { at: [-0.4, -0.65], scale: 1.1 }],
     ["tree_single_A", { at: [0, -0.85], scale: 0.9 }],
@@ -50,23 +66,23 @@ export const sprites = {
     ["tree_single_A", { at: [0.74, -0.25], scale: 0.9 }],
   ],
   "site-hills": [
-    soil,
+    ["shadow"],
     ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],
     ["hill_single_A", { at: [0.5, -0.5], scale: 0.9, tint: "#e8c890" }],
   ],
   "site-forested_hills": [
-    grass,
+    ["shadow"],
     ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, ...green }],
     ["tree_single_A", { at: [0.25, -0.75] }],
     ["tree_single_A", { at: [0.65, -0.4] }],
   ],
   "site-mountain": [
-    rock,
+    ["shadow"],
     ["mountain_A", { at: [-0.45, -0.5], scale: 0.42 }],
     ["mountain_B", { at: [0.45, -0.5], scale: 0.42 }],
   ],
   "site-rich_mountain": [
-    rock,
+    ["shadow"],
     ["mountain_A", { at: [-0.45, -0.5], scale: 0.42 }],
     ["mountain_B", { at: [0.45, -0.5], scale: 0.42 }],
     gold(-0.5, 0.12, -0.05, 0.1),

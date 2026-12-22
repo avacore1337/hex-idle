@@ -7,13 +7,23 @@ const files = import.meta.glob<string>("./art/*.webp", {
   import: "default",
 })
 
-/** From back to front, or `null` if one is missing, such as for a new building. */
-export function pictures(terrain: string, building?: string): string[] | null {
-  const names = building ? [`site-${terrain}`, `building-${building}`] : [`ground-${terrain}`]
+const file = (name: string) => files[`./art/${name}.webp`]
+
+export interface Pictures {
+  base: string
+  /** What stands on it, from back to front. */
+  things: string[]
+}
+
+/** `null` if a picture is missing, such as for a new building. */
+export function pictures(terrain: string, building?: string): Pictures | null {
+  const base = file(`base-${terrain}`)
+  const ground = file(`ground-${terrain}`)
+  if (!base || !ground) return null
+  if (!building) return { base, things: [ground] }
+  const top = file(`building-${building}`)
   // Only the dev UI can build on terrain without a site, such as water.
-  const ground = files[`./art/${names[0]}.webp`] ?? files[`./art/ground-${terrain}.webp`]
-  const top = names[1] ? files[`./art/${names[1]}.webp`] : null
-  return ground && top !== undefined ? [ground, top].filter((file) => file !== null) : null
+  return top ? { base, things: [file(`site-${terrain}`) ?? ground, top] } : null
 }
 
 // A tile is 2 units wide in the pictures, and √3 × 40 on the map.

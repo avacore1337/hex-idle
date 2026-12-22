@@ -89,6 +89,9 @@ p {
 
 .outline {
   fill: none;
+  stroke: #ffe3a8;
+  stroke-width: 3;
+  stroke-linejoin: round;
 }
 
 .tile image {
@@ -101,13 +104,21 @@ p {
 }
 
 /* Darker instead of see-through, or the tiles behind would show. */
-.reachable image,
-.claimable image {
-  filter: brightness(0.75) saturate(0.85);
+.far image {
+  filter: brightness(0.45) saturate(0.6);
 }
 
-.far image {
-  filter: brightness(0.52) saturate(0.65);
+.reachable image {
+  filter: brightness(0.6) saturate(0.75);
+}
+
+.claimable image {
+  filter: brightness(0.76) saturate(0.88);
+}
+
+/* The ring alone is hard to see around a mountain. */
+.tile.selected image {
+  filter: brightness(1.12);
 }
 
 .overlay {
@@ -123,25 +134,18 @@ p {
   stroke-width: 3px;
 }
 
+/* What you don't own is darker, and what you can claim now stands out from
+   what you can't afford yet. */
 .far .ground {
   opacity: 0.35;
 }
 
-.reachable .ground,
+.reachable .ground {
+  opacity: 0.5;
+}
+
 .claimable .ground {
-  opacity: 0.55;
-}
-
-.claimable .outline {
-  stroke: #ffc46b;
-  stroke-width: 1.5;
-  stroke-dasharray: 6 4;
-}
-
-.selected .outline {
-  stroke: #ffc46b;
-  stroke-width: 3;
-  stroke-dasharray: none;
+  opacity: 0.75;
 }
 
 .plains {

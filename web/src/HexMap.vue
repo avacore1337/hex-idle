@@ -14,7 +14,7 @@ const hexagon = (radius: number) =>
   }).join(" ")
 const shape = hexagon(SIZE)
 // Drawn inside the tile, so that neighbours don't cover it.
-const outline = hexagon(SIZE - 2.5)
+const outline = hexagon(SIZE - 3)
 
 // Leaves some ground visible when everything is built on.
 const BUILDING_SIZE = 0.87
@@ -153,19 +153,31 @@ function select(tile: string) {
         @click="select(tile.id)"
       >
         <title>{{ tile.title }}</title>
+        <image v-if="tile.images" :href="tile.images.base" v-bind="FRAME_ON_TILE" />
+        <polygon v-else :points="shape" :class="['ground', tile.terrain]" />
+        <!-- On the ground, so behind whatever stands on it. -->
+        <polygon
+          v-if="tile.id === selected"
+          :points="outline"
+          :transform="`scale(1 ${squash})`"
+          class="outline"
+        />
         <template v-if="tile.images">
           <image
-            v-for="(image, layer) in tile.images"
+            v-for="(image, layer) in tile.images.things"
             :key="image"
             :href="image"
             v-bind="FRAME_ON_TILE"
             :transform="layer === 1 ? `scale(${BUILDING_SIZE})` : undefined"
           />
         </template>
+        <!-- The pictures are see-through for clicks, so that tall things don't
+             get in the way of the tile behind. -->
         <polygon
+          v-if="tile.images"
           :points="shape"
           :transform="`scale(1 ${squash})`"
-          :class="['ground', tile.images ? 'pictured' : tile.terrain]"
+          class="ground pictured"
         />
       </g>
       <!-- On top of all pictures. -->
@@ -173,9 +185,8 @@ function select(tile: string) {
         v-for="tile in tiles"
         :key="tile.id"
         :transform="`translate(${tile.x} ${tile.y})`"
-        :class="['overlay', tile.state, { selected: tile.id === selected }]"
+        class="overlay"
       >
-        <polygon :points="outline" :transform="`scale(1 ${squash})`" class="outline" />
         <text
           v-for="(line, index) in tile.lines"
           :key="index"

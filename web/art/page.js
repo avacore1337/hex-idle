@@ -40,7 +40,7 @@ function recolour(object, tint) {
 /** An invisible ground that only shows shadows. */
 function shadow() {
   const material = new THREE.ShadowMaterial({ opacity: 0.3 })
-  const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 6, Math.PI / 6), material)
+  const mesh = new THREE.Mesh(new THREE.CircleGeometry(2 / Math.sqrt(3), 6, Math.PI / 6), material)
   mesh.rotation.x = -Math.PI / 2
   mesh.position.y = 0.01
   return mesh
