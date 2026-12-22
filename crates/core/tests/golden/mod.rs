@@ -3,14 +3,14 @@
 //! don't matter here. A mismatch means the rules changed.
 //!
 //! To record one: `cargo run -p hex-sim -- record crates/core/tests/golden/data
-//! <map> <seed> <choices> <actions> > crates/core/tests/golden/<name>.txt`
+//! <map> <seed> <choices> <actions> > crates/core/tests/golden/<name>.json`
 
-use hex_core::{DataFiles, Game, GameData, Replay};
+use hex_core::{DataFiles, Game, GameData, Replay, generate};
 
 const GOLDEN: [(&str, &str); 3] = [
-    ("short", include_str!("short.txt")),
-    ("long", include_str!("long.txt")),
-    ("small_map", include_str!("small_map.txt")),
+    ("short", include_str!("short.json")),
+    ("long", include_str!("long.json")),
+    ("small_map", include_str!("small_map.json")),
 ];
 
 pub fn data() -> GameData {
@@ -26,10 +26,14 @@ pub fn data() -> GameData {
 }
 
 pub fn check_replays() {
+    let data = data();
     for (name, text) in GOLDEN {
-        let (hash, replay) = text.split_once('\n').unwrap();
-        let game = Replay::from_json(replay).unwrap().play(data()).unwrap();
-        assert_eq!(format!("{:016x}", game.state_hash()), hash, "{name}");
+        let replay = Replay::from_json(text).unwrap();
+        // Playing doesn't generate the map, so check that here.
+        let layout = generate(&data.maps[&replay.map], replay.seed);
+        assert_eq!(layout, replay.layout, "{name}");
+        let game = replay.play(data.clone()).unwrap();
+        assert!(replay.matches(&game), "{name}: {}", game.state_hash());
     }
 }
 

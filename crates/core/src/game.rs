@@ -146,6 +146,12 @@ impl Game {
             .maps
             .get(map_id)
             .ok_or_else(|| UnknownMap(map_id.to_owned()))?;
+        let map = generate(spec, seed);
+        Ok(Game::on_map(data, map_id, seed, map))
+    }
+
+    /// Starts a run on an existing layout, which must fit `data`.
+    pub(crate) fn on_map(data: GameData, map_id: &str, seed: u32, map: Map) -> Game {
         let state = State {
             meta: Meta {
                 revealed: BTreeMap::new(),
@@ -153,7 +159,7 @@ impl Game {
             run: Run {
                 map_id: map_id.to_owned(),
                 seed,
-                map: generate(spec, seed),
+                map,
                 tick: 0,
                 owned: BTreeSet::new(),
                 buildings: BTreeMap::new(),
@@ -164,7 +170,7 @@ impl Game {
         };
         let mut game = Game { data, state };
         game.take(Hex::CENTRE);
-        Ok(game)
+        game
     }
 
     /// `state` must have been checked against `data`.

@@ -6,11 +6,14 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::game::State;
-use crate::{Action, Game, GameData, Hex};
+use crate::{Action, Game, GameData, Hex, Map};
 
 /// Raise this when the format changes, and keep loading the old ones.
 const SAVE_VERSION: u32 = 1;
 const REPLAY_VERSION: u32 = 1;
+
+/// A year. Playing a damaged replay must not take forever.
+const MAX_REPLAY_TICKS: u64 = 365 * 24 * 60 * 60 * 10;
 
 /// Why a save or replay can't be used, for showing to the player.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,9 +44,13 @@ struct Versioned<'a, T> {
 pub struct Replay {
     pub map: String,
     pub seed: u32,
+    /// Included so that changing `maps.toml` can't break it.
+    pub layout: Map,
     pub steps: Vec<Step>,
     /// When the replay ends.
     pub ticks: u64,
+    /// The state hash at the end, in hexadecimal.
+    pub state_hash: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -64,13 +71,16 @@ impl Game {
     }
 
     /// Changes whenever anything in the state does. The same on every platform.
-    pub fn state_hash(&self) -> u64 {
+    /// In hexadecimal, because JavaScript numbers can't hold it.
+    pub fn state_hash(&self) -> String {
         // FNV-1a, written out so that no library update can change it.
-        self.save()
+        let hash = self
+            .save()
             .bytes()
             .fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
                 (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3)
-            })
+            });
+        format!("{hash:016x}")
     }
 
     /// The current run so far.
@@ -79,8 +89,10 @@ impl Game {
         Replay {
             map: run.map_id.clone(),
             seed: run.seed,
+            layout: run.map.clone(),
             steps: run.steps.clone(),
             ticks: run.tick,
+            state_hash: self.state_hash(),
         }
     }
 }
@@ -94,11 +106,18 @@ impl Replay {
         from_json(REPLAY_VERSION, text)
     }
 
-    /// Plays every step. Fails if one isn't possible, which means the rules
-    /// or the data have changed since the replay was made.
+    /// Plays every step. If the rules or numbers have changed since it was
+    /// made, a step may be impossible, which is an error, or the end may
+    /// differ, which [`Replay::matches`] tells.
     pub fn play(&self, data: GameData) -> Result<Game, LoadError> {
-        let mut game =
-            Game::new(data, &self.map, self.seed).map_err(|e| LoadError(e.to_string()))?;
+        if self.ticks > MAX_REPLAY_TICKS {
+            return Err(LoadError("the replay is longer than a year".into()));
+        }
+        if let Some(late) = self.steps.iter().find(|step| step.tick > self.ticks) {
+            return Err(LoadError(format!("tick {} is out of order", late.tick)));
+        }
+        check_layout(&data, &self.layout)?;
+        let mut game = Game::on_map(data, &self.map, self.seed, self.layout.clone());
         for (index, step) in self.steps.iter().enumerate() {
             advance_to(&mut game, step.tick)?;
             game.dispatch(step.action.clone())
@@ -106,6 +125,11 @@ impl Replay {
         }
         advance_to(&mut game, self.ticks)?;
         Ok(game)
+    }
+
+    /// Whether `game`, the result of playing this, ended as it did originally.
+    pub fn matches(&self, game: &Game) -> bool {
+        game.state_hash() == self.state_hash
     }
 }
 
@@ -136,26 +160,31 @@ fn from_json<T: DeserializeOwned>(newest: u32, text: &str) -> Result<T, LoadErro
     }
 }
 
+fn check(ok: bool, problem: &str) -> Result<(), LoadError> {
+    if ok {
+        Ok(())
+    } else {
+        Err(LoadError(format!("damaged: {problem}")))
+    }
+}
+
+fn check_layout(data: &GameData, layout: &Map) -> Result<(), LoadError> {
+    check(layout.contains_key(&Hex::CENTRE), "the map has no centre")?;
+    let known = |terrain| data.terrain.contains_key(terrain);
+    check(layout.values().all(known), "unknown terrain")?;
+    let limit = data.tables.claim.timber.len();
+    check(layout.len() <= limit, "the map is too large")
+}
+
 /// A save can be edited or damaged, and the game relies on all of this.
 fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
     let run = &state.run;
-    let check = |ok: bool, problem: &str| {
-        if ok {
-            Ok(())
-        } else {
-            Err(LoadError(format!("damaged save: {problem}")))
-        }
-    };
-    check(data.maps.contains_key(&run.map_id), "unknown map")?;
-    let known = |terrain| data.terrain.contains_key(terrain);
-    check(run.map.values().all(known), "unknown terrain")?;
-    let limit = data.tables.claim.timber.len();
-    check(run.map.len() <= limit, "the map is too large")?;
+    check_layout(data, &run.map)?;
     check(run.owned.contains(&Hex::CENTRE), "the core is missing")?;
     let on_map = |tile| run.map.contains_key(tile);
     check(run.owned.iter().all(on_map), "owned tile outside the map")?;
     let revealed = state.meta.revealed.get(&run.map_id);
-    let revealed = revealed.ok_or_else(|| LoadError("damaged save: nothing revealed".into()))?;
+    let revealed = revealed.ok_or_else(|| LoadError("damaged: nothing revealed".into()))?;
     check(revealed.iter().all(on_map), "revealed tile outside the map")?;
     check(run.owned.is_subset(revealed), "owned tile isn't revealed")?;
     for (tile, placed) in &run.buildings {
@@ -164,12 +193,8 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
             "building on the wrong tile",
         )?;
         let table = data.tables.buildings.get(&placed.building);
-        let table = table.ok_or_else(|| {
-            LoadError(format!(
-                "damaged save: unknown building {}",
-                placed.building
-            ))
-        })?;
+        let table = table
+            .ok_or_else(|| LoadError(format!("damaged: unknown building {}", placed.building)))?;
         let levels = 1..=table.upgrade.timber.len();
         check(
             levels.contains(&usize::from(placed.level)),
@@ -209,6 +234,7 @@ mod tests {
     fn impossible_replays_are_errors() {
         let mut replay = played().replay();
         replay.steps[0].tick = 0;
+        assert_eq!(replay.steps[1].tick, 1377);
         let error = replay.play(real_data()).unwrap_err();
         assert!(error.0.contains("step 0 isn't possible"), "{error}");
 
@@ -240,9 +266,9 @@ mod tests {
     fn refuses_damaged_saves() {
         let save = played().save();
         for (from, to, problem) in [
-            (r#""map_id":"first""#, r#""map_id":"moon""#, "unknown map"),
             (r#""0,0":"plains""#, r#""0,0":"lava""#, "unknown terrain"),
-            (r#""0,0":"plains","#, "", "outside the map"),
+            (r#""0,0":"plains","#, "", "no centre"),
+            (r#""1,-1":"forest","#, "", "outside the map"),
             (r#""owned":["0,0","#, r#""owned":["#, "core is missing"),
             (
                 r#""building":"lumberjack","level":2"#,
@@ -267,5 +293,37 @@ mod tests {
             let error = Game::load(real_data(), &save.replacen(from, to, 1)).unwrap_err();
             assert!(error.0.contains(problem), "{to}: {error}");
         }
+    }
+
+    /// Maps get tuned and renamed, but runs on them must go on.
+    #[test]
+    fn changing_the_maps_breaks_nothing() {
+        let game = played();
+        let mut data = real_data();
+        let mut spec = data.maps.remove("first").unwrap();
+        spec.rings.clear();
+        data.maps.insert("renamed".to_owned(), spec);
+        let loaded = Game::load(data.clone(), &game.save()).unwrap();
+        assert_eq!(loaded.view(), game.view());
+        let replay = loaded.replay();
+        assert!(replay.matches(&replay.play(data).unwrap()));
+    }
+
+    #[test]
+    fn notices_when_the_numbers_have_changed() {
+        let replay = played().replay();
+        let mut data = real_data();
+        data.economy.core_income_per_second = data
+            .economy
+            .core_income_per_second
+            .map(|a| a.saturating_add(a));
+        assert!(!replay.matches(&replay.play(data).unwrap()));
+    }
+
+    #[test]
+    fn endless_replays_are_refused() {
+        let mut replay = played().replay();
+        replay.ticks = u64::MAX;
+        assert!(replay.play(real_data()).unwrap_err().0.contains("a year"));
     }
 }

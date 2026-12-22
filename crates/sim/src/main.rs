@@ -4,16 +4,17 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use hex_core::{Action, Game, GameData, Hex, LoadError, Map, Replay, generate};
+use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate};
 use hex_sim::play_randomly;
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
 
   check [data folder]     validate the game data
   map <id> [seed]...      print a map, by default with its own seed
-  replay <file>           play a saved replay and print the end state
+  replay <file> [data folder]
+                          play a replay and print the end state
   record <data folder> <map> <seed> <choices> <actions>
-                          print a random replay and its state hash
+                          print a random replay
   bench                   time 30 simulated days; use `cargo run --release`";
 
 fn main() -> ExitCode {
@@ -24,7 +25,8 @@ fn main() -> ExitCode {
         ["check", dir] => check(dir),
         ["bench"] => bench(),
         ["record", dir, map, seed, choices, actions] => record(dir, map, seed, choices, actions),
-        ["replay", file] => replay(file),
+        ["replay", file] => replay(file, "data"),
+        ["replay", file, dir] => replay(file, dir),
         ["map", id, ref seeds @ ..] => print_maps(id, seeds),
         _ => Err(USAGE.to_owned()),
     };
@@ -52,7 +54,6 @@ fn number<T: std::str::FromStr>(text: &str) -> Result<T, String> {
         .map_err(|_| format!("error: `{text}` is not a valid number"))
 }
 
-/// The output is the format of the golden replays.
 fn record(dir: &str, map: &str, seed: &str, choices: &str, actions: &str) -> Result<(), String> {
     let data = load(dir)?;
     let game = play_randomly(
@@ -63,17 +64,20 @@ fn record(dir: &str, map: &str, seed: &str, choices: &str, actions: &str) -> Res
         number(actions)?,
     )
     .map_err(|e| format!("error: {e}"))?;
-    println!("{:016x}\n{}", game.state_hash(), game.replay().to_json());
+    println!("{}", game.replay().to_json());
     Ok(())
 }
 
-fn replay(file: &str) -> Result<(), String> {
+fn replay(file: &str, dir: &str) -> Result<(), String> {
     let text = fs::read_to_string(file).map_err(|e| format!("error: {file}: {e}"))?;
-    let game = Replay::from_json(&text)
-        .and_then(|replay| replay.play(load("data").map_err(LoadError)?))
-        .map_err(|e| format!("error: {e}"))?;
+    let data = load(dir)?;
+    let replay = Replay::from_json(&text).map_err(|e| format!("error: {e}"))?;
+    let game = replay.play(data).map_err(|e| format!("error: {e}"))?;
+    if !replay.matches(&game) {
+        println!("warning: it ends differently now, so the rules or numbers have changed");
+    }
     let run = game.view();
-    println!("tick {}, state hash {:016x}", run.tick, game.state_hash());
+    println!("tick {}, state hash {}", run.tick, game.state_hash());
     println!(
         "timber {}, stone {}, metal {}, cap {}",
         run.stock.timber, run.stock.stone, run.stock.metal, run.cap

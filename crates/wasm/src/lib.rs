@@ -74,7 +74,7 @@ impl WasmGame {
 
     #[wasm_bindgen(js_name = stateHash)]
     pub fn state_hash(&self) -> String {
-        format!("{:016x}", self.0.state_hash())
+        self.0.state_hash()
     }
 }
 
