@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue"
+import AmountList from "./AmountList.vue"
 import * as game from "./game"
 import { choices, dispatch, freePurchases, inspection, selected, speed, speeds, view } from "./game"
 import type { Cheat } from "./types"
@@ -10,7 +11,8 @@ const time = computed(() => {
   const seconds = Math.floor(view.value.tick / 10)
   const [days, hours] = [Math.floor(seconds / 86_400), Math.floor(seconds / 3600) % 24]
   const rest = [Math.floor(seconds / 60) % 60, seconds % 60]
-  return `${days}d ${hours}h ${rest[0]}m ${rest[1]}s`
+  const [h, m, s] = [hours, ...rest].map((value) => String(value).padStart(2, "0"))
+  return `${days}d ${h}h ${m}m ${s}s`
 })
 
 const preset = ref(Object.keys(choices.presets)[0] ?? "")
@@ -146,9 +148,12 @@ async function show(value: string) {
         <dt>Cheated</dt>
         <dd>{{ inspection.cheated ? "yes" : "no" }}</dd>
         <dt>Produced</dt>
-        <dd>{{ game.costText(inspection.total_produced) }}</dd>
+        <dd><AmountList :amounts="inspection.total_produced" all /></dd>
         <dt>Next claim</dt>
-        <dd>{{ view.claim_cost ? game.costText(view.claim_cost) : "nothing left" }}</dd>
+        <dd>
+          <AmountList v-if="view.claim_cost" :amounts="view.claim_cost" />
+          <template v-else>nothing left</template>
+        </dd>
       </dl>
     </fieldset>
   </aside>

@@ -12,6 +12,8 @@ use hex_sim::{load_data, play_randomly, possible_actions};
 
 const REPLAYS: u32 = 1000;
 const TICKS_PER_DAY: u32 = 24 * 60 * 60 * 10;
+/// A placeholder, until the game design says how long a run is.
+const DAYS: u32 = 2;
 
 fn main() {
     let folder = std::env::args().nth(1).expect("give an output folder");
@@ -21,7 +23,7 @@ fn main() {
     replays(&data, folder);
     println!("\nbuys the first thing it can, never destroys:");
     let new_game = || Game::new(data.clone(), "first", data.maps["first"].seed).unwrap();
-    let stuck = greedy(&data, new_game(), 60, |_| true);
+    let stuck = greedy(&data, new_game(), |_| true);
     println!("\nthe same, but the tutorial made it build one warehouse first:");
     let mut taught = new_game();
     let tile = Hex { q: 1, r: 0 };
@@ -32,9 +34,9 @@ fn main() {
         }
         taught.dispatch(action).unwrap();
     }
-    greedy(&data, taught, 60, |_| true);
+    greedy(&data, taught, |_| true);
     println!("\nthe same, but leaves out lumber mills and smelters:");
-    let full = greedy(&data, new_game(), 60, |building| {
+    let full = greedy(&data, new_game(), |building| {
         data.buildings[building].boosts.is_none()
     });
     println!();
@@ -44,8 +46,11 @@ fn main() {
     let mut game = full;
     for _ in 0..3 {
         let start = Instant::now();
-        game.advance(30 * TICKS_PER_DAY);
-        println!("native, 30 days: {} ms", start.elapsed().as_millis());
+        game.advance(DAYS * TICKS_PER_DAY);
+        println!(
+            "native, {DAYS} days: {:.1} ms",
+            start.elapsed().as_secs_f64() * 1000.0
+        );
     }
 }
 
@@ -66,10 +71,9 @@ fn replays(data: &GameData, folder: &Path) {
     println!("{REPLAYS} replays: {actions} actions, {ticks} ticks");
 }
 
-/// Buys everything it can, every 10 minutes. 60 days is far longer than a run
-/// should last.
-fn greedy(data: &GameData, mut game: Game, days: u32, wants: impl Fn(&str) -> bool) -> Game {
-    for day in 1..=days {
+/// Buys everything it can, every 10 minutes.
+fn greedy(data: &GameData, mut game: Game, wants: impl Fn(&str) -> bool) -> Game {
+    for day in 1..=DAYS {
         for _ in 0..24 * 6 {
             game.advance(TICKS_PER_DAY / 24 / 6);
             loop {
@@ -88,18 +92,16 @@ fn greedy(data: &GameData, mut game: Game, days: u32, wants: impl Fn(&str) -> bo
                 }
             }
         }
-        if [1, 7, 30, 60].contains(&day) {
-            let view = game.view();
-            let built = view.tiles.values().filter(|t| t.building.is_some());
-            let total = game.total_produced();
-            println!(
-                "day {day}: {} buildings, cap {}, timber produced {}, income {}/s",
-                built.count(),
-                view.cap,
-                total.timber,
-                view.income_per_second.timber
-            );
-        }
+        let view = game.view();
+        let built = view.tiles.values().filter(|t| t.building.is_some());
+        let total = game.total_produced();
+        println!(
+            "day {day}: {} buildings, cap {}, timber produced {}, income {}/s",
+            built.count(),
+            view.cap,
+            total.timber,
+            view.income_per_second.timber
+        );
     }
     game
 }
@@ -132,14 +134,14 @@ fn integers(data: &GameData, idle: &[(&str, &Game)]) {
         worst * 100.0
     );
 
-    // A week of idling at a full store, where the income rounds the most.
+    // Idling at a full store, where the income rounds the most.
     for (name, start) in idle {
         let mut game = Game::load(data.clone(), &start.save()).unwrap();
         let mut reference = Reference::new(&game);
-        let end = game.tick() + 7 * u64::from(TICKS_PER_DAY);
+        let end = game.tick() + u64::from(DAYS * TICKS_PER_DAY);
         reference.advance(&mut game, data, end);
         println!(
-            "integers, idle week, {name}: worst error {:.7}%",
+            "integers, {DAYS} idle days, {name}: worst error {:.7}%",
             reference.error(&game) * 100.0
         );
         let (total, cap) = (game.total_produced(), units(game.view().cap));

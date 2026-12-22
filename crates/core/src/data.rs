@@ -121,6 +121,8 @@ pub struct Economy {
     pub starting_stock: PerResource<Amount>,
     pub core_income_per_second: PerResource<Amount>,
     pub base_cap: Amount,
+    /// How many tiles away the player can see from owned land.
+    pub sight: u32,
     pub reset: Reset,
 }
 
@@ -322,6 +324,10 @@ impl Economy {
         )?;
         if self.base_cap.micros() < Amount::UNIT {
             return Err(err("base_cap", "must be at least 1"));
+        }
+        if self.sight == 0 {
+            // Then nothing could ever be claimed.
+            return Err(err("sight", "must be at least 1"));
         }
         if self.reset.k <= 0 {
             return Err(err("reset.k", "must be above 0"));

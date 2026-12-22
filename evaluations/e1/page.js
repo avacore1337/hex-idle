@@ -8,9 +8,10 @@ const full = await text("/data/full.json")
 const median = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
 /** Milliseconds per call. The clock is coarse, so each sample is a batch. */
-function perCall(calls, run) {
+function perCall(calls, run, prepare = () => {}) {
   const samples = []
   for (let sample = 0; sample < 15; sample++) {
+    prepare()
     const start = performance.now()
     for (let call = 0; call < calls; call++) run(call)
     samples.push((performance.now() - start) / calls)
@@ -31,7 +32,7 @@ window.e1 = {
       }
       return median(samples)
     }
-    return { "1 day": time(1), "30 days": time(30) }
+    return { "1 day": time(1), "2 days": time(2) }
   },
 
   boundary() {
@@ -41,13 +42,15 @@ window.e1 = {
     const [tile] = tiles.find(([, t]) => t.building?.building === "warehouse")
     const destroy = JSON.stringify({ type: "destroy", tile })
     const build = JSON.stringify({ type: "build", tile, building: "warehouse" })
+    // Earns enough for the next batch.
+    const earn = () => game.advance(24 * 60 * 60 * 10)
     const must = (result) => {
       const parsed = JSON.parse(result)
       if (!parsed.Ok) throw new Error(result)
     }
     return {
       "tiles in view": tiles.length,
-      "dispatch + parse": perCall(200, (call) => must(game.dispatch(call % 2 ? build : destroy))),
+      "dispatch + parse": perCall(200, (call) => must(game.dispatch(call % 2 ? build : destroy)), earn),
       "refused dispatch + parse": perCall(200, () => JSON.parse(game.dispatch(build))),
       "advance 1 tick + parse": perCall(200, () => JSON.parse(game.advance(1))),
       "whole view + parse": perCall(200, () => JSON.parse(game.view())),

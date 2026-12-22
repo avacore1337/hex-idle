@@ -24,7 +24,9 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await tile(page, "1,-1").click()
   await expect(button(page, "Claim")).toBeDisabled()
-  await expect(page.getByText("Missing 10 timber, 5 stone.")).toBeVisible()
+  const price = page.getByRole("listitem").locator("[data-amount]")
+  await expect(price).toHaveText([/30\.00 \/ 40\.00/, /15\.00 \/ 20\.00/])
+  await expect(price.first()).toHaveClass(/short/)
 
   await button(page, "Skip until affordable").click()
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("100")
@@ -85,12 +87,42 @@ test("in the stuck preset, only destroying helps", async ({ page }) => {
   await expect(tile(page, "-1,0")).toContainText("Warehouse")
 })
 
+test("the map only moves when the player moves it", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  await expect(page.locator(".tile")).toHaveCount(19)
+  const place = async () => {
+    const box = await tile(page, "0,0").locator(".ground").boundingBox()
+    if (!box) throw new Error("the core isn't visible")
+    return { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width) }
+  }
+  const before = await place()
+  await button(page, "Reveal map").click()
+  await expect(page.locator(".tile")).toHaveCount(61)
+  expect(await place()).toEqual(before)
+
+  // Dragging moves the map and doesn't select the tile below.
+  const [x, y] = [before.x + 150, before.y + 40]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y + 30, { steps: 4 })
+  await page.mouse.up()
+  expect(await place()).toEqual({ x: before.x + 60, y: before.y + 30, width: before.width })
+  await expect(tile(page, "0,0")).toHaveClass(/selected/)
+
+  await tile(page, "2,0").click()
+  await expect(tile(page, "2,0")).toHaveClass(/selected/)
+  await page.mouse.wheel(0, -200)
+  await expect.poll(async () => (await place()).width).toBeGreaterThan(before.width)
+  await button(page, "Centre").click()
+  await expect.poll(place).toEqual(before)
+})
+
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()
   await expect(page.locator(".tile")).toHaveCount(61)
   await button(page, "2× cap").click()
-  await expect(stock(page, "metal")).toHaveText("200")
+  await expect(stock(page, "metal")).toHaveText("200.0")
 
   await tile(page, "3,0").click()
   await page.getByLabel("level").fill("3")
@@ -101,7 +133,7 @@ test("cheats", async ({ page }) => {
   await button(page, "0× cap").click()
   await button(page, "Upgrade").click()
   await expect(tile(page, "3,0")).toContainText("level 4")
-  await expect(stock(page, "metal")).toHaveText("0")
+  await expect(stock(page, "metal")).toHaveText("0.000")
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("yes")
 })
 

@@ -28,7 +28,7 @@ const rows = computed(() =>
           <th></th>
           <th>Stock</th>
           <th>× cap</th>
-          <th>Per second</th>
+          <th title="Per second">Income</th>
           <th title="How much of the full income is left after the soft cap">Of full</th>
         </tr>
       </thead>

@@ -18,6 +18,14 @@ impl Hex {
             r: self.r.saturating_add(r),
         })
     }
+
+    /// Number of steps between two tiles.
+    pub fn distance(self, other: Hex) -> u32 {
+        let q = i64::from(self.q) - i64::from(other.q);
+        let r = i64::from(self.r) - i64::from(other.r);
+        let steps = q.abs().max(r.abs()).max((q + r).abs());
+        u32::try_from(steps).unwrap_or(u32::MAX)
+    }
 }
 
 impl fmt::Display for Hex {

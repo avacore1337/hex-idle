@@ -503,7 +503,7 @@ impl Game {
             .is_some_and(|tiles| tiles.contains(&tile))
     }
 
-    /// Owns a tile and reveals its neighbours. Returns every tile that changed.
+    /// Owns a tile and reveals the tiles around it. Returns every tile that changed.
     fn take(&mut self, tile: Hex) -> Vec<Hex> {
         self.state.run.owned.insert(tile);
         let revealed = self
@@ -514,8 +514,10 @@ impl Game {
             .or_default();
         revealed.insert(tile);
         let mut changed = vec![tile];
-        for next in tile.neighbours() {
-            if self.state.run.map.contains_key(&next) && revealed.insert(next) {
+        let sight = self.data.economy.sight;
+        let near = self.state.run.map.keys();
+        for &next in near.filter(|next| tile.distance(**next) <= sight) {
+            if revealed.insert(next) {
                 changed.push(next);
             }
         }
@@ -634,6 +636,19 @@ pub(crate) mod tests {
         let owned: Vec<_> = tiles.iter().filter(|(_, t)| t.owned).collect();
         assert_eq!(owned.len(), 1);
         assert_eq!(*owned[0].0, Hex::CENTRE);
+    }
+
+    #[test]
+    fn sight_reveals_more_but_only_neighbours_can_be_claimed() {
+        let mut data = test_data();
+        data.economy.sight = 2;
+        let mut game = Game::new(data, "first", 1).unwrap();
+        assert_eq!(game.tiles().len(), 19);
+        game.state.run.stock = units(1000, 1000);
+        assert_rejected(&mut game, FAR_EAST, Reason::NotAdjacent);
+        // Five tiles at distance 2 from the new land weren't visible yet.
+        let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        assert_eq!(diff.tiles.len(), 1 + 5);
     }
 
     #[test]

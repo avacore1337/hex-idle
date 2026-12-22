@@ -1,38 +1,50 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { check, choices, costText, describe, dispatch, freePurchases, selected } from "./game"
-import { view, waitFor } from "./game"
-import type { Action } from "./types"
+import AmountList from "./AmountList.vue"
+import { check, choices, describe, dispatch, freePurchases, selected, view, waitFor } from "./game"
+import type { Action, Cost } from "./types"
+
+const NOTHING: Cost = { timber: "0", stone: "0", metal: "0" }
+
+interface Option {
+  label: string
+  action: Action
+  cost?: Cost | null
+}
 
 const tile = computed(() => view.value.tiles[selected.value])
 
-const options = computed(() => {
+const actions = computed((): Option[] => {
   const id = selected.value
-  const actions: { label: string; action: Action }[] = []
   if (!tile.value || id === "0,0") return []
-  if (!tile.value.owned) {
-    actions.push({ label: "Claim", action: { type: "claim", tile: id } })
-  } else if (tile.value.building) {
-    actions.push({ label: "Upgrade", action: { type: "upgrade", tile: id } })
-    actions.push({ label: "Destroy", action: { type: "destroy", tile: id } })
-  } else {
-    for (const [building, name] of Object.entries(choices.buildings)) {
-      actions.push({ label: name, action: { type: "build", tile: id, building } })
-    }
+  const { owned, building } = tile.value
+  if (!owned) {
+    return [{ label: "Claim", action: { type: "claim", tile: id }, cost: view.value.claim_cost }]
   }
-  // `freePurchases` changes the results too, so it has to be read here.
-  void freePurchases.value
-  return actions.map(({ label, action }) => {
-    const result = check(action)
-    return "Ok" in result
-      ? { label, action, ok: true, wait: false, note: costText(result.Ok) }
-      : {
-          label,
-          action,
-          ok: false,
-          wait: result.Err.type === "cannot_afford",
-          note: describe(result.Err),
-        }
+  if (building) {
+    return [
+      { label: "Upgrade", action: { type: "upgrade", tile: id }, cost: building.upgrade_cost },
+      { label: "Destroy", action: { type: "destroy", tile: id } },
+    ]
+  }
+  return Object.entries(choices.buildings).map(([building, name]) => ({
+    label: name,
+    action: { type: "build", tile: id, building },
+    cost: view.value.build_costs[building],
+  }))
+})
+
+const options = computed(() => {
+  // `check` depends on this too.
+  const free = freePurchases.value
+  return actions.value.map((option) => {
+    const result = check(option.action)
+    const base = { ...option, cost: (!free && option.cost) || NOTHING, missing: NOTHING, problem: "" }
+    if ("Ok" in result) return { ...base, ok: true }
+    if (result.Err.type === "cannot_afford") {
+      return { ...base, ok: false, missing: result.Err.missing }
+    }
+    return { ...base, ok: false, problem: describe(result.Err) }
   })
 })
 </script>
@@ -50,10 +62,19 @@ const options = computed(() => {
     <ul>
       <li v-for="option in options" :key="option.label">
         <button :disabled="!option.ok" @click="dispatch(option.action)">{{ option.label }}</button>
-        <span>{{ option.note }}</span>
-        <button v-if="option.wait" class="small" @click="waitFor(option.action)">
-          Skip until affordable
-        </button>
+        <span v-if="option.problem">{{ option.problem }}</span>
+        <template v-else>
+          <AmountList :amounts="option.cost" :missing="option.missing" />
+          <!-- Always there, so that nothing moves when you can afford it. -->
+          <button
+            v-if="option.cost !== NOTHING"
+            class="small"
+            :disabled="option.ok"
+            @click="waitFor(option.action)"
+          >
+            Skip until affordable
+          </button>
+        </template>
       </li>
     </ul>
   </section>

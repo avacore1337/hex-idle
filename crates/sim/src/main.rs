@@ -98,7 +98,7 @@ fn replay(file: &str, dir: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Times 30 days on a map with a building on every tile that takes one.
+/// Times two days on a map with a building on every tile that takes one.
 fn bench() -> Result<(), String> {
     let data = load("data")?;
     let seed = data.maps["first"].seed;
@@ -119,13 +119,13 @@ fn bench() -> Result<(), String> {
     }
     let tiles = game.tiles();
     let buildings = tiles.values().filter(|t| t.building.is_some()).count();
-    let ticks = 30 * 24 * 60 * 60 * 10;
+    let ticks = 2 * 24 * 60 * 60 * 10;
     let start = Instant::now();
     game.advance(ticks);
     let time = start.elapsed();
     println!(
-        "30 days with {buildings} buildings: {} ms",
-        time.as_millis()
+        "2 days with {buildings} buildings: {:.1} ms",
+        time.as_secs_f64() * 1000.0
     );
     Ok(())
 }

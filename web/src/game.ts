@@ -136,16 +136,27 @@ export const claims = computed(() => {
   return found
 })
 
-export const amount = (text: string) => {
-  const value = Number(text)
-  return value.toLocaleString("en", { maximumFractionDigits: value < 1000 ? 2 : 0 })
+/**
+ * Always four digits, such as 1.234, 12.34 or 123.4K, so that text doesn't jump
+ * around. Rounds down by default. Prices are rounded up, so that they never
+ * look affordable too early.
+ */
+export function amount(text: string, up = false): string {
+  const micros = Math.round(Number(text) * 1e6)
+  const exponent = String(Math.floor(micros / 1e6)).length - 1
+  const step = 10 ** (exponent + 3)
+  const digits = up ? Math.ceil(micros / step) : Math.floor(micros / step)
+  if (digits === 10_000) return amount(String(10 ** (exponent + 1)))
+  const decimals = 3 - (exponent % 3)
+  const suffix = ["", "K", "M", "B", "T"][Math.floor(exponent / 3)]
+  return (digits / 10 ** decimals).toFixed(decimals) + suffix
 }
 
-export const costText = (cost: Cost) =>
-  Object.entries(cost)
+const missingText = (missing: Cost) =>
+  Object.entries(missing)
     .filter(([, value]) => Number(value) > 0)
-    .map(([resource, value]) => `${amount(value)} ${resource}`)
-    .join(", ") || "free"
+    .map(([resource, value]) => `${amount(value, true)} ${resource}`)
+    .join(", ")
 
 const reasons: Record<Exclude<Reason["type"], "cannot_afford">, string> = {
   hidden: "This tile is hidden.",
@@ -162,7 +173,7 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford">, string> = {
 }
 
 export const describe = (reason: Reason) =>
-  reason.type === "cannot_afford" ? `Missing ${costText(reason.missing)}.` : reasons[reason.type]
+  reason.type === "cannot_afford" ? `Missing ${missingText(reason.missing)}.` : reasons[reason.type]
 
 function store() {
   if (!keepStored) localStorage.setItem(STORAGE_KEY, game.save())
