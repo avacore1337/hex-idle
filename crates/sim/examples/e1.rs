@@ -7,7 +7,7 @@ use std::fmt::Write;
 use std::path::Path;
 use std::time::Instant;
 
-use hex_core::{Action, Amount, Game, GameData, Hex, TICKS_PER_SECOND};
+use hex_core::{Action, Amount, Game, GameData, Hex, Reason, TICKS_PER_SECOND};
 use hex_sim::{load_data, play_randomly, possible_actions};
 
 const REPLAYS: u32 = 1000;
@@ -28,12 +28,13 @@ fn main() {
     let mut taught = new_game();
     let tile = Hex { q: 1, r: 0 };
     let building = "warehouse".to_owned();
-    for action in [Action::Claim { tile }, Action::Build { tile, building }] {
-        while taught.check(&action).is_err() {
-            taught.advance(10);
-        }
-        taught.dispatch(action).unwrap();
+    // Every run starts with this tile.
+    let action = Action::Build { tile, building };
+    while let Err(reason) = taught.check(&action) {
+        assert!(matches!(reason, Reason::CannotAfford { .. }), "{reason:?}");
+        taught.advance(10);
     }
+    taught.dispatch(action).unwrap();
     greedy(&data, taught, |_| true);
     println!("\nthe same, but leaves out lumber mills and smelters:");
     let full = greedy(&data, new_game(), |building| {

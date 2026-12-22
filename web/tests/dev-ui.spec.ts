@@ -515,6 +515,26 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(4)
 })
 
+test("an old tab that wakes from sleep changes nothing", async ({ page, context }) => {
+  // It never hears that the other one took over.
+  await page.addInitScript(() => {
+    navigator.locks.request = () => new Promise(() => {})
+  })
+  await page.reload()
+  await startPreset(page, "first_warehouse")
+  const second = await context.newPage()
+  await second.goto("/")
+  await startPreset(second, "mid_run")
+
+  await tile(page, "1,0").click()
+  await button(page, "Destroy").click()
+  // Longer than the time between two stores.
+  await page.waitForTimeout(5500)
+  await expect(tile(second, "2,-1")).toContainText("Mine")
+  await second.reload()
+  await expect(tile(second, "2,-1")).toContainText("Mine")
+})
+
 test("the game survives a reload", async ({ page }) => {
   await startPreset(page, "first_warehouse")
   await expect(tile(page, "1,0")).toContainText("Warehouse")

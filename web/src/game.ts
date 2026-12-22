@@ -29,6 +29,7 @@ let keepStored = false
 
 /** What this tab last read or wrote. */
 let stored = localStorage.getItem(STORAGE_KEY)
+let hasStored = false
 
 function firstGame(): Game {
   const save = stored
@@ -232,23 +233,32 @@ export const elsewhere = ref(false)
 navigator.locks
   ?.request("hex-idle", { steal: true }, () => new Promise(() => {}))
   .catch(() => {
-    // Hand over what happened since the last time, unless the new tab has
-    // stored something already. A sleeping tab may get here much later.
-    if (localStorage.getItem(STORAGE_KEY) === stored) store()
+    try {
+      // Hand over what happened since the last time.
+      store()
+    } catch {
+      // The new tab goes on from what was stored before.
+    }
     elsewhere.value = true
   })
 
-// Another tab stored the game: the one before this, handing it over.
+// The tab before this one handed the game over. That comes right at the start.
 addEventListener("storage", ({ key, newValue }) => {
-  if (key !== STORAGE_KEY || !newValue || elsewhere.value) return
+  if (!navigator.locks || hasStored || elsewhere.value) return
+  if (key !== STORAGE_KEY || !newValue) return
   stored = newValue
   replace(() => Game.load(newValue))
 })
 
 function store() {
   if (keepStored || elsewhere.value) return
-  stored = game.save()
-  localStorage.setItem(STORAGE_KEY, stored)
+  // A tab that wakes from sleep may not know yet that a newer one took over.
+  const current = localStorage.getItem(STORAGE_KEY)
+  if (navigator.locks && current !== null && current !== stored) return
+  const save = game.save()
+  localStorage.setItem(STORAGE_KEY, save)
+  stored = save
+  hasStored = true
 }
 
 // Real time to ticks. The remainder is carried over, and a clock that goes
