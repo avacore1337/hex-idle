@@ -40,8 +40,6 @@ struct Run {
 struct Placed {
     building: String,
     level: u16,
-    /// Everything paid for it, which decides the refund.
-    spent: PerResource<Amount>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,11 +54,9 @@ pub enum Action {
     Upgrade {
         tile: Hex,
     },
-    /// Swaps a building for a new one at level 1, with half of the old one's
-    /// cost refunded.
-    Replace {
+    /// Leaves the tile empty. Free, but nothing is refunded.
+    Destroy {
         tile: Hex,
-        building: String,
     },
 }
 
@@ -74,24 +70,16 @@ pub enum Reason {
     NotAdjacent,
     /// The terrain can't be claimed.
     Blocked,
-    /// The core can't be built on, upgraded or replaced.
+    /// The core can't be built on, upgraded or destroyed.
     IsCore,
     UnknownBuilding,
     HasBuilding,
     NoBuilding,
-    SameBuilding,
     WrongTerrain,
     MaxLevel,
     CannotAfford {
         missing: PerResource<Amount>,
     },
-}
-
-/// What an action costs. The refund can be used to pay the cost.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Price {
-    pub cost: PerResource<Amount>,
-    pub refund: PerResource<Amount>,
 }
 
 /// What the player can see of a tile.
@@ -215,40 +203,38 @@ impl Game {
     }
 
     /// Whether an action is possible now, and if so, what it costs.
-    pub fn check(&self, action: &Action) -> Result<Price, Reason> {
-        let price = match action {
+    pub fn check(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
+        let cost = match action {
             Action::Claim { tile } => self.claim_price(*tile),
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
-            Action::Replace { tile, building } => self.replace_price(*tile, building),
+            Action::Destroy { tile } => self.destroy_price(*tile),
         }?;
-        let funds = self.run.stock.plus(&price.refund);
-        match funds.missing(&price.cost) {
+        match self.run.stock.missing(&cost) {
             Some(missing) => Err(Reason::CannotAfford { missing }),
-            None => Ok(price),
+            None => Ok(cost),
         }
     }
 
     /// Does the action, or changes nothing and says why.
     pub fn dispatch(&mut self, action: Action) -> Result<Diff, Reason> {
-        let price = self.check(&action)?;
-        self.run.stock = self.run.stock.plus(&price.refund).minus(&price.cost);
+        let cost = self.check(&action)?;
+        self.run.stock = self.run.stock.minus(&cost);
         let changed = match action {
             Action::Claim { tile } => self.take(tile),
-            Action::Build { tile, building } | Action::Replace { tile, building } => {
-                let placed = Placed {
-                    building,
-                    level: 1,
-                    spent: price.cost,
-                };
+            Action::Build { tile, building } => {
+                let placed = Placed { building, level: 1 };
                 self.run.buildings.insert(tile, placed);
                 self.with_neighbours(tile)
             }
             Action::Upgrade { tile } => {
                 if let Some(placed) = self.run.buildings.get_mut(&tile) {
                     placed.level += 1;
-                    placed.spent = placed.spent.plus(&price.cost);
                 }
+                self.with_neighbours(tile)
+            }
+            Action::Destroy { tile } => {
+                self.run.buildings.remove(&tile);
                 self.with_neighbours(tile)
             }
         };
@@ -271,7 +257,7 @@ impl Game {
         self.diff([])
     }
 
-    fn claim_price(&self, tile: Hex) -> Result<Price, Reason> {
+    fn claim_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
         if !self.is_revealed(tile) {
             return Err(Reason::Hidden);
         }
@@ -287,44 +273,25 @@ impl Game {
         let cost = self
             .claim_cost()
             .expect("an unowned tile exists, and the data has a cost for every tile");
-        Ok(Price {
-            cost,
-            ..Price::default()
-        })
+        Ok(cost)
     }
 
-    fn build_price(&self, tile: Hex, building: &str) -> Result<Price, Reason> {
+    fn build_price(&self, tile: Hex, building: &str) -> Result<PerResource<Amount>, Reason> {
         if self.placed(tile)?.is_some() {
             return Err(Reason::HasBuilding);
         }
         self.check_fits(tile, building)?;
-        Ok(Price {
-            cost: self.build_cost(building),
-            ..Price::default()
-        })
+        Ok(self.build_cost(building))
     }
 
-    fn upgrade_price(&self, tile: Hex) -> Result<Price, Reason> {
+    fn upgrade_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
         let placed = self.placed(tile)?.ok_or(Reason::NoBuilding)?;
-        Ok(Price {
-            cost: self.upgrade_cost(placed).ok_or(Reason::MaxLevel)?,
-            ..Price::default()
-        })
+        self.upgrade_cost(placed).ok_or(Reason::MaxLevel)
     }
 
-    fn replace_price(&self, tile: Hex, building: &str) -> Result<Price, Reason> {
-        let placed = self.placed(tile)?.ok_or(Reason::NoBuilding)?;
-        self.check_fits(tile, building)?;
-        if placed.building == building {
-            return Err(Reason::SameBuilding);
-        }
-        let half = |amount: Amount| {
-            Amount::from_micros(amount.micros() / 2).expect("half of a valid amount is valid")
-        };
-        Ok(Price {
-            cost: self.build_cost(building),
-            refund: placed.spent.map(half),
-        })
+    fn destroy_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
+        self.placed(tile)?.ok_or(Reason::NoBuilding)?;
+        Ok(PerResource::default())
     }
 
     /// The building on an owned tile, if any.
@@ -633,11 +600,6 @@ mod tests {
         Action::Build { tile, building }
     }
 
-    fn replace(tile: Hex, building: &str) -> Action {
-        let building = building.to_owned();
-        Action::Replace { tile, building }
-    }
-
     fn micros(timber: i64, stone: i64, metal: i64) -> PerResource<Amount> {
         PerResource {
             timber,
@@ -749,25 +711,16 @@ mod tests {
     }
 
     #[test]
-    fn replacing_refunds_half_of_everything_spent() {
+    fn destroying_is_free_and_refunds_nothing() {
         let mut game = settled();
-        game.map.insert(EAST, "forested_hills".to_owned());
-        game.dispatch(build(EAST, "lumberjack")).unwrap();
-        game.dispatch(Action::Upgrade { tile: EAST }).unwrap();
-        // Spent 36.75 timber and 12.25 stone. A quarry costs 10 and 12.
-        game.run.stock = units(0, 0);
-        let missing = micros(0, 5_875_000, 0);
-        assert_refused(
-            &mut game,
-            replace(EAST, "quarry"),
-            Reason::CannotAfford { missing },
-        );
-        game.run.stock = micros(0, 5_875_000, 0);
-        let diff = game.dispatch(replace(EAST, "quarry")).unwrap();
-        assert_eq!(diff.stock, micros(8_375_000, 0, 0));
-        let view = diff.tiles[&EAST].building.as_ref().unwrap();
-        assert_eq!((view.building.as_str(), view.level), ("quarry", 1));
-        assert_eq!(diff.build_costs["lumberjack"], units(15, 5));
+        game.dispatch(build(WEST, "warehouse")).unwrap();
+        game.run.stock = units(3, 2);
+        let diff = game.dispatch(Action::Destroy { tile: WEST }).unwrap();
+        assert_eq!(diff.stock, units(3, 2));
+        assert_eq!(diff.cap, units(100, 0).timber);
+        assert_eq!(diff.build_costs["warehouse"], units(18, 12));
+        assert_eq!(diff.tiles[&WEST].building, None);
+        assert!(diff.tiles[&WEST].owned);
     }
 
     #[test]
@@ -783,12 +736,13 @@ mod tests {
             Action::Upgrade { tile: EAST },
             Reason::NoBuilding,
         );
-        assert_refused(&mut game, replace(EAST, "lumberjack"), Reason::NoBuilding);
+        let destroy = |tile| Action::Destroy { tile };
+        assert_refused(&mut game, destroy(EAST), Reason::NoBuilding);
+        assert_refused(&mut game, destroy(Hex::CENTRE), Reason::IsCore);
+        assert_refused(&mut game, destroy(FAR_EAST), Reason::NotOwned);
 
         game.dispatch(build(EAST, "lumberjack")).unwrap();
         assert_refused(&mut game, build(EAST, "lumber_mill"), Reason::HasBuilding);
-        assert_refused(&mut game, replace(EAST, "lumberjack"), Reason::SameBuilding);
-        assert_refused(&mut game, replace(EAST, "warehouse"), Reason::WrongTerrain);
 
         game.run.stock = units(0, 0);
         let missing = micros(21_750_000, 7_250_000, 0);
@@ -807,7 +761,8 @@ mod tests {
             build(EAST, "lumberjack"),
             build(mill, "lumber_mill"),
             Action::Upgrade { tile: mill },
-            replace(mill, "warehouse"),
+            Action::Destroy { tile: mill },
+            build(mill, "warehouse"),
         ] {
             let diff = game.dispatch(action).unwrap();
             tiles.extend(diff.tiles.clone());
@@ -851,7 +806,7 @@ mod tests {
 
     /// Every tile is full of the wrong thing and too upgraded to go on.
     #[test]
-    fn replacing_leads_out_of_a_dead_end() {
+    fn destroying_leads_out_of_a_dead_end() {
         let mut game = settled();
         let tiles: Vec<Hex> = game.run.owned.iter().copied().collect();
         for tile in tiles {
@@ -859,7 +814,6 @@ mod tests {
                 let placed = Placed {
                     building: "smelter".to_owned(),
                     level: 20,
-                    spent: PerResource::default(),
                 };
                 game.run.buildings.insert(tile, placed);
             }
@@ -867,7 +821,8 @@ mod tests {
         game.run.stock = units(0, 0);
         game.advance(20_000);
         assert!(game.check(&Action::Upgrade { tile: WEST }).is_err());
-        assert!(game.dispatch(replace(WEST, "warehouse")).is_ok());
+        game.dispatch(Action::Destroy { tile: WEST }).unwrap();
+        assert!(game.dispatch(build(WEST, "warehouse")).is_ok());
     }
 
     /// The largest map the data allows, filled with one building type.

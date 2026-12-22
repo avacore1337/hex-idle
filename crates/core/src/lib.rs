@@ -13,7 +13,7 @@ pub use data::{
     GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, Reset, SourceData, Tables,
     Terrain, Terrains,
 };
-pub use game::{Action, BuildingView, Diff, Game, Price, Reason, TileView, UnknownMap};
+pub use game::{Action, BuildingView, Diff, Game, Reason, TileView, UnknownMap};
 pub use hex::Hex;
 pub use map::{Map, generate};
 
