@@ -67,7 +67,7 @@ Income and relics are totals for the level, not added to the level before. The i
 | Smelter | plains, fields, hills | boosts neighbouring mines |
 | Windmill | plains, fields, hills | boosts neighbouring farms |
 | Watermill | shallow water | boosts everything next to it that makes something, but less |
-| Market | plains, fields | sells what is above its cap for what you have least of |
+| Market | plains, fields | sells what is above its cap for what is below it |
 | Church | plains | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
@@ -75,7 +75,7 @@ Income and relics are totals for the level, not added to the level before. The i
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
 - **Shallow water** can be claimed and built on, other water can't. [default]
-- **Markets work by themselves:** they only sell what is above its cap, and never more than comes in. You get half as much for it. [default; tune]
+- **Markets work by themselves:** they sell a part of the income of everything above its cap. You get half as much for it, split evenly over everything below its cap. If all is full, they do nothing. [default; tune]
 - Later: gold, on the second map.
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
