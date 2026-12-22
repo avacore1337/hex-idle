@@ -159,6 +159,13 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
 
+### The tutorial
+- One step at a time, in a card in the corner of the map: a short text, how far you are, and a dashed line around the tiles where it can be done. The button for it stands out too. [decided: a tutorial system; default: how]
+- **First run:** lumberjack, quarry, warehouse, claim land, a level 3 building, core level 2, mine, farm, a level 5 warehouse, core level 3, set sail. **At the shrine:** the central upgrade, then a new run.
+- **Hints** come up the first time something matters, and can be clicked away: a full store, ruins, lumber mills, churches, markets.
+- A step that is already done is skipped. Nothing blocks the player, who can ignore the card or hide it, and show it again later. What they do meanwhile still counts.
+- The steps are in `data/tutorial.toml`, and `core` decides which one it is. Somebody who only does what it says reaches the second run after about 2 hours and 20 minutes. Everyone who also buys other things is faster.
+
 ## 3. Maps
 
 - **The way to map 2:** once the core has reached level 5 in any run, the Sea chart can be bought for 40 relics. [decided for now; tune] The aim is to get there after 8 to 12 runs, or 3 to 5 days. [default]

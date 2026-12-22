@@ -90,6 +90,7 @@ Comes after E2, because its steps depend on the numbers. One step at a time, eac
 - It can be turned off and on again, and what you finished is saved.
 - **Dev UI:** jump to any step, and start over.
 - **Checks:** a bot that only follows the tutorial gets to its first reset. Every step can be finished, and none can block another.
+- **Left for later:** a tooltip for prices that don't fit in the store (ticket 10), and hints for the second map.
 
 ### 8. Map 1
 Choose the size, mix and seed (127 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
