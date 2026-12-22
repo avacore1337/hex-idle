@@ -292,27 +292,12 @@ p {
   background: radial-gradient(circle at 50% 54%, #3a2f5cf2, #1b1f33f7 45%, #12141af9 80%);
 }
 
-/* On top of the tree, which you can also drag from here. */
 .shrine header {
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
   display: flex;
   gap: 12px;
   align-items: start;
   justify-content: space-between;
-  padding: 16px 16px 0;
-}
-
-.shrine header > div:first-child {
-  padding: 8px 12px;
-  margin: -8px -12px;
-  border-radius: 8px;
-  background: #12141acc;
-}
-
-.shrine header button {
-  pointer-events: auto;
+  padding: 16px 16px 8px;
 }
 
 .shrine header p {
@@ -356,9 +341,11 @@ p {
 }
 
 .tree {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  flex: 1;
+  min-height: 0;
   overflow: clip;
+  user-select: none;
   cursor: grab;
   touch-action: none;
 }
