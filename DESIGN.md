@@ -46,10 +46,10 @@ A feature that doesn't sharpen one of these doesn't go in.
 | Level | Cost [tune] | Claim distance | Income | Relics |
 |---|---|---|---|---|
 | 1 | - | 2 | - | 0 |
-| 2 | 300 timber, 200 stone | 3 | +10% | 0 |
-| 3 | 3,000 timber, 2,500 stone, 500 metal | 4 | +20% | 1 |
-| 4 | 30,000 timber, 25,000 stone, 6,000 metal | 5 | +35% | 3 |
-| 5 | 250,000 timber, 200,000 stone, 60,000 metal | 6 | +50% | 6 |
+| 2 | 1,000 timber, 700 stone | 3 | +10% | 0 |
+| 3 | 10,000 timber, 8,000 stone, 2,000 metal | 4 | +20% | 1 |
+| 4 | 200,000 timber, 150,000 stone, 50,000 metal | 5 | +35% | 3 |
+| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal | 6 | +50% | 6 |
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
@@ -105,10 +105,19 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
 - The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
 
-**Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: 2 relics when you set sail, in every run. [decided; default: every run; tune: number]
-- That costs 200 metal, so that sailing again and again to the nearest ruin doesn't pay. [default; tune]
+**Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: relics when you set sail, in every run. [decided; default: every run]
+- The farther from the core, the more relics, and the more metal it costs. [decided; tune: numbers]
+- The metal is there so that sailing again and again to the nearest ruin doesn't pay. [default]
 - Afterwards the tile is plains, for this run. [decided]
 - Map 1 has four, 3, 4, 5 and 6 steps from the core, so each needs a higher core level. [default]
+- The big map is there to give choices, and mostly for when you have many upgrades. A first run uses only a part of it. [decided]
+
+| Steps from the core | Relics [tune] | Metal [tune] |
+|---|---|---|
+| 1 to 3 | 1, 1, 2 | 100, 100, 200 |
+| 4 | 4 | 2,000 |
+| 5 | 8 | 20,000 |
+| 6 or more | 15 | 200,000 |
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
