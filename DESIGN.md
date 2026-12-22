@@ -125,6 +125,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
 - Dashed lines show where something hidden grows from an upgrade, so you know which one is the last of its arm. [decided]
 - **Waves:** a later wave of upgrades also needs a second resource, which you can only get on the second map. [owner's idea; details open] Everything built now belongs to the first wave and needs only relics.
+- Starting supplies never pay for anything that gives relics, so they have no metal. Otherwise setting sail again and again at once would be the fastest way to relics. [default]
 - **Each upgrade is worth its price when you can first afford it.** [decided] `cargo run --release -p hex-sim -- upgrades` measures how much time each one saves then, and writes [`reports/upgrades.md`](reports/upgrades.md).
 - The tree gets smaller on the screen as it grows outwards, so that it always fits. [default]
 - Each arm has its own colour. [default]

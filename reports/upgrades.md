@@ -31,18 +31,18 @@ Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each
 | 3 | Hillside stores | 3 | 51 | 0% (0 of 8 min) | 0% (0 of 113 min) | 0% (0 of 175 min) |
 | 3 | Mountain mines | 3 | 51 | 0% (0 of 8 min) | -2% (-2 of 113 min) | 5% (9 of 175 min) |
 | 3 | Tree planting | 3 | 51 | -13% (-1 of 8 min) | -8% (-9 of 113 min) | -1% (-2 of 175 min) |
-| 3 | Old foundations | 4 | 114 | -2% (-0 of 6 min) | 9% (10 of 101 min) | 4% (5 of 146 min) |
+| 3 | Old foundations | 4 | 114 | -48% (-3 of 6 min) | 9% (9 of 101 min) | 1% (1 of 146 min) |
 | 3 | Gravel pits | 4 | 114 | 2% (0 of 6 min) | 3% (3 of 101 min) | 2% (3 of 146 min) |
-| 3 | Full holds | 6 | 166 | 45% (2 of 5 min) | 3% (2 of 81 min) | 2% (3 of 122 min) |
-| 3 | Iron wedges | 6 | 166 | 5% (0 of 5 min) | 12% (10 of 81 min) | 7% (9 of 122 min) |
-| 3 | Sorted stacks | 6 | 166 | -2% (-0 of 5 min) | 0% (0 of 81 min) | 1% (1 of 122 min) |
-| 3 | Pilgrims | 10 | 261 | 0% (0 of 2 min) | 0% (0 of 88 min) | 0% (0 of 89 min) |
-| 3 | Bell towers | 15 | 390 | 0% (0 of 2 min) | 0% (0 of 77 min) | 0% (0 of 77 min) |
-| 4 | Miners' lanterns | 6 | 166 | 0% (0 of 5 min) | -0% (-0 of 81 min) | -1% (-1 of 122 min) |
-| 4 | Seasoned foresters | 6 | 166 | -7% (-0 of 5 min) | 3% (2 of 81 min) | 1% (2 of 122 min) |
-| 4 | Master builders | 10 | 261 | 0% (0 of 2 min) | 41% (36 of 88 min) | 8% (7 of 89 min) |
-| 4 | Rich veins | 20 | 508 | 0% (0 of 2 min) | -3% (-1 of 38 min) | -2% (-1 of 74 min) |
-| 4 | Deep quarries | 20 | 508 | 31% (1 of 2 min) | 9% (3 of 38 min) | 5% (4 of 74 min) |
-| 4 | Deep cellars | 20 | 508 | 0% (0 of 2 min) | 0% (0 of 38 min) | 2% (1 of 74 min) |
-| 4 | Great forests | 20 | 508 | 0% (0 of 2 min) | -2% (-1 of 38 min) | -1% (-1 of 74 min) |
-| 4 | Cathedrals | 60 | 1169 | 0% (0 of 1 min) | -88% (-27 of 30 min) | 2% (1 of 45 min) |
+| 3 | Full holds | 6 | 166 | 11% (1 of 8 min) | 1% (1 of 82 min) | 1% (1 of 124 min) |
+| 3 | Iron wedges | 6 | 166 | 2% (0 of 8 min) | 11% (9 of 82 min) | 6% (8 of 124 min) |
+| 3 | Sorted stacks | 6 | 166 | 0% (0 of 8 min) | 1% (1 of 82 min) | 1% (1 of 124 min) |
+| 3 | Pilgrims | 10 | 261 | 0% (0 of 6 min) | 0% (0 of 92 min) | 0% (0 of 92 min) |
+| 3 | Bell towers | 15 | 390 | 0% (0 of 6 min) | 0% (0 of 83 min) | 0% (0 of 83 min) |
+| 4 | Miners' lanterns | 6 | 166 | 2% (0 of 8 min) | -0% (-0 of 82 min) | -1% (-1 of 124 min) |
+| 4 | Seasoned foresters | 6 | 166 | -3% (-0 of 8 min) | 2% (2 of 82 min) | 1% (1 of 124 min) |
+| 4 | Master builders | 10 | 261 | 2% (0 of 6 min) | 40% (36 of 92 min) | 7% (7 of 92 min) |
+| 4 | Rich veins | 20 | 508 | 2% (0 of 5 min) | -1% (-1 of 43 min) | -1% (-1 of 79 min) |
+| 4 | Deep quarries | 20 | 508 | -12% (-1 of 5 min) | 6% (3 of 43 min) | 3% (3 of 79 min) |
+| 4 | Deep cellars | 20 | 508 | -2% (-0 of 5 min) | 0% (0 of 43 min) | 2% (1 of 79 min) |
+| 4 | Great forests | 20 | 508 | -12% (-1 of 5 min) | -4% (-2 of 43 min) | -2% (-1 of 79 min) |
+| 4 | Cathedrals | 60 | 1169 | 0% (0 of 4 min) | -84% (-28 of 34 min) | -1% (-1 of 49 min) |
