@@ -47,9 +47,9 @@ A feature that doesn't sharpen one of these doesn't go in.
 |---|---|---|---|---|
 | 1 | - | 2 | - | 0 |
 | 2 | 1,000 timber, 700 stone | 3 | +10% | 0 |
-| 3 | 10,000 timber, 8,000 stone, 2,000 metal | 4 | +20% | 1 |
-| 4 | 200,000 timber, 150,000 stone, 50,000 metal | 5 | +35% | 3 |
-| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal | 6 | +50% | 6 |
+| 3 | 10,000 timber, 8,000 stone, 2,000 metal | 4 | +20% | 3 |
+| 4 | 200,000 timber, 150,000 stone, 50,000 metal | 5 | +35% | 5 |
+| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal | 6 | +50% | 8 |
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
@@ -95,7 +95,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
-- **The button only appears once the core is level 3**, in the first run, so that nobody resets too early without knowing what it does. [decided; default: only in the first run] *Not built yet.*
+- **The button only appears once the core is level 3**, in the first run, so that nobody resets too early without knowing what it does. [decided; default: only in the first run] It counts as the first run until you have relics or an upgrade.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -123,9 +123,12 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
 - It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
+- Dashed lines show where something hidden grows from an upgrade, so you know which one is the last of its arm. [decided]
+- **Tiers:** the number of steps from the middle. Each has a ring with its name. There are three now, and more will follow for later runs. [decided: more tiers, clearly shown; default: rings]
+- Each arm has its own colour. [default]
 - Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
 - Each upgrade grows from the one that leads to it most logically. The first one of each arm is always visible. [decided]
-- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It is the first one to buy, all arms grow from it, and it costs exactly what core level 3 gives. It doubles all income. [default; tune] *Not built yet.*
+- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [decided] It is the first one to buy, and all arms grow from it. [default] The 3 relics from core level 3 leave 2 for a real choice. [default; tune]
 - **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] *Not built yet.*
 - The first run has no lumber mill or smelter. [decided]
 - Levels of one bonus add up, and so do the small and the large upgrade for the same thing: ten times +15% and five times +100% give +650%, or 7.5×. [decided]
@@ -134,6 +137,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 | Arm | Upgrades [tune] |
 |---|---|
+| Middle | +50% income of everything (once) |
 | Wood | lumber mill (once) → +15% timber (10 levels) → lumberjacks on plains (once), and +100% timber (5 levels) |
 | Stone | +15% stone (10 levels) → quarries on bare mountains (once), and +100% stone (5 levels) |
 | Metal | smelter (once) → +15% metal (10 levels) → +100% metal (5 levels) |

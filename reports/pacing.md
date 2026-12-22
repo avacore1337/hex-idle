@@ -6,15 +6,15 @@ Written by `cargo run --release -p hex-sim -- report`; don't edit it. Bots playe
 
 | Bot | 5 relics after | Relics at 1h | 4h | 12h | End | Tiles | Core level | Purchases in the first hour |
 |---|---|---|---|---|---|---|---|---|
-| production-heavy | 24 min | 7 | 16 | 71 | 168 | 44 | 4 | 350 |
-| good player | 23 min | 7 | 12 | 56 | 162 | 41 | 4 | 330 |
-| storage-heavy | 1h 18m | 2 | 8 | 32 | 115 | 32 | 4 | 118 |
-| casual | 23 min | 7 | 7 | 7 | 99 | 35 | 4 | 330 |
-| careless 1 | never | 0 | 2 | 2 | 3 | 41 | 3 | 152 |
-| careless 2 | never | 0 | 0 | 1 | 1 | 42 | 3 | 174 |
-| careless 3 | 21h 44m | 2 | 3 | 3 | 7 | 42 | 3 | 160 |
-| careless 4 | 30h 38m | 2 | 3 | 3 | 5 | 46 | 4 | 159 |
-| careless 5 | 2h 22m | 2 | 7 | 7 | 9 | 44 | 4 | 168 |
+| production-heavy | 23 min | 9 | 18 | 73 | 170 | 44 | 4 | 350 |
+| good player | 22 min | 9 | 14 | 58 | 164 | 41 | 4 | 330 |
+| storage-heavy | 1h 17m | 2 | 10 | 34 | 117 | 32 | 4 | 118 |
+| casual | 22 min | 9 | 9 | 9 | 101 | 35 | 4 | 330 |
+| careless 1 | 13h 47m | 0 | 2 | 2 | 5 | 41 | 3 | 152 |
+| careless 2 | never | 0 | 0 | 3 | 3 | 42 | 3 | 174 |
+| careless 3 | 1h 28m | 2 | 5 | 5 | 9 | 42 | 3 | 160 |
+| careless 4 | 1h 41m | 2 | 5 | 5 | 7 | 46 | 4 | 159 |
+| careless 5 | 1h 28m | 2 | 9 | 9 | 11 | 44 | 4 | 168 |
 
 The good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one plays for an hour, then looks in three times a day. The careless ones build the tutorial's warehouse and then buy at random.
 
@@ -22,13 +22,13 @@ The good player buys what grows the economy fastest, and relics once they cost l
 
 | After | Core | Ruins | Churches | Timber/s | Stone/s | Metal/s |
 |---|---|---|---|---|---|---|
-| 1h | 1 | 6 | 0 | 91.2 | 94.7 | 36.5 |
-| 2h | 1 | 6 | 0 | 144.0 | 121.6 | 45.6 |
-| 4h | 1 | 6 | 5 | 206.4 | 144.2 | 60.5 |
-| 8h | 3 | 14 | 27 | 284.9 | 177.4 | 72.9 |
-| 12h | 3 | 14 | 39 | 298.4 | 199.1 | 79.4 |
-| 24h | 3 | 14 | 79 | 311.9 | 218.0 | 95.0 |
-| 48h | 3 | 14 | 145 | 372.6 | 250.2 | 101.0 |
+| 1h | 3 | 6 | 0 | 91.2 | 94.7 | 36.5 |
+| 2h | 3 | 6 | 0 | 144.0 | 121.6 | 45.6 |
+| 4h | 3 | 6 | 5 | 206.4 | 144.2 | 60.5 |
+| 8h | 5 | 14 | 27 | 284.9 | 177.4 | 72.9 |
+| 12h | 5 | 14 | 39 | 298.4 | 199.1 | 79.4 |
+| 24h | 5 | 14 | 79 | 311.9 | 218.0 | 95.0 |
+| 48h | 5 | 14 | 145 | 372.6 | 250.2 | 101.0 |
 
 ## Is storage worth it?
 
@@ -36,12 +36,12 @@ The same player, valuing storage more and more.
 
 | Bot | 5 relics after | Relics at the end | Warehouses at the end |
 |---|---|---|---|
-| production-heavy | 24 min | 168 | 0 of 44 tiles |
-| storage ×0.5 | 21 min | 168 | 4 of 42 tiles |
-| good player | 23 min | 162 | 4 of 41 tiles |
-| storage ×2 | 27 min | 147 | 3 of 39 tiles |
-| storage ×4 | 35 min | 128 | 3 of 37 tiles |
-| storage-heavy | 1h 18m | 115 | 3 of 32 tiles |
+| production-heavy | 23 min | 170 | 0 of 44 tiles |
+| storage ×0.5 | 20 min | 170 | 4 of 42 tiles |
+| good player | 22 min | 164 | 4 of 41 tiles |
+| storage ×2 | 26 min | 149 | 3 of 39 tiles |
+| storage ×4 | 35 min | 130 | 3 of 37 tiles |
+| storage-heavy | 1h 17m | 117 | 3 of 32 tiles |
 
 ## When to sail
 
@@ -49,26 +49,26 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 30 min | 96 | 1098 | 7 | 19 |
-| 1h | 1h | 48 | 574 | 7 | 22 |
-| 2h | 2h | 24 | 419 | 7 | 33 |
-| 3h | 3h | 16 | 682 | 8 | 80 |
-| 4h | 4h | 12 | 667 | 12 | 91 |
-| 6h | 6h | 8 | 564 | 29 | 111 |
-| 8h | 8h | 6 | 519 | 44 | 113 |
-| 12h | 12h | 4 | 380 | 56 | 127 |
-| 24h | 24h | 2 | 261 | 96 | 165 |
+| 30 min | 30 min | 96 | 1544 | 9 | 22 |
+| 1h | 1h | 48 | 934 | 9 | 36 |
+| 2h | 2h | 24 | 881 | 9 | 70 |
+| 3h | 3h | 16 | 955 | 10 | 96 |
+| 4h | 4h | 12 | 842 | 14 | 104 |
+| 6h | 6h | 8 | 693 | 31 | 125 |
+| 8h | 8h | 6 | 579 | 46 | 133 |
+| 12h | 12h | 4 | 440 | 58 | 147 |
+| 24h | 24h | 2 | 273 | 98 | 175 |
 
 ## Targets from `DESIGN.md`
 
 | Target | Measured | Met |
 |---|---|---|
-| Mixed play is at least 15% faster than production-heavy and storage-heavy play | production-heavy takes +4% time, storage-heavy takes +239% time | **no** |
+| Mixed play is at least 15% faster than production-heavy and storage-heavy play | production-heavy takes +5% time, storage-heavy takes +250% time | **no** |
 | Neither extreme gets stuck | neither did | yes |
-| A careless player gets 5 relics within 4× the best time | 30h 38m, against 21 min for the best (storage ×0.5) | **no** |
-| A first run gives 5 relics after 2 to 4 hours | 23 min for the good player | **no** |
-| The best first reset comes after 2 to 4 hours and gives 5 to 8 relics | most relics per hour at 23 min, with 7 relics | **no** |
-| Missing the best reset time by 20% costs less than 10% | 63% when early, 15% when late | **no** |
+| A careless player gets 5 relics within 4× the best time | 1h 41m, against 20 min for the best (storage ×0.5) | **no** |
+| A first run gives 5 relics after 2 to 4 hours | 22 min for the good player | **no** |
+| The best first reset comes after 2 to 4 hours and gives 5 to 8 relics | most relics per hour at 23 min, with 9 relics | **no** |
+| Missing the best reset time by 20% costs less than 10% | 72% when early, 15% when late | **no** |
 | Over many runs, the best reset time stays above 1 hour | runs of 30 min on average | **no** |
 | The longest wait for a purchase is under 3 minutes in the first 30 minutes | 225 s | **no** |
 | The first hour is active: never 5 minutes without a purchase | 229 s | yes |
