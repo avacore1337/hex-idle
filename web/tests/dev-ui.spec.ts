@@ -439,6 +439,30 @@ test("a stored game that can't be loaded is kept until you play", async ({ page 
   expect(await stored()).toContain("map_id")
 })
 
+test("only the newest tab plays and stores the game", async ({ page, context }) => {
+  const notice = (tab: Page) => tab.getByRole("heading", { name: "open in another tab" })
+  const stored = () => page.evaluate(() => localStorage.getItem("hex-idle-dev"))
+  await startPreset(page, "first_warehouse")
+
+  const second = await context.newPage()
+  await second.goto("/")
+  await expect(notice(page)).toBeVisible()
+  await startPreset(second, "mid_run")
+  const playing = await stored()
+  // Closing or reloading the old tab stores nothing, and it can take over.
+  await button(page, "Play here instead").click()
+  await expect(notice(second)).toBeVisible()
+  await expect(notice(page)).toHaveCount(0)
+  await expect(tile(page, "2,-1")).toContainText("Mine")
+  expect(JSON.parse((await stored()) ?? "").run.owned).toEqual(JSON.parse(playing ?? "").run.owned)
+
+  // Longer than the time between two stores.
+  await button(page, "Pause").click()
+  await startPreset(page, "first_warehouse")
+  await page.waitForTimeout(5500)
+  expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(3)
+})
+
 test("the game survives a reload", async ({ page }) => {
   await startPreset(page, "first_warehouse")
   await expect(tile(page, "1,0")).toContainText("Warehouse")

@@ -217,8 +217,18 @@ export function duration(ticks: number): string {
   return `${Math.floor(seconds / 86_400)}d ${h}h ${m}m ${s}s`
 }
 
+/** Whether a newer tab took over. This one no longer plays or stores the game. */
+export const elsewhere = ref(false)
+
+// All tabs store the game in the same place, so only the newest one may play.
+// It takes the lock from the tab before, which rejects the promise there.
+// Browsers only have locks on secure pages, which includes localhost.
+navigator.locks
+  ?.request("hex-idle", { steal: true }, () => new Promise(() => {}))
+  .catch(() => (elsewhere.value = true))
+
 function store() {
-  if (!keepStored) localStorage.setItem(STORAGE_KEY, game.save())
+  if (!keepStored && !elsewhere.value) localStorage.setItem(STORAGE_KEY, game.save())
 }
 
 // Real time to ticks. The remainder is carried over, and a clock that goes
@@ -229,6 +239,7 @@ setInterval(() => {
   const now = performance.now()
   carried += (Math.max(0, now - last) / 1000) * TICKS_PER_SECOND * speed.value
   last = now
+  if (elsewhere.value) return
   const ticks = Math.min(Math.floor(carried), MAX_TICKS_AT_ONCE)
   carried %= 1
   if (ticks > 0) step(ticks)

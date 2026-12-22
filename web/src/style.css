@@ -16,6 +16,13 @@ main {
   grid-template-rows: 100vh;
 }
 
+.elsewhere {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100vh;
+}
+
 .side,
 aside {
   overflow-y: auto;
