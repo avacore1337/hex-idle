@@ -1,0 +1,358 @@
+//! Game data: parsing and validation. Callers supply the file contents.
+
+use std::collections::BTreeMap;
+use std::fmt;
+
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use crate::{Amount, TICKS_PER_SECOND};
+
+/// The text of every data file.
+#[derive(Clone, Copy, Debug)]
+pub struct DataFiles<'a> {
+    pub economy: &'a str,
+    pub buildings: &'a str,
+    pub costs: &'a str,
+    pub tables: &'a str,
+}
+
+impl DataFiles<'_> {
+    pub const ECONOMY: &'static str = "economy.toml";
+    pub const BUILDINGS: &'static str = "buildings.toml";
+    pub const COSTS: &'static str = "costs.toml";
+    pub const TABLES: &'static str = "tables.toml";
+}
+
+/// Says which file and field is wrong, and why.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DataError {
+    pub file: String,
+    /// Dotted path, or empty if the whole file is unreadable.
+    pub field: String,
+    pub problem: String,
+}
+
+impl DataError {
+    pub fn new(file: &str, field: impl Into<String>, problem: impl Into<String>) -> Self {
+        DataError {
+            file: file.to_owned(),
+            field: field.into(),
+            problem: problem.into(),
+        }
+    }
+}
+
+impl fmt::Display for DataError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: ", self.file)?;
+        if !self.field.is_empty() {
+            write!(f, "{}: ", self.field)?;
+        }
+        f.write_str(&self.problem)
+    }
+}
+
+impl std::error::Error for DataError {}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PerResource<T> {
+    pub timber: T,
+    pub stone: T,
+}
+
+/// `economy.toml`
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Economy {
+    pub starting_stock: PerResource<Amount>,
+    pub core_income_per_second: PerResource<Amount>,
+    pub base_cap: Amount,
+    pub reset: Reset,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reset {
+    pub k: i64,
+    pub offset: i64,
+}
+
+/// `buildings.toml`, by building id.
+pub type Buildings = BTreeMap<String, Building>;
+
+/// A building either produces or stores, never both.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Building {
+    pub name: String,
+    /// Cost of level 1.
+    pub cost: PerResource<Amount>,
+    /// Income added by each level.
+    pub produces_per_second: Option<PerResource<Amount>>,
+    /// Cap added by level 1, for each resource.
+    pub capacity: Option<Amount>,
+}
+
+/// `costs.toml`: how costs and capacity grow. The simulation doesn't use
+/// this directly; `cargo xtask tables` turns it into `tables.toml`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Costs {
+    pub max_level: u16,
+    pub claim: Claim,
+    pub upgrade: Growth,
+    pub capacity: Growth,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Claim {
+    pub max_claims: u16,
+    /// Cost of the first claim.
+    pub cost: PerResource<Amount>,
+    pub growth: Amount,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Growth {
+    pub growth: Amount,
+}
+
+/// `tables.toml`, in millionths of a unit.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Tables {
+    /// Entry `n` is the cost of the next claim after `n` claims.
+    pub claim: PerResource<Vec<i64>>,
+    pub buildings: BTreeMap<String, BuildingTable>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BuildingTable {
+    /// Entry `n` is the cost of going from level `n` to level `n + 1`.
+    pub cost: PerResource<Vec<i64>>,
+    /// Entry `n` is the cap that going from level `n` to `n + 1` adds.
+    pub capacity: Option<Vec<i64>>,
+}
+
+/// The hand-written files, validated.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceData {
+    pub economy: Economy,
+    pub buildings: Buildings,
+    pub costs: Costs,
+}
+
+/// All game data, validated.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GameData {
+    pub economy: Economy,
+    pub buildings: Buildings,
+    pub tables: Tables,
+}
+
+impl SourceData {
+    /// Ignores `files.tables`, which is generated from the result.
+    pub fn parse(files: DataFiles) -> Result<SourceData, DataError> {
+        let data = SourceData {
+            economy: from_toml(DataFiles::ECONOMY, files.economy)?,
+            buildings: from_toml(DataFiles::BUILDINGS, files.buildings)?,
+            costs: from_toml(DataFiles::COSTS, files.costs)?,
+        };
+        data.economy.validate()?;
+        validate_buildings(&data.buildings)?;
+        data.costs.validate()?;
+        Ok(data)
+    }
+}
+
+impl GameData {
+    pub fn parse(files: DataFiles) -> Result<GameData, DataError> {
+        let source = SourceData::parse(files)?;
+        let tables: Tables = from_toml(DataFiles::TABLES, files.tables)?;
+        tables.validate(&source)?;
+        Ok(GameData {
+            economy: source.economy,
+            buildings: source.buildings,
+            tables,
+        })
+    }
+}
+
+fn from_toml<T: DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
+    let parser = toml::Deserializer::parse(text)
+        .map_err(|e| DataError::new(file, "", e.to_string().trim_end()))?;
+    serde_path_to_error::deserialize(parser).map_err(|e| {
+        let path = e.path().to_string();
+        let field = if path == "." { String::new() } else { path };
+        DataError::new(file, field, e.inner().message())
+    })
+}
+
+impl Economy {
+    fn validate(&self) -> Result<(), DataError> {
+        let err = |field: &str, problem: &str| DataError::new(DataFiles::ECONOMY, field, problem);
+        check_rate(
+            DataFiles::ECONOMY,
+            "core_income_per_second",
+            &self.core_income_per_second,
+        )?;
+        if self.base_cap == Amount::ZERO {
+            return Err(err("base_cap", "must be above 0"));
+        }
+        if self.reset.k <= 0 {
+            return Err(err("reset.k", "must be above 0"));
+        }
+        if self.reset.offset < 0 {
+            return Err(err("reset.offset", "must not be negative"));
+        }
+        Ok(())
+    }
+}
+
+fn validate_buildings(buildings: &Buildings) -> Result<(), DataError> {
+    let file = DataFiles::BUILDINGS;
+    if buildings.is_empty() {
+        return Err(DataError::new(file, "", "has no buildings"));
+    }
+    for (id, building) in buildings {
+        let field = |name: &str| format!("{id}.{name}");
+        check_cost(file, &field("cost"), &building.cost)?;
+        match (&building.produces_per_second, building.capacity) {
+            (Some(rate), None) => {
+                check_rate(file, &field("produces_per_second"), rate)?;
+                if *rate == PerResource::default() {
+                    let problem = "must produce something";
+                    return Err(DataError::new(file, field("produces_per_second"), problem));
+                }
+            }
+            (None, Some(capacity)) => {
+                if capacity == Amount::ZERO {
+                    return Err(DataError::new(file, field("capacity"), "must be above 0"));
+                }
+            }
+            _ => {
+                let problem = "needs either `produces_per_second` or `capacity`, not both";
+                return Err(DataError::new(file, id, problem));
+            }
+        }
+    }
+    Ok(())
+}
+
+impl Costs {
+    fn validate(&self) -> Result<(), DataError> {
+        let file = DataFiles::COSTS;
+        for (field, count) in [
+            ("max_level", self.max_level),
+            ("claim.max_claims", self.claim.max_claims),
+        ] {
+            if count == 0 {
+                return Err(DataError::new(file, field, "must be above 0"));
+            }
+        }
+        check_cost(file, "claim.cost", &self.claim.cost)?;
+        for (field, growth) in [
+            ("claim.growth", self.claim.growth),
+            ("upgrade.growth", self.upgrade.growth),
+            ("capacity.growth", self.capacity.growth),
+        ] {
+            if growth.micros() < Amount::UNIT {
+                return Err(DataError::new(file, field, "must be at least 1"));
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Tables {
+    /// Catches tables that were edited by hand or clearly belong to other
+    /// data. `cargo xtask tables --check` is what proves they are up to date.
+    fn validate(&self, source: &SourceData) -> Result<(), DataError> {
+        let file = DataFiles::TABLES;
+        let claim = &source.costs.claim;
+        check_cost_table("claim", &self.claim, &claim.cost, claim.max_claims)?;
+        for id in self.buildings.keys() {
+            if !source.buildings.contains_key(id) {
+                let problem = "is not in buildings.toml";
+                return Err(DataError::new(file, format!("buildings.{id}"), problem));
+            }
+        }
+        for (id, building) in &source.buildings {
+            let field = format!("buildings.{id}");
+            let Some(table) = self.buildings.get(id) else {
+                let problem = "is missing; run `cargo xtask tables`";
+                return Err(DataError::new(file, field, problem));
+            };
+            let levels = source.costs.max_level;
+            check_cost_table(
+                &format!("{field}.cost"),
+                &table.cost,
+                &building.cost,
+                levels,
+            )?;
+            let field = format!("{field}.capacity");
+            match (&table.capacity, building.capacity) {
+                (Some(entries), Some(first)) => check_table(&field, entries, first, levels)?,
+                (None, None) => {}
+                _ => {
+                    let problem = "doesn't match buildings.toml; run `cargo xtask tables`";
+                    return Err(DataError::new(file, field, problem));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn check_cost(file: &str, field: &str, cost: &PerResource<Amount>) -> Result<(), DataError> {
+    if *cost == PerResource::default() {
+        return Err(DataError::new(file, field, "must not be free"));
+    }
+    Ok(())
+}
+
+/// Rates must be a whole number of millionths per tick.
+fn check_rate(file: &str, field: &str, rate: &PerResource<Amount>) -> Result<(), DataError> {
+    for (resource, amount) in [("timber", rate.timber), ("stone", rate.stone)] {
+        if amount.micros() % TICKS_PER_SECOND != 0 {
+            let problem = "has more than 5 decimals, so it isn't exact per tick";
+            return Err(DataError::new(file, format!("{field}.{resource}"), problem));
+        }
+    }
+    Ok(())
+}
+
+fn check_cost_table(
+    field: &str,
+    table: &PerResource<Vec<i64>>,
+    first: &PerResource<Amount>,
+    len: u16,
+) -> Result<(), DataError> {
+    check_table(&format!("{field}.timber"), &table.timber, first.timber, len)?;
+    check_table(&format!("{field}.stone"), &table.stone, first.stone, len)
+}
+
+fn check_table(field: &str, entries: &[i64], first: Amount, len: u16) -> Result<(), DataError> {
+    let err = |problem: String| Err(DataError::new(DataFiles::TABLES, field, problem));
+    if entries.len() != usize::from(len) {
+        let found = entries.len();
+        return err(format!(
+            "has {found} entries, expected {len}; run `cargo xtask tables`"
+        ));
+    }
+    if entries.first() != Some(&first.micros()) {
+        return err("doesn't start at the base value; run `cargo xtask tables`".into());
+    }
+    if let Some(bad) = entries.iter().find(|&&e| Amount::from_micros(e).is_none()) {
+        return err(format!("{bad} is outside 0 to 1e12 units"));
+    }
+    if !entries.is_sorted() {
+        return err("must never decrease".into());
+    }
+    Ok(())
+}

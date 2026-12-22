@@ -1,0 +1,40 @@
+//! Project tasks. Run with `cargo xtask <task>`.
+
+mod float_probe;
+mod tables;
+mod verify;
+
+use std::path::Path;
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: cargo xtask <task>
+
+  verify            run every check
+  tables            regenerate data/tables.toml
+  tables --check    fail if data/tables.toml is out of date";
+
+type Result<T = ()> = std::result::Result<T, String>;
+
+fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("xtask is inside the workspace")
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = match args[..] {
+        ["verify"] => verify::run(),
+        ["tables"] => tables::write(),
+        ["tables", "--check"] => tables::check(),
+        _ => Err(USAGE.to_owned()),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}

@@ -1,0 +1,222 @@
+//! Invalid data must give an error that names the file and the field.
+
+use hex_core::{Amount, DataError, DataFiles, GameData, PerResource};
+
+const ECONOMY: &str = include_str!("../../../data/economy.toml");
+const BUILDINGS: &str = include_str!("../../../data/buildings.toml");
+const COSTS: &str = include_str!("../../../data/costs.toml");
+const TABLES: &str = include_str!("../../../data/tables.toml");
+
+/// Loads the real data with one replacement made in one file.
+fn load_with(file: &str, from: &str, to: &str) -> Result<GameData, DataError> {
+    let edit = |name: &str, text: &str| {
+        if name != file {
+            return text.to_owned();
+        }
+        assert!(text.contains(from), "`{from}` is not in {file}");
+        text.replacen(from, to, 1)
+    };
+    GameData::parse(DataFiles {
+        economy: &edit(DataFiles::ECONOMY, ECONOMY),
+        buildings: &edit(DataFiles::BUILDINGS, BUILDINGS),
+        costs: &edit(DataFiles::COSTS, COSTS),
+        tables: &edit(DataFiles::TABLES, TABLES),
+    })
+}
+
+#[track_caller]
+fn assert_error(file: &str, from: &str, to: &str, field: &str, problem: &str) {
+    let error = load_with(file, from, to).expect_err("the data should be rejected");
+    assert_eq!(error.file, file);
+    assert_eq!(error.field, field, "{error}");
+    assert!(error.problem.contains(problem), "{error}");
+}
+
+fn units(timber: &str, stone: &str) -> PerResource<Amount> {
+    PerResource {
+        timber: Amount::parse(timber).unwrap(),
+        stone: Amount::parse(stone).unwrap(),
+    }
+}
+
+/// The values in `DESIGN.md` section 5.
+#[test]
+fn real_data_matches_the_design() {
+    let data = load_with("", "", "").unwrap();
+    assert_eq!(data.economy.starting_stock, units("30", "15"));
+    assert_eq!(data.economy.core_income_per_second, units("1", "0.5"));
+    assert_eq!(data.economy.base_cap, Amount::parse("100").unwrap());
+    assert_eq!((data.economy.reset.k, data.economy.reset.offset), (400, 12));
+
+    assert_eq!(data.buildings.len(), 3);
+    let camp = &data.buildings["lumber_camp"];
+    assert_eq!(camp.cost, units("15", "5"));
+    assert_eq!(camp.produces_per_second, Some(units("1", "0")));
+    let quarry = &data.buildings["quarry"];
+    assert_eq!(quarry.cost, units("10", "12"));
+    assert_eq!(quarry.produces_per_second, Some(units("0", "0.7")));
+    let warehouse = &data.buildings["warehouse"];
+    assert_eq!(warehouse.cost, units("18", "12"));
+    assert_eq!(warehouse.capacity, Some(Amount::parse("80").unwrap()));
+
+    let tables = &data.tables;
+    assert_eq!(
+        tables.claim.timber[..3],
+        [40_000_000, 50_400_000, 63_504_000]
+    );
+    assert_eq!(
+        tables.claim.stone[..3],
+        [20_000_000, 25_200_000, 31_752_000]
+    );
+    let table = &tables.buildings["warehouse"];
+    assert_eq!(table.cost.timber[..3], [18_000_000, 26_100_000, 37_845_000]);
+    assert_eq!(
+        table.capacity.as_ref().unwrap()[..3],
+        [80_000_000, 116_000_000, 168_200_000]
+    );
+}
+
+#[test]
+fn rejects_bad_syntax_and_wrong_shapes() {
+    let file = DataFiles::BUILDINGS;
+    assert_error(file, "[quarry]", "[quarry", "", "line");
+    assert_error(
+        file,
+        "timber = \"15\"",
+        "timber = 15",
+        "lumber_camp.cost.timber",
+        "expected a quoted decimal",
+    );
+    assert_error(
+        file,
+        "timber = \"15\"",
+        "timber = \"-15\"",
+        "lumber_camp.cost.timber",
+        "not a plain decimal",
+    );
+    assert_error(
+        file,
+        "timber = \"15\", ",
+        "",
+        "lumber_camp.cost",
+        "missing field `timber`",
+    );
+    assert_error(
+        file,
+        "capacity =",
+        "capacty =",
+        "warehouse.capacty",
+        "unknown field",
+    );
+}
+
+#[test]
+fn rejects_bad_values() {
+    let economy = DataFiles::ECONOMY;
+    assert_error(
+        economy,
+        "base_cap = \"100\"",
+        "base_cap = \"0\"",
+        "base_cap",
+        "above 0",
+    );
+    assert_error(economy, "k = 400", "k = 0", "reset.k", "above 0");
+    assert_error(
+        economy,
+        "offset = 12",
+        "offset = -1",
+        "reset.offset",
+        "negative",
+    );
+    assert_error(
+        economy,
+        "stone = \"0.5\"",
+        "stone = \"0.500001\"",
+        "core_income_per_second.stone",
+        "per tick",
+    );
+
+    let buildings = DataFiles::BUILDINGS;
+    assert_error(
+        buildings,
+        "timber = \"15\", stone = \"5\"",
+        "timber = \"0\", stone = \"0\"",
+        "lumber_camp.cost",
+        "free",
+    );
+    assert_error(
+        buildings,
+        "timber = \"1.0\"",
+        "timber = \"0\"",
+        "lumber_camp.produces_per_second",
+        "must produce",
+    );
+    assert_error(
+        buildings,
+        "capacity = \"80\"",
+        "",
+        "warehouse",
+        "needs either",
+    );
+    assert_error(
+        buildings,
+        "capacity = \"80\"",
+        "capacity = \"0\"",
+        "warehouse.capacity",
+        "above 0",
+    );
+
+    let costs = DataFiles::COSTS;
+    assert_error(
+        costs,
+        "growth = \"1.26\"",
+        "growth = \"0.9\"",
+        "claim.growth",
+        "at least 1",
+    );
+    assert_error(
+        costs,
+        "max_claims = 100",
+        "max_claims = 0",
+        "claim.max_claims",
+        "above 0",
+    );
+}
+
+#[test]
+fn rejects_tables_that_do_not_belong_to_the_data() {
+    assert_error(
+        DataFiles::TABLES,
+        "[buildings.quarry]",
+        "[buildings.mine]",
+        "buildings.mine",
+        "not in buildings.toml",
+    );
+    assert_error(
+        DataFiles::TABLES,
+        "50400000",
+        "39000000",
+        "claim.timber",
+        "never decrease",
+    );
+    assert_error(
+        DataFiles::TABLES,
+        "50400000, ",
+        "",
+        "claim.timber",
+        "expected 100",
+    );
+    assert_error(
+        DataFiles::TABLES,
+        "50400000",
+        "9000000000000000000",
+        "claim.timber",
+        "1e12",
+    );
+
+    // Data changed, but nobody regenerated the tables.
+    let error = load_with(DataFiles::BUILDINGS, "timber = \"15\"", "timber = \"16\"").unwrap_err();
+    assert_eq!(error.file, DataFiles::TABLES);
+    assert_eq!(error.field, "buildings.lumber_camp.cost.timber");
+    assert!(error.problem.contains("cargo xtask tables"));
+}

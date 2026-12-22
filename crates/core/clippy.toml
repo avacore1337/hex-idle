@@ -1,0 +1,8 @@
+disallowed-types = [
+    { path = "f32", reason = "core uses integers only" },
+    { path = "f64", reason = "core uses integers only" },
+    { path = "std::collections::HashMap", reason = "iteration order is random; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "iteration order is random; use BTreeSet" },
+    { path = "std::time::Instant", reason = "core has no clock" },
+    { path = "std::time::SystemTime", reason = "core has no clock" },
+]
