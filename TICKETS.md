@@ -72,7 +72,7 @@ Upgrades for the core that raise income, give relics at the higher levels, and d
 - **Checks:** land that is too far away says which level it needs. A new run starts at level 1. The highest level reaches the edge of every map.
 
 ### 7. Bots and pacing report
-Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
+Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report, `reports/pacing.md`, and write Parquet.
 - **Length:** two simulated days per run. A placeholder, until the game design says something more specific.
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 

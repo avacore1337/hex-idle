@@ -243,14 +243,23 @@ A throwaway greedy bot played one 75-minute first run with the numbers above. It
 | Plain square-root reward, no offset | best reset at about 15 min (**broken**) |
 | Same reward with 2× / 4× / 8× income | best reset drops to 33 / 16 / 8 min (**broken**; compare with churches in E2) |
 
+### What the bots show now
+
+`cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. Large differences from the rough simulation:
+
+- **Best reset time:** about 25 minutes instead of 65-70. Relics now come in lumps, from core level 3 and the two nearest ruins, and those are all within reach that early. After that nothing gives relics until the first church.
+- **Production-heavy play** loses almost nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap.
+- **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.
+
 ### Targets for `verify`
 
 The numbers here and in the evaluations are Claude's guesses, not the owner's. Only lines tagged [decided] are requirements. A missed number is a reason to talk, not a failure.
 
-- A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Storage-heavy currently fails.*
+- A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Production-heavy currently fails.*
 - Neither extreme gets stuck.
 - A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
-- **A run lasts hours to days.** [decided] First guess: the best first reset comes after 3-6 hours, and deep runs on harder maps take days. [tune]
+- **A run lasts hours to days.** [decided] The best first reset comes after 2-4 hours and gives 5-8 relics. [decided] Deep runs on harder maps take days. [tune]
+- **The first hour is active, and after that a few visits a day are enough.** [decided]
 - Missing the best reset time by 20% costs less than 10%.
 - Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]
