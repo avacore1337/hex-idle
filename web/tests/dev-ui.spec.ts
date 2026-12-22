@@ -339,6 +339,9 @@ test("every resource has an icon next to its name", async ({ page }) => {
   await expect(rows).toHaveCount(3)
   for (const row of await rows.all()) {
     await expect(row.locator(".item img")).toBeVisible()
+    const name = await row.locator(".item").boundingBox()
+    const cell = await row.locator("th").boundingBox()
+    expect(name!.x + name!.width).toBeLessThanOrEqual(cell!.x + cell!.width)
     // One line, so the icon isn't above the name.
     expect((await row.boundingBox())?.height).toBeLessThan(32)
   }

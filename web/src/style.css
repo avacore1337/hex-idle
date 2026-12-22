@@ -485,6 +485,11 @@ th {
   color: #a9b1b9;
 }
 
+/* Room for the icon and the name. */
+thead th:first-child {
+  width: 26%;
+}
+
 td,
 thead th:not(:first-child) {
   text-align: right;
