@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
 import { icon } from "./pictures"
-import { amount, check, describe, dispatch, duration, shrine, view, visiting } from "./game"
+import { amount, check, describe, dispatch, duration, isWanted, shrine, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
 const earned = computed(() => {
@@ -63,7 +63,7 @@ const tooEarly = computed(() => {
     </p>
     <div v-else class="row">
       <span v-if="tooEarly">{{ tooEarly }}</span>
-      <button v-else @click="asking = true">Set sail for +{{ earned }}</button>
+      <button v-else :class="{ wanted: isWanted('set_sail') }" @click="asking = true">Set sail for +{{ earned }}</button>
       <button :aria-pressed="visiting" @click="visiting = !visiting">Shrine</button>
     </div>
     <details>

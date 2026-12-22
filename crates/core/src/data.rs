@@ -402,6 +402,8 @@ pub struct GameData {
     pub maps: Maps,
     pub upgrades: Upgrades,
     pub tables: Tables,
+    /// Empty unless added.
+    pub tutorial: crate::Tutorial,
 }
 
 impl SourceData {
@@ -443,6 +445,7 @@ impl GameData {
             upgrades: source.upgrades,
             maps: source.maps,
             tables,
+            tutorial: crate::Tutorial::default(),
         })
     }
 }

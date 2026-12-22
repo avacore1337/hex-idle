@@ -7,10 +7,12 @@
 [fresh_start]
 description = "A new game."
 map = "first"
+tutorial = true
 
 [first_warehouse]
 description = "One lumberjack and one warehouse, as after the tutorial."
 map = "first"
+tutorial = true
 stock = { timber = "20", stone = "15" }
 buildings = { lumberjack = { "1,-1" = 1 }, warehouse = { "1,0" = 1 } }
 

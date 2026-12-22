@@ -1,0 +1,134 @@
+# What a new player is told, one step at a time.
+#
+# A step is done once its `goal` is reached, also when that happened before it
+# was shown. Steps come in this order. Those for the shrine wait until the run
+# has ended, and all others are skipped there.
+#
+# A step with `when` is a hint. It shows up during a run as soon as `when` is
+# true, before the other steps, and the player can click it away. Reaching its
+# goal ends it too.
+#
+# `goal` and `when` are one of:
+#   { build = { building = "farm", count = 2, level = 3 } }  1 of each if left out
+#   { any_building = 3 }   a building of any type at this level
+#   { land = 2 }           this many claimed tiles
+#   { core_level = 2 }
+#   { ruins = 1 }          claimed ruins in this run
+#   { sailed = 1 }         how often the player has set sail, ever
+#   { upgrade = "blessing" }
+#   { new_run = 1 }        started another run after setting sail this often
+#   "full"                 more of something in store than fits
+
+[[steps]]
+id = "lumberjack"
+title = "Timber first"
+text = "Select the forest next to your core and build a lumberjack. You need timber for almost everything."
+goal = { build = { building = "lumberjack" } }
+
+[[steps]]
+id = "quarry"
+title = "Then stone"
+text = "Build a quarry on the hills. The numbers in the top corner show what you have, how much fits, and what comes in."
+goal = { build = { building = "quarry" } }
+
+[[steps]]
+id = "warehouse"
+title = "Room for more"
+text = "Your store holds only so much. When it is full, less and less comes in. Build a warehouse on the plains: it makes room for everything, also while you are away."
+goal = { build = { building = "warehouse" } }
+
+[[steps]]
+id = "land"
+title = "More land"
+text = "Select a tile with a plus and claim it. Every claim makes the next one more expensive, so look at what the land is good for. Forests are for timber, hills for stone and metal."
+goal = { land = 2 }
+
+[[steps]]
+id = "level_3"
+title = "Better buildings"
+text = "Select a building to upgrade it. A new building needs land, but an upgrade doesn't. Bring one to level 3."
+goal = { any_building = 3 }
+
+[[steps]]
+id = "core_2"
+title = "The core"
+text = "Select the core in the middle. Its level decides how far away you can claim land, and it raises all income. Upgrade it to level 2. If the price is more than you can store, upgrade your warehouse first."
+goal = { core_level = 2 }
+
+[[steps]]
+id = "mine"
+title = "Metal"
+text = "Build a mine on hills. Larger warehouses and the next level of the core need metal."
+goal = { build = { building = "mine" } }
+
+[[steps]]
+id = "farm"
+title = "Food"
+text = "Build a farm on fields. The core needs food, and so do lumberjacks, quarries and mines from level 6 on."
+goal = { build = { building = "farm" } }
+
+[[steps]]
+id = "big_warehouse"
+title = "Save up"
+text = "The next level of the core costs far more than you can store. Upgrade your warehouse to level 5. Until then, keep making your other buildings better too."
+goal = { build = { building = "warehouse", level = 5 } }
+
+[[steps]]
+id = "core_3"
+title = "The first relics"
+text = "Upgrade the core to level 3. From then on, this run is worth relics. They are the only thing that you keep."
+goal = { core_level = 3 }
+
+[[steps]]
+id = "sail"
+title = "Set sail"
+text = "A ship is ready. Setting sail ends this run: you lose your land and buildings, but the relics buy upgrades that last forever. You can also stay for more relics first, such as those in ruins."
+goal = { sailed = 1 }
+
+[[steps]]
+id = "blessing"
+title = "The shrine"
+text = "Relics buy upgrades here, and they work in every run from now on. Start in the middle: that one speeds up everything, and all others grow from it."
+goal = { upgrade = "blessing" }
+
+[[steps]]
+id = "new_run"
+title = "And again"
+text = "Spend the rest of your relics as you like, or save them. Then start a new run. It will go faster, but the next ship also wants more relics."
+goal = { new_run = 1 }
+
+# Hints
+
+[[steps]]
+id = "full"
+title = "Your store is full"
+text = "What is red is more than fits. The more there is, the less comes in, and at three times what fits nothing does. Spend some, or make room with a warehouse."
+when = "full"
+
+[[steps]]
+id = "ruins"
+title = "Ruins"
+text = "There are ruins on this island. Claim the land first and then the ruins themselves, for metal. They give relics when you set sail, and those farther away give more."
+when = { core_level = 2 }
+goal = { ruins = 1 }
+
+[[steps]]
+id = "neighbours"
+title = "Good neighbours"
+text = "A lumber mill makes nothing itself. It raises the income of every lumberjack next to it, so look for a tile with many of them around it."
+when = { upgrade = "lumber_mill" }
+goal = { build = { building = "lumber_mill" } }
+
+[[steps]]
+id = "church"
+title = "Churches"
+text = "A church gives relics for each of its levels, and slowly makes faith, which turns into more relics. It is very expensive, so it is for long runs. It needs plains."
+when = { core_level = 4 }
+goal = { build = { building = "church" } }
+
+[[steps]]
+id = "market"
+title = "Markets"
+text = "A market sells some of what you have too much of, and buys what you have room for. You get only half as much for it, but otherwise it would be lost."
+when = { upgrade = "market" }
+goal = { build = { building = "market" } }

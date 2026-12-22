@@ -2,7 +2,7 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
-import type { Action, Choices, Cost, Inspection, Preview, Reason, Result, Shrine, View } from "./types"
+import type { Action, Choices, Cost, Inspection, Preview, Reason, Result, Shrine, Tutorial, View } from "./types"
 
 const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
@@ -56,11 +56,13 @@ function firstGame(): Game {
 let game = firstGame()
 const readView = (): View => JSON.parse(game.view())
 const readShrine = (): Shrine => JSON.parse(game.shrine())
+const readTutorial = (): Tutorial => JSON.parse(game.tutorial())
 const readInspection = (): Inspection => JSON.parse(game.devInspect())
 
 export const view = shallowRef(readView())
 export const inspection = shallowRef(readInspection())
 export const shrine = shallowRef(readShrine())
+export const tutorial = shallowRef(readTutorial())
 /** Whether the player is looking at the shrine during a run. */
 export const visiting = ref(false)
 /** Relics that the last run brought, until the shrine has shown them arrive. */
@@ -69,6 +71,7 @@ export const arriving = ref(0)
 function refresh() {
   view.value = readView()
   inspection.value = readInspection()
+  tutorial.value = readTutorial()
 }
 
 /** Replaces the game. Shows the error and keeps the old one if that fails. */
@@ -169,6 +172,12 @@ export function waitFor(action: Action) {
   store()
 }
 
+/** Whether the tutorial is about this action, so that its button stands out. */
+export function isWanted(type: Action["type"], what?: string): boolean {
+  const { on, step } = tutorial.value
+  return on && step?.action === type && (step.what === null || what === undefined || step.what === what)
+}
+
 /** Unowned tiles next to yours: whether you can afford them now. */
 export const claims = computed(() => {
   const found = new Map<string, boolean>()
@@ -220,6 +229,7 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   run_not_ended: "Only possible after setting sail.",
   unknown_upgrade: "There is no such upgrade.",
   unknown_map: "There is no such map.",
+  unknown_hint: "There is no such hint.",
 }
 
 

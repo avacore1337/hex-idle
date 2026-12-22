@@ -38,6 +38,10 @@ pub enum Cheat {
         upgrade: String,
         level: u16,
     },
+    /// To this step, or past it if its goal is already reached.
+    JumpInTutorial {
+        step: String,
+    },
     /// Any tile on the map, even water.
     Own {
         tile: Hex,
@@ -56,6 +60,9 @@ pub enum Cheat {
 pub struct Preset {
     pub description: String,
     pub map: String,
+    /// Whether the tutorial is on.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tutorial: bool,
     /// The map's own seed if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u32>,
@@ -137,8 +144,9 @@ impl Preset {
             (None, Some(caps)) => cheats.push(Cheat::Fill { caps }),
             (None, None) => {}
         }
-        for cheat in cheats {
-            let action = Action::Cheat { cheat };
+        let actions = cheats.into_iter().map(|cheat| Action::Cheat { cheat });
+        let tutorial = Action::SetTutorial { on: self.tutorial };
+        for action in actions.chain([tutorial]) {
             game.dispatch(action.clone())
                 .map_err(|reason| format!("{action:?} isn't possible: {reason:?}"))?;
         }
@@ -159,6 +167,7 @@ impl Game {
         let preset = Preset {
             description: "Exported from the dev UI.".to_owned(),
             map: run.map_id.clone(),
+            tutorial: !self.state().meta.tutorial.off,
             seed: Some(run.seed),
             fill: None,
             empty_tiles: run.owned.iter().filter(empty).copied().collect(),
@@ -265,6 +274,14 @@ impl Game {
                 }
             }
             Cheat::Own { tile } => on_map(tile),
+            Cheat::JumpInTutorial { step } => {
+                let known = self.data().tutorial.steps.iter().any(|s| s.id == *step);
+                if known {
+                    Ok(())
+                } else {
+                    Err(Reason::UnknownHint)
+                }
+            }
             Cheat::Place {
                 tile,
                 building,

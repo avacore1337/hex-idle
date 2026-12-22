@@ -10,6 +10,7 @@ mod hex;
 mod income;
 mod map;
 mod save;
+mod tutorial;
 mod upgrades;
 
 pub use amount::Amount;
@@ -28,6 +29,7 @@ pub use game::{
 pub use hex::Hex;
 pub use map::{Map, generate};
 pub use save::{LoadError, Replay, Step};
+pub use tutorial::{BuildGoal, Goal, StepView, Tutorial, TutorialStep, TutorialView};
 pub use upgrades::{
     Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Upgrade, UpgradePlace, UpgradeView,
     Upgrades,

@@ -18,7 +18,7 @@ const FILES: DataFiles = DataFiles {
 
 /// Parses the game data that is built into the binary.
 pub fn embedded_data() -> Result<GameData, DataError> {
-    GameData::parse(FILES)
+    GameData::parse(FILES)?.with_tutorial(include_str!("../../../data/tutorial.toml"))
 }
 
 #[wasm_bindgen(js_name = Game)]
@@ -92,6 +92,11 @@ impl WasmGame {
     /// actions change it, so there is no need to ask again after `advance`.
     pub fn shrine(&self) -> Result<String, JsError> {
         Ok(serde_json::to_string(&self.0.shrine())?)
+    }
+
+    /// What to tell a new player now.
+    pub fn tutorial(&self) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.0.tutorial())?)
     }
 
     /// The run so far, for bug reports.

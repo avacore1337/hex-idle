@@ -27,6 +27,8 @@ struct Choices {
     terrain: BTreeMap<String, String>,
     /// By upgrade id, also those that the shrine still hides.
     upgrades: BTreeMap<String, UpgradeChoice>,
+    /// Id and title of the tutorial's steps, in order.
+    tutorial: Vec<(String, String)>,
 }
 
 #[derive(Serialize)]
@@ -55,7 +57,9 @@ impl WasmGame {
     pub fn dev_choices() -> Result<String, JsError> {
         let data = embedded_data()?;
         let presets = Preset::parse_all(PRESETS)?.into_iter();
+        let steps = data.tutorial.steps.into_iter();
         let choices = Choices {
+            tutorial: steps.map(|step| (step.id, step.title)).collect(),
             upgrades: data
                 .upgrades
                 .into_iter()

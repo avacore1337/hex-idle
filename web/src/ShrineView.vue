@@ -9,7 +9,7 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 import { computed, onUnmounted, ref, watch } from "vue"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
-import { arriving, dispatch, freePurchases, shrine, view, visiting } from "./game"
+import { arriving, dispatch, freePurchases, isWanted, shrine, view, visiting } from "./game"
 import { position, spots, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
@@ -233,6 +233,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           v-for="(name, map) in starts"
           :key="map"
           class="go"
+          :class="{ wanted: isWanted('start_run') }"
           @click="dispatch({ type: 'start_run', map })"
         >
           {{ name }}
@@ -313,7 +314,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           v-for="node in nodes"
           :key="node.id"
           class="node"
-          :class="[node.status, { owned: node.level > 0, middle: node.isMiddle }]"
+          :class="[node.status, { owned: node.level > 0, middle: node.isMiddle, wanted: isWanted('buy_upgrade', node.id) }]"
           :style="{ '--x': node.x, '--y': node.y, '--arm': node.colour }"
           :data-upgrade="node.id"
           :aria-label="node.name"

@@ -50,6 +50,59 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("no")
 })
 
+test("the tutorial leads the way", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const card = page.getByRole("region", { name: "Tutorial" })
+  const pointed = page.locator(".overlay .wanted")
+  await expect(card).toContainText("Timber first")
+  await expect(card).toContainText("Step 1 of 13")
+  await expect(pointed).toHaveCount(1)
+
+  await tile(page, "1,-1").click()
+  await expect(button(page, "Lumberjack")).toHaveClass(/wanted/)
+  await button(page, "Lumberjack").click()
+  await expect(card).toContainText("Then stone")
+  // The step survives a reload.
+  await page.reload()
+  await expect(card).toContainText("Then stone")
+
+  // It can be hidden, and what you do still counts.
+  await button(page, "Hide tutorial").click()
+  await expect(card).toHaveCount(0)
+  await expect(pointed).toHaveCount(0)
+  await button(page, "Skip until affordable").click()
+  await tile(page, "0,-1").click()
+  await button(page, "2× cap").click()
+  await button(page, "Quarry").click()
+  await button(page, "Show tutorial").click()
+
+  // A hint comes first, and can be clicked away.
+  await expect(card).toContainText("Your store is full")
+  await button(page, "Got it").click()
+  await expect(card).toContainText("Room for more")
+})
+
+test("the tutorial goes on at the shrine", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const card = page.getByRole("region", { name: "Tutorial" })
+  await page.getByLabel("Tutorial step").selectOption("Set sail")
+  await button(page, "Go to step").click()
+  await expect(card).toContainText("Set sail")
+  await page.getByLabel("core level").fill("3")
+  await button(page, "Set core level").click()
+  await button(page, "Got it").click()
+  const sail = page.getByRole("button", { name: /^Set sail/ })
+  await expect(sail).toHaveClass(/wanted/)
+  await sail.click()
+  await button(page, "Yes, set sail").click()
+  await expect(card).toContainText("The shrine")
+  await page.locator('[data-upgrade="blessing"]').click()
+  await expect(card).toContainText("And again")
+  await button(page, "Start a new run").click()
+  // That was the last one.
+  await expect(card).toHaveCount(0)
+})
+
 test("time runs at the chosen speed and stops when paused", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const tick = page.locator("dt:text-is('Tick') + dd")

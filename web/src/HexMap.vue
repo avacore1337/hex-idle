@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
 import { useCamera } from "./camera"
-import { check, choices, claims, planningCore, preview, selected, showPictures, shrine, view } from "./game"
+import { check, choices, claims, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
 import { FRAME_ON_TILE, pictures } from "./pictures"
 
 const SIZE = 40
@@ -86,6 +86,9 @@ const BUILDING_SIZE = 0.87
 // The pictures look at the ground from an angle, which makes it less high.
 const squash = computed(() => (showPictures.value ? Math.sin((TILT * Math.PI) / 180) : 1))
 
+/** Where the tutorial points to. */
+const wanted = computed(() => new Set(tutorial.value.on ? tutorial.value.step?.tiles : []))
+
 const tiles = computed(() =>
   Object.entries(view.value.tiles)
     .map(([id, tile]) => {
@@ -107,6 +110,7 @@ const tiles = computed(() =>
         state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
         opening: opening.value.has(id),
+        wanted: wanted.value.has(id),
         border: tile.owned ? border(q, r) : "",
         // The name is only needed if there is no picture.
         lines: [
@@ -210,6 +214,12 @@ function select(tile: string) {
         :transform="`translate(${tile.x} ${tile.y})`"
         class="overlay"
       >
+        <polygon
+          v-if="tile.wanted"
+          :points="outline"
+          :transform="`scale(1 ${squash})`"
+          class="wanted"
+        />
         <g v-if="tile.state === 'claimable'" class="buy">
           <circle r="7" />
           <path d="M-3.5 0H3.5M0 -3.5V3.5" />

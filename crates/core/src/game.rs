@@ -7,6 +7,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
+use crate::tutorial::Progress;
 use crate::{
     Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Map, PerResource, Ruins, RuinsPrize, Step,
     generate,
@@ -43,6 +44,8 @@ pub(crate) struct Meta {
     /// The highest level of the core in any run. 0 until the first upgrade.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) best_core_level: u32,
+    #[serde(default, skip_serializing_if = "Progress::is_new")]
+    pub(crate) tutorial: Progress,
     /// Whether dev cheats were ever used. Left out of normal saves.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cheated: bool,
@@ -119,6 +122,14 @@ pub enum Action {
     StartRun {
         map: String,
     },
+    /// Clicks a hint of the tutorial away.
+    DismissHint {
+        step: String,
+    },
+    /// Shows or hides the tutorial.
+    SetTutorial {
+        on: bool,
+    },
     #[cfg(feature = "dev")]
     Cheat {
         cheat: crate::Cheat,
@@ -167,6 +178,7 @@ pub enum Reason {
     RunNotEnded,
     UnknownUpgrade,
     UnknownMap,
+    UnknownHint,
     NotEnoughRelics {
         missing: u32,
     },
@@ -363,6 +375,11 @@ impl Game {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn state_mut(&mut self) -> &mut State {
+        &mut self.state
+    }
+
     pub(crate) fn state(&self) -> &State {
         &self.state
     }
@@ -437,7 +454,7 @@ impl Game {
         self.diff(self.revealed())
     }
 
-    fn revealed(&self) -> impl Iterator<Item = Hex> {
+    pub(crate) fn revealed(&self) -> impl Iterator<Item = Hex> {
         let revealed = self.state.meta.revealed.get(&self.state.run.map_id);
         revealed.into_iter().flatten().copied()
     }
@@ -483,6 +500,7 @@ impl Game {
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
         let between_runs = match action {
             Action::BuyUpgrade { .. } | Action::StartRun { .. } => true,
+            Action::DismissHint { .. } | Action::SetTutorial { .. } => self.state.run.ended,
             #[cfg(feature = "dev")]
             Action::Cheat { .. } => self.state.run.ended,
             _ => false,
@@ -503,6 +521,8 @@ impl Game {
                 self.check_upgrade(upgrade).map(|()| PerResource::default())
             }
             Action::StartRun { map } => self.check_map(map).map(|()| PerResource::default()),
+            Action::DismissHint { step } if !self.is_hint(step) => Err(Reason::UnknownHint),
+            Action::DismissHint { .. } | Action::SetTutorial { .. } => Ok(PerResource::default()),
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
         }
@@ -595,6 +615,8 @@ impl Game {
         self.state.run.stock = self.state.run.stock.minus(&cost);
         self.state.meta.relics = self.state.meta.relics.saturating_sub(relics);
         let changed = self.apply(action);
+        let done = self.newly_done();
+        self.state.meta.tutorial.done.extend(done);
         Ok(self.diff(changed))
     }
 
@@ -647,6 +669,14 @@ impl Game {
                 *self = Game::on_map(self.data.clone(), &map, seed, layout, given, meta);
                 self.revealed().collect()
             }
+            Action::DismissHint { step } => {
+                self.state.meta.tutorial.done.insert(step);
+                Vec::new()
+            }
+            Action::SetTutorial { on } => {
+                self.state.meta.tutorial.off = !on;
+                Vec::new()
+            }
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.apply_cheat(cheat),
         }
@@ -675,6 +705,19 @@ impl Game {
                 all
             }
             Cheat::Own { tile } => self.take(tile),
+            Cheat::JumpInTutorial { step } => {
+                let steps = self.data.tutorial.steps.iter();
+                let before = steps.take_while(|other| other.id != step);
+                self.state.meta.tutorial = Progress {
+                    // Hints only depend on `when`.
+                    done: before
+                        .filter(|step| step.when.is_none())
+                        .map(|step| step.id.clone())
+                        .collect(),
+                    off: false,
+                };
+                Vec::new()
+            }
             Cheat::SetRelics { relics } => {
                 self.state.meta.relics = relics;
                 Vec::new()
@@ -927,7 +970,7 @@ impl Game {
     }
 
     /// What can still be claimed on this tile of the map.
-    fn ruins(&self, tile: Hex) -> Option<&RuinsPrize> {
+    pub(crate) fn ruins(&self, tile: Hex) -> Option<&RuinsPrize> {
         if self.state.run.claimed_ruins.contains(&tile) {
             return None;
         }
@@ -940,7 +983,7 @@ impl Game {
     }
 
     /// What the tile is now.
-    fn terrain(&self, tile: Hex) -> &String {
+    pub(crate) fn terrain(&self, tile: Hex) -> &String {
         match self.ruins_at_start(tile) {
             Some(ruins) if self.state.run.claimed_ruins.contains(&tile) => &ruins.becomes,
             _ => &self.state.run.map[&tile],
@@ -1008,7 +1051,7 @@ impl Game {
 
     /// How much of each resource fits before the soft cap sets in, rounded
     /// down to a whole number of units.
-    fn cap(&self) -> PerResource<Amount> {
+    pub(crate) fn cap(&self) -> PerResource<Amount> {
         let base = self.data.economy.base_cap;
         let base = base.saturating_add(self.bonuses.core_storage);
         let mut cap = PerResource::default().map(|_| base);

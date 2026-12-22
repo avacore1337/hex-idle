@@ -7,7 +7,8 @@ import RelicPanel from "./RelicPanel.vue"
 import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
-import { elsewhere, message, view, visiting } from "./game"
+import TutorialCard from "./TutorialCard.vue"
+import { dispatch, elsewhere, message, tutorial, view, visiting } from "./game"
 
 const reload = () => location.reload()
 
@@ -26,6 +27,7 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
     <div class="stage">
       <HexMap />
       <ShrineView v-if="view.ended || visiting" />
+      <TutorialCard />
     </div>
     <div class="side">
       <BonusSummary v-if="view.ended" />
@@ -35,6 +37,13 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
         <TilePanel />
       </template>
       <p class="message" role="status">{{ message }}</p>
+      <button
+        v-if="!tutorial.on"
+        class="small"
+        @click="dispatch({ type: 'set_tutorial', on: true })"
+      >
+        Show tutorial
+      </button>
     </div>
     <DevPanel />
     <button class="dev-menu" @click="showDev = !showDev">

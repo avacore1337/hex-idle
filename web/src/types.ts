@@ -10,6 +10,8 @@ export type Action =
   | { type: "set_sail" }
   | { type: "buy_upgrade"; upgrade: string }
   | { type: "start_run"; map: string }
+  | { type: "dismiss_hint"; step: string }
+  | { type: "set_tutorial"; on: boolean }
   | { type: "cheat"; cheat: Cheat }
 
 export type Cheat =
@@ -20,6 +22,7 @@ export type Cheat =
   | { type: "set_relics"; relics: number }
   | { type: "set_upgrade"; upgrade: string; level: number }
   | { type: "set_core_level"; level: number }
+  | { type: "jump_in_tutorial"; step: string }
   | { type: "own"; tile: string }
   | { type: "place"; tile: string; building: string; level: number }
 
@@ -48,6 +51,7 @@ export type Reason =
         | "run_not_ended"
         | "unknown_upgrade"
         | "unknown_map"
+        | "unknown_hint"
     }
 
 export type Result<T> = { Ok: T } | { Err: Reason }
@@ -134,6 +138,25 @@ export interface Choices {
   terrain: Record<string, string>
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>
+  /** Id and title of each step, in order. */
+  tutorial: [string, string][]
+}
+
+export interface Tutorial {
+  on: boolean
+  step: {
+    id: string
+    title: string
+    text: string
+    /** Which one it is, and how many there are. `null` for hints. */
+    number: [number, number] | null
+    /** How much of the goal is done, and how much it takes. */
+    progress: [number, number] | null
+    /** The type of the action that helps, and which building or upgrade it is about. */
+    action: Action["type"] | null
+    what: string | null
+    tiles: string[]
+  } | null
 }
 
 export interface ExtraTerrain {

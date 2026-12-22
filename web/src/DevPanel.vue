@@ -24,6 +24,7 @@ const coreLevel = ref(2)
 const relics = ref(10)
 const upgrade = ref(Object.keys(choices.upgrades)[0] ?? "")
 const upgradeLevel = ref(1)
+const step = ref(choices.tutorial[0]?.[0] ?? "")
 
 const text = ref("")
 const copied = ref(false)
@@ -143,6 +144,12 @@ async function show(value: string) {
         <button @click="cheat({ type: 'set_upgrade', upgrade, level: upgradeLevel })">
           Set upgrade
         </button>
+      </div>
+      <div class="row">
+        <select v-model="step" aria-label="Tutorial step">
+          <option v-for="[id, title] in choices.tutorial" :key="id" :value="id">{{ title }}</option>
+        </select>
+        <button @click="cheat({ type: 'jump_in_tutorial', step })">Go to step</button>
       </div>
     </fieldset>
 

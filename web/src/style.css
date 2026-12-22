@@ -691,6 +691,78 @@ p {
   margin: 4px 0;
 }
 
+/* Tutorial */
+.tutorial {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  box-sizing: border-box;
+  width: min(340px, 100% - 24px);
+  padding: 10px 14px;
+  border: 1px solid #ffc46b;
+  border-radius: 8px;
+  background: #15181cf2;
+}
+
+.tutorial h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  color: #ffc46b;
+}
+
+.tutorial h2 span {
+  color: #9aa3ad;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.tutorial p {
+  margin: 6px 0 10px;
+}
+
+.tutorial .row {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tutorial .small {
+  margin-left: auto;
+}
+
+/* What the tutorial points to. */
+button.wanted:not(.node) {
+  outline: 2px solid #ffc46b;
+  animation: beckon 1.6s ease-in-out infinite;
+}
+
+.node.wanted > span {
+  animation: beckon 1.6s ease-in-out infinite;
+}
+
+.overlay .wanted {
+  fill: #ffc46b22;
+  stroke: #ffc46b;
+  stroke-width: 2.5;
+  stroke-dasharray: 9 5;
+  animation: beckon 1.6s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wanted,
+  .node.wanted > span {
+    animation: none !important;
+  }
+}
+
 /* Panels */
 .item {
   white-space: nowrap;

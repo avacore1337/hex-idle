@@ -8,10 +8,12 @@ import {
   describe,
   dispatch,
   freePurchases,
+  isWanted,
   planningCore,
   preview,
   selected,
   shrine,
+  tutorial,
   view,
   waitFor,
 } from "./game"
@@ -92,6 +94,12 @@ const options = computed(() => {
   })
 })
 
+/** Whether the tutorial asks for this, here. */
+function wanted({ type, ...rest }: Action): boolean {
+  const here = tutorial.value.step?.tiles.includes(selected.value) ?? false
+  return here && isWanted(type, "building" in rest ? rest.building : tile.value?.building?.building)
+}
+
 // A line that disappears under the mouse doesn't tell that the mouse has left.
 const stopPlanning = () => (planningCore.value = false)
 watch([selected, () => options.value.length], stopPlanning)
@@ -122,7 +130,7 @@ onUnmounted(stopPlanning)
         @pointerleave="planningCore = false"
       >
         <button
-          :class="{ danger: option.action.type === 'destroy' }"
+          :class="{ danger: option.action.type === 'destroy', wanted: wanted(option.action) }"
           :disabled="!option.ok"
           @click="dispatch(option.action)"
         >
