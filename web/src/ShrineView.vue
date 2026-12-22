@@ -23,10 +23,8 @@ const ARMS: Record<string, string> = {
   "-1,0": "#a06fd8",
 }
 const MIDDLE = "#ffc46b"
-const TIERS = ["Heart", "Tier I", "Tier II", "Tier III", "Tier IV", "Tier V"]
-
 /** The number of steps from the middle. */
-function tier(at: string): number {
+function steps(at: string): number {
   const [q = 0, r = 0] = at.split(",").map(Number)
   return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
 }
@@ -36,14 +34,6 @@ function colour(id: string | null): string {
   if (!upgrade) return MIDDLE
   return ARMS[upgrade.at] ?? colour(upgrade.requires)
 }
-
-/** A ring through all places of a tier. */
-const ring = (steps: number) =>
-  Object.keys(ARMS)
-    .map((at) => place(at))
-    .sort((a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x))
-    .map(({ x, y }) => `${x * steps},${y * steps}`)
-    .join(" ")
 
 const status = ({ cost, affordable }: Upgrade) =>
   cost === null ? "complete" : affordable ? "affordable" : "expensive"
@@ -60,7 +50,6 @@ const nodes = computed(() => {
       ...upgrade,
       ...place(upgrade.at),
       from: parent ? place(parent.at) : null,
-      tier: TIERS[tier(upgrade.at)] ?? `Tier ${tier(upgrade.at)}`,
       colour: colour(id),
       // What it leads to is a surprise, but not that there is more.
       hints: upgrade.level > 0 ? [] : upgrade.leads_to.map(place),
@@ -98,6 +87,14 @@ function onClick(id: string, buyable: boolean) {
   bought.value = { id, count: bought.value.count + 1 }
 }
 
+/** How many steps out to make room for. The tree gets smaller as it grows. */
+const reach = computed(() => {
+  const places = Object.values(shrine.value.upgrades).flatMap(({ at, level, leads_to }) =>
+    level > 0 ? [at] : [at, ...leads_to],
+  )
+  return Math.max(3, ...places.map(steps))
+})
+
 const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id))
 
 const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
@@ -131,13 +128,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
     </header>
 
     <div class="tree">
-      <div class="grid">
-        <svg viewBox="-4 -4 8 8" aria-hidden="true">
-          <g v-for="steps in 3" :key="steps" class="tier">
-            <polygon :points="ring(steps)" />
-            <!-- Halfway between two arms. -->
-            <text :x="steps * 0.75" :y="steps * ROW * 0.5">{{ TIERS[steps] }}</text>
-          </g>
+      <div class="grid" :style="{ '--reach': reach }">
+        <svg viewBox="-6 -6 12 12" aria-hidden="true">
           <template v-for="node in nodes" :key="node.id">
             <line
               v-if="node.from"
@@ -201,7 +193,6 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
           </template>
           <p v-if="shown.hints.length > 0">Opens up more</p>
-          <p class="tier">{{ shown.tier }}</p>
           <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
         </div>
       </div>

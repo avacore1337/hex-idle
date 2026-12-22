@@ -121,7 +121,7 @@ effect = { sight = 1 }
 name = "Volunteers"
 at = "-1,0"
 costs = [2, 4, 7, 11, 16]
-effect = { church_discount = 10 }
+effect = { discount = { building = "church", percent = 10 } }
 
 [more_relics]
 name = "Pilgrims"

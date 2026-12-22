@@ -451,8 +451,8 @@ fn rejects_upgrades_that_make_no_sense() {
             "unknown terrain",
         ),
         (
-            "church_discount = 10",
-            "church_discount = 20",
+            "percent = 10",
+            "percent = 20",
             "cheaper_churches.effect",
             "free",
         ),

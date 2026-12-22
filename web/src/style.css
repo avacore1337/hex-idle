@@ -342,22 +342,26 @@ p {
   container-type: size;
 }
 
-/* `--step` is the distance between neighbours. The tree reaches 3 steps out,
-   with half a node beyond that. */
+/* `--step` is the distance between neighbours. The tree reaches `--reach` steps
+   out, with half a node beyond that. */
 .grid {
-  --step: min(140px, 14cqw, 16cqh);
+  --step: min(
+    140px,
+    97cqw / (2 * var(--reach) + 0.8),
+    95cqh / (1.7321 * var(--reach) + 0.8)
+  );
   --size: calc(var(--step) * 0.68);
   position: absolute;
   left: 50%;
-  top: 54%;
+  top: 51%;
 }
 
 .grid svg {
   position: absolute;
   /* It is larger than the tree, and would cover the buttons above. */
   pointer-events: none;
-  width: calc(var(--step) * 8);
-  height: calc(var(--step) * 8);
+  width: calc(var(--step) * 12);
+  height: calc(var(--step) * 12);
   translate: -50% -50%;
 }
 
@@ -388,21 +392,6 @@ p {
 
 .node[aria-disabled="true"] {
   cursor: default;
-}
-
-/* The faint ring through all upgrades of a tier. */
-.grid .tier polygon {
-  fill: none;
-  stroke: #fff;
-  stroke-opacity: 0.12;
-  stroke-width: 0.02;
-}
-
-.grid .tier text {
-  fill: #c9c2e8;
-  font-size: 0.11px;
-  text-anchor: middle;
-  dominant-baseline: middle;
 }
 
 .grid line.owned {
@@ -516,10 +505,6 @@ p {
 
 .details p {
   margin: 0 0 4px;
-}
-
-.details .tier {
-  color: #c9c2e8;
 }
 
 .details strong {

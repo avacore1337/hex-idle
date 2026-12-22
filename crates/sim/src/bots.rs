@@ -140,13 +140,19 @@ struct Bot<'a> {
 /// If the map doesn't exist.
 pub fn play(data: &GameData, map: &str, plan: Plan) -> Log {
     let seed = data.maps[map].seed;
+    let game = Game::new(data.clone(), map, seed).expect("the map exists");
+    play_from(data, game, plan)
+}
+
+/// Plays on from the start of a run.
+pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
     let choices = match plan.style {
         Style::Careless { choices } => choices,
         Style::Planner { .. } => 0,
     };
     let mut bot = Bot {
         data,
-        game: Game::new(data.clone(), map, seed).expect("the map exists"),
+        game,
         plan,
         random: Random(choices),
         run: 1,

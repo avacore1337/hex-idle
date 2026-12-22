@@ -79,3 +79,12 @@ fn a_random_player_keeps_playing_until_it_can_sail() {
     let game = hex_sim::play_runs(&data, "first", 1, 1, 20, 2).unwrap();
     assert!(!game.view().ended);
 }
+
+#[test]
+fn every_upgrade_is_measured() {
+    let data = data();
+    let text = hex_sim::value::write(&data, "first", HOUR / 6);
+    let rows = text.lines().filter(|line| line.starts_with("| "));
+    // And the header.
+    assert_eq!(rows.count(), data.upgrades.len() + 1);
+}

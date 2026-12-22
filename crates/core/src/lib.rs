@@ -28,7 +28,9 @@ pub use game::{
 pub use hex::Hex;
 pub use map::{Map, generate};
 pub use save::{LoadError, Replay, Step};
-pub use upgrades::{Bonuses, Effect, ExtraTerrain, Fit, Shrine, Upgrade, UpgradeView, Upgrades};
+pub use upgrades::{
+    Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Upgrade, UpgradeView, Upgrades,
+};
 
 /// Simulation steps per second of game time.
 pub const TICKS_PER_SECOND: i64 = 10;

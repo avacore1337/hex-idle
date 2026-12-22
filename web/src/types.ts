@@ -133,6 +133,11 @@ export interface ExtraTerrain {
   terrain: string
 }
 
+export interface ForBuilding {
+  building: string
+  percent: number
+}
+
 /** What one level of an upgrade adds. Has exactly one of these. */
 export interface Effect {
   unlock?: string
@@ -142,7 +147,13 @@ export interface Effect {
   starting_stock?: Cost
   free_claims?: number
   sight?: number
-  church_discount?: number
+  discount?: ForBuilding
+  claim_discount?: number
+  core_discount?: number
+  boost?: ForBuilding
+  core_storage?: string
+  faith?: number
+  core_start?: number
   relics_per_church?: number
 }
 
@@ -170,7 +181,10 @@ export interface Shrine {
   /** Only those within reach. */
   upgrades: Record<string, Upgrade>
   /** All bought upgrades together. */
-  bonuses: Required<Omit<Effect, "unlock" | "terrain">> & {
+  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "discount" | "boost">> & {
+    /** By building id. */
+    discount: Record<string, number>
+    boost: Record<string, number>
     unlocked: string[]
     terrain: ExtraTerrain[]
   }

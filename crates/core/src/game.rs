@@ -268,6 +268,11 @@ impl fmt::Display for UnknownMap {
 
 impl std::error::Error for UnknownMap {}
 
+fn less(cost: &PerResource<Amount>, discount: u32) -> PerResource<Amount> {
+    let percent = 100_u32.saturating_sub(discount);
+    cost.map(|amount| percent_of(amount, percent))
+}
+
 impl Game {
     /// Pass the seed from `maps.toml` for the normal layout.
     pub fn new(
@@ -302,7 +307,7 @@ impl Game {
             tick: 0,
             owned: BTreeSet::new(),
             given: given.clone(),
-            core_level: 1,
+            core_level: 1 + bonuses.core_start,
             claimed_ruins: BTreeSet::new(),
             buildings: BTreeMap::new(),
             stock: data.economy.starting_stock.plus(&bonuses.starting_stock),
@@ -384,7 +389,10 @@ impl Game {
         let claims = self.state.run.owned.len() - 1 - self.state.run.given.len();
         // Free claims don't make the others more expensive.
         match claims.checked_sub(self.bonuses.free_claims as usize) {
-            Some(paid) => self.data.tables.claim.entry(paid),
+            Some(paid) => {
+                let cost = self.data.tables.claim.entry(paid)?;
+                Some(less(&cost, self.bonuses.claim_discount))
+            }
             None => Some(PerResource::default()),
         }
     }
@@ -401,11 +409,8 @@ impl Game {
     }
 
     fn discounted(&self, building: &str, cost: &PerResource<Amount>) -> PerResource<Amount> {
-        if self.data.buildings[building].faith_per_second.is_none() {
-            return cost.clone();
-        }
-        let percent = 100_u32.saturating_sub(self.bonuses.church_discount);
-        cost.map(|amount| percent_of(amount, percent))
+        let percent = self.bonuses.discount.get(building);
+        less(cost, percent.copied().unwrap_or(0))
     }
 
     /// The whole view: what a diff would be if everything had changed.
@@ -818,7 +823,7 @@ impl Game {
         placed
             .filter_map(|p| {
                 let rate = self.data.buildings[&p.building].faith_per_second?;
-                Some(per_tick(rate, p.level, 0))
+                Some(per_tick(rate, p.level, self.bonuses.faith))
             })
             .fold(Amount::ZERO, Amount::saturating_add)
     }
@@ -935,7 +940,7 @@ impl Game {
     fn core_upgrade_cost(&self) -> Option<PerResource<Amount>> {
         let levels = &self.data.economy.core_levels;
         let next = levels.get(usize::from(self.state.run.core_level))?;
-        Some(next.cost.clone())
+        Some(less(&next.cost, self.bonuses.core_discount))
     }
 
     /// The lowest level at which land this far away can be claimed. A run on an
@@ -950,6 +955,7 @@ impl Game {
     /// down to a whole number of units.
     fn cap(&self) -> PerResource<Amount> {
         let base = self.data.economy.base_cap;
+        let base = base.saturating_add(self.bonuses.core_storage);
         let mut cap = PerResource::default().map(|_| base);
         for placed in self.state.run.buildings.values() {
             if let Some(table) = &self.data.tables.buildings[&placed.building].capacity {
@@ -991,7 +997,9 @@ impl Game {
         placed
             .filter_map(|p| {
                 let boost = self.data.buildings[&p.building].boosts.as_ref()?;
-                (boost.building == building).then(|| u32::from(boost.percent) * u32::from(p.level))
+                let more = self.bonuses.boost.get(&p.building).copied().unwrap_or(0);
+                let percent = u32::from(boost.percent).saturating_add(more);
+                (boost.building == building).then(|| percent.saturating_mul(p.level.into()))
             })
             .sum()
     }
@@ -1793,6 +1801,60 @@ pub(crate) mod tests {
         let tile = Hex::CENTRE;
         game.dispatch(Action::Upgrade { tile }).unwrap();
         game.dispatch(Action::SetSail).unwrap();
+    }
+
+    #[test]
+    fn upgrades_change_prices_boosts_room_and_the_start() {
+        use crate::{Effect, ForBuilding};
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let level = data.economy.core_levels[0].clone();
+        data.economy.core_levels = vec![level; 3];
+        data.economy.core_levels[2].cost = units(200, 100);
+        let of = |building: &str, percent| ForBuilding {
+            building: building.to_owned(),
+            percent,
+        };
+        let effects = [
+            Effect::Discount(of("quarry", 50)),
+            Effect::ClaimDiscount(50),
+            Effect::CoreDiscount(50),
+            Effect::Boost(of("lumber_mill", 10)),
+            Effect::CoreStorage(Amount::parse("200").unwrap()),
+            Effect::CoreStart(1),
+            Effect::Faith(50),
+        ];
+        let before = Game::new(data.clone(), "test", 1).unwrap();
+        let half = |cost: PerResource<Amount>| cost.map(|amount| percent_of(amount, 50));
+        for (index, effect) in effects.into_iter().enumerate() {
+            let mut upgrade = data.upgrades["more_stone"].clone();
+            upgrade.effect = effect;
+            data.upgrades.insert(format!("new_{index}"), upgrade);
+        }
+        let mut meta = Meta::default();
+        for index in 0..7 {
+            meta.upgrades.insert(format!("new_{index}"), 1);
+        }
+        let map = before.state.run.map.clone();
+        let mut game = Game::on_map(data.into(), "test", 1, map, BTreeSet::new(), meta);
+
+        assert_eq!(game.build_cost("quarry"), half(before.build_cost("quarry")));
+        assert_eq!(game.build_cost("mine"), before.build_cost("mine"));
+        assert_eq!(game.claim_cost(), before.claim_cost().map(half));
+        assert_eq!(game.cap(), same(300));
+        assert_eq!(game.view().core.level, 2);
+        assert_eq!(game.view().core.upgrade_cost, Some(units(100, 50)));
+        let place = |building: &str| Placed {
+            building: building.to_owned(),
+            level: 2,
+        };
+        game.state.run.buildings.insert(EAST, place("lumberjack"));
+        let mill = Hex { q: 1, r: -1 };
+        game.state.run.buildings.insert(mill, place("lumber_mill"));
+        // 25% and 10% for each of the two levels.
+        assert_eq!(game.boost(EAST, "lumberjack"), 70);
+        game.state.run.buildings.insert(WEST, place("church"));
+        let rate = game.data.buildings["church"].faith_per_second.unwrap();
+        assert_eq!(game.faith_per_tick(), per_tick(rate, 2, 50));
     }
 
     /// Like `game`, but land 2 tiles away needs core level 2.

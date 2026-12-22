@@ -361,7 +361,12 @@ impl SourceData {
         data.economy.validate()?;
         validate_terrain(&data.terrain)?;
         validate_buildings(&data.buildings, &data.terrain)?;
-        upgrades::validate(&data.upgrades, &data.buildings, &data.terrain)?;
+        upgrades::validate(
+            &data.upgrades,
+            &data.buildings,
+            &data.terrain,
+            &data.economy.core_levels,
+        )?;
         data.costs.validate()?;
         validate_maps(&data)?;
         Ok(data)

@@ -19,6 +19,8 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
   report [folder]         let the bots play, and write reports/pacing.md; with
                           a folder, also write what they did as Parquet files
                           use `cargo run --release`
+  upgrades                measure how much time each upgrade saves, and write
+                          reports/upgrades.md; use `cargo run --release`
   bench                   time 30 simulated days; use `cargo run --release`";
 
 fn main() -> ExitCode {
@@ -28,6 +30,7 @@ fn main() -> ExitCode {
         ["check"] => check("data"),
         ["check", dir] => check(dir),
         ["bench"] => bench(),
+        ["upgrades"] => upgrades(),
         ["report"] => report(None),
         ["report", folder] => report(Some(folder)),
         ["record", dir, map, seed, choices, actions] => {
@@ -133,6 +136,15 @@ fn report(folder: Option<&str>) -> Result<(), String> {
             .map_err(|e| format!("error: {e}"))?;
     }
     println!("{}", report.text);
+    Ok(())
+}
+
+fn upgrades() -> Result<(), String> {
+    let text = hex_sim::value::write(&load("data")?, "first", 8 * bots::HOUR);
+    let failed = |e: std::io::Error| format!("error: {e}");
+    fs::create_dir_all("reports").map_err(failed)?;
+    fs::write("reports/upgrades.md", &text).map_err(failed)?;
+    println!("{text}");
     Ok(())
 }
 

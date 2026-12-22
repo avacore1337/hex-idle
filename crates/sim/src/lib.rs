@@ -3,6 +3,7 @@
 pub mod bots;
 mod parquet;
 pub mod report;
+pub mod value;
 
 use std::fs;
 use std::path::Path;

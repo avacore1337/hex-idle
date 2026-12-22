@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Buildings, Terrains};
-use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
+use crate::{
+    Action, Amount, CoreLevel, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason,
+};
 
 /// `upgrades.toml`, by upgrade id.
 pub type Upgrades = BTreeMap<String, Upgrade>;
@@ -37,8 +39,20 @@ pub enum Effect {
     StartingStock(PerResource<Amount>),
     FreeClaims(u32),
     Sight(u32),
-    /// In percent, off everything that churches cost.
-    ChurchDiscount(u32),
+    /// How much less a building and its levels cost.
+    Discount(ForBuilding),
+    /// In percent, off the price of land.
+    ClaimDiscount(u32),
+    /// In percent, off the levels of the core.
+    CoreDiscount(u32),
+    /// Added to what each level of a boosting building gives.
+    Boost(ForBuilding),
+    /// More room in the core, for each resource.
+    CoreStorage(Amount),
+    /// In percent, on all faith.
+    Faith(u32),
+    /// Core levels that a run starts with, above the first.
+    CoreStart(u16),
     RelicsPerChurch(u32),
 }
 
@@ -48,6 +62,13 @@ pub enum Effect {
 pub struct ExtraTerrain {
     pub building: String,
     pub terrain: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForBuilding {
+    pub building: String,
+    pub percent: u32,
 }
 
 /// Everything that the bought upgrades give together.
@@ -60,7 +81,15 @@ pub struct Bonuses {
     pub starting_stock: PerResource<Amount>,
     pub free_claims: u32,
     pub sight: u32,
-    pub church_discount: u32,
+    /// In percent, by building id.
+    pub discount: BTreeMap<String, u32>,
+    pub claim_discount: u32,
+    pub core_discount: u32,
+    /// In percent, by building id.
+    pub boost: BTreeMap<String, u32>,
+    pub core_storage: Amount,
+    pub faith: u32,
+    pub core_start: u16,
     pub relics_per_church: u32,
 }
 
@@ -78,7 +107,22 @@ impl Effect {
             }
             Effect::FreeClaims(claims) => Effect::FreeClaims(times(*claims)),
             Effect::Sight(steps) => Effect::Sight(times(*steps)),
-            Effect::ChurchDiscount(percent) => Effect::ChurchDiscount(times(*percent)),
+            Effect::Discount(discount) => Effect::Discount(ForBuilding {
+                building: discount.building.clone(),
+                percent: times(discount.percent),
+            }),
+            Effect::ClaimDiscount(percent) => Effect::ClaimDiscount(times(*percent)),
+            Effect::CoreDiscount(percent) => Effect::CoreDiscount(times(*percent)),
+            Effect::Boost(boost) => Effect::Boost(ForBuilding {
+                building: boost.building.clone(),
+                percent: times(boost.percent),
+            }),
+            Effect::CoreStorage(room) => {
+                let all = (0..levels).fold(Amount::ZERO, |sum, _| sum.saturating_add(*room));
+                Effect::CoreStorage(all)
+            }
+            Effect::Faith(percent) => Effect::Faith(times(*percent)),
+            Effect::CoreStart(more) => Effect::CoreStart(more.saturating_mul(levels)),
             Effect::RelicsPerChurch(relics) => Effect::RelicsPerChurch(times(*relics)),
         }
     }
@@ -112,7 +156,24 @@ impl Bonuses {
             Effect::StartingStock(stock) => self.starting_stock = self.starting_stock.plus(stock),
             Effect::FreeClaims(claims) => add(&mut self.free_claims, claims),
             Effect::Sight(steps) => add(&mut self.sight, steps),
-            Effect::ChurchDiscount(percent) => add(&mut self.church_discount, percent),
+            Effect::Discount(discount) => {
+                let building = discount.building.clone();
+                add(
+                    self.discount.entry(building).or_default(),
+                    &discount.percent,
+                );
+            }
+            Effect::ClaimDiscount(percent) => add(&mut self.claim_discount, percent),
+            Effect::CoreDiscount(percent) => add(&mut self.core_discount, percent),
+            Effect::Boost(boost) => {
+                let building = boost.building.clone();
+                add(self.boost.entry(building).or_default(), &boost.percent);
+            }
+            Effect::CoreStorage(room) => {
+                self.core_storage = self.core_storage.saturating_add(*room);
+            }
+            Effect::Faith(percent) => add(&mut self.faith, percent),
+            Effect::CoreStart(more) => self.core_start = self.core_start.saturating_add(*more),
             Effect::RelicsPerChurch(relics) => add(&mut self.relics_per_church, relics),
         }
     }
@@ -262,8 +323,9 @@ pub(crate) fn validate(
     upgrades: &Upgrades,
     buildings: &Buildings,
     terrain: &Terrains,
+    core_levels: &[CoreLevel],
 ) -> Result<(), DataError> {
-    let mut discount: u32 = 0;
+    let mut total = Bonuses::default();
     let mut taken = BTreeSet::new();
     for (id, upgrade) in upgrades {
         let err = |field: &str, problem: String| {
@@ -309,15 +371,29 @@ pub(crate) fn validate(
                 "names an unknown terrain"
             }
             Effect::Unlock(_) | Effect::Terrain(_) if !once => "can only have one level",
-            Effect::ChurchDiscount(percent) => {
-                let levels = u32::try_from(upgrade.costs.len()).unwrap_or(u32::MAX);
-                discount = discount.saturating_add(percent.saturating_mul(levels));
-                if discount < 100 {
+            Effect::Discount(discount) if !known(&discount.building) => "names an unknown building",
+            Effect::Boost(boost)
+                if buildings
+                    .get(&boost.building)
+                    .is_none_or(|b| b.boosts.is_none()) =>
+            {
+                "names a building that doesn't boost others"
+            }
+            Effect::CoreStorage(room) if room.whole_units() != *room => {
+                "must be a whole number of units"
+            }
+            effect => {
+                total.add(&effect.times(u16::try_from(upgrade.costs.len()).unwrap_or(u16::MAX)));
+                let start = core_levels.get(usize::from(total.core_start));
+                let discounts = [&total.claim_discount, &total.core_discount];
+                if total.discount.values().chain(discounts).any(|&p| p >= 100) {
+                    "makes something free"
+                } else if start.is_none_or(|level| total.core_start > 0 && level.relics > 0) {
+                    "starts at a core level that gives relics, or doesn't exist"
+                } else {
                     continue;
                 }
-                "makes churches free"
             }
-            _ => continue,
         };
         return err("effect", problem.into());
     }

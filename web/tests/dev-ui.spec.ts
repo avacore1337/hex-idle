@@ -206,7 +206,7 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   await expect(plans).toHaveCount(0)
   await expect(button(page, "Quarry")).toBeEnabled()
   await expect(page.getByText("/ 33.07")).toBeVisible()
-  await expect(button(page, "Warehouse")).toHaveCount(0)
+  await expect(button(page, "Lumberjack")).toHaveCount(0)
   await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })
 
@@ -248,7 +248,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(upgrade("more_stone")).toHaveClass(/expensive/)
   // The test tool waits for elements that say they are disabled.
   await upgrade("more_stone").click({ force: true })
-  await expect(upgrade("more_stone")).toContainText("0/10")
+  await expect(upgrade("more_stone")).toContainText("0/5")
   await button(page, "Back to the map").click()
   await expect(shrine).toHaveCount(0)
 
@@ -264,17 +264,18 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(upgrade("mountain_quarry")).toHaveCount(0)
   await expect(upgrade("more_stone")).toHaveClass(/affordable/)
   await upgrade("more_stone").click()
-  await expect(page.getByRole("tooltip")).toContainText("Now: +15% stone")
-  await expect(page.getByRole("tooltip")).toContainText("Next: +30% stone")
+  await expect(page.getByRole("tooltip")).toContainText("Now: +25% stone")
+  await expect(page.getByRole("tooltip")).toContainText("Next: +50% stone")
   await upgrade("more_stone").click()
-  await expect(upgrade("much_more_stone")).toHaveClass(/expensive/)
-  await upgrade("much_more_stone").click({ force: true })
-  await expect(upgrade("much_more_stone")).toContainText("0/5")
   await upgrade("mountain_quarry").click()
   await expect(upgrade("mountain_quarry")).toHaveClass(/complete/)
+  await upgrade("more_stone").click()
+  await expect(upgrade("steady_stone")).toHaveClass(/expensive/)
+  await upgrade("steady_stone").click({ force: true })
+  await expect(upgrade("steady_stone")).toContainText("0/5")
   await expect(shrine).toContainText("5 relics to spend")
   const summary = page.getByRole("region", { name: "Your bonuses" })
-  await expect(summary).toContainText("+80% stone")
+  await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
 
   // Being between runs survives a reload.
@@ -285,7 +286,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator("dd").first()).toHaveText("5")
   await relics.getByText("Your bonuses").click()
-  await expect(relics).toContainText("+80% stone")
+  await expect(relics).toContainText("+125% stone")
 })
 
 test("the first run ends from core level 3 on, and the middle comes first", async ({ page }) => {
@@ -307,7 +308,7 @@ test("the first run ends from core level 3 on, and the middle comes first", asyn
   await expect(page.locator("[data-upgrade]")).toHaveCount(7)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   await upgrade("more_stone").click()
-  await expect(page.getByRole("tooltip")).toContainText("Tier I")
+  await expect(page.getByRole("tooltip")).toContainText("Better chisels")
   // One you own lights up under the mouse too.
   const background = () =>
     upgrade("more_stone").locator("span").evaluate((span) => getComputedStyle(span).background)
@@ -315,10 +316,12 @@ test("the first run ends from core level 3 on, and the middle comes first", asyn
   await upgrade("supplies").hover()
   expect(await background()).not.toBe(lit)
   // Nothing grows from the last one of an arm.
-  await upgrade("much_more_stone").hover()
-  await expect(page.getByRole("tooltip")).toContainText("Tier II")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Stonemasons")
+  await button(page, "Set upgrade").click()
+  await upgrade("gravel_pits").hover()
+  await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
   await expect(page.getByRole("tooltip")).not.toContainText("Opens up more")
-  await upgrade("smelter").hover()
+  await upgrade("more_metal").hover()
   await expect(page.getByRole("tooltip")).toContainText("Opens up more")
 })
 
@@ -354,13 +357,13 @@ test.describe("on a small touch screen", () => {
     const details = page.getByRole("tooltip")
     await upgrade("more_stone").tap()
     await expect(details).toContainText("Better chisels")
-    await expect(upgrade("more_stone")).toContainText("0/10")
+    await expect(upgrade("more_stone")).toContainText("0/5")
     await upgrade("supplies").tap()
     await expect(details).toContainText("Supplies")
     await expect(upgrade("supplies")).toContainText("0/3")
     await upgrade("supplies").tap()
     await expect(upgrade("supplies")).toContainText("1/3")
-    await expect(upgrade("more_stone")).toContainText("0/10")
+    await expect(upgrade("more_stone")).toContainText("0/5")
 
     // The whole button works, also its lower edge.
     const start = button(page, "Start a new run")

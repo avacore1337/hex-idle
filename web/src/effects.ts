@@ -28,15 +28,31 @@ export function effectLines(effect: Effect): string[] {
   if (claims) lines.push(`First ${claims === 1 ? "claim" : `${claims} claims`} free, without raising the price`)
   const sight = effect.sight
   if (sight) lines.push(`See ${sight} ${sight === 1 ? "tile" : "tiles"} further`)
-  if (effect.church_discount) lines.push(`Churches cost ${effect.church_discount}% less`)
+  if (effect.discount) {
+    const { building: id, percent } = effect.discount
+    lines.push(`${building(id)}: costs ${percent}% less`)
+  }
+  if (effect.boost) {
+    const { building: id, percent } = effect.boost
+    lines.push(`${building(id)}: +${percent}% more boost per level`)
+  }
+  if (Number(effect.core_storage ?? 0) > 0) lines.push(`+${Number(effect.core_storage)} room for everything`)
+  if (effect.claim_discount) lines.push(`Land costs ${effect.claim_discount}% less`)
+  if (effect.core_discount) lines.push(`Core levels cost ${effect.core_discount}% less`)
+  if (effect.core_start) lines.push(`Start with the core at level ${effect.core_start + 1}`)
+  if (effect.faith) lines.push(`+${effect.faith}% faith`)
   const relics = effect.relics_per_church
   if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)
   return lines
 }
 
-export function summary({ unlocked, terrain, ...bonuses }: Shrine["bonuses"]) {
+export function summary({ unlocked, terrain, discount, boost, ...bonuses }: Shrine["bonuses"]) {
+  const each = (kind: "discount" | "boost", all: Record<string, number>) =>
+    Object.entries(all).flatMap(([id, percent]) =>
+      effectLines({ [kind]: { building: id, percent } }),
+    )
   return {
-    bonuses: effectLines(bonuses),
+    bonuses: [...effectLines(bonuses), ...each("discount", discount), ...each("boost", boost)],
     unlocks: [
       ...unlocked.map(building),
       ...terrain.flatMap((extra) => effectLines({ terrain: extra })),
