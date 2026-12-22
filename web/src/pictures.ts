@@ -28,6 +28,13 @@ export function pictures(terrain: string, building?: string): Pictures | null {
 
 /** For a resource or `relics`. */
 export const icon = (name: string) => file(`icon-${name}`)
+/** Scenery for a section of the shrine. */
+export const scene = (section: string) => file(`scene-${section}`)
+/** The middle of the shrine grows with how many upgrades you own. */
+export function shrinePicture(owned: number) {
+  const stage = [6, 16, 32, 56].filter((needed) => owned >= needed).length + 1
+  return file(`shrine-${stage}`)
+}
 export const upgradeIcon = (id: string) => file(`upgrade-${id}`)
 
 // A tile is 2 units wide in the pictures, and √3 × 40 on the map.

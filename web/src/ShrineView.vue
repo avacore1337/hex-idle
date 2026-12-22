@@ -6,12 +6,11 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
-import middle from "./art/icon-shrine.webp"
+import { computed, onUnmounted, ref } from "vue"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
-import { dispatch, freePurchases, shrine, view, visiting } from "./game"
-import { icon, upgradeIcon } from "./pictures"
+import { arriving, dispatch, freePurchases, shrine, view, visiting } from "./game"
+import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
 // Distances are in steps between neighbours on the hex grid.
@@ -48,6 +47,10 @@ interface Point {
 /** Lines between clusters are thicker. */
 const isTrunk = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) > 1.1
 
+const ownedCount = computed(
+  () => Object.values(shrine.value.upgrades).filter(({ level }) => level > 0).length,
+)
+
 const nodes = computed(() => {
   const { upgrades } = shrine.value
   const visible = new Set(Object.values(upgrades).map(({ at }) => at))
@@ -76,7 +79,8 @@ const nodes = computed(() => {
       colour: SECTIONS[upgrade.section] ?? MIDDLE,
       status: status(upgrade),
       canBuy: canBuy(upgrade),
-      icon: upgradeIcon(id) ?? (upgrade.at === "0,0" ? middle : undefined),
+      isMiddle: upgrade.at === "0,0",
+      icon: upgrade.at === "0,0" ? shrinePicture(ownedCount.value) : upgradeIcon(id),
     }
   })
 })
@@ -89,8 +93,49 @@ const regions = computed(() =>
       colour,
       nodes: nodes.value.filter((node) => node.section === section),
     }))
+    // Brighter the more of it you own.
+    .map((region) => {
+      const owned = region.nodes.filter(({ level }) => level > 0).length
+      return { ...region, opacity: 0.18 + 0.27 * (owned / Math.max(1, region.nodes.length)) }
+    })
     .filter((region) => region.nodes.length > 0),
 )
+
+const NEIGHBOURS = ["1,0", "0,1", "-1,1", "-1,0", "0,-1", "1,-1"].map(position)
+
+/** How far a point is from a line. */
+function distance(point: Point, from: Point, to: Point): number {
+  const [dx, dy] = [to.x - from.x, to.y - from.y]
+  const along = ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)
+  const part = Math.min(1, Math.max(0, along))
+  return Math.hypot(from.x + dx * part - point.x, from.y + dy * part - point.y)
+}
+
+/** Something grows beside each upgrade that you own, where there is room. */
+const scenery = computed(() => {
+  const lines = nodes.value.flatMap((node) => [
+    ...node.from.map((from) => [from, node] as const),
+    ...node.hints.map((hint) => [node, hint] as const),
+  ])
+  const placed: (Point & { picture: string; section: string })[] = []
+  nodes.value.forEach((node, index) => {
+    const picture = scene(node.section)
+    if (node.level === 0 || !picture) return
+    // Starts in another direction for each, or it would look like a pattern.
+    for (let turn = 0; turn < 6; turn++) {
+      const step = NEIGHBOURS[(index + turn) % 6]!
+      const spot = { x: node.x + step.x, y: node.y + step.y }
+      const taken = [...nodes.value, ...placed].some(
+        (other) => Math.hypot(other.x - spot.x, other.y - spot.y) < 0.9,
+      )
+      if (taken || lines.some(([from, to]) => distance(spot, from, to) < 0.42)) continue
+      placed.push({ ...spot, picture, section: node.section })
+      return
+    }
+  })
+  // The nearest last, so that it covers what is behind it.
+  return placed.sort((a, b) => a.y - b.y)
+})
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   // So that the first cluster of each section fits.
@@ -148,6 +193,26 @@ function onClick(id: string, buyable: boolean) {
   bought.value = { id, count: bought.value.count + 1 }
 }
 
+// The relics of the last run fly to the counter, which counts them.
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+const brought = calm ? 0 : arriving.value
+arriving.value = 0
+const FLYING = 1400
+const flying = ref(Math.min(brought, 16))
+const counted = ref(brought > 0 ? 0 : 1)
+if (brought > 0) {
+  const start = performance.now()
+  let frame = requestAnimationFrame(function count(now) {
+    counted.value = Math.min(1, Math.max(0, (now - start) / FLYING))
+    if (counted.value < 1) frame = requestAnimationFrame(count)
+    else flying.value = 0
+  })
+  onUnmounted(() => cancelAnimationFrame(frame))
+}
+const relicsShown = computed(
+  () => view.value.relics.owned - Math.round(brought * (1 - counted.value)),
+)
+
 const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id))
 
 /** The buttons that start a run, by map. */
@@ -168,8 +233,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         <h1>Shrine</h1>
         <p>
           <img class="small-icon" :src="icon('relics')" alt="" />
-          <strong>{{ view.relics.owned }}</strong>
-          {{ view.relics.owned === 1 ? "relic" : "relics" }} to spend.
+          <strong>{{ relicsShown }}</strong>
+          {{ relicsShown === 1 ? "relic" : "relics" }} to spend.
           <template v-if="!view.ended">You can buy upgrades after setting sail.</template>
         </p>
         <p class="legend">
@@ -213,13 +278,16 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             :key="region.section"
             class="region"
             :data-section="region.section"
-            :style="{ '--arm': region.colour }"
+            :style="{ '--arm': region.colour, opacity: region.opacity }"
           >
             <template v-for="node in region.nodes" :key="node.id">
               <circle :cx="node.x" :cy="node.y" r="0.95" />
               <template v-for="(from, index) in node.from" :key="index">
                 <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
               </template>
+            </template>
+            <template v-for="spot in scenery" :key="`${spot.x},${spot.y}`">
+              <circle v-if="spot.section === region.section" :cx="spot.x" :cy="spot.y" r="0.8" />
             </template>
           </g>
           <template v-for="node in nodes" :key="node.id">
@@ -243,6 +311,14 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             />
           </template>
         </svg>
+        <img
+          v-for="spot in scenery"
+          :key="`${spot.x},${spot.y}`"
+          class="scenery"
+          :src="spot.picture"
+          alt=""
+          :style="{ '--x': spot.x, '--y': spot.y }"
+        />
         <div
           v-if="flash"
           :key="bought.count"
@@ -253,7 +329,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           v-for="node in nodes"
           :key="node.id"
           class="node"
-          :class="[node.status, { owned: node.level > 0 }]"
+          :class="[node.status, { owned: node.level > 0, middle: node.isMiddle }]"
           :style="{ '--x': node.x, '--y': node.y, '--arm': node.colour }"
           :data-upgrade="node.id"
           :aria-label="node.name"
@@ -265,8 +341,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           @blur="shownId = ''"
           @click="onClick(node.id, node.canBuy)"
         >
-          <span><img v-if="node.icon" :src="node.icon" alt="" /></span>
-          <small>{{ node.level }}/{{ node.max_level }}</small>
+          <span><img v-if="node.icon" :key="node.icon" :src="node.icon" alt="" /></span>
+          <small v-if="!node.isMiddle || node.level === 0">{{ node.level }}/{{ node.max_level }}</small>
         </button>
         <div
           v-if="shown"
@@ -291,6 +367,17 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
         </div>
       </div>
+    </div>
+    <div v-if="flying > 0" class="flight" aria-hidden="true">
+      <img class="ship" :src="icon('ship')" alt="" />
+      <img
+        v-for="number in flying"
+        :key="number"
+        class="relic"
+        :src="icon('relics')"
+        alt=""
+        :style="{ '--number': number, '--side': ((number * 5) % 7) - 3 }"
+      />
     </div>
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>

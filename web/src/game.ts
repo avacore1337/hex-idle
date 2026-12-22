@@ -63,6 +63,8 @@ export const inspection = shallowRef(readInspection())
 export const shrine = shallowRef(readShrine())
 /** Whether the player is looking at the shrine during a run. */
 export const visiting = ref(false)
+/** Relics that the last run brought, until the shrine has shown them arrive. */
+export const arriving = ref(0)
 
 function refresh() {
   view.value = readView()
@@ -82,6 +84,7 @@ function replace(create: () => Game): boolean {
   message.value = ""
   selected.value = "0,0"
   visiting.value = false
+  arriving.value = 0
   keepStored = false
   shrine.value = readShrine()
   refresh()
@@ -121,6 +124,7 @@ export function preview(action: Action): Preview | null {
 }
 
 export function dispatch(action: Action) {
+  const relicsBefore = view.value.relics.owned
   let result: Result<View>
   try {
     result = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
@@ -138,6 +142,9 @@ export function dispatch(action: Action) {
   }
   shrine.value = readShrine()
   refresh()
+  if ("Ok" in result && action.type === "set_sail") {
+    arriving.value = view.value.relics.owned - relicsBefore
+  }
   store()
 }
 

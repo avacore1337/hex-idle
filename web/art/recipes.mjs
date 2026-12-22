@@ -14,6 +14,35 @@ const green = { tint: "#a9d683" }
 
 const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
 
+// The shrine's island is made of seven small tiles.
+const SMALL = 0.36
+const tile = ([x, z], ground, ...things) => [
+  [ground[0], { ...ground[1], at: [x, z], scale: SMALL }],
+  ...things.map(([name, { at = [0, 0], y = 0, scale = 1, ...rest } = {}]) => [
+    name,
+    { ...rest, at: [x + at[0] * SMALL, z + at[1] * SMALL], y: y * SMALL, scale: scale * SMALL },
+  ]),
+]
+const [EAST, WEST] = [[2 * SMALL, 0], [-2 * SMALL, 0]]
+const [NORTH_WEST, NORTH_EAST] = [[-SMALL, -SMALL * Math.sqrt(3)], [SMALL, -SMALL * Math.sqrt(3)]]
+const [SOUTH_WEST, SOUTH_EAST] = [[-SMALL, SMALL * Math.sqrt(3)], [SMALL, SMALL * Math.sqrt(3)]]
+const MIDDLE = [0, 0]
+const shrineTile = tile(MIDDLE, grass, ["building_shrine_blue", { scale: 1.45 }])
+const island = {
+  woods: tile(WEST, grass, ["trees_A_medium", { scale: 0.9 }]),
+  rocks: tile(EAST, rock, ["mountain_C", { scale: 0.85 }]),
+  field: tile(SOUTH_EAST, soil, ["building_grain", { scale: 0.9 }]),
+  camp: tile(SOUTH_WEST, grass, ["building_tent_blue", { scale: 1.3 }]),
+  forge: tile(NORTH_EAST, rock, ["building_blacksmith_blue", { scale: 1.2 }]),
+  homes: tile(NORTH_WEST, grass, ["building_home_A_blue", { scale: 1.3 }]),
+  mill: tile(SOUTH_EAST, soil, ["building_windmill_blue", { scale: 1.1 }]),
+  market: tile(SOUTH_WEST, grass, ["building_market_blue", { scale: 1.1 }]),
+  church: tile(NORTH_WEST, grass, ["building_church_blue", { scale: 1.3 }]),
+  tower: tile(NORTH_EAST, rock, ["building_tower_A_blue", { scale: 1.3 }]),
+  mine: tile(EAST, rock, ["building_mine_blue", { scale: 0.9 }]),
+  castle: tile(MIDDLE, grass, ["building_castle_blue", { scale: 0.75, at: [0, -0.25] }], ["building_shrine_blue", { scale: 0.9, at: [0, 0.7] }]),
+}
+
 export const sprites = {
   "base-plains": [grass],
   "base-fields": [soil],
@@ -134,6 +163,34 @@ export const sprites = {
   // For the panels, not the map.
   "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
   "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
+
+  // The middle of the shrine, which grows with what you own there.
+  "shrine-1": [["hex_grass", { ...green, scale: 0.62 }], ["building_shrine_blue", { scale: 0.85 }]],
+  "shrine-2": [...shrineTile, ...island.woods, ...island.rocks],
+  "shrine-3": [...shrineTile, ...island.woods, ...island.rocks, ...island.field, ...island.camp],
+  "shrine-4": [...shrineTile, ...island.woods, ...island.rocks, ...island.mill, ...island.camp, ...island.forge, ...island.homes],
+  "shrine-5": [...island.castle, ...island.woods, ...island.mine, ...island.mill, ...island.market, ...island.tower, ...island.church],
+
+  // Scenery beside the upgrades that you own, by section.
+  "scene-wood": [["trees_A_medium", { scale: 0.95 }]],
+  "scene-stone": [
+    ["rock_single_E", { at: [-0.3, 0], scale: 4 }],
+    ["rock_single_C", { at: [0.4, 0.2], scale: 3.4 }],
+    ["rock_single_A", { at: [0, 0.6], scale: 3 }],
+  ],
+  "scene-metal": [["mountain_B", { scale: 0.85 }], gold(-0.45, 0.42, 0.42, 0.13), gold(0.32, 0.5, 0.5, 0.15), gold(0.1, 0.12, 0.9, 0.12)],
+  "scene-food": [
+    ["building_grain", { scale: 0.62, at: [-0.1, 0.35] }],
+    ["building_windmill_blue", { scale: 0.85, at: [0.15, -0.25] }],
+  ],
+  "scene-storage": [
+    ["crate_A_big", { at: [-0.3, 0], scale: 2.6 }],
+    ["crate_B_big", { at: [0.4, 0.15], scale: 2.4, turn: 20 }],
+    ["barrel", { at: [0, 0.65], scale: 2.4 }],
+    ["sack", { at: [-0.55, 0.6], scale: 2.4 }],
+  ],
+  "scene-land": [["hills_B", { scale: 0.85, ...green }], ["building_tent_blue", { at: [0, 0.2], y: 0.15, scale: 1 }]],
+  "scene-faith": [["tree_single_B", { at: [-0.5, -0.2], scale: 1.2 }], ["building_church_blue", { at: [0.2, 0.1], scale: 1.05 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
   "upgrade-lumber_mill": [["building_lumbermill_blue", { scale: 1.3 }]],

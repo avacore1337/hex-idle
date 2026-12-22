@@ -262,7 +262,10 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await button(page, "Not yet").click()
   await button(page, "Set sail for +11").click()
   await button(page, "Yes, set sail").click()
+  // A ship brings them, and the counter counts them.
+  await expect(page.locator(".flight .relic")).toHaveCount(11)
   await expect(shrine).toContainText("11 relics to spend")
+  await expect(page.locator(".flight")).toHaveCount(0)
   await button(page, "+1 h").click()
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("0")
 
@@ -284,8 +287,13 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
 
+  // Something grows beside what you own.
+  await expect(page.locator(".scenery").first()).toBeAttached()
+  await expect(page.locator('[data-upgrade="blessing"] img')).toHaveAttribute("src", /shrine-2/)
+
   // Being between runs survives a reload.
   await page.reload()
+  await expect(page.locator(".flight")).toHaveCount(0)
   await expect(shrine).toContainText("5 relics to spend")
   await button(page, "Start a new run").click()
   await expect(shrine).toHaveCount(0)

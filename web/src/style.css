@@ -372,8 +372,8 @@ p {
 
 /* The parts overlap, so only the whole can be see-through. */
 .region {
-  opacity: 0.32;
   fill: var(--arm);
+  transition: opacity 0.8s;
   filter: blur(0.12px);
 }
 
@@ -494,6 +494,105 @@ p {
   filter: brightness(0.6) saturate(0.7);
 }
 
+/* The shrine itself, on an island that grows. */
+.node.middle {
+  width: calc(var(--step) * 2.9);
+  height: calc(var(--step) * 2.5);
+  background: none;
+  clip-path: ellipse(50% 50%);
+}
+
+.node.middle > span,
+.node.middle:hover > span,
+.node.middle:focus-visible > span {
+  inset: 0;
+  overflow: visible;
+  background: none;
+  clip-path: none;
+}
+
+.node.middle img {
+  width: 88%;
+  filter: drop-shadow(0 0 6px var(--status));
+  animation: appear 0.6s;
+}
+
+.node.middle:hover img,
+.node.middle:focus-visible img {
+  filter: drop-shadow(0 0 6px var(--status)) brightness(1.15);
+}
+
+.scenery {
+  position: absolute;
+  left: calc(var(--x) * var(--step));
+  top: calc(var(--y) * var(--step));
+  width: calc(var(--step) * 0.8);
+  translate: -50% -57%;
+  pointer-events: none;
+  animation: appear 0.6s;
+}
+
+/* A ship brings the relics of the last run. */
+.flight {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.flight .ship {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 130px;
+  translate: -50% 0;
+  animation: arrive 1.4s ease-out both;
+}
+
+.flight .relic {
+  position: absolute;
+  left: 20px;
+  top: 42px;
+  width: 26px;
+  animation: fly 0.75s ease-in calc(0.25s + var(--number) * 0.025s) both;
+}
+
+@keyframes arrive {
+  from {
+    left: 75%;
+    opacity: 0;
+  }
+  40%,
+  75% {
+    left: 50%;
+    opacity: 1;
+  }
+  to {
+    left: 50%;
+    opacity: 0;
+  }
+}
+
+@keyframes fly {
+  from {
+    left: calc(50% + var(--side) * 14px);
+    top: 84%;
+    opacity: 0;
+  }
+  25% {
+    left: calc(50% + var(--side) * 40px);
+    top: calc(66% + var(--side) * 9px);
+    opacity: 1;
+  }
+  95% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .node small {
   position: absolute;
   left: 0;
@@ -547,6 +646,8 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .node,
+  .node.middle img,
+  .scenery,
   .flash,
   .grid line {
     animation: none;
