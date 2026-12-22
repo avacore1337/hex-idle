@@ -30,6 +30,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
 - Terrain limits which buildings a tile accepts. [decided]
+- A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
 - Neighbouring tiles affect each other. [default]
 - Each tile holds **one building**, of any kind. [decided]
 

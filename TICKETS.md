@@ -52,6 +52,9 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 
 ### 6. Reset and first permanent upgrades
 `Reset`, the reward formula, `BuyPermanent` and four upgrades: extra starting tile, longer sight, a softer cap curve, and opening the mountain pass.
+- **More terrain (owner's wish):** an upgrade that lets buildings stand on terrain they normally can't.
+- **Boosters (owner's wish):** the smelter and lumber mill are locked until an upgrade unlocks them.
+- Until then, the tile panel shows both kinds greyed out, with the upgrade they need. `core` says which, not the UI.
 - **Checks:** a reset clears `run` and keeps `meta`. The reward matches a table of known values.
 
 ### 7. Bots and pacing report
