@@ -17,7 +17,9 @@ Measured 2026-12-22 on commit `14c1852`. The questions and limits are in `DECISI
 
 ## Notes
 
-**Integers.** The 0.013% comes from an almost full store with a tiny income. In 20 random runs of 300 actions, the error was 0.0000011%. The comparison was a separate calculation in double precision.
+**Integers.** In 20 random runs of 300 actions, the error was 0.0000011%. In an idle week on a full map it was 0.0000002%. The comparison was a separate calculation in double precision.
+
+The 0.013% is from a permanently stuck game that idled for a week, measured against everything it had ever produced. *Corrected after a code review:* measured against that week alone, the error is 100%. With the store at almost 3× cap, the exact income is too small for a millionth per tick and rounds to zero. That loses at most 0.16 units in the week, with a cap of 100, so it doesn't matter to a player. The limit is about a full run, so the recommendation stands.
 
 **Headroom.** There are no permanent upgrades yet. Even with the ×20 limit on multipliers, about 1.4e10, there would be room for 70 times more.
 
