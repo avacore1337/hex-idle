@@ -27,8 +27,11 @@ const failed = (error: unknown) => {
 // kept until you do something in the new one. Undoing the change brings it back.
 let keepStored = false
 
+/** What this tab last read or wrote. */
+let stored = localStorage.getItem(STORAGE_KEY)
+
 function firstGame(): Game {
-  const save = localStorage.getItem(STORAGE_KEY)
+  const save = stored
   if (save) {
     try {
       return Game.load(save)
@@ -228,10 +231,24 @@ export const elsewhere = ref(false)
 // Browsers only have locks on secure pages, which includes localhost.
 navigator.locks
   ?.request("hex-idle", { steal: true }, () => new Promise(() => {}))
-  .catch(() => (elsewhere.value = true))
+  .catch(() => {
+    // Hand over what happened since the last time, unless the new tab has
+    // stored something already. A sleeping tab may get here much later.
+    if (localStorage.getItem(STORAGE_KEY) === stored) store()
+    elsewhere.value = true
+  })
+
+// Another tab stored the game: the one before this, handing it over.
+addEventListener("storage", ({ key, newValue }) => {
+  if (key !== STORAGE_KEY || !newValue || elsewhere.value) return
+  stored = newValue
+  replace(() => Game.load(newValue))
+})
 
 function store() {
-  if (!keepStored && !elsewhere.value) localStorage.setItem(STORAGE_KEY, game.save())
+  if (keepStored || elsewhere.value) return
+  stored = game.save()
+  localStorage.setItem(STORAGE_KEY, stored)
 }
 
 // Real time to ticks. The remainder is carried over, and a clock that goes

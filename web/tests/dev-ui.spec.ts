@@ -479,11 +479,16 @@ test("a stored game that can't be loaded is kept until you play", async ({ page 
 test("only the newest tab plays and stores the game", async ({ page, context }) => {
   const notice = (tab: Page) => tab.getByRole("heading", { name: "open in another tab" })
   const stored = () => page.evaluate(() => localStorage.getItem("hex-idle-dev"))
+  const tick = (tab: Page) => tab.locator("dt:text-is('Tick') + dd")
   await startPreset(page, "first_warehouse")
+  // Skipping time doesn't store the game, but the next tab gets it anyway.
+  await button(page, "+1 day").click()
 
   const second = await context.newPage()
   await second.goto("/")
   await expect(notice(page)).toBeVisible()
+  await button(second, "Pause").click()
+  await expect.poll(async () => Number(await tick(second).textContent())).toBeGreaterThanOrEqual(864_000)
   await startPreset(second, "mid_run")
   const playing = await stored()
   // Closing or reloading the old tab stores nothing, and it can take over.

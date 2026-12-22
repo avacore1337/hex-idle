@@ -192,6 +192,8 @@ impl Reference {
                 }
             }
         }
+        let level = &data.economy.core_levels[usize::from(view.core.level) - 1];
+        let income = income.map(|sum| sum * (1.0 + f64::from(level.income) / 100.0));
         let ticks = tick - game.tick();
         for _ in 0..ticks {
             let totals = self.stock.iter_mut().zip(&mut self.produced);
