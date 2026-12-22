@@ -2,7 +2,7 @@
 
 Read `DESIGN.md` and `DECISIONS.md` first. The invariants in `DESIGN.md` section 4 apply to every ticket.
 
-**Order:** 1, 2, 3, 5, **E1**, (4), 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
+**Order:** 1, 2, 3, 5, **E1**, 6, 7, **E2**, 8, 9, 10, **E3**, ten supervised tickets, **E4**.
 
 Don't start past an evaluation (E1-E4) until its result is in `DECISIONS.md`.
 
@@ -17,16 +17,15 @@ Create the layout from `DESIGN.md`. Load `data/` at runtime in `sim`, and embed 
 - **Checks:** invalid data gives an error naming the file and field. Clippy rejects floats in `core`. Regenerating the tables produces no diff.
 
 ### 2. Hex map and claiming
-Axial coordinates, map file format, reveal, adjacency and `Claim`. Include a 20-tile test map.
-- **Checks:** claims fail with a specific reason when a tile is hidden, not adjacent, owned or unaffordable. A failed action leaves the state unchanged.
+Axial coordinates, terrain types, maps generated from size, mix and seed, reveal, adjacency and `Claim`. Include a 20-tile test map and a way to print a map for any seed.
+- **Checks:** the same seed always gives the same map, with exactly the chosen mix. Claims fail with a specific reason when a tile is hidden, not adjacent, owned or unaffordable. A failed action leaves the state unchanged.
 
 ### 3. Production, storage and softcaps
-`Build`, `Upgrade` and the three starting buildings. `advance` steps one tick at a time.
-- **Checks:** hand-calculated tests at every bracket boundary. Resources are never negative. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
+`Build`, `Upgrade` and the three starting buildings, limited by terrain. `advance` steps one tick at a time.
+- **Checks:** hand-calculated tests of the soft cap curve at 1×, 2× and 3× cap and in between. Income never rises as stock rises. Resources are never negative. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
 
-### 4. Skip-ahead (only if E1 calls for it)
-Jump to the next bracket crossing. Keep the one-tick version as the test reference.
-- **Checks (proptest):** skip-ahead equals stepping. 30 simulated days without actions run in under 10 ms.
+### 4. Skip-ahead
+Dropped: decision 8 is firm.
 
 ### 5. Saves, replays and WASM wrapper
 The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text export, and replays stored as `(seed, [(tick, action)])`.
@@ -36,7 +35,7 @@ The thin WASM wrapper with the API from `DESIGN.md`, versioned saves, text expor
 See `DECISIONS.md`. The agent writes the measuring scripts and a one-page report with a recommendation for each question. It changes nothing else.
 
 ### 6. Reset and first permanent upgrades
-`Reset`, the reward formula, `BuyPermanent` and four upgrades: extra starting tile, longer sight, softer brackets, and opening the mountain pass.
+`Reset`, the reward formula, `BuyPermanent` and four upgrades: extra starting tile, longer sight, a softer cap curve, and opening the mountain pass.
 - **Checks:** a reset clears `run` and keeps `meta`. The reward matches a table of known values.
 
 ### 7. Bots and pacing report
@@ -47,7 +46,7 @@ Bots: mixed, production-heavy, storage-heavy, and casual (three visits a day). V
 See `DECISIONS.md`. Settle D1 and D2 here.
 
 ### 8. Map 1
-About 60 tiles, made by hand, with terrain, adjacency bonuses and one region behind the pass.
+Choose the size, mix and seed (61 tiles to start). Add adjacency bonuses and one region behind the pass.
 - **Checks:** every tile is reachable. The pacing report runs on it.
 
 ### 9. Full `verify`

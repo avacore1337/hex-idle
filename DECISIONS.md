@@ -19,20 +19,22 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 |---|---|---|---|---|
 | 1 | One base, tile claiming, resets | Firm | The game we want to make | E3 shows it isn't fun |
 | 2 | One active map at a time, more unlock later | Firm | Owner's choice; keeps state and saves simple | - |
-| 3 | Same map every run at the start | Firm | Owner's choice | Runs repeat one opening (E2 or later) |
+| 3 | Same map every run at the start, from a fixed seed | Firm | Owner's choice | Runs repeat one opening (E2 or later) |
 | 4 | Core separate from UI, no rules in the UI | Firm | Makes bots and tests possible | - |
 | 5 | Fixed ticks, 10 per second | Firm | Exact replays | - |
 | 6 | Rust core compiled to WASM | Trial, E1 | Strict compiler, test tooling, owner has shipped this setup | Fails E1 |
 | 7 | Integers in millionths | Trial, E1 | Same result on native and WASM | Fails E1, or the game becomes endless |
-| 8 | Step every tick, no skip-ahead | Trial, E1 | Simple, and the benchmark suggests it is fast enough | Fails E1 |
-| 9 | Five-call API returning diffs | Trial, E1 | Small boundary | Fails E1 |
-| 10 | One slot: production or storage | Trial, E2 | Creates the main choice | Fails E2 |
-| 11 | Softcap at 1×/2×/3× cap | Trial, E2 | Low storage stays playable | Fails E2 |
+| 8 | Step every tick, no skip-ahead | Firm | Owner's choice; easier code | - |
+| 9 | Small API returning diffs, around five calls | Trial, E1 | Small boundary; the exact number doesn't matter | Fails E1 |
+| 10 | One building per tile: production, storage, later boosts and refining | Trial, E2 | Creates the main choice | Fails E2 |
+| 11 | Smooth softcap from 1× to 3× cap, no steps | Trial, E2 | Low storage stays playable, without sudden changes | Fails E2 |
 | 12 | Square-root reward minus an offset | Trial, E2 | First-run timing works; later runs don't yet | Fails E2 |
 | 13 | Pixi for the map | Trial, E3 | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
 | 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
+| 15 | Maps generated from size, terrain mix and seed | Trial, E3 | Easy to test without handmade content; a bad layout only needs a new seed | Fails E3 |
+| 16 | Each warehouse level adds cap on top of the levels before | Trial, E2 | Owner's soft choice; upgrading and building new cost the same per unit of cap | Fails E2 |
 
-**Note on 8.** Skip-ahead was planned from the start. A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, but this is close enough to measure before adding complexity.
+**Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
 **Note on 6.** The same benchmark means speed alone doesn't justify Rust here. It has to earn its place through fewer mistakes and better tests.
 
@@ -54,7 +56,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 
 **If a limit fails**
 
-- *Stepping:* build ticket 4 (skip-ahead).
+- *Stepping:* make the step itself faster. Skip-ahead is ruled out (decision 8).
 - *Boundary:* return a full snapshot, or a compact buffer, and measure again.
 - *Integers:* adjust the unit before considering floats.
 - *Feedback loop or agent failures:* fix the build first. If it still fails, port tickets 2 and 3 to TypeScript in one day and compare both using the same replays.
@@ -94,6 +96,14 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | Is it worth having? | We plan effects that SVG or HTML would struggle with |
 
 With about 60 tiles, SVG may be enough and is easier to test. Trial it for half a day only if the second answer is no.
+
+**Maps**
+
+| Question | Keep generated maps if |
+|---|---|
+| Is a random layout good enough? | Trying a few seeds gives a map that is fun to expand on |
+
+Otherwise try fixed handmade layouts, or a new random layout each run.
 
 **If fun fails:** change the rules and repeat E2 and E3. Don't add content or art.
 
