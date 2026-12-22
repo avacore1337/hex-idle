@@ -28,8 +28,8 @@ Axial coordinates, terrain types, maps made from fixed inner rings plus a mix an
 - **Checks:** the same seed always gives the same map, with exactly the chosen mix. Claims fail with a specific reason when a tile is hidden, blocked, not adjacent, owned or unaffordable. A failed action leaves the state unchanged.
 
 ### 3. Production, storage and softcaps
-`Build`, `Upgrade`, `Replace` (see D3) and the six starting buildings, limited by terrain. Boosts for neighbours. Prices that grow per building type. `advance` steps one tick at a time.
-- **Checks:** hand-calculated tests of the soft cap curve at 1×, 2× and 3× cap and in between. Income never rises as stock rises. Resources are never negative. No state is a dead end: with every tile built on and every price above the soft cap limit, `Replace` still offers a way out. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
+`Build`, `Upgrade`, `Destroy` and the six starting buildings, limited by terrain. Boosts for neighbours. Prices that grow per building type. `advance` steps one tick at a time.
+- **Checks:** hand-calculated tests of the soft cap curve at 1×, 2× and 3× cap and in between. Income never rises as stock rises. Resources are never negative. No state is a dead end: with every tile built on and every price above the soft cap limit, destroying a building still offers a way out. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
 
 ### 4. Skip-ahead
 Dropped: decision 8 is firm.
@@ -86,7 +86,7 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 |---|---|---|---|
 | D1 | How do we make overbuilding storage cost more? | E2 | Partly answered: each warehouse makes the next one dearer. Simulate whether that is enough |
 | D2 | How should the reward offset grow with permanent upgrades? With a fixed one, each doubling of income halves the best run length | E2 | Raise it with each reset or map, then simulate runs 1-8 |
-| D3 | Can a building be replaced, and what is refunded? | 3 | Yes, 50% of its cost |
+| D3 | Can a building be replaced, and what is refunded? | 3 | Answered: destroy it for free, no refund |
 | D4 | Are more adjacency bonuses needed than lumber mill and smelter? | 8 | No. Bonuses are visible before you build |
 | D5 | Is metal worth having, and what is it spent on besides lumber mills? | E2 | Bridges and later buildings |
 | D6 | What are the full upgrade list and prices? | After slice | About 12 upgrades |

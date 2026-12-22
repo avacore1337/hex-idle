@@ -3,7 +3,7 @@
 ## Rules
 
 1. **Keeping is the default.** We change a decision only if it fails a limit below, or if a simpler option passes the same tests.
-2. **Limits come first.** They are written before measuring and aren't adjusted to fit the result.
+2. **Limits come first.** They are written before measuring and aren't adjusted to fit the result. They are Claude's guesses, though: a missed number starts a discussion with the owner, and only the owner calls it a failure.
 3. **Change one thing at a time**, with the golden replays as proof that behaviour is the same.
 4. **The agent measures and recommends. The owner decides.**
 5. **Work stops at an evaluation** until its result is recorded here.
@@ -39,6 +39,8 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 20 | Metal as third resource, and buildings that boost neighbours | Trial, E2 | More interesting choices per tile | Fails E2 |
 | 21 | Water blocks early on | Firm | Owner's choice; shapes where you can grow | - |
 | 22 | A dev UI with presets, speed control and cheats, updated by every ticket | Firm | Owner's choice; makes every stage of the game quick to test | - |
+| 23 | A run lasts hours to days | Firm | Owner's choice | - |
+| 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
@@ -52,7 +54,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | Question | Measure | Keep if |
 |---|---|---|
 | Is the feedback loop fast? | `verify` after a one-line change / from clean | Under 60 s / 5 min |
-| Is stepping fast enough? | `advance` over 30 days, in WASM in a browser | Under 500 ms |
+| Is stepping fast enough? | `advance` over 30 days, in WASM in a browser | Around 1-2 s. A guideline: it is only noticed when catching up after time away |
 | Is it deterministic? | 1,000 random replays, native against WASM | Zero differences |
 | Do integers work? | Income over a full run against exact arithmetic | Within 0.1% |
 | Is there headroom? | Largest amount expected over a whole game (`i64` holds about 9e12 units) | Under 1e12 units |
@@ -77,7 +79,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | Is storage vs production a real choice? | Mixed play beats both extremes by at least 15% |
 | Can a careless player push through? | The careless bot finishes a first run within 4× the best time |
 | Is low storage playable? | The production-heavy bot finishes a first run |
-| Is reset timing interesting? | Best at 45-90 min in run 1 and at least 30 min in runs 2-8; missing by 20% costs under 10% |
+| Is reset timing interesting? | Runs last hours to days; missing by 20% costs under 10% |
 | Do upgrades change play? | At least two upgrades change the best bot's first eight claims |
 | Does each of the three resources pull its weight? | Removing one makes the best and second-best next purchase clearly easier to tell apart |
 

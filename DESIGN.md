@@ -47,6 +47,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
+- A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - Later: more boosts, refining one resource into another, farms, and food and gold as resources. [ideas from the owner, not designed yet]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
@@ -91,7 +92,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 **Main risk:** on a fixed map, players may repeat one memorized opening. Permanent upgrades must therefore change the best route, for example by opening a region behind a mountain pass. Section 6 tests this.
 
-**Ending** [default]: each map has a landmark to complete. Finishing all of them ends the game, after about 6-8 resets and 8-12 hours of play.
+**Ending** [default]: each map has a landmark to complete. Finishing all of them ends the game, after several resets. With runs of hours to days, that is weeks of real time.
 
 ## 4. Architecture
 
@@ -124,7 +125,7 @@ advance(ticks)   -> Diff
 
 The number of calls may grow, but should stay around five.
 
-Actions: `Claim`, `Build`, `Upgrade`, `Replace`, `Reset { map }`, `BuyPermanent`.
+Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `Reset { map }`, `BuyPermanent`.
 
 ### Invariants
 
@@ -159,6 +160,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Replace`, `Reset { map }`, `BuyPermanent`
 
 ### What the rough simulation showed
 
+These results are for runs of about an hour, which is now far too short: a run should last hours to days. The starting numbers in section 5 must be slowed down to match (E2).
+
 A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Strategy results shift by a few percent from tiny rounding changes.
 
 | Check | Result |
@@ -174,12 +177,15 @@ A throwaway greedy bot played one 75-minute first run with the numbers above. It
 
 ### Targets for `verify`
 
+The numbers here and in the evaluations are Claude's guesses, not the owner's. Only lines tagged [decided] are requirements. A missed number is a reason to talk, not a failure.
+
 - A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Storage-heavy currently fails.*
 - Neither extreme gets stuck.
 - A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
-- The best first reset is at 45-90 minutes. Missing it by 20% costs less than 10%.
-- The best reset time in runs 2-8 stays at 30 minutes or more.
-- The longest wait for a purchase is under 3 minutes in the first 30 minutes, and under 10 minutes later.
+- **A run lasts hours to days.** [decided] First guess: the best first reset comes after 3-6 hours, and deep runs on harder maps take days. [tune]
+- Missing the best reset time by 20% costs less than 10%.
+- Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
+- The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]
 - No building type fills more than half the tiles in the best runs.
 - On map 1, the best first eight claims in run 4 differ from run 1 in at least three places.
 - No amount can exceed 1e12 units.
