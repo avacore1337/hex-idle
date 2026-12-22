@@ -47,7 +47,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
-- Later kinds: more boosts, refining one resource into another. [default]
+- Later: more boosts, refining one resource into another, farms, and food and gold as resources. [ideas from the owner, not designed yet]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
 

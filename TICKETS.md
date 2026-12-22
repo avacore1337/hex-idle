@@ -79,5 +79,6 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 | D8 | When do new maps unlock? | After slice | Resets 3 and 5 |
 | D9 | Is there automation, such as auto-upgrade? | After slice | A late permanent upgrade, run inside `core` |
 | D10 | How do you cross water? | 6 | A bridge, built on water next to your land, paid in metal, unlocked by a permanent upgrade |
-| D11 | What are fields for? | 8 | The same as plains for now. A farm could make them matter |
+| D11 | What are fields for? | After slice | The same as plains for now. Later probably farms that make food |
 | D12 | How much harder and more rewarding is each next map? | After slice | Simulate so that quick runs and deep runs pay about the same per hour |
+| D13 | What would food and gold be for, and does each add a real choice? | After slice | Owner's ideas. Add one at a time |
