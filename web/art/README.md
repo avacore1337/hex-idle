@@ -10,8 +10,9 @@ The pictures in `web/src/art` are rendered from 3D models, so the game itself on
 
 `recipes.mjs` says which models make up each picture. Names follow the ids in `data/`:
 
-- `ground-<terrain>`: an empty tile
-- `site-<terrain>`: the same terrain with room for a building
+- `base-<terrain>`: the bare tile
+- `ground-<terrain>`: what stands on it when it's empty
+- `site-<terrain>`: the same, but with room for a building
 - `building-<id>`: goes on top of a site
 
 The models aren't in git. Unzip the pack and copy its `Assets` and `Textures` folders to `web/art/pack`, then:
