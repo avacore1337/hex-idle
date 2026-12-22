@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import ItemName from "./ItemName.vue"
 import { amount, view } from "./game"
 import type { Cost, Resource } from "./types"
 
@@ -23,7 +24,7 @@ const rows = computed(() =>
       :data-amount="name"
       :class="{ short: missing && Number(missing[name]) > 0 }"
     >
-      <span>{{ name }}</span>
+      <ItemName :name="name" />
       <span v-if="missing">{{ amount(view.stock[name]) }} / {{ amount(amounts[name], true) }}</span>
       <span v-else>{{ amount(amounts[name], !total) }}</span>
     </div>

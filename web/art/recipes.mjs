@@ -1,6 +1,7 @@
 // Which models make up each picture, by terrain and building id from `data/`.
-// Each part is [model, { at: [x, z], y, scale, turn, tint }]. x goes right, z
-// towards the viewer, and a tile is 2 units wide.
+// Each part is [model, { at: [x, z], y, scale, turn, lean, roll, tint }]. x goes
+// right, z towards the viewer, and a tile is 2 units wide. page.js explains the
+// angles.
 //
 // `base-*` is the bare tile. On top of it goes either `ground-*`, or `site-*`,
 // which leaves room for a building, and then `building-*`. They are separate so
@@ -124,41 +125,34 @@ export const sprites = {
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
   "upgrade-lumber_mill": [["building_lumbermill_blue", { scale: 1.3 }]],
-  "upgrade-more_timber": [["resource_lumber", { scale: 3.2, turn: 35 }]],
+  "upgrade-more_timber": [["tools/axe", { at: [0.3, 0.45], scale: 1.45, lean: 55, roll: 25 }]],
   "upgrade-tree_planting": [
     ["tree_single_A", { at: [-0.35, 0.1], scale: 1.8 }],
-    ["shovel", { at: [0.4, 0.2], scale: 3 }],
+    ["tools/shovel", { at: [0.4, 0.1], scale: 0.9, lean: 55, roll: -15 }],
   ],
   "upgrade-much_more_timber": [["trees_A_large", { scale: 0.85 }]],
   "upgrade-more_stone": [
-    ["resource_stone", { at: [-0.15, 0.1], scale: 3 }],
-    ["hammer", { at: [0.4, 0.3], scale: 3 }],
+    ["resources/Stone_Brick", { at: [0, 0.3], scale: 1.6, turn: 15 }],
+    ["tools/chisel", { at: [-0.2, 0.3], y: 0.5, scale: 1.3, lean: 55, roll: 30 }],
   ],
   "upgrade-mountain_quarry": [["mountain_A", { scale: 0.85 }]],
-  "upgrade-much_more_stone": [
-    ["resource_stone", { at: [-0.35, 0.3], scale: 2.4 }],
-    ["resource_stone", { at: [0.35, 0.3], scale: 2.4, turn: 40 }],
-    ["resource_stone", { at: [0, -0.2], scale: 2.4, turn: 80 }],
-    ["resource_stone", { at: [0, 0.05], y: 0.3, scale: 2.4, turn: 20 }],
-  ],
+  "upgrade-much_more_stone": [["resources/Stone_Bricks_Stack_Large", { scale: 0.9 }]],
   "upgrade-smelter": [["building_blacksmith_blue", { scale: 1.2 }]],
-  "upgrade-more_metal": [gold(-0.3, 0.25, 0.25, 0.32), gold(0.35, 0.22, 0.3, 0.28), gold(0.05, 0.3, -0.2, 0.34)],
-  "upgrade-much_more_metal": [
-    ["mountain_B", { scale: 0.85 }],
-    gold(-0.4, 0.4, 0.36, 0.2),
-    gold(0.3, 0.45, 0.45, 0.22),
-    gold(0.05, 0.15, 0.7, 0.2),
-  ],
-  "upgrade-more_storage": [
-    ["crate_A_big", { at: [-0.25, 0], scale: 3 }],
-    ["barrel", { at: [0.45, 0.25], scale: 3 }],
-  ],
-  "upgrade-much_more_storage": [["building_home_B_blue", { scale: 1.5 }]],
-  "upgrade-supplies": [["cart_merchant", { scale: 1.3 }]],
-  "upgrade-free_claims": [["flag_blue", { scale: 3, at: [-0.1, 0.3] }]],
+  "upgrade-more_metal": [["tools/pickaxe", { at: [0.15, 0.4], scale: 1.1, lean: 55, roll: 20 }]],
+  "upgrade-much_more_metal": [["resources/Iron_Bars_Stack_Large", { scale: 0.9 }]],
+  "upgrade-more_storage": [["resources/Containers_Crate_Medium_Wood", { scale: 0.95 }]],
+  "upgrade-much_more_storage": [["resources/Containers_Pile_Large", { scale: 0.7 }]],
+  "upgrade-supplies": [["resources/Food_Crate_Large_Apples", { scale: 1.4 }]],
+  "upgrade-free_claims": [["tools/map", { scale: 1 }]],
   "upgrade-longer_sight": [["building_tower_A_blue", { scale: 1 }]],
   "upgrade-cheaper_churches": [["building_church_blue", { scale: 1.2 }]],
   "upgrade-more_relics": [["building_shrine_blue", { scale: 1.3 }]],
+
+  // Next to amounts, so they must be clear when small.
+  "icon-timber": [["resources/Wood_Log_Stack", { scale: 1 }]],
+  "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
+  "icon-metal": [["resources/Iron_Bars", { scale: 1.3 }]],
+  "icon-relics": [["resources/Gem_Large", { scale: 2.6, lean: 40 }]],
 
   "building-warehouse": [
     ["shadow"],

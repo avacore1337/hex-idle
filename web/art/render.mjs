@@ -1,5 +1,4 @@
-// Turns the 3D models of the KayKit Medieval Hexagon Pack into the pictures in
-// `web/src/art`. See README.md in this folder.
+// Turns 3D models from KayKit packs into the pictures in `web/src/art`. See README.md in this folder.
 //
 //   node art/render.mjs            the game's pictures
 //   node art/render.mjs winter     the same in another season, into target/art
@@ -11,14 +10,17 @@ import { sprites } from "./recipes.mjs"
 
 const mode = process.argv[2]
 const pack = join(import.meta.dirname, "pack")
-const models = join(pack, "Assets/gltf")
 const web = join(import.meta.dirname, "..")
 const output = mode ? join(web, "../target/art", mode.replace("--", "")) : join(web, "src/art")
 
-// Models are named without their folder, so find out where each one is.
+// Where each model is, by name. Those of the other packs start with the pack,
+// such as `tools/axe`.
 const paths = {}
-for (const file of await readdir(models, { recursive: true })) {
-  if (file.endsWith(".gltf")) paths[file.split("/").pop().replace(".gltf", "")] = file
+for (const file of await readdir(pack, { recursive: true })) {
+  if (!file.endsWith(".gltf")) continue
+  const [from] = file.split("/")
+  const name = file.split("/").pop().replace(".gltf", "")
+  paths[from === "hexagon" ? name : `${from}/${name}`] = file
 }
 
 const SEASONS = {
@@ -30,7 +32,7 @@ const SEASONS = {
 const season = mode in SEASONS ? mode : "spring"
 
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".gltf": "model/gltf+json" }
-const folders = { models, three: join(web, "node_modules/three"), art: import.meta.dirname }
+const folders = { models: pack, three: join(web, "node_modules/three"), art: import.meta.dirname }
 const html = `<script type="importmap">
   {"imports": {"three": "/three/build/three.module.js", "three/": "/three/"}}
 </script><script type="module" src="/art/page.js"></script>`
@@ -48,7 +50,7 @@ await page.route("http://art.test/**", async (route) => {
   try {
     // All models share one texture, and each season has its own version of it.
     const isTexture = path.endsWith("hexagons_medieval.png")
-    const body = await readFile(isTexture ? join(pack, "Textures", SEASONS[season]) : path)
+    const body = await readFile(isTexture ? join(pack, "hexagon/Textures", SEASONS[season]) : path)
     await route.fulfill({ body, contentType: types[extname(path)] ?? "application/octet-stream" })
   } catch {
     await route.fulfill({ status: 404 })
@@ -59,7 +61,7 @@ const jobs =
     ? Object.fromEntries(
         Object.keys(paths)
           .filter((name) => !/_(red|green|yellow)(_|$)|_accent$|^(hex_road|hex_river|hex_coast|wall)/.test(name))
-          .map((name) => [name, [["hex_grass"], [name]]]),
+          .map((name) => [name.replace("/", "-"), [["hex_grass"], [name]]]),
       )
     : sprites
 

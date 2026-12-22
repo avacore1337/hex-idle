@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import ItemName from "./ItemName.vue"
 import { amount, inspection, view } from "./game"
 import type { Resource } from "./types"
 
@@ -34,7 +35,7 @@ const rows = computed(() =>
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.name" :data-resource="row.name">
-          <th>{{ row.name }}</th>
+          <th><ItemName :name="row.name" /></th>
           <td>{{ row.stock }}</td>
           <td>{{ row.cap }}</td>
           <td>{{ row.income }}</td>

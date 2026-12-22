@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
+import { icon } from "./pictures"
 import { amount, dispatch, duration, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
@@ -18,7 +19,7 @@ const asking = ref(false)
       <!-- Every line is always there, so that nothing moves. -->
       <dl>
         <dt>You have</dt>
-        <dd>{{ relics.owned }}</dd>
+        <dd>{{ relics.owned }} <img class="small-icon" :src="icon('relics')" alt="" /></dd>
         <dt>Churches</dt>
         <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
         <dt>Ruins</dt>

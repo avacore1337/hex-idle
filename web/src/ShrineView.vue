@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import centre from "./art/icon-shrine.webp"
 import { effectLines } from "./effects"
 import { dispatch, freePurchases, shrine, view, visiting } from "./game"
-import { upgradeIcon } from "./pictures"
+import { icon, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
 // Distances are in steps between neighbours on the hex grid.
@@ -66,6 +66,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
       <div>
         <h1>Shrine</h1>
         <p>
+          <img class="small-icon" :src="icon('relics')" alt="" />
           <strong>{{ view.relics.owned }}</strong>
           {{ view.relics.owned === 1 ? "relic" : "relics" }} to spend.
           <template v-if="!view.ended">You can buy upgrades after setting sail.</template>

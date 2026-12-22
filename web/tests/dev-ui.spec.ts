@@ -333,6 +333,17 @@ test.describe("on a small touch screen", () => {
   })
 })
 
+test("every resource has an icon next to its name", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  const rows = page.locator("tr", { has: page.locator(".item") })
+  await expect(rows).toHaveCount(3)
+  for (const row of await rows.all()) {
+    await expect(row.locator(".item img")).toBeVisible()
+    // One line, so the icon isn't above the name.
+    expect((await row.boundingBox())?.height).toBeLessThan(32)
+  }
+})
+
 test("ruins cost metal and give relics", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await tile(page, "3,-3").click()

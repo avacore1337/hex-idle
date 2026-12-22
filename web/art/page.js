@@ -47,7 +47,9 @@ function shadow() {
 }
 
 /** Tints are made for the spring colours, so other seasons go without.
- * `parts` is a list of [model, { at: [x, z], y, scale, turn (degrees), tint }]. */
+ * `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint }].
+ * Angles are in degrees. `lean` tips something back, so that the camera sees all
+ * of it, and `roll` tips it sideways. */
 window.render = async (parts, paths, tinted) => {
   const scene = new THREE.Scene()
   scene.add(new THREE.HemisphereLight("#ffffff", "#7d86a8", 1.5))
@@ -68,11 +70,12 @@ window.render = async (parts, paths, tinted) => {
     } else {
       if (!paths[name]) throw new Error(`there is no model called ${name}`)
       object = await model(paths[name])
-      const { at = [0, 0], y = 0, scale = 1, turn = 0, tint } = options
+      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint } = options
       if (tint && tinted) recolour(object, tint)
       object.position.set(at[0], y, at[1])
       object.scale.setScalar(scale)
-      object.rotation.y = (turn * Math.PI) / 180
+      const radians = [-lean, turn, roll].map((degrees) => (degrees * Math.PI) / 180)
+      object.rotation.set(...radians, "YXZ")
     }
     object.traverse((node) => {
       node.castShadow = name !== "shadow"

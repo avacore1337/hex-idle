@@ -422,7 +422,7 @@ p {
   }
 }
 
-.relics img {
+.relics > img {
   width: 72px;
 }
 
@@ -457,6 +457,21 @@ p {
 }
 
 /* Panels */
+.item {
+  white-space: nowrap;
+}
+
+/* Only the middle of the picture, where the thing itself is. */
+.item img,
+.small-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  object-fit: cover;
+  object-position: 50% 52%;
+  vertical-align: -4px;
+}
+
 table {
   margin-bottom: 16px;
   width: 100%;

@@ -26,6 +26,8 @@ export function pictures(terrain: string, building?: string): Pictures | null {
   return top ? { base, things: [file(`site-${terrain}`) ?? ground, top] } : null
 }
 
+/** For a resource or `relics`. */
+export const icon = (name: string) => file(`icon-${name}`)
 export const upgradeIcon = (id: string) => file(`upgrade-${id}`)
 
 // A tile is 2 units wide in the pictures, and √3 × 40 on the map.
