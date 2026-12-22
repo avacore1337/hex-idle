@@ -46,7 +46,7 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 - **Presets:** start from a chosen situation, such as fresh start, first warehouse, stock at 1×, 2× and 3× cap, mid run, everything built on, just before a reset. They live in `data/dev/presets.toml`. The current state can be exported as a new preset.
 - **Time:** pause, speeds 1×, 10×, 100× and 1000×, step 1 tick, 1 second, 1 minute or 1 hour, and run until a chosen purchase is affordable.
 - **Cheats:** set resources, free purchases, claim or reveal any tile, place a building at any level, pick map and seed. Later tickets add points, permanent upgrades, bridges and so on.
-- **Inspect:** tick, income per resource, soft cap percentage, boosts per tile, why an action is locked, state hash. Copy and load saves and replays.
+- **Inspect:** tick, income per resource, soft cap percentage, boosts per tile, why an action is locked, state hash. Copy and load saves and replays, with saves as exported text or as readable JSON to edit.
 - **Checks:** every preset loads, tested in `verify`, so a preset that no longer fits the game fails the build. Cheats go through `core` behind a `dev` feature, and the release build doesn't contain them. Cheats are recorded in replays, and a save that used them is marked.
 
 ### 6. Reset and first permanent upgrades
