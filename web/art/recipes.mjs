@@ -1,0 +1,103 @@
+// Which models make up each picture, by terrain and building id from `data/`.
+// Each part is [model, { at: [x, z], y, scale, turn, tint }]. x goes right, z
+// towards the viewer, and a tile is 2 units wide.
+//
+// `ground-*` is an empty tile, `site-*` the same terrain with room for a
+// building, and `building-*` goes on top of that.
+
+const grass = ["hex_grass", { tint: "#a9d683" }]
+const soil = ["hex_grass", { tint: "#c9b070" }]
+const rock = ["hex_grass", { tint: "#9aa58c" }]
+const green = { tint: "#a9d683" }
+
+const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
+
+export const sprites = {
+  "ground-plains": [
+    grass,
+    ["tree_single_B", { at: [-0.5, -0.35], scale: 0.7 }],
+    ["rock_single_B", { at: [0.45, 0.3] }],
+  ],
+  "ground-fields": [soil, ["building_grain", { scale: 0.98 }]],
+  "ground-forest": [grass, ["trees_A_large", { scale: 0.92 }]],
+  "ground-hills": [soil, ["hills_A", { scale: 1.05, tint: "#e8c890" }]],
+  "ground-forested_hills": [grass, ["hills_C_trees", { scale: 1.05, ...green }]],
+  "ground-mountain": [rock, ["mountain_A", {}]],
+  "ground-rich_mountain": [
+    rock,
+    ["mountain_B", {}],
+    gold(-0.45, 0.42, 0.42, 0.13),
+    gold(0.32, 0.5, 0.5, 0.15),
+    gold(-0.62, 0.1, 0.62, 0.12),
+    gold(0.1, 0.12, 0.92, 0.12),
+    gold(0.72, 0.12, 0.55, 0.13),
+  ],
+  "ground-water": [["hex_water", {}]],
+
+  "site-plains": [grass],
+  "site-fields": [
+    soil,
+    ["building_grain", { at: [-0.58, -0.38], scale: 0.4 }],
+    ["building_grain", { at: [0.58, -0.38], scale: 0.4 }],
+    ["building_grain", { at: [0, -0.7], scale: 0.4 }],
+  ],
+  "site-forest": [
+    grass,
+    ["tree_single_A", { at: [-0.72, -0.3] }],
+    ["tree_single_A", { at: [-0.4, -0.65], scale: 1.1 }],
+    ["tree_single_A", { at: [0, -0.85], scale: 0.9 }],
+    ["tree_single_A", { at: [0.42, -0.65], scale: 1.1 }],
+    ["tree_single_A", { at: [0.74, -0.25], scale: 0.9 }],
+  ],
+  "site-hills": [
+    soil,
+    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],
+    ["hill_single_A", { at: [0.5, -0.5], scale: 0.9, tint: "#e8c890" }],
+  ],
+  "site-forested_hills": [
+    grass,
+    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, ...green }],
+    ["tree_single_A", { at: [0.25, -0.75] }],
+    ["tree_single_A", { at: [0.65, -0.4] }],
+  ],
+  "site-mountain": [
+    rock,
+    ["mountain_A", { at: [-0.45, -0.5], scale: 0.42 }],
+    ["mountain_B", { at: [0.45, -0.5], scale: 0.42 }],
+  ],
+  "site-rich_mountain": [
+    rock,
+    ["mountain_A", { at: [-0.45, -0.5], scale: 0.42 }],
+    ["mountain_B", { at: [0.45, -0.5], scale: 0.42 }],
+    gold(-0.5, 0.12, -0.05, 0.1),
+    gold(0.62, 0.1, 0.0, 0.12),
+  ],
+
+  "building-core": [["shadow"], ["building_castle_blue", { scale: 0.62, at: [0, 0.05] }]],
+  "building-lumberjack": [
+    ["shadow"],
+    ["building_home_A_blue", { scale: 1.25, at: [-0.15, 0] }],
+    ["resource_lumber", { scale: 1.2, at: [0.5, 0.3], turn: 70 }],
+    ["tree_single_A_cut", { scale: 1.3, at: [0.35, -0.2] }],
+    ["tree_single_A_cut", { scale: 1.3, at: [0.05, 0.6] }],
+  ],
+  "building-lumber_mill": [["shadow"], ["building_lumbermill_blue", { scale: 1.2, at: [0, -0.1] }]],
+  "building-quarry": [
+    ["shadow"],
+    ["building_stage_C", { scale: 1.2, at: [-0.15, 0] }],
+    ["resource_stone", { scale: 1.6, at: [0.5, 0.3], turn: 20 }],
+    ["resource_stone", { scale: 1.6, at: [0.15, 0.62] }],
+    ["rock_single_E", { scale: 1.5, at: [0.55, -0.15] }],
+  ],
+  "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
+  "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],
+  "building-warehouse": [
+    ["shadow"],
+    ["building_home_B_blue", { scale: 1.35, at: [-0.15, -0.1] }],
+    ["crate_A_big", { scale: 1.6, at: [0.5, 0.05] }],
+    ["crate_A_big", { scale: 1.4, at: [0.5, 0.05], y: 0.32, turn: 25 }],
+    ["crate_B_big", { scale: 1.6, at: [0.42, 0.45], turn: 15 }],
+    ["barrel", { scale: 1.6, at: [-0.45, 0.6] }],
+    ["barrel", { scale: 1.6, at: [-0.2, 0.68] }],
+  ],
+}

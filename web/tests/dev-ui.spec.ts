@@ -117,6 +117,22 @@ test("the map only moves when the player moves it", async ({ page }) => {
   await expect.poll(place).toEqual(before)
 })
 
+test("there is a picture for every terrain and building", async ({ page }) => {
+  await startPreset(page, "everything_built")
+  const maps = await page.getByLabel("Map", { exact: true }).locator("option").allTextContents()
+  for (const map of [null, ...maps]) {
+    if (map) {
+      await page.getByRole("combobox", { name: "Map" }).selectOption(map)
+      await page.getByRole("group", { name: "New game" }).getByRole("button").click()
+      await button(page, "Reveal map").click()
+    }
+    await expect(page.locator(".ground.pictured").first()).toBeAttached()
+    await expect(page.locator(".ground:not(.pictured)")).toHaveCount(0)
+  }
+  await page.getByLabel("Pictures on the map").uncheck()
+  await expect(page.locator(".ground.pictured")).toHaveCount(0)
+})
+
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()

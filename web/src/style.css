@@ -89,14 +89,35 @@ p {
 
 .outline {
   fill: none;
+}
+
+.tile image {
   pointer-events: none;
 }
 
-.tile text {
+.ground.pictured {
+  fill: transparent;
+  stroke: none;
+}
+
+/* Darker instead of see-through, or the tiles behind would show. */
+.reachable image,
+.claimable image {
+  filter: brightness(0.75) saturate(0.85);
+}
+
+.far image {
+  filter: brightness(0.52) saturate(0.65);
+}
+
+.overlay {
+  pointer-events: none;
+}
+
+.overlay text {
   fill: #fff;
   font-size: 10.5px;
   text-anchor: middle;
-  pointer-events: none;
   paint-order: stroke;
   stroke: #0009;
   stroke-width: 3px;
@@ -117,7 +138,7 @@ p {
   stroke-dasharray: 6 4;
 }
 
-.tile.selected .outline {
+.selected .outline {
   stroke: #ffc46b;
   stroke-width: 3;
   stroke-dasharray: none;

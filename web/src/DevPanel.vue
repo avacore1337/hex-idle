@@ -2,7 +2,8 @@
 import { computed, reactive, ref } from "vue"
 import AmountList from "./AmountList.vue"
 import * as game from "./game"
-import { choices, dispatch, freePurchases, inspection, selected, speed, speeds, view } from "./game"
+import { choices, dispatch, freePurchases, inspection, selected, showPictures } from "./game"
+import { speed, speeds, view } from "./game"
 import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
@@ -42,6 +43,7 @@ async function show(value: string) {
 <template>
   <aside aria-label="Dev panel">
     <h2>Dev</h2>
+    <label><input v-model="showPictures" type="checkbox" /> Pictures on the map</label>
 
     <fieldset>
       <legend>Time: {{ time }}</legend>

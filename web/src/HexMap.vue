@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue"
-import { choices, claims, selected, view } from "./game"
+import { TILT } from "../art/frame.mjs"
+import { choices, claims, selected, showPictures, view } from "./game"
+import { FRAME_ON_TILE, pictures } from "./pictures"
 
 const SIZE = 40
 const WIDTH = Math.sqrt(3) * SIZE
@@ -14,21 +16,46 @@ const shape = hexagon(SIZE)
 // Drawn inside the tile, so that neighbours don't cover it.
 const outline = hexagon(SIZE - 2.5)
 
+// Leaves some ground visible when everything is built on.
+const BUILDING_SIZE = 0.87
+
+// The pictures look at the ground from an angle, which makes it less high.
+const squash = computed(() => (showPictures.value ? Math.sin((TILT * Math.PI) / 180) : 1))
+
 const tiles = computed(() =>
-  Object.entries(view.value.tiles).map(([id, tile]) => {
-    const [q = 0, r = 0] = id.split(",").map(Number)
-    const claim = claims.value.get(id)
-    const building = tile.building && choices.buildings[tile.building.building]
-    return {
-      id,
-      ...tile,
-      x: WIDTH * (q + r / 2),
-      y: 1.5 * SIZE * r,
-      state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
-      label: id === "0,0" ? "Core" : building,
-      title: `${id}: ${choices.terrain[tile.terrain]}`,
-    }
-  }),
+  Object.entries(view.value.tiles)
+    .map(([id, tile]) => {
+      const [q = 0, r = 0] = id.split(",").map(Number)
+      const claim = claims.value.get(id)
+      const { building } = tile
+      const name = id === "0,0" ? "Core" : building && choices.buildings[building.building]
+      const images = showPictures.value
+        ? pictures(tile.terrain, id === "0,0" ? "core" : building?.building)
+        : null
+      return {
+        id,
+        ...tile,
+        r,
+        x: WIDTH * (q + r / 2),
+        y: 1.5 * SIZE * r * squash.value,
+        state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
+        images,
+        // The name is only needed if there is no picture.
+        lines: [
+          images ? null : name,
+          building && (images ? `${building.level}` : `level ${building.level}`),
+          building?.boost ? `+${building.boost}%` : null,
+        ].filter((line) => line),
+        title: [
+          `${id}: ${choices.terrain[tile.terrain]}`,
+          building ? `${name} level ${building.level}` : name,
+        ]
+          .filter((part) => part)
+          .join(", "),
+      }
+    })
+    // From back to front, because tall things reach over the tile behind.
+    .sort((a, b) => a.r - b.r || a.x - b.x),
 )
 
 // The camera only moves when the player moves it. `x` and `y` are the point of
@@ -126,11 +153,36 @@ function select(tile: string) {
         @click="select(tile.id)"
       >
         <title>{{ tile.title }}</title>
-        <polygon :points="shape" :class="['ground', tile.terrain]" />
-        <polygon :points="outline" class="outline" />
-        <text v-if="tile.label" y="-5">{{ tile.label }}</text>
-        <text v-if="tile.building" y="8">level {{ tile.building.level }}</text>
-        <text v-if="tile.building?.boost" y="21">+{{ tile.building.boost }}%</text>
+        <template v-if="tile.images">
+          <image
+            v-for="(image, layer) in tile.images"
+            :key="image"
+            :href="image"
+            v-bind="FRAME_ON_TILE"
+            :transform="layer === 1 ? `scale(${BUILDING_SIZE})` : undefined"
+          />
+        </template>
+        <polygon
+          :points="shape"
+          :transform="`scale(1 ${squash})`"
+          :class="['ground', tile.images ? 'pictured' : tile.terrain]"
+        />
+      </g>
+      <!-- On top of all pictures. -->
+      <g
+        v-for="tile in tiles"
+        :key="tile.id"
+        :transform="`translate(${tile.x} ${tile.y})`"
+        :class="['overlay', tile.state, { selected: tile.id === selected }]"
+      >
+        <polygon :points="outline" :transform="`scale(1 ${squash})`" class="outline" />
+        <text
+          v-for="(line, index) in tile.lines"
+          :key="index"
+          :y="tile.images ? 14 + 12 * index : -5 + 13 * index"
+        >
+          {{ line }}
+        </text>
       </g>
     </svg>
     <div class="camera">

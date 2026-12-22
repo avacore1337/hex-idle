@@ -15,6 +15,7 @@ export const speeds = [0, 1, 10, 100, 1000]
 
 export const speed = ref(1)
 export const freePurchases = ref(false)
+export const showPictures = ref(true)
 export const selected = ref("0,0")
 export const message = ref("")
 
