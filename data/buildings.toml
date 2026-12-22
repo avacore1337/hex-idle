@@ -10,38 +10,38 @@
 name = "Lumberjack"
 terrain = ["forest", "forested_hills"]
 cost = { timber = "15", stone = "5" }
-produces_per_second = { timber = "1.0" }
-capacity = { timber = "8" }
+produces_per_second = { timber = "0.6" }
+capacity = { timber = "40" }
 later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [quarry]
 name = "Quarry"
 terrain = ["hills", "forested_hills", "rich_mountain"]
 cost = { timber = "10", stone = "12" }
-produces_per_second = { stone = "0.7" }
-capacity = { stone = "8" }
+produces_per_second = { stone = "0.42" }
+capacity = { stone = "40" }
 later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [mine]
 name = "Mine"
 terrain = ["hills", "forested_hills", "rich_mountain"]
 cost = { timber = "25", stone = "20" }
-produces_per_second = { metal = "0.4" }
-capacity = { metal = "8" }
+produces_per_second = { metal = "0.24" }
+capacity = { metal = "40" }
 later_upgrades = { from_level = 6, cost = { food = "15" } }
 
 [farm]
 name = "Farm"
 terrain = ["fields"]
 cost = { timber = "20", stone = "8" }
-produces_per_second = { food = "0.6" }
-capacity = { food = "8" }
+produces_per_second = { food = "0.36" }
+capacity = { food = "40" }
 
 [warehouse]
 name = "Warehouse"
 terrain = ["plains", "fields", "mountain"]
 cost = { timber = "18", stone = "12" }
-capacity = { timber = "80", stone = "80", metal = "80", food = "80" }
+capacity = { timber = "400", stone = "400", metal = "400", food = "400" }
 later_upgrades = { from_level = 3, cost = { metal = "10" } }
 
 # Each level raises the income of every neighbouring building of one type.
@@ -85,6 +85,6 @@ trades = { percent = 10, returns = 50 }
 [church]
 name = "Church"
 terrain = ["plains"]
-cost = { timber = "40000", stone = "60000", metal = "20000" }
+cost = { timber = "120000", stone = "180000", metal = "60000" }
 growth = { copies = "2", upgrade = "2" }
-faith_per_second = "0.02"
+faith_per_second = "0.012"

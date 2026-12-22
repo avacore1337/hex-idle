@@ -30,6 +30,11 @@ const STORAGE_LEVELS: [(&str, f64); 6] = [
 ];
 const RUN_MINUTES: [u64; 9] = [30, 60, 120, 180, 240, 360, 480, 720, 1440];
 const CARELESS_PLAYERS: u64 = 5;
+/// Two players who play until they can go to the second map.
+const ACTIVE_CAREER: &str = "goes to map 2, always there";
+const CASUAL_CAREER: &str = "goes to map 2, three visits a day";
+/// The upgrade that leads there.
+const GOAL: &str = "sea_chart";
 
 pub struct Report {
     pub text: String,
@@ -75,6 +80,19 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
         let sailing = Sailing::Every(minutes * MINUTE);
         let every = Plan { sailing, ..good };
         plans.push((interval(minutes), every));
+    }
+    for (name, presence) in [
+        (ACTIVE_CAREER, Presence::Always),
+        (CASUAL_CAREER, Presence::ThreeVisits),
+    ] {
+        let career = Plan {
+            presence,
+            sailing: Sailing::Towards(GOAL),
+            // Seven days when the others play for two.
+            ticks: ticks * 7 / 2,
+            ..good
+        };
+        plans.push((name.to_owned(), career));
     }
     // In this order whichever finishes first, so the report is always the same.
     thread::scope(|scope| {
@@ -144,12 +162,35 @@ impl Page<'_> {
             out,
             "Written by `cargo run --release -p hex-sim -- report`; don't edit it. Bots played map 1 for {days} of game time each. They follow simple rules, so read this as direction, not proof.\n"
         );
+        self.careers(&mut out);
         self.first_runs(&mut out);
         self.sources(&mut out);
         self.storage(&mut out);
         self.resets(&mut out);
         self.targets(&mut out);
         out
+    }
+
+    fn careers(&self, out: &mut String) {
+        out.push_str("## From the first run to map 2\n\nThese players sail when relics come in more slowly than before, and buy the cheapest upgrades until they can save for the Sea chart. Each run is its length and its relics.\n\n| Player | Can go to map 2 after | Runs | The first runs |\n|---|---|---|---|\n");
+        for (name, who) in [
+            (ACTIVE_CAREER, "always there"),
+            (CASUAL_CAREER, "three visits a day"),
+        ] {
+            let log = self.log(name);
+            let runs = log.sailed.iter().take(12);
+            let runs: Vec<String> = runs
+                .map(|run| format!("{}: {}", time(run.ticks), run.relics))
+                .collect();
+            let _ = writeln!(
+                out,
+                "| {who} | {} | {} | {} |",
+                maybe(log.finished),
+                log.sailed.len(),
+                runs.join(", ")
+            );
+        }
+        out.push('\n');
     }
 
     fn first_runs(&self, out: &mut String) {
@@ -159,7 +200,8 @@ impl Page<'_> {
             "| Bot | {ENOUGH} relics after | Relics at 1h | 4h | 12h | End | Tiles | Core level | Purchases in the first hour |\n|---|---|---|---|---|---|---|---|---|"
         );
         for (name, log) in self.logs {
-            if name.starts_with("sails") || name.starts_with("storage ×") {
+            let other = ["sails", "storage ×", "goes to"];
+            if other.iter().any(|start| name.starts_with(start)) {
                 continue;
             }
             let last = log.samples.last().expect("every bot takes samples");
@@ -288,6 +330,20 @@ impl Page<'_> {
                 self.within(possible, HOUR, 2 * HOUR),
             ),
         ];
+        let career = self.log(CASUAL_CAREER);
+        let day = 24 * HOUR;
+        all.push((
+            "A player who looks in three times a day can go to map 2 after 3 to 5 days",
+            maybe(career.finished),
+            self.within(career.finished, 3 * day, 5 * day),
+        ));
+        all.push((
+            "That takes 8 to 12 runs",
+            format!("{} runs", career.sailed.len()),
+            career
+                .finished
+                .map(|_| (8..=12).contains(&career.sailed.len())),
+        ));
         all.extend(self.best_reset());
         all.extend(self.waits());
         all.push(self.visits());

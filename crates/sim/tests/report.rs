@@ -15,7 +15,7 @@ fn the_report_is_always_the_same() {
     assert_eq!(first.text, second.text);
     // One line for each target in DESIGN.md, and the one for the first run.
     let targets = first.text.split("## Targets").nth(1).unwrap();
-    assert_eq!(targets.lines().filter(|l| l.starts_with("| ")).count(), 14);
+    assert_eq!(targets.lines().filter(|l| l.starts_with("| ")).count(), 16);
 
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR"));
     first.write_parquet(folder).unwrap();

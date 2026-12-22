@@ -14,9 +14,9 @@ type Levels = BTreeMap<String, u16>;
 
 /// Players who value storage differently, so that one odd choice of a single
 /// player doesn't decide the result.
-const PLAYERS: [f64; 8] = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0];
-const RELICS: u32 = 40;
-const GOALS: [&str; 3] = ["Core level 3", "Core level 4", "40 relics"];
+const PLAYERS: [f64; 5] = [0.2, 0.35, 0.5, 0.7, 1.0];
+const RELICS: u32 = 15;
+const GOALS: [&str; 3] = ["Core level 3", "Core level 4", "15 relics"];
 
 /// When each goal was reached, on average. Never counts as the whole time.
 type Times = [f64; 3];
@@ -166,7 +166,10 @@ fn average(data: &GameData, game: &Game, ticks: u64) -> Times {
         let plan = Plan {
             style: Style::Planner { storage },
             presence: Presence::Always,
-            sailing: Sailing::Never,
+            sailing: Sailing::Until {
+                core_level: 4,
+                relics: RELICS,
+            },
             ticks,
         };
         let log = play_from(data, game.clone(), plan);

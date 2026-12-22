@@ -42,8 +42,8 @@ becomes = "plains"
 by_distance = [
     { relics = 1, cost = { metal = "100" } },
     { relics = 1, cost = { metal = "100" } },
-    { relics = 2, cost = { metal = "200" } },
-    { relics = 4, cost = { metal = "2000" } },
-    { relics = 8, cost = { metal = "20000" } },
-    { relics = 15, cost = { metal = "200000" } },
+    { relics = 1, cost = { metal = "500" } },
+    { relics = 2, cost = { metal = "5000" } },
+    { relics = 4, cost = { metal = "50000" } },
+    { relics = 8, cost = { metal = "500000" } },
 ]

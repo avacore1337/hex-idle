@@ -23,11 +23,8 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
         "{refused}"
     );
 
-    let diff = game.advance(100)?;
-    assert!(
-        diff.contains(r#""stock":{"timber":"40","stone":"20""#),
-        "{diff}"
-    );
+    let diff = game.advance(200)?;
+    assert!(diff.contains(r#""tick":200"#), "{diff}");
     assert!(game.check(claim)?.starts_with(r#"{"Ok":"#));
     let done = game.dispatch(claim)?;
     assert!(

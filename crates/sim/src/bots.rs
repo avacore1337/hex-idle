@@ -45,6 +45,11 @@ pub enum Presence {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sailing {
     Never,
+    /// Never, and stops for good once the run has both.
+    Until {
+        core_level: u16,
+        relics: u32,
+    },
     /// After this long, once it is allowed.
     Every(u64),
     /// Once relics come in more slowly than before, unless the next level of
@@ -151,6 +156,7 @@ struct Bot<'a> {
     best_core: u16,
     /// Whether the player is looking.
     here: bool,
+    done: bool,
     log: Log,
 }
 
@@ -181,6 +187,7 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         best_rate: 0.0,
         best_core: 1,
         here: true,
+        done: false,
         log: Log::default(),
     };
     bot.sample();
@@ -203,7 +210,7 @@ impl Bot<'_> {
     }
 
     fn is_over(&self) -> bool {
-        self.now() >= self.plan.ticks || self.log.finished.is_some()
+        self.now() >= self.plan.ticks || self.done || self.log.finished.is_some()
     }
 
     fn play_until(&mut self, storage: f64, end: u64) {
@@ -258,6 +265,11 @@ impl Bot<'_> {
                 let is_warehouse = |action: &Action| matches!(action, Action::Build { building, .. } if building == "warehouse");
                 actions.retain(is_warehouse);
                 taught = !actions.is_empty();
+            }
+            // Whoever has seen what the core needs takes it as soon as possible.
+            let core = Action::Upgrade { tile: Hex::CENTRE };
+            if taught && self.buy(&core) {
+                continue;
             }
             let count = u32::try_from(actions.len()).unwrap_or(u32::MAX);
             if count > 0 {
@@ -321,7 +333,7 @@ impl Bot<'_> {
             return false;
         }
         match self.plan.sailing {
-            Sailing::Never => false,
+            Sailing::Never | Sailing::Until { .. } => false,
             Sailing::Every(length) => tick >= length,
             Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
         }
@@ -332,7 +344,7 @@ impl Bot<'_> {
     fn core_is_near(&self) -> bool {
         let tile = Hex::CENTRE;
         let level = self.game.view().core.level + 1;
-        let share = if level > self.best_core { 0.5 } else { 0.25 };
+        let share = if level > self.best_core { 0.3 } else { 0.15 };
         self.game
             .preview(&Action::Upgrade { tile })
             .is_some_and(|preview| {
@@ -344,6 +356,9 @@ impl Bot<'_> {
     fn sample(&mut self) -> u32 {
         let view = self.game.view();
         let relics = worth(&view);
+        if let Sailing::Until { core_level, relics } = self.plan.sailing {
+            self.done = view.core.level >= core_level && worth(&view) >= relics;
+        }
         self.log.samples.push(Sample {
             run: self.run,
             tick: view.tick,

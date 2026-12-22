@@ -1,8 +1,8 @@
 # Amounts are quoted decimals, in units. DESIGN.md section 5.
 
 starting_stock = { timber = "30", stone = "15" }
-core_income_per_second = { timber = "1.0", stone = "0.5" }
-base_cap = "100"
+core_income_per_second = { timber = "0.6", stone = "0.3" }
+base_cap = "200"
 # How many tiles away you can see from land you own.
 sight = 2
 
@@ -10,7 +10,7 @@ sight = 2
 # and `more` on top of that each time, up to `most`.
 [sail]
 first = 3
-more = 1
+more = 2
 most = 20
 
 # The core. Every run starts with the first level. `cost` is for going to that
@@ -33,13 +33,13 @@ income = 20
 relics = 3
 
 [[core_levels]]
-cost = { timber = "200000", stone = "150000", metal = "50000", food = "40000" }
+cost = { timber = "90000", stone = "70000", metal = "22000", food = "18000" }
 claim_distance = 5
 income = 35
-relics = 5
+relics = 7
 
 [[core_levels]]
-cost = { timber = "4000000", stone = "3000000", metal = "1000000", food = "800000" }
+cost = { timber = "320000", stone = "240000", metal = "80000", food = "64000" }
 claim_distance = 6
 income = 50
-relics = 8
+relics = 14
