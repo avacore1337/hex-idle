@@ -27,12 +27,24 @@ const failed = (error: unknown) => {
 // kept until you do something in the new one. Undoing the change brings it back.
 let keepStored = false
 
-/** What this tab last read or wrote. */
-let stored = localStorage.getItem(STORAGE_KEY)
-let hasStored = false
+// All tabs store the game in the same place, so only the newest one may play.
+// It writes its own id here before it reads the game. Any other tab stops as
+// soon as it notices, and checks this every time before it stores something.
+const TAB_KEY = "hex-idle-tab"
+const HANDOVER_KEY = "hex-idle-handover"
+const tabId = `${Date.now()}-${Math.random()}`
+localStorage.setItem(TAB_KEY, tabId)
+
+/** Whether a newer tab took over. This one no longer plays or stores the game. */
+export const elsewhere = ref(false)
+
+// The tab before this one may still have something newer than what is stored.
+// It answers at once, unless it sleeps, and then its answer is too late.
+let awaitsHandover = true
+setTimeout(() => (awaitsHandover = false), 3000)
 
 function firstGame(): Game {
-  const save = stored
+  const save = localStorage.getItem(STORAGE_KEY)
   if (save) {
     try {
       return Game.load(save)
@@ -63,6 +75,7 @@ function refresh() {
 
 /** Replaces the game. Shows the error and keeps the old one if that fails. */
 function replace(create: () => Game): boolean {
+  awaitsHandover = false
   try {
     const next = create()
     game.free()
@@ -113,6 +126,7 @@ export function preview(action: Action): Preview | null {
 }
 
 export function dispatch(action: Action) {
+  awaitsHandover = false
   let result: Result<View>
   try {
     result = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
@@ -224,42 +238,32 @@ export function duration(ticks: number): string {
   return `${Math.floor(seconds / 86_400)}d ${h}h ${m}m ${s}s`
 }
 
-/** Whether a newer tab took over. This one no longer plays or stores the game. */
-export const elsewhere = ref(false)
-
-// All tabs store the game in the same place, so only the newest one may play.
-// It takes the lock from the tab before, which rejects the promise there.
-// Browsers only have locks on secure pages, which includes localhost.
-navigator.locks
-  ?.request("hex-idle", { steal: true }, () => new Promise(() => {}))
-  .catch(() => {
-    try {
-      // Hand over what happened since the last time.
-      store()
-    } catch {
-      // The new tab goes on from what was stored before.
-    }
-    elsewhere.value = true
-  })
-
-// The tab before this one handed the game over. That comes right at the start.
-addEventListener("storage", ({ key, newValue }) => {
-  if (!navigator.locks || hasStored || elsewhere.value) return
-  if (key !== STORAGE_KEY || !newValue) return
-  stored = newValue
-  replace(() => Game.load(newValue))
-})
+/** Stops this tab if a newer one took over. */
+function mayStore(): boolean {
+  const newest = localStorage.getItem(TAB_KEY)
+  // Someone may have cleared the browser's storage.
+  if (newest === null) localStorage.setItem(TAB_KEY, tabId)
+  else if (newest !== tabId) elsewhere.value = true
+  return !elsewhere.value
+}
 
 function store() {
-  if (keepStored || elsewhere.value) return
-  // A tab that wakes from sleep may not know yet that a newer one took over.
-  const current = localStorage.getItem(STORAGE_KEY)
-  if (navigator.locks && current !== null && current !== stored) return
-  const save = game.save()
-  localStorage.setItem(STORAGE_KEY, save)
-  stored = save
-  hasStored = true
+  if (!elsewhere.value && mayStore() && !keepStored) localStorage.setItem(STORAGE_KEY, game.save())
 }
+
+// Only other tabs' changes arrive here.
+addEventListener("storage", ({ key, newValue }) => {
+  if (!newValue || elsewhere.value) return
+  if (key === TAB_KEY && !mayStore() && !keepStored) {
+    localStorage.setItem(HANDOVER_KEY, JSON.stringify({ to: newValue, save: game.save() }))
+  }
+  if (key === HANDOVER_KEY && awaitsHandover) {
+    const { to, save } = JSON.parse(newValue)
+    if (to !== tabId) return
+    localStorage.removeItem(HANDOVER_KEY)
+    replace(() => Game.load(save))
+  }
+})
 
 // Real time to ticks. The remainder is carried over, and a clock that goes
 // backwards counts as standing still.

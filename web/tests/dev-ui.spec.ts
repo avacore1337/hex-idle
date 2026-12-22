@@ -521,9 +521,9 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
 })
 
 test("an old tab that wakes from sleep changes nothing", async ({ page, context }) => {
-  // It never hears that the other one took over.
+  // It doesn't hear that the other one took over.
   await page.addInitScript(() => {
-    navigator.locks.request = () => new Promise(() => {})
+    addEventListener("storage", (event) => event.stopImmediatePropagation())
   })
   await page.reload()
   await startPreset(page, "first_warehouse")
@@ -533,8 +533,7 @@ test("an old tab that wakes from sleep changes nothing", async ({ page, context 
 
   await tile(page, "1,0").click()
   await button(page, "Destroy").click()
-  // Longer than the time between two stores.
-  await page.waitForTimeout(5500)
+  await expect(page.getByRole("heading", { name: "open in another tab" })).toBeVisible()
   await expect(tile(second, "2,-1")).toContainText("Mine")
   await second.reload()
   await expect(tile(second, "2,-1")).toContainText("Mine")
