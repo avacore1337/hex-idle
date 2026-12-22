@@ -118,6 +118,8 @@ pub struct Shrine {
     /// Each upgrade comes after the one it requires.
     pub branches: BTreeMap<Branch, Vec<UpgradeView>>,
     pub bonuses: Bonuses,
+    /// The map of this run, or another one if it no longer exists.
+    pub next_map: String,
     /// By terrain id. Buildings that can never stand there are left out.
     pub fits: BTreeMap<String, Vec<Fit>>,
 }
@@ -181,10 +183,14 @@ impl Game {
                 })
                 .collect()
         };
+        let maps = &self.data().maps;
+        let same = maps.get_key_value(self.map_id());
+        let next = same.or_else(|| maps.first_key_value());
         let terrain = self.data().terrain.keys();
         Shrine {
             branches,
             bonuses: self.bonuses().clone(),
+            next_map: next.expect("the data has at least one map").0.clone(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
         }
     }

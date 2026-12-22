@@ -5,7 +5,6 @@ import {
   describe,
   dispatch,
   freePurchases,
-  inspection,
   shrine,
   upgradeName,
   view,
@@ -38,7 +37,7 @@ const canBuy = ({ problem }: Upgrade) =>
       <button
         v-if="view.ended"
         class="go"
-        @click="dispatch({ type: 'start_run', map: inspection.map })"
+        @click="dispatch({ type: 'start_run', map: shrine.next_map })"
       >
         Start a new run
       </button>

@@ -202,6 +202,8 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   // Looking is always possible, buying isn't.
   await button(page, "Shrine").click()
   await expect(upgrade("more_stone").getByRole("button")).toBeDisabled()
+  await expect(upgrade("more_stone")).not.toHaveClass(/locked/)
+  await expect(upgrade("mountain_quarry")).toHaveClass(/locked/)
   await button(page, "Back to the map").click()
   await expect(shrine).toHaveCount(0)
 

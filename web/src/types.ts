@@ -126,6 +126,8 @@ export interface Shrine {
     unlocked: string[]
     terrain: ExtraTerrain[]
   }
+  /** For `start_run`. */
+  next_map: string
   /** By terrain. `needs` is the upgrade that must be bought first. */
   fits: Record<string, { building: string; needs: string | null }[]>
 }

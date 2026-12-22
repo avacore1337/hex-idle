@@ -351,6 +351,11 @@ impl Game {
     /// What an action costs, apart from relics, whether or not that is
     /// affordable. Fails if it isn't possible for any other reason.
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
+        // Before the check below, so that the shrine can also show during a run
+        // what an upgrade needs.
+        if let Action::BuyUpgrade { upgrade } = action {
+            self.check_upgrade(upgrade)?;
+        }
         let between_runs = match action {
             Action::BuyUpgrade { .. } | Action::StartRun { .. } => true,
             #[cfg(feature = "dev")]
@@ -367,8 +372,8 @@ impl Game {
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
-            Action::SetSail => Ok(PerResource::default()),
-            Action::BuyUpgrade { upgrade } => self.check_upgrade(upgrade),
+            // Upgrades were checked above, and cost only relics.
+            Action::SetSail | Action::BuyUpgrade { .. } => Ok(PerResource::default()),
             Action::StartRun { map } => match self.data.maps.get(map) {
                 Some(_) => Ok(PerResource::default()),
                 None => Err(Reason::UnknownMap),
@@ -540,7 +545,7 @@ impl Game {
     }
 
     /// Whether another level can be bought, apart from its price.
-    fn check_upgrade(&self, id: &str) -> Result<PerResource<Amount>, Reason> {
+    fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
         let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
         if usize::from(self.upgrade_level(id)) >= upgrade.costs.len() {
             return Err(Reason::MaxLevel);
@@ -549,7 +554,7 @@ impl Game {
             Some(required) if self.upgrade_level(required) == 0 => Err(Reason::Locked {
                 upgrade: required.clone(),
             }),
-            _ => Ok(PerResource::default()),
+            _ => Ok(()),
         }
     }
 
@@ -1456,6 +1461,34 @@ pub(crate) mod tests {
         game.set_upgrade("tree_planting".to_owned(), 1);
         game.dispatch(build(WEST, "smelter")).unwrap();
         game.dispatch(build(SOUTH, "lumberjack")).unwrap();
+    }
+
+    #[test]
+    fn the_shrine_shows_what_is_locked_during_a_run_too() {
+        let mut game = settled();
+        let problem = |game: &Game, id: &str| {
+            let shrine = game.shrine();
+            let mut all = shrine.branches.into_values().flatten();
+            all.find(|v| v.id == id).unwrap().problem
+        };
+        let upgrade = "more_stone".to_owned();
+        let locked = Some(Reason::Locked { upgrade });
+        assert_eq!(problem(&game, "mountain_quarry"), locked);
+        assert_eq!(problem(&game, "more_stone"), Some(Reason::RunNotEnded));
+        game.dispatch(Action::SetSail).unwrap();
+        assert_eq!(problem(&game, "mountain_quarry"), locked);
+    }
+
+    #[test]
+    fn a_new_run_can_start_after_its_map_was_renamed() {
+        let mut game = settled();
+        assert_eq!(game.shrine().next_map, "test");
+        game.data.maps.remove("test");
+        game.dispatch(Action::SetSail).unwrap();
+        let map = game.shrine().next_map;
+        assert_eq!(map, "first");
+        game.dispatch(Action::StartRun { map }).unwrap();
+        assert_eq!(game.map_id(), "first");
     }
 
     #[test]
