@@ -124,26 +124,28 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
 - It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
 - Dashed lines show where something hidden grows from an upgrade, so you know which one is the last of its arm. [decided]
-- **Tiers:** the number of steps from the middle. Each has a ring with its name. There are three now, and more will follow for later runs. [decided: more tiers, clearly shown; default: rings]
+- **Waves:** a later wave of upgrades also needs a second resource, which you can only get on the second map. [owner's idea; details open] Everything built now belongs to the first wave and needs only relics.
+- **Each upgrade is worth its price when you can first afford it.** [decided] `cargo run --release -p hex-sim -- upgrades` measures how much time each one saves then, and writes [`reports/upgrades.md`](reports/upgrades.md).
+- The tree gets smaller on the screen as it grows outwards, so that it always fits. [default]
 - Each arm has its own colour. [default]
 - Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
 - Each upgrade grows from the one that leads to it most logically. The first one of each arm is always visible. [decided]
 - **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [decided] It is the first one to buy, and all arms grow from it. [default] The 3 relics from core level 3 leave 2 for a real choice. [default; tune]
 - **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] *Not built yet.*
 - The first run has no lumber mill or smelter. [decided]
-- Levels of one bonus add up, and so do the small and the large upgrade for the same thing: ten times +15% and five times +100% give +650%, or 7.5×. [decided]
+- Levels of one bonus add up, and so do all upgrades for the same thing: +25%, +40% and +100% give +165%. [decided]
 - A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
 
 | Arm | Upgrades [tune] |
 |---|---|
 | Middle | +50% income of everything (once) |
-| Wood | lumber mill (once) → +15% timber (10 levels) → lumberjacks on plains (once), and +100% timber (5 levels) |
-| Stone | +15% stone (10 levels) → quarries on bare mountains (once), and +100% stone (5 levels) |
-| Metal | smelter (once) → +15% metal (10 levels) → +100% metal (5 levels) |
-| Warehouses | +20% warehouse storage → +100% |
-| Settling | starting supplies → first claims free (up to 5), and see one step further (once) |
-| Faith | cheaper churches → +1 relic per church |
+| Wood | +25% timber (5) → lumber mill → stronger mills (3) → +40% (5). Or cheaper lumberjacks (3) → lumberjacks on plains → +100% (5), and lumberjacks on fields |
+| Stone | +25% stone (5) → quarries on bare mountains → +40% (5) → +100% (5). Or cheaper quarries (3) → quarries on fields, and on plains |
+| Metal | +25% metal (5) → smelter → stronger smelters (3) → +40% (5). Or cheaper mines (3) → mines on bare mountains → +100% (5) |
+| Warehouses | +40% storage (5) → more room in the core (4) → +60% (5). Or cheaper warehouses (3) → warehouses on hills → +150% (5) |
+| Settling | starting supplies (3) → free claims (5) → cheaper land (4). Or see further → start at core level 2 → cheaper core levels (3), and much larger supplies (3) |
+| Faith | cheaper churches (5) → +25% faith (5) → +1 relic per church (3). Or churches on fields → +100% faith (3) → even cheaper churches (2) |
 
 ## 3. Maps
 

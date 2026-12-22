@@ -49,15 +49,15 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 30 min | 96 | 1544 | 9 | 22 |
-| 1h | 1h | 48 | 934 | 9 | 36 |
-| 2h | 2h | 24 | 881 | 9 | 70 |
-| 3h | 3h | 16 | 955 | 10 | 96 |
-| 4h | 4h | 12 | 842 | 14 | 104 |
-| 6h | 6h | 8 | 693 | 31 | 125 |
-| 8h | 8h | 6 | 579 | 46 | 133 |
-| 12h | 12h | 4 | 440 | 58 | 147 |
-| 24h | 24h | 2 | 273 | 98 | 175 |
+| 30 min | 30 min | 96 | 2031 | 9 | 36 |
+| 1h | 1h | 48 | 1498 | 9 | 55 |
+| 2h | 2h | 24 | 1304 | 9 | 90 |
+| 3h | 3h | 16 | 1098 | 10 | 104 |
+| 4h | 4h | 12 | 983 | 14 | 129 |
+| 6h | 6h | 8 | 772 | 31 | 137 |
+| 8h | 8h | 6 | 659 | 46 | 158 |
+| 12h | 12h | 4 | 524 | 58 | 202 |
+| 24h | 24h | 2 | 267 | 98 | 169 |
 
 ## Targets from `DESIGN.md`
 

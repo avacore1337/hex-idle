@@ -77,6 +77,7 @@ Bots: mixed, careless (follows the tutorial, then random purchases), production-
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 
 ### E2. Evaluate the economy
+**Span:** from the first run until a player can reasonably go to the second map. That is one goal to balance towards, and it needs everything that is available until then, so the way to map 2 is decided first.
 Also builds what the owner asked for after the first pacing report: the sail button appears at core level 3, the central upgrade, and a first batch of upgrades priced to match the first run.
 See `DECISIONS.md`. Settle D1 and D2 here.
 
