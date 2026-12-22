@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate, unpack};
-use hex_sim::play_runs;
+use hex_sim::{bots, play_runs};
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
 
@@ -16,6 +16,9 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
                           print the end state
   record <data folder> <map> <seed> <choices> <actions> [runs]
                           print a random replay, of the last run
+  report [folder]         let the bots play, and write reports/pacing.md; with
+                          a folder, also write what they did as Parquet files
+                          use `cargo run --release`
   bench                   time 30 simulated days; use `cargo run --release`";
 
 fn main() -> ExitCode {
@@ -25,6 +28,8 @@ fn main() -> ExitCode {
         ["check"] => check("data"),
         ["check", dir] => check(dir),
         ["bench"] => bench(),
+        ["report"] => report(None),
+        ["report", folder] => report(Some(folder)),
         ["record", dir, map, seed, choices, actions] => {
             record(dir, map, seed, choices, actions, "1")
         }
@@ -113,6 +118,21 @@ fn replay(file: &str, dir: &str) -> Result<(), String> {
             println!("  {tile}: {} level {}", b.building, b.level);
         }
     }
+    Ok(())
+}
+
+fn report(folder: Option<&str>) -> Result<(), String> {
+    let report = hex_sim::report::write(&load("data")?, "first", 2 * bots::DAY);
+    let failed = |e: std::io::Error| format!("error: {e}");
+    fs::create_dir_all("reports").map_err(failed)?;
+    fs::write("reports/pacing.md", &report.text).map_err(failed)?;
+    if let Some(folder) = folder {
+        fs::create_dir_all(folder).map_err(failed)?;
+        report
+            .write_parquet(Path::new(folder))
+            .map_err(|e| format!("error: {e}"))?;
+    }
+    println!("{}", report.text);
     Ok(())
 }
 

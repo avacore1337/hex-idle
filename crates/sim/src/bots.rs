@@ -1,0 +1,603 @@
+//! Players that follow simple rules, to measure how fast the game goes.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use hex_core::{Action, Amount, Diff, Game, GameData, Hex, PerResource, TICKS_PER_SECOND};
+
+use crate::{Random, possible_actions};
+
+pub const MINUTE: u64 = 60 * TICKS_PER_SECOND as u64;
+pub const HOUR: u64 = 60 * MINUTE;
+pub const DAY: u64 = 24 * HOUR;
+
+/// How long a careless player looks around before buying something, at most.
+const CARELESS_PAUSE: u32 = 60 * TICKS_PER_SECOND as u32;
+/// Even a quick player needs a moment for each purchase.
+const CLICK: u64 = 2 * TICKS_PER_SECOND as u64;
+/// A resource without income would make everything that needs it look endless.
+const LOWEST_INCOME: f64 = 0.1;
+/// Goals above this many times the cap are out of reach, as income fades there.
+const REACH: f64 = 1.5;
+/// A goal that gives relics may take this share of the run so far.
+const PATIENCE: f64 = 0.15;
+const LEAST_PATIENCE: f64 = 600.0;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Style {
+    /// Buys what grows the economy fastest, and relics once they are cheap
+    /// enough. `storage` is how much it values room next to income.
+    Planner { storage: f64 },
+    /// Builds the tutorial's warehouse, then buys at random.
+    Careless { choices: u64 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Presence {
+    Always,
+    /// Plays the first hour, then only looks in three times a day.
+    ThreeVisits,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Plan {
+    pub style: Style,
+    pub presence: Presence,
+    /// Sets sail after this long, once there is a relic to collect.
+    pub run_length: Option<u64>,
+    /// How long it plays in total, over all runs.
+    pub ticks: u64,
+}
+
+/// One purchase.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Event {
+    pub run: u32,
+    /// Since the start of the run.
+    pub tick: u64,
+    pub action: &'static str,
+    /// Empty between runs.
+    pub tile: String,
+    /// The building or upgrade.
+    pub what: String,
+}
+
+/// The state once a minute.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sample {
+    pub run: u32,
+    pub tick: u64,
+    /// What setting sail would give now.
+    pub relics: u32,
+    pub from_core: u32,
+    pub from_ruins: u32,
+    pub income: PerResource<Amount>,
+    pub cap: PerResource<Amount>,
+    pub stock: PerResource<Amount>,
+    pub tiles: usize,
+    pub core_level: u16,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct EndedRun {
+    pub ticks: u64,
+    pub relics: u32,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Log {
+    pub events: Vec<Event>,
+    pub samples: Vec<Sample>,
+    /// Runs that ended by setting sail. The last run may not be among them.
+    pub sailed: Vec<EndedRun>,
+    /// Purchases at each visit of a player who isn't always there.
+    pub visits: Vec<usize>,
+    /// When there was nothing left to work towards, as run and tick.
+    pub stuck: Option<(u32, u64)>,
+    /// What stands at the end of the last run, and on how many tiles.
+    pub buildings: BTreeMap<String, usize>,
+    pub tiles: usize,
+}
+
+impl Log {
+    /// When the first run was first worth this many relics.
+    pub fn time_to(&self, relics: u32) -> Option<u64> {
+        let first = self.samples.iter().take_while(|s| s.run == 1);
+        first
+            .into_iter()
+            .find(|s| s.relics >= relics)
+            .map(|s| s.tick)
+    }
+
+    pub fn collected(&self) -> u32 {
+        self.sailed.iter().map(|run| run.relics).sum()
+    }
+
+    /// The tiles claimed first in a run, in order.
+    pub fn first_claims(&self, run: u32, count: usize) -> Vec<&str> {
+        let claims = self
+            .events
+            .iter()
+            .filter(|e| e.run == run && e.action == "claim");
+        claims.take(count).map(|e| e.tile.as_str()).collect()
+    }
+}
+
+struct Bot<'a> {
+    data: &'a GameData,
+    game: Game,
+    plan: Plan,
+    random: Random,
+    run: u32,
+    /// Ticks in the runs before this one.
+    before: u64,
+    log: Log,
+}
+
+/// Plays map `map` by this plan.
+///
+/// # Panics
+///
+/// If the map doesn't exist.
+pub fn play(data: &GameData, map: &str, plan: Plan) -> Log {
+    let seed = data.maps[map].seed;
+    let choices = match plan.style {
+        Style::Careless { choices } => choices,
+        Style::Planner { .. } => 0,
+    };
+    let mut bot = Bot {
+        data,
+        game: Game::new(data.clone(), map, seed).expect("the map exists"),
+        plan,
+        random: Random(choices),
+        run: 1,
+        before: 0,
+        log: Log::default(),
+    };
+    bot.sample();
+    match (plan.style, plan.presence) {
+        (Style::Careless { .. }, _) => bot.play_carelessly(),
+        (Style::Planner { storage }, Presence::Always) => bot.play_until(storage, plan.ticks),
+        (Style::Planner { storage }, Presence::ThreeVisits) => bot.look_in(storage),
+    }
+    let tiles = bot.game.tiles();
+    bot.log.tiles = tiles.values().filter(|t| t.owned).count();
+    for building in tiles.into_values().filter_map(|t| t.building) {
+        *bot.log.buildings.entry(building.building).or_default() += 1;
+    }
+    bot.log
+}
+
+impl Bot<'_> {
+    fn now(&self) -> u64 {
+        self.before + self.game.tick()
+    }
+
+    fn is_over(&self) -> bool {
+        self.now() >= self.plan.ticks
+    }
+
+    fn play_until(&mut self, storage: f64, end: u64) {
+        while self.now() < end {
+            match self.goal(storage) {
+                Some(action) => {
+                    let run = self.run;
+                    while self.now() < end && self.run == run {
+                        if self.buy(&action) {
+                            self.wait(CLICK);
+                            break;
+                        }
+                        self.wait(self.ticks_until(&action));
+                    }
+                }
+                None => {
+                    self.note_stuck();
+                    self.wait(MINUTE);
+                }
+            }
+        }
+    }
+
+    fn look_in(&mut self, storage: f64) {
+        self.play_until(storage, HOUR.min(self.plan.ticks));
+        // Morning, midday and evening. The first hour was in the evening.
+        for pause in [11, 5, 8].into_iter().cycle() {
+            let next = self.now() + pause * HOUR;
+            while self.now() < next && !self.is_over() {
+                self.wait(next - self.now());
+            }
+            if self.is_over() {
+                return;
+            }
+            let before = self.log.events.len();
+            while let Some(action) = self.affordable_goal(storage) {
+                self.buy(&action);
+            }
+            self.log.visits.push(self.log.events.len() - before);
+        }
+    }
+
+    fn play_carelessly(&mut self) {
+        let mut taught = false;
+        while !self.is_over() {
+            let pause = 1 + self.random.below(CARELESS_PAUSE);
+            self.wait(pause.into());
+            let mut actions = possible_actions(&self.game, self.data);
+            actions.retain(|action| !matches!(action, Action::Destroy { .. }));
+            if !taught {
+                let is_warehouse = |action: &Action| matches!(action, Action::Build { building, .. } if building == "warehouse");
+                actions.retain(is_warehouse);
+                taught = !actions.is_empty();
+            }
+            let count = u32::try_from(actions.len()).unwrap_or(u32::MAX);
+            if count > 0 {
+                let action = actions.swap_remove(self.random.below(count) as usize);
+                self.buy(&action);
+            }
+        }
+    }
+
+    /// Buys it if possible now.
+    fn buy(&mut self, action: &Action) -> bool {
+        if self.game.dispatch(action.clone()).is_err() {
+            return false;
+        }
+        let (action, tile, what) = match action {
+            Action::Claim { tile } => ("claim", tile.to_string(), String::new()),
+            Action::Build { tile, building } => ("build", tile.to_string(), building.clone()),
+            Action::Upgrade { tile } => {
+                let tiles = self.game.tiles();
+                let building = tiles[tile].building.as_ref().map(|b| b.building.clone());
+                (
+                    "upgrade",
+                    tile.to_string(),
+                    building.unwrap_or_else(|| "core".to_owned()),
+                )
+            }
+            Action::ClaimRuins { tile } => ("claim_ruins", tile.to_string(), String::new()),
+            Action::BuyUpgrade { upgrade } => ("buy_upgrade", String::new(), upgrade.clone()),
+            _ => return true,
+        };
+        self.log.events.push(Event {
+            run: self.run,
+            tick: self.game.tick(),
+            action,
+            tile,
+            what,
+        });
+        true
+    }
+
+    /// Lets time pass, but stops at the next full minute to take a sample.
+    fn wait(&mut self, ticks: u64) {
+        let tick = self.game.tick();
+        let left = self.plan.ticks.saturating_sub(self.now());
+        let step = ticks.min(MINUTE - tick % MINUTE).min(left);
+        self.game
+            .advance(u32::try_from(step).expect("at most a minute"));
+        if self.game.tick().is_multiple_of(MINUTE) && step > 0 {
+            let relics = self.sample();
+            if relics > 0
+                && self
+                    .plan
+                    .run_length
+                    .is_some_and(|length| self.game.tick() >= length)
+            {
+                self.sail(relics);
+            }
+        }
+    }
+
+    fn sample(&mut self) -> u32 {
+        let view = self.game.view();
+        let relics = worth(&view);
+        self.log.samples.push(Sample {
+            run: self.run,
+            tick: view.tick,
+            relics,
+            from_core: view.relics.from_core,
+            from_ruins: view.relics.from_ruins,
+            income: view.income_per_second,
+            cap: view.cap,
+            stock: view.stock,
+            tiles: view.tiles.values().filter(|t| t.owned).count(),
+            core_level: view.core.level,
+        });
+        relics
+    }
+
+    fn sail(&mut self, relics: u32) {
+        let possible = "nothing else happens between runs";
+        let ticks = self.game.tick();
+        self.game.dispatch(Action::SetSail).expect(possible);
+        self.log.sailed.push(EndedRun { ticks, relics });
+        self.before += ticks;
+        while let Some(upgrade) = self.next_upgrade() {
+            self.buy(&Action::BuyUpgrade { upgrade });
+        }
+        let map = self.game.map_id().to_owned();
+        self.game
+            .dispatch(Action::StartRun { map })
+            .expect(possible);
+        self.run += 1;
+        self.sample();
+    }
+
+    /// The cheapest one, or any if the player is careless.
+    fn next_upgrade(&mut self) -> Option<String> {
+        let shrine = self.game.shrine();
+        let mut options: Vec<(u32, String)> = Vec::new();
+        for (id, upgrade) in shrine.upgrades {
+            if let (true, None, Some(cost)) = (upgrade.affordable, upgrade.problem, upgrade.cost) {
+                options.push((cost, id));
+            }
+        }
+        options.sort();
+        let index = match self.plan.style {
+            Style::Planner { .. } => 0,
+            Style::Careless { .. } if options.is_empty() => 0,
+            Style::Careless { .. } => {
+                self.random.below(u32::try_from(options.len()).ok()?) as usize
+            }
+        };
+        options.into_iter().nth(index).map(|(_, id)| id)
+    }
+
+    fn note_stuck(&mut self) {
+        let now = (self.run, self.game.tick());
+        self.log.stuck.get_or_insert(now);
+    }
+
+    /// At least this long, because income only falls while the stock grows.
+    fn ticks_until(&self, action: &Action) -> u64 {
+        let Err(hex_core::Reason::CannotAfford { missing }) = self.game.check(action) else {
+            return MINUTE;
+        };
+        let income = self.game.view().income_per_second;
+        let seconds = longest(&missing, &income);
+        ((seconds * TICKS_PER_SECOND as f64) as u64).clamp(TICKS_PER_SECOND as u64, MINUTE)
+    }
+
+    fn affordable_goal(&self, storage: f64) -> Option<Action> {
+        self.choose(storage, true)
+    }
+
+    /// What to buy next, even if that means waiting.
+    fn goal(&self, storage: f64) -> Option<Action> {
+        self.choose(storage, false)
+    }
+
+    fn choose(&self, storage: f64, only_affordable: bool) -> Option<Action> {
+        let view = self.game.view();
+        let options = Options::new(self.data, &self.game, &view);
+        let allowed = |option: &&Choice| {
+            if only_affordable {
+                self.game.check(&option.action).is_ok()
+            } else {
+                option.fill <= REACH
+            }
+        };
+
+        let elapsed = self.game.tick() as f64 / TICKS_PER_SECOND as f64;
+        let patience = (elapsed * PATIENCE).max(LEAST_PATIENCE);
+        let mut prizes: Vec<&Choice> = options.prizes.iter().collect();
+        prizes.retain(|prize| prize.seconds <= patience);
+        let per_relic = |prize: &Choice| prize.seconds / prize.value;
+        prizes.sort_by(|a, b| per_relic(a).total_cmp(&per_relic(b)));
+        if let Some(prize) = prizes.iter().copied().find(allowed) {
+            return Some(prize.action.clone());
+        }
+
+        // A prize that doesn't fit in the store is a reason for more room.
+        let storage = if prizes.is_empty() {
+            storage
+        } else {
+            storage * 3.0
+        };
+        let score = |option: &Choice| (option.value + storage * option.room) / option.seconds;
+        let growth = options.growth.iter().filter(allowed);
+        let best = growth
+            .filter(|option| score(option) > 0.0)
+            .max_by(|a, b| score(a).total_cmp(&score(b)));
+        // Without anything else to do, even a player who dislikes them builds one.
+        let room = || {
+            let options = options.growth.iter().filter(allowed);
+            options
+                .filter(|option| option.room > 0.0)
+                .min_by(|a, b| a.seconds.total_cmp(&b.seconds))
+        };
+        best.or_else(room).map(|option| option.action.clone())
+    }
+}
+
+struct Choice {
+    action: Action,
+    /// The price, in seconds of income for each resource added up.
+    seconds: f64,
+    /// The highest price compared to the cap for that resource.
+    fill: f64,
+    /// Relics for a prize. Otherwise how much income grows, where 1 doubles
+    /// one resource.
+    value: f64,
+    /// How much the caps grow, where 1 doubles all of them.
+    room: f64,
+}
+
+struct Options {
+    /// What gives relics.
+    prizes: Vec<Choice>,
+    growth: Vec<Choice>,
+}
+
+impl Options {
+    fn new(data: &GameData, game: &Game, view: &Diff) -> Options {
+        let mut options = Options {
+            prizes: Vec::new(),
+            growth: Vec::new(),
+        };
+        let fits = game.shrine().fits;
+        for (&tile, info) in &view.tiles {
+            if info.building.is_some() || tile == Hex::CENTRE {
+                options.add(game, view, Action::Upgrade { tile }, None);
+                continue;
+            }
+            let claim = (!info.owned).then_some(Action::Claim { tile });
+            if let Some(claim) = &claim
+                && !matches!(
+                    game.check(claim),
+                    Ok(_) | Err(hex_core::Reason::CannotAfford { .. })
+                )
+            {
+                continue;
+            }
+            for fit in fits.get(&info.terrain).into_iter().flatten() {
+                if fit.needs.is_none() {
+                    let building = fit.building.clone();
+                    options.add(game, view, Action::Build { tile, building }, claim.clone());
+                }
+            }
+        }
+        options.add_ruins(data, game, view);
+        options
+    }
+
+    /// `first` has to be bought before `action`, and becomes the next step.
+    fn add(&mut self, game: &Game, view: &Diff, action: Action, first: Option<Action>) {
+        let Some(preview) = game.preview(&action) else {
+            return;
+        };
+        let mut cost = preview.cost;
+        let step = match first {
+            Some(first) => {
+                let Some(price) = view.claim_cost.as_ref() else {
+                    return;
+                };
+                cost = cost.plus(price);
+                first
+            }
+            None => action,
+        };
+        let (before, after) = (&preview.before, &preview.after);
+        let grown = |before: &PerResource<Amount>, after: &PerResource<Amount>, least: f64| {
+            sum(&before.zip(after, |b, a| (units(a) - units(b)) / units(b).max(least)))
+        };
+        let relics = f64::from(after.relics.saturating_sub(before.relics));
+        let seconds = in_seconds(&cost, &before.income_per_second);
+        let choice = Choice {
+            action: step,
+            seconds,
+            fill: fill(&cost, &view.cap),
+            value: grown(
+                &before.income_per_second,
+                &after.income_per_second,
+                LOWEST_INCOME,
+            ),
+            room: grown(&before.cap, &after.cap, 1.0) / 3.0,
+        };
+        if relics > 0.0 {
+            self.prizes.push(Choice {
+                value: relics,
+                ..choice
+            });
+        } else {
+            self.growth.push(choice);
+        }
+    }
+
+    /// The land on the way to the ruins counts towards their price.
+    fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff) {
+        let income = &game.preview(&Action::Upgrade { tile: Hex::CENTRE });
+        let income = income.as_ref().map(|p| p.before.income_per_second.clone());
+        let income = income.unwrap_or_else(|| view.income_per_second.clone());
+        for (&tile, info) in &view.tiles {
+            if data.terrain[&info.terrain].ruins.is_none() {
+                continue;
+            }
+            let claim = Action::ClaimRuins { tile };
+            let (Some(preview), Some(path)) = (game.preview(&claim), path(data, view, tile)) else {
+                continue;
+            };
+            let mut cost = preview.cost;
+            let mut fullest = fill(&cost, &view.cap);
+            if let (false, Some(price)) = (path.is_empty(), &view.claim_cost) {
+                for _ in &path {
+                    cost = cost.plus(price);
+                }
+                // Only the first step has to be paid now.
+                fullest = fullest.max(fill(price, &view.cap));
+            }
+            self.prizes.push(Choice {
+                action: path.first().map_or(claim, |&tile| Action::Claim { tile }),
+                seconds: in_seconds(&cost, &income),
+                fill: fullest,
+                value: f64::from(preview.after.relics - preview.before.relics),
+                room: 0.0,
+            });
+        }
+    }
+}
+
+/// The land to claim to own `goal`, nearest to yours first. `None` if there is
+/// no way, as far as the player can see.
+fn path(data: &GameData, view: &Diff, goal: Hex) -> Option<Vec<Hex>> {
+    if view.tiles[&goal].owned {
+        return Some(Vec::new());
+    }
+    let mut came_from: BTreeMap<Hex, Hex> = BTreeMap::new();
+    let mut seen = BTreeSet::from([goal]);
+    let mut edge = vec![goal];
+    while !edge.is_empty() {
+        let mut next = Vec::new();
+        for tile in edge {
+            if tile.distance(Hex::CENTRE) > view.core.claim_distance {
+                continue;
+            }
+            for neighbour in tile.neighbours() {
+                let Some(info) = view.tiles.get(&neighbour) else {
+                    continue;
+                };
+                if info.owned {
+                    let mut path = vec![tile];
+                    while let Some(&step) = came_from.get(path.last()?) {
+                        path.push(step);
+                    }
+                    return Some(path);
+                }
+                if !data.terrain[&info.terrain].blocked && seen.insert(neighbour) {
+                    came_from.insert(neighbour, tile);
+                    next.push(neighbour);
+                }
+            }
+        }
+        edge = next;
+    }
+    None
+}
+
+/// What setting sail would give.
+pub fn worth(view: &Diff) -> u32 {
+    let relics = &view.relics;
+    relics.from_core + relics.from_ruins + relics.from_churches + relics.from_faith
+}
+
+pub(crate) fn units(amount: Amount) -> f64 {
+    amount.micros() as f64 / Amount::UNIT as f64
+}
+
+fn sum(values: &PerResource<f64>) -> f64 {
+    values.timber + values.stone + values.metal
+}
+
+fn in_seconds(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
+    // Never 0, because everything is divided by it.
+    sum(&cost.zip(income, |c, i| units(c) / units(i).max(LOWEST_INCOME))).max(0.001)
+}
+
+fn longest(cost: &PerResource<Amount>, income: &PerResource<Amount>) -> f64 {
+    let seconds = cost.zip(income, |c, i| units(c) / units(i).max(0.001));
+    seconds.timber.max(seconds.stone).max(seconds.metal)
+}
+
+fn fill(cost: &PerResource<Amount>, cap: &PerResource<Amount>) -> f64 {
+    let filled = cost.zip(cap, |c, cap| units(c) / units(cap).max(1.0));
+    filled.timber.max(filled.stone).max(filled.metal)
+}

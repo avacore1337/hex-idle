@@ -1,5 +1,9 @@
 //! Native tools around the simulation.
 
+pub mod bots;
+mod parquet;
+pub mod report;
+
 use std::fs;
 use std::path::Path;
 

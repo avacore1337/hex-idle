@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +13,8 @@ use crate::{
 
 #[derive(Clone, Debug)]
 pub struct Game {
-    data: GameData,
+    /// Shared, because it is big and copies of a game are made all the time.
+    data: Arc<GameData>,
     state: State,
     /// Follows from `state.meta.upgrades`.
     bonuses: Bonuses,
@@ -264,7 +266,12 @@ impl std::error::Error for UnknownMap {}
 
 impl Game {
     /// Pass the seed from `maps.toml` for the normal layout.
-    pub fn new(data: GameData, map_id: &str, seed: u32) -> Result<Game, UnknownMap> {
+    pub fn new(
+        data: impl Into<Arc<GameData>>,
+        map_id: &str,
+        seed: u32,
+    ) -> Result<Game, UnknownMap> {
+        let data = data.into();
         let spec = data
             .maps
             .get(map_id)
@@ -276,7 +283,7 @@ impl Game {
 
     /// Starts a run on an existing layout, which must fit `data`.
     pub(crate) fn on_map(
-        data: GameData,
+        data: Arc<GameData>,
         map_id: &str,
         seed: u32,
         map: Map,
@@ -319,7 +326,7 @@ impl Game {
     }
 
     /// `state` must have been checked against `data`.
-    pub(crate) fn from_state(data: GameData, state: State) -> Game {
+    pub(crate) fn from_state(data: Arc<GameData>, state: State) -> Game {
         let bonuses = Bonuses::new(&data.upgrades, &state.meta.upgrades);
         Game {
             data,
@@ -491,13 +498,43 @@ impl Game {
             Action::Destroy { tile } => run.buildings.get(tile).map(|_| PerResource::default()),
             _ => None,
         }?;
-        let mut changed = self.clone();
+        let mut changed = self.without_history();
         changed.apply(action.clone());
         Some(Preview {
             cost,
             before: self.totals(),
             after: changed.totals(),
         })
+    }
+
+    /// A copy to try something on. The history can be long, and nothing in the
+    /// rules depends on it.
+    fn without_history(&self) -> Game {
+        let run = &self.state.run;
+        Game {
+            data: self.data.clone(),
+            state: State {
+                meta: self.state.meta.clone(),
+                run: Run {
+                    map_id: run.map_id.clone(),
+                    seed: run.seed,
+                    map: run.map.clone(),
+                    tick: run.tick,
+                    owned: run.owned.clone(),
+                    given: run.given.clone(),
+                    core_level: run.core_level,
+                    claimed_ruins: run.claimed_ruins.clone(),
+                    buildings: run.buildings.clone(),
+                    stock: run.stock.clone(),
+                    faith: run.faith,
+                    total_produced: run.total_produced.clone(),
+                    ended: run.ended,
+                    start: Meta::default(),
+                    steps: Vec::new(),
+                },
+            },
+            bonuses: self.bonuses.clone(),
+        }
     }
 
     fn totals(&self) -> Totals {
@@ -1147,7 +1184,7 @@ pub(crate) mod tests {
 
     #[test]
     fn unknown_map_is_an_error() {
-        let data = game(units(0, 0)).data;
+        let data = GameData::clone(&game(units(0, 0)).data);
         let error = Game::new(data, "nowhere", 1).unwrap_err();
         assert_eq!(error, UnknownMap("nowhere".to_owned()));
     }
@@ -1362,7 +1399,7 @@ pub(crate) mod tests {
     #[test]
     fn production_buildings_store_only_what_they_make() {
         let mut game = settled();
-        let tables = &mut game.data.tables.buildings;
+        let tables = &mut Arc::make_mut(&mut game.data).tables.buildings;
         tables.get_mut("lumberjack").unwrap().capacity = Some(PerResource {
             timber: vec![8_000_000, 11_600_000],
             stone: vec![0, 0],
@@ -1522,7 +1559,7 @@ pub(crate) mod tests {
     /// The largest map the data allows, filled with one building type.
     #[test]
     fn a_full_map_still_has_a_next_price() {
-        let mut data = game(units(0, 0)).data;
+        let mut data = GameData::clone(&game(units(0, 0)).data);
         let largest = data.tables.claim.timber.len();
         data.maps.get_mut("test").unwrap().tiles = u16::try_from(largest).unwrap();
         let mut game = Game::new(data, "test", 1).unwrap();
@@ -1659,7 +1696,7 @@ pub(crate) mod tests {
 
     #[test]
     fn ruins_are_claimed_once_per_run_and_become_land() {
-        let mut data = game(units(0, 0)).data;
+        let mut data = GameData::clone(&game(units(0, 0)).data);
         let fixed = [(EAST, "ruins".to_owned())].into();
         data.maps.get_mut("test").unwrap().fixed = fixed;
         let mut game = Game::new(data, "test", 1).unwrap();
@@ -1703,7 +1740,7 @@ pub(crate) mod tests {
 
     #[test]
     fn ruins_farther_away_give_more() {
-        let mut data = game(units(0, 0)).data;
+        let mut data = GameData::clone(&game(units(0, 0)).data);
         let ruins = data.terrain.get_mut("ruins").unwrap().ruins.as_mut();
         let prize = |relics, timber| RuinsPrize {
             relics,
@@ -1727,7 +1764,7 @@ pub(crate) mod tests {
 
     /// Like `game`, but land 2 tiles away needs core level 2.
     fn small_core() -> Game {
-        let mut data = game(units(0, 0)).data;
+        let mut data = GameData::clone(&game(units(0, 0)).data);
         let level = |cost, claim_distance, income, relics| CoreLevel {
             cost,
             claim_distance,
@@ -1823,7 +1860,7 @@ pub(crate) mod tests {
 
     #[test]
     fn upgrades_change_how_a_run_starts() {
-        let data = game(units(0, 0)).data;
+        let data = GameData::clone(&game(units(0, 0)).data);
         let map = generate(&data.maps["first"], 1);
         let meta = Meta {
             upgrades: ["supplies", "free_claims", "longer_sight"]
@@ -1831,7 +1868,7 @@ pub(crate) mod tests {
                 .into(),
             ..Meta::default()
         };
-        let mut game = Game::on_map(data, "first", 1, map, BTreeSet::new(), meta);
+        let mut game = Game::on_map(data.into(), "first", 1, map, BTreeSet::new(), meta);
         assert_eq!(*game.stock(), units(70, 35));
         // Two steps instead of one.
         assert_eq!(game.tiles().len(), 19);
@@ -1844,7 +1881,7 @@ pub(crate) mod tests {
 
     #[test]
     fn every_run_starts_with_some_land() {
-        let mut data = game(units(0, 0)).data;
+        let mut data = GameData::clone(&game(units(0, 0)).data);
         data.maps.get_mut("test").unwrap().start = [EAST, SOUTH].into();
         let mut game = Game::new(data, "test", 1).unwrap();
         for _ in 0..2 {
@@ -1860,7 +1897,7 @@ pub(crate) mod tests {
             let loaded = Game::load(game.data.clone(), &game.save()).unwrap();
             assert_eq!(loaded.view(), game.view());
             // Also after a change to the map's data.
-            let mut changed = game.data.clone();
+            let mut changed = GameData::clone(&game.data);
             changed.maps.get_mut("test").unwrap().start.clear();
             let replay = game.replay();
             assert!(replay.matches(&replay.play(changed).unwrap()));
@@ -1931,7 +1968,7 @@ pub(crate) mod tests {
     fn a_new_run_can_start_after_its_map_was_renamed() {
         let mut game = settled();
         assert_eq!(game.shrine().next_map, "test");
-        game.data.maps.remove("test");
+        Arc::make_mut(&mut game.data).maps.remove("test");
         game.dispatch(Action::SetSail).unwrap();
         let map = game.shrine().next_map;
         assert_eq!(map, "first");

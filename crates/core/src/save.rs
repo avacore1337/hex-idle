@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::sync::Arc;
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -70,7 +71,8 @@ impl Game {
         to_json(SAVE_VERSION, self.state())
     }
 
-    pub fn load(data: GameData, text: &str) -> Result<Game, LoadError> {
+    pub fn load(data: impl Into<Arc<GameData>>, text: &str) -> Result<Game, LoadError> {
+        let data = data.into();
         let state: State = from_json(SAVE_VERSION, text)?;
         check_state(&data, &state)?;
         Ok(Game::from_state(data, state))
@@ -117,7 +119,8 @@ impl Replay {
     /// Plays every step. If the rules or numbers have changed since it was
     /// made, a step may be impossible, which is an error, or the end may
     /// differ, which [`Replay::matches`] tells.
-    pub fn play(&self, data: GameData) -> Result<Game, LoadError> {
+    pub fn play(&self, data: impl Into<Arc<GameData>>) -> Result<Game, LoadError> {
+        let data = data.into();
         if self.ticks > MAX_REPLAY_TICKS {
             return Err(LoadError("the replay is longer than a year".into()));
         }
@@ -306,7 +309,7 @@ mod tests {
         let mut state = game.state().clone();
         state.meta.upgrades.insert("smelter".to_owned(), 1);
         state.run.start = state.meta.clone();
-        let mut game = Game::from_state(test_data(), state);
+        let mut game = Game::from_state(test_data().into(), state);
         game.advance(500);
         let replay = game.replay();
         assert!(replay.steps.is_empty());

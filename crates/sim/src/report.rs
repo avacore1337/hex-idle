@@ -1,0 +1,536 @@
+//! One page about how fast the game goes, measured with bots.
+
+use std::fmt::Write;
+use std::path::Path;
+use std::thread;
+
+use hex_core::{Amount, GameData, PerResource};
+
+use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sample, Style, play, units};
+use crate::parquet::{self, Column};
+
+/// A first run is worth ending at this many relics.
+const ENOUGH: u32 = 5;
+const GOOD: &str = "good player";
+const PRODUCTION: &str = "production-heavy";
+const STORAGE: &str = "storage-heavy";
+const CASUAL: &str = "casual";
+const CARELESS: &str = "careless";
+/// How much a planner values storage.
+const STORAGE_LEVELS: [(&str, f64); 6] = [
+    (PRODUCTION, 0.0),
+    ("storage ×0.25", 0.25),
+    (GOOD, 0.5),
+    ("storage ×2", 1.0),
+    ("storage ×4", 2.0),
+    (STORAGE, 8.0),
+];
+const RUN_MINUTES: [u64; 9] = [30, 60, 120, 180, 240, 360, 480, 720, 1440];
+const CARELESS_PLAYERS: u64 = 5;
+
+pub struct Report {
+    pub text: String,
+    logs: Vec<(String, Log)>,
+}
+
+/// Lets all bots play for `ticks`, and describes what happened.
+///
+/// # Panics
+///
+/// If the map doesn't exist.
+pub fn write(data: &GameData, map: &str, ticks: u64) -> Report {
+    let logs = play_all(data, map, ticks);
+    let text = Page { logs: &logs, ticks }.write();
+    Report { text, logs }
+}
+
+fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
+    let plan = |style| Plan {
+        style,
+        presence: Presence::Always,
+        run_length: None,
+        ticks,
+    };
+    let good = plan(Style::Planner { storage: 0.5 });
+    let mut plans: Vec<(String, Plan)> = Vec::new();
+    for (name, storage) in STORAGE_LEVELS {
+        plans.push((name.to_owned(), plan(Style::Planner { storage })));
+    }
+    let presence = Presence::ThreeVisits;
+    plans.push((CASUAL.to_owned(), Plan { presence, ..good }));
+    for choices in 1..=CARELESS_PLAYERS {
+        let name = format!("{CARELESS} {choices}");
+        plans.push((name, plan(Style::Careless { choices })));
+    }
+    for minutes in RUN_MINUTES {
+        let run_length = Some(minutes * MINUTE);
+        plans.push((sailing(minutes), Plan { run_length, ..good }));
+    }
+    // In this order whichever finishes first, so the report is always the same.
+    thread::scope(|scope| {
+        let started: Vec<_> = plans
+            .into_iter()
+            .map(|(name, plan)| (name, scope.spawn(move || play(data, map, plan))))
+            .collect();
+        started
+            .into_iter()
+            .map(|(name, bot)| (name, bot.join().expect("a bot failed")))
+            .collect()
+    })
+}
+
+fn sailing(minutes: u64) -> String {
+    format!("sails every {}", time(minutes * MINUTE))
+}
+
+struct Page<'a> {
+    logs: &'a [(String, Log)],
+    ticks: u64,
+}
+
+/// Whether a target was met, or `None` if this length can't tell.
+type Verdict = Option<bool>;
+
+impl Page<'_> {
+    fn log(&self, name: &str) -> &Log {
+        let found = self.logs.iter().find(|(other, _)| other == name);
+        &found.expect("every bot has played").1
+    }
+
+    fn careless(&self) -> impl Iterator<Item = &Log> {
+        let careless = |(name, _): &&(String, Log)| name.starts_with(CARELESS);
+        self.logs.iter().filter(careless).map(|(_, log)| log)
+    }
+
+    /// In the middle of all careless players. Those who never get there count
+    /// as slower than all others.
+    fn careless_time(&self) -> Option<u64> {
+        let mut times: Vec<u64> = self
+            .careless()
+            .map(|log| log.time_to(ENOUGH).unwrap_or(u64::MAX))
+            .collect();
+        times.sort_unstable();
+        times
+            .get(times.len() / 2)
+            .copied()
+            .filter(|&t| t < u64::MAX)
+    }
+
+    fn best_first_run(&self) -> (&str, Option<u64>) {
+        let planners = STORAGE_LEVELS.map(|(name, _)| (name, self.log(name).time_to(ENOUGH)));
+        let best = planners
+            .into_iter()
+            .min_by_key(|(_, t)| t.unwrap_or(u64::MAX));
+        best.expect("there are planners")
+    }
+
+    fn write(&self) -> String {
+        let mut out = String::from("# Pacing report\n\n");
+        let days = time(self.ticks);
+        // Writing to a string can't fail.
+        let _ = writeln!(
+            out,
+            "Written by `cargo run --release -p hex-sim -- report`; don't edit it. Bots played map 1 for {days} of game time each. They follow simple rules, so read this as direction, not proof.\n"
+        );
+        self.first_runs(&mut out);
+        self.sources(&mut out);
+        self.storage(&mut out);
+        self.resets(&mut out);
+        self.targets(&mut out);
+        out
+    }
+
+    fn first_runs(&self, out: &mut String) {
+        out.push_str("## One long run, without sailing\n\n");
+        let _ = writeln!(
+            out,
+            "| Bot | {ENOUGH} relics after | Relics at 1h | 4h | 12h | End | Tiles | Core level | Purchases in the first hour |\n|---|---|---|---|---|---|---|---|---|"
+        );
+        for (name, log) in self.logs {
+            if name.starts_with("sails") || name.starts_with("storage ×") {
+                continue;
+            }
+            let last = log.samples.last().expect("every bot takes samples");
+            let _ = write!(out, "| {name} | {} |", maybe(log.time_to(ENOUGH)));
+            for hours in [1, 4, 12] {
+                let _ = write!(
+                    out,
+                    " {} |",
+                    self.at(log, hours * HOUR)
+                        .map_or("-".to_owned(), |s| s.relics.to_string())
+                );
+            }
+            let early = log.events.iter().filter(|e| e.tick <= HOUR).count();
+            let _ = writeln!(
+                out,
+                " {} | {} | {} | {early} |",
+                last.relics, last.tiles, last.core_level
+            );
+        }
+        out.push_str(
+            "\nThe good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one plays for an hour, then looks in three times a day. The careless ones build the tutorial's warehouse and then buy at random.\n\n",
+        );
+    }
+
+    fn at<'l>(&self, log: &'l Log, tick: u64) -> Option<&'l Sample> {
+        let mut first = log.samples.iter().take_while(|s| s.run == 1);
+        first.find(|s| s.tick == tick && tick <= self.ticks)
+    }
+
+    fn sources(&self, out: &mut String) {
+        out.push_str("## Where the good player's relics come from\n\n| After | Core | Ruins | Churches | Timber/s | Stone/s | Metal/s |\n|---|---|---|---|---|---|---|\n");
+        for hours in [1, 2, 4, 8, 12, 24, 48] {
+            if let Some(s) = self.at(self.log(GOOD), hours * HOUR) {
+                let churches = s.relics - s.from_core - s.from_ruins;
+                let _ = writeln!(
+                    out,
+                    "| {hours}h | {} | {} | {churches} | {} | {} | {} |",
+                    s.from_core,
+                    s.from_ruins,
+                    short(s.income.timber),
+                    short(s.income.stone),
+                    short(s.income.metal)
+                );
+            }
+        }
+        out.push('\n');
+    }
+
+    fn storage(&self, out: &mut String) {
+        out.push_str("## Is storage worth it?\n\nThe same player, valuing storage more and more.\n\n| Bot | ");
+        let _ = writeln!(
+            out,
+            "{ENOUGH} relics after | Relics at the end | Warehouses at the end |\n|---|---|---|---|"
+        );
+        for (name, _) in STORAGE_LEVELS {
+            let log = self.log(name);
+            let last = log.samples.last().map_or(0, |s| s.relics);
+            let warehouses = log.buildings.get("warehouse").copied().unwrap_or(0);
+            let _ = writeln!(
+                out,
+                "| {name} | {} | {last} | {warehouses} of {} tiles |",
+                maybe(log.time_to(ENOUGH)),
+                log.tiles
+            );
+        }
+        out.push('\n');
+    }
+
+    fn resets(&self, out: &mut String) {
+        let _ = writeln!(
+            out,
+            "## When to sail\n\nThe good player sails again and again, and buys the cheapest upgrades in between. Total over {}.\n\n| Length of a run | Runs | Relics in all | First run | Last run |\n|---|---|---|---|---|",
+            time(self.ticks)
+        );
+        for minutes in RUN_MINUTES {
+            let log = self.log(&sailing(minutes));
+            let relics = |run: Option<&crate::bots::EndedRun>| {
+                run.map_or("-".to_owned(), |run| run.relics.to_string())
+            };
+            let _ = writeln!(
+                out,
+                "| {} | {} | {} | {} | {} |",
+                time(minutes * MINUTE),
+                log.sailed.len(),
+                log.collected(),
+                relics(log.sailed.first()),
+                relics(log.sailed.last())
+            );
+        }
+        out.push('\n');
+    }
+
+    fn targets(&self, out: &mut String) {
+        out.push_str("## Targets from `DESIGN.md`\n\n| Target | Measured | Met |\n|---|---|---|\n");
+        for (target, measured, met) in self.verdicts() {
+            let met = met.map_or("can't tell", |met| if met { "yes" } else { "**no**" });
+            let _ = writeln!(out, "| {target} | {measured} | {met} |");
+        }
+    }
+
+    fn verdicts(&self) -> Vec<(&'static str, String, Verdict)> {
+        let good = self.log(GOOD);
+        let (best_name, best) = self.best_first_run();
+        let mut all = vec![
+            self.extremes(),
+            self.stuck(),
+            (
+                "A careless player gets 5 relics within 4× the best time",
+                format!(
+                    "{}, against {} for the best ({best_name})",
+                    maybe(self.careless_time()),
+                    maybe(best)
+                ),
+                best.map(|best| self.careless_time().is_some_and(|t| t <= 4 * best)),
+            ),
+            (
+                "A first run gives 5 relics after 2 to 4 hours",
+                format!("{} for the good player", maybe(good.time_to(ENOUGH))),
+                good.time_to(ENOUGH)
+                    .map(|t| (2 * HOUR..=4 * HOUR).contains(&t)),
+            ),
+        ];
+        all.extend(self.best_reset());
+        all.push(self.waits());
+        all.push(self.visits());
+        all.push(self.variety());
+        all.push(self.claims());
+        let most = self.logs.iter().flat_map(|(_, log)| &log.samples);
+        let most = most.map(|s| largest(&s.stock).max(largest(&s.cap))).max();
+        let most = most.unwrap_or(Amount::ZERO);
+        all.push((
+            "No amount can exceed 1e12 units",
+            format!("the most in store was {}", short(most)),
+            Some(most < Amount::MAX),
+        ));
+        all
+    }
+
+    fn extremes(&self) -> (&'static str, String, Verdict) {
+        let time_of = |name| self.log(name).time_to(ENOUGH);
+        let good = time_of(GOOD);
+        let slower = |name| {
+            let (good, other) = (good? as f64, time_of(name)? as f64);
+            Some((other / good - 1.0) * 100.0)
+        };
+        let describe = |name| match slower(name) {
+            Some(percent) => format!("{name} takes {percent:+.0}% time"),
+            None => format!("{name} never gets there"),
+        };
+        let met = |name| slower(name).is_none_or(|percent| percent >= 15.0);
+        (
+            "Mixed play is at least 15% faster than production-heavy and storage-heavy play",
+            format!("{}, {}", describe(PRODUCTION), describe(STORAGE)),
+            good.map(|_| met(PRODUCTION) && met(STORAGE)),
+        )
+    }
+
+    fn stuck(&self) -> (&'static str, String, Verdict) {
+        let stuck: Vec<String> = [PRODUCTION, STORAGE]
+            .into_iter()
+            .filter_map(|name| {
+                let (_, tick) = self.log(name).stuck?;
+                Some(format!("{name} after {}", time(tick)))
+            })
+            .collect();
+        let measured = if stuck.is_empty() {
+            "neither did".to_owned()
+        } else {
+            stuck.join(", ")
+        };
+        (
+            "Neither extreme gets stuck",
+            measured,
+            Some(stuck.is_empty()),
+        )
+    }
+
+    /// The moment in the first run with the most relics per hour, and what
+    /// missing it costs.
+    fn best_reset(&self) -> Vec<(&'static str, String, Verdict)> {
+        let totals = RUN_MINUTES.map(|minutes| (minutes, self.log(&sailing(minutes)).collected()));
+        // The longest of equally good ones.
+        let best = totals.into_iter().max_by_key(|&(_, relics)| relics);
+        let (minutes, relics) = best.expect("there are several lengths");
+        let known = (relics > 0).then_some(());
+
+        let samples = &self.log(GOOD).samples;
+        let rate = |s: &Sample| f64::from(s.relics) / s.tick.max(1) as f64;
+        let peak = samples.iter().max_by(|a, b| rate(a).total_cmp(&rate(b)));
+        let peak = peak.filter(|s| s.relics > 0);
+        let loss = |factor: f64| {
+            let peak = peak?;
+            let wanted = (peak.tick as f64 * factor) as u64;
+            let sample = samples.iter().rfind(|s| s.tick <= wanted)?;
+            (wanted <= self.ticks).then(|| (1.0 - rate(sample) / rate(peak)) * 100.0)
+        };
+        let percent = |loss: Option<f64>| loss.map_or("unknown".to_owned(), |l| format!("{l:.0}%"));
+        let (early, late) = (loss(0.8), loss(1.2));
+        vec![
+            (
+                "The best first reset comes after 2 to 4 hours",
+                format!(
+                    "most relics per hour at {}",
+                    maybe(peak.map(|sample| sample.tick))
+                ),
+                peak.map(|s| (2 * HOUR..=4 * HOUR).contains(&s.tick)),
+            ),
+            (
+                "Missing the best reset time by 20% costs less than 10%",
+                format!("{} when early, {} when late", percent(early), percent(late)),
+                early.zip(late).map(|(e, l)| e < 10.0 && l < 10.0),
+            ),
+            (
+                "Over many runs, the best reset time stays above 1 hour",
+                format!("sailing every {}", time(minutes * MINUTE)),
+                known.map(|()| minutes > 60),
+            ),
+        ]
+    }
+
+    fn waits(&self) -> (&'static str, String, Verdict) {
+        let until = 30 * MINUTE;
+        let mut ticks = vec![0];
+        let events = self.log(GOOD).events.iter().map(|event| event.tick);
+        ticks.extend(events.take_while(|&tick| tick <= until));
+        ticks.push(until);
+        let longest = ticks.windows(2).map(|pair| pair[1] - pair[0]).max();
+        let longest = longest.unwrap_or(until);
+        (
+            "The longest wait for a purchase is under 3 minutes in the first 30 minutes",
+            format!("{} s", longest / (MINUTE / 60)),
+            (self.ticks >= until).then_some(longest < 3 * MINUTE),
+        )
+    }
+
+    fn visits(&self) -> (&'static str, String, Verdict) {
+        let visits = &self.log(CASUAL).visits;
+        let counts: Vec<String> = visits.iter().map(ToString::to_string).collect();
+        (
+            "A player who looks in three times a day always has something to buy",
+            format!("purchases per visit: {}", counts.join(", ")),
+            visits.iter().min().map(|&least| least > 0),
+        )
+    }
+
+    fn variety(&self) -> (&'static str, String, Verdict) {
+        let log = self.log(GOOD);
+        let most = log.buildings.iter().max_by_key(|&(_, count)| count);
+        let measured = most.map_or("nothing built".to_owned(), |(id, count)| {
+            format!("{id}, on {count} of {} tiles", log.tiles)
+        });
+        (
+            "No building type fills more than half the tiles in the best runs",
+            measured,
+            most.map(|(_, count)| 2 * count <= log.tiles),
+        )
+    }
+
+    fn claims(&self) -> (&'static str, String, Verdict) {
+        let log = self.log(&sailing(240));
+        let (first, fourth) = (log.first_claims(1, 8), log.first_claims(4, 8));
+        let pairs = first.iter().zip(&fourth);
+        let differ = pairs.filter(|(a, b)| a != b).count();
+        let known = first.len() == 8 && fourth.len() == 8;
+        (
+            "The first eight claims in run 4 differ from run 1 in at least three places",
+            if known {
+                format!("{differ} differ")
+            } else {
+                "too few claims to compare".to_owned()
+            },
+            known.then_some(differ >= 3),
+        )
+    }
+}
+
+impl Report {
+    /// `samples.parquet` has the state of every bot once a minute, and
+    /// `events.parquet` all purchases.
+    pub fn write_parquet(&self, folder: &Path) -> Result<(), Box<dyn std::error::Error>> {
+        let samples = || self.rows(|log| &log.samples);
+        let whole = |value: &dyn Fn(&Sample) -> u64| {
+            let values = samples().map(|(_, s)| i64::try_from(value(s)).unwrap_or(i64::MAX));
+            Column::Whole(values.collect())
+        };
+        let decimal = |value: &dyn Fn(&Sample) -> Amount| {
+            Column::Decimal(samples().map(|(_, s)| units(value(s))).collect())
+        };
+        parquet::write(
+            &folder.join("samples.parquet"),
+            vec![
+                (
+                    "bot",
+                    Column::Text(samples().map(|(bot, _)| bot.to_owned()).collect()),
+                ),
+                ("run", whole(&|s| s.run.into())),
+                ("tick", whole(&|s| s.tick)),
+                ("relics", whole(&|s| s.relics.into())),
+                ("relics_from_core", whole(&|s| s.from_core.into())),
+                ("relics_from_ruins", whole(&|s| s.from_ruins.into())),
+                ("tiles", whole(&|s| s.tiles as u64)),
+                ("core_level", whole(&|s| s.core_level.into())),
+                ("timber", decimal(&|s| s.stock.timber)),
+                ("stone", decimal(&|s| s.stock.stone)),
+                ("metal", decimal(&|s| s.stock.metal)),
+                ("timber_per_second", decimal(&|s| s.income.timber)),
+                ("stone_per_second", decimal(&|s| s.income.stone)),
+                ("metal_per_second", decimal(&|s| s.income.metal)),
+                ("timber_cap", decimal(&|s| s.cap.timber)),
+                ("stone_cap", decimal(&|s| s.cap.stone)),
+                ("metal_cap", decimal(&|s| s.cap.metal)),
+            ],
+        )?;
+        let events = || self.rows(|log| &log.events);
+        parquet::write(
+            &folder.join("events.parquet"),
+            vec![
+                (
+                    "bot",
+                    Column::Text(events().map(|(bot, _)| bot.to_owned()).collect()),
+                ),
+                (
+                    "run",
+                    Column::Whole(events().map(|(_, e)| e.run.into()).collect()),
+                ),
+                (
+                    "tick",
+                    Column::Whole(
+                        events()
+                            .map(|(_, e)| i64::try_from(e.tick).unwrap_or(i64::MAX))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "action",
+                    Column::Text(events().map(|(_, e)| e.action.to_owned()).collect()),
+                ),
+                (
+                    "tile",
+                    Column::Text(events().map(|(_, e)| e.tile.clone()).collect()),
+                ),
+                (
+                    "what",
+                    Column::Text(events().map(|(_, e)| e.what.clone()).collect()),
+                ),
+            ],
+        )?;
+        Ok(())
+    }
+
+    fn rows<'a, T: 'a>(
+        &'a self,
+        part: impl Fn(&'a Log) -> &'a Vec<T> + 'a,
+    ) -> impl Iterator<Item = (&'a str, &'a T)> {
+        self.logs
+            .iter()
+            .flat_map(move |(bot, log)| part(log).iter().map(move |row| (bot.as_str(), row)))
+    }
+}
+
+fn largest(amounts: &PerResource<Amount>) -> Amount {
+    amounts.timber.max(amounts.stone).max(amounts.metal)
+}
+
+fn time(ticks: u64) -> String {
+    match (ticks / HOUR, ticks % HOUR / MINUTE) {
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours}h"),
+        (hours, minutes) => format!("{hours}h {minutes:02}m"),
+    }
+}
+
+fn maybe(ticks: Option<u64>) -> String {
+    ticks.map_or("never".to_owned(), time)
+}
+
+/// Three digits or so, with K, M or B.
+fn short(amount: Amount) -> String {
+    let value = units(amount);
+    match value {
+        v if v >= 1e9 => format!("{:.1}B", v / 1e9),
+        v if v >= 1e6 => format!("{:.1}M", v / 1e6),
+        v if v >= 1e3 => format!("{:.1}K", v / 1e3),
+        v => format!("{v:.1}"),
+    }
+}
