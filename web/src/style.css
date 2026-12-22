@@ -297,6 +297,8 @@ p {
 
 .grid svg {
   position: absolute;
+  /* It is larger than the tree, and would cover the buttons above. */
+  pointer-events: none;
   width: calc(var(--step) * 8);
   height: calc(var(--step) * 8);
   translate: -50% -50%;

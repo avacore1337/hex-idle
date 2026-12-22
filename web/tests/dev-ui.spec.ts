@@ -305,6 +305,33 @@ test("buildings show what they would change", async ({ page }) => {
   await expect(change("Church", "relics")).toContainText("0 → 1")
 })
 
+test.describe("on a small touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 1366, height: 650 } })
+
+  test("the first tap shows an upgrade and the second one buys it", async ({ page }) => {
+    await startPreset(page, "before_sailing")
+    await button(page, "Set sail for +11").click()
+    await button(page, "Yes, set sail").click()
+    const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
+    const details = page.getByRole("tooltip")
+    await upgrade("more_stone").tap()
+    await expect(details).toContainText("Better chisels")
+    await expect(upgrade("more_stone")).toContainText("0/10")
+    await upgrade("supplies").tap()
+    await expect(details).toContainText("Supplies")
+    await expect(upgrade("supplies")).toContainText("0/3")
+    await upgrade("supplies").tap()
+    await expect(upgrade("supplies")).toContainText("1/3")
+    await expect(upgrade("more_stone")).toContainText("0/10")
+
+    // The whole button works, also its lower edge.
+    const start = button(page, "Start a new run")
+    const height = (await start.boundingBox())?.height ?? 0
+    await start.click({ position: { x: 20, y: height - 3 } })
+    await expect(page.getByRole("region", { name: "Shrine" })).toHaveCount(0)
+  })
+})
+
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()

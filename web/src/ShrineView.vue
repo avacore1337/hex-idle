@@ -39,19 +39,22 @@ const nodes = computed(() => {
 const shownId = ref("")
 const shown = computed(() => nodes.value.find(({ id }) => id === shownId.value))
 
-const point = (event: PointerEvent, id: string) => {
+function hover(event: PointerEvent, id: string) {
   if (event.pointerType === "mouse") shownId.value = id
 }
 
-function onClick(event: MouseEvent, id: string, buyable: boolean) {
-  // Without a mouse, the first tap shows the details and the second one buys.
-  const touched = event instanceof PointerEvent && event.pointerType === "touch"
-  if (touched && shownId.value !== id) {
-    shownId.value = id
-    return
-  }
+// Without a mouse, the first tap only shows the details and the second one
+// buys. Focus changes `shownId` before the click arrives, so remember it.
+let tap: { shown: string } | null = null
+function onDown(event: PointerEvent) {
+  tap = event.pointerType === "mouse" ? null : { shown: shownId.value }
+}
+
+function onClick(id: string, buyable: boolean) {
+  const buys = !tap || tap.shown === id
+  tap = null
   shownId.value = id
-  if (buyable) dispatch({ type: "buy_upgrade", upgrade: id })
+  if (buys && buyable) dispatch({ type: "buy_upgrade", upgrade: id })
 }
 
 const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
@@ -106,11 +109,12 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           :data-upgrade="node.id"
           :aria-label="node.name"
           :aria-disabled="!node.canBuy"
-          @pointerenter="point($event, node.id)"
-          @pointerleave="shownId = ''"
+          @pointerenter="hover($event, node.id)"
+          @pointerleave="hover($event, '')"
+          @pointerdown="onDown"
           @focus="shownId = node.id"
           @blur="shownId = ''"
-          @click="onClick($event, node.id, node.canBuy)"
+          @click="onClick(node.id, node.canBuy)"
         >
           <span><img v-if="node.icon" :src="node.icon" alt="" /></span>
           <small>{{ node.level }}/{{ node.max_level }}</small>
