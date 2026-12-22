@@ -22,6 +22,10 @@ const failed = (error: unknown) => {
   message.value = error instanceof Error ? error.message : String(error)
 }
 
+// A stored game that can't be loaded, for example after a change to `data/`, is
+// kept until you do something in the new one. Undoing the change brings it back.
+let keepStored = false
+
 function firstGame(): Game {
   const save = localStorage.getItem(STORAGE_KEY)
   if (save) {
@@ -29,6 +33,8 @@ function firstGame(): Game {
       return Game.load(save)
     } catch (error) {
       failed(error)
+      message.value = `Your stored game can't be loaded, and is replaced once you play. ${message.value}`
+      keepStored = true
     }
   }
   return new Game("first")
@@ -58,6 +64,7 @@ function replace(create: () => Game): boolean {
   }
   message.value = ""
   selected.value = "0,0"
+  keepStored = false
   refresh()
   store()
   return true
@@ -66,7 +73,13 @@ function replace(create: () => Game): boolean {
 export const newGame = (map: string, seed?: number) => replace(() => new Game(map, seed))
 export const startPreset = (name: string) => replace(() => Game.devPreset(name))
 export const importSave = (text: string) => replace(() => Game.importSave(text))
-export const playReplay = (text: string) => replace(() => Game.playReplay(text))
+
+export function playReplay(text: string) {
+  if (!replace(() => Game.playReplay(text))) return
+  if (JSON.parse(text).state_hash !== inspection.value.state_hash) {
+    message.value = "This replay ended differently when it was recorded. The rules or numbers have changed."
+  }
+}
 
 export const exportSave = () => game.exportSave()
 export const exportJson = () => JSON.stringify(JSON.parse(game.save()), null, 2)
@@ -84,8 +97,15 @@ export function check(action: Action): Result<Cost> {
 }
 
 export function dispatch(action: Action) {
-  const result: Result<View> = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
+  let result: Result<View>
+  try {
+    result = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
+  } catch (error) {
+    // Such as a cheat with an invalid number.
+    return failed(error)
+  }
   message.value = "Err" in result ? describe(result.Err) : ""
+  if ("Ok" in result) keepStored = false
   refresh()
   store()
 }
@@ -145,7 +165,7 @@ export const describe = (reason: Reason) =>
   reason.type === "cannot_afford" ? `Missing ${costText(reason.missing)}.` : reasons[reason.type]
 
 function store() {
-  localStorage.setItem(STORAGE_KEY, game.save())
+  if (!keepStored) localStorage.setItem(STORAGE_KEY, game.save())
 }
 
 // Real time to ticks. The remainder is carried over, and a clock that goes

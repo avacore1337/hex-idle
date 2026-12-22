@@ -32,7 +32,9 @@ const GROUPS: [&[Step]; 5] = [
     &[
         ("web packages", || {
             check_node()?;
-            if root().join("web/node_modules").exists() {
+            // npm writes the second file at the end of an install.
+            let changed = |file| root().join(file).metadata().and_then(|m| m.modified()).ok();
+            if changed("web/package-lock.json") <= changed("web/node_modules/.package-lock.json") {
                 return Ok(());
             }
             wasm("target/wasm-web", "npm", "--prefix web ci")

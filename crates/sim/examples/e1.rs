@@ -142,11 +142,25 @@ fn integers(data: &GameData, idle: &[(&str, &Game)]) {
             "integers, idle week, {name}: worst error {:.7}%",
             reference.error(&game) * 100.0
         );
+        let (total, cap) = (game.total_produced(), units(game.view().cap));
+        let totals = [total.timber, total.stone, total.metal].map(units);
+        for ((total, start), exact) in totals
+            .into_iter()
+            .zip(reference.start)
+            .zip(reference.produced)
+        {
+            println!(
+                "  gained {:.6}, exactly {exact:.6}, cap {cap}",
+                total - start
+            );
+        }
     }
 }
 
 struct Reference {
     stock: [f64; 3],
+    /// Total produced before the comparison.
+    start: [f64; 3],
     produced: [f64; 3],
 }
 
@@ -155,7 +169,8 @@ impl Reference {
         let list = |r: &hex_core::PerResource<Amount>| [r.timber, r.stone, r.metal].map(units);
         Reference {
             stock: list(game.stock()),
-            produced: list(game.total_produced()),
+            start: list(game.total_produced()),
+            produced: [0.0; 3],
         }
     }
 
@@ -186,11 +201,12 @@ impl Reference {
         game.advance(u32::try_from(ticks).unwrap());
     }
 
-    /// Largest relative difference in the total produced.
+    /// Largest relative difference in what was produced since the start.
     fn error(&self, game: &Game) -> f64 {
         let total = game.total_produced();
         let totals = [total.timber, total.stone, total.metal].map(units);
-        let pairs = totals.into_iter().zip(self.produced);
+        let gained = totals.into_iter().zip(self.start).map(|(t, s)| t - s);
+        let pairs = gained.zip(self.produced);
         pairs
             .filter(|&(_, exact)| exact > 0.0)
             .map(|(actual, exact)| (actual / exact - 1.0).abs())

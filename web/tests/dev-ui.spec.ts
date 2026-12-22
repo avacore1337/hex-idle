@@ -134,6 +134,37 @@ test("saves, JSON and replays bring back the same state", async ({ page }) => {
   await expect(box).toHaveValue(/\[new_preset\.buildings/)
 })
 
+test("an invalid number in a cheat is explained", async ({ page }) => {
+  await page.getByLabel("metal").fill("1,000")
+  await button(page, "Set").click()
+  await expect(page.getByRole("status")).not.toBeEmpty()
+})
+
+test("a replay that ends differently gives a warning", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  await button(page, "Replay").click()
+  const box = page.getByLabel("Save or replay")
+  const replay = JSON.parse(await box.inputValue())
+  await box.fill(JSON.stringify({ ...replay, state_hash: "0000000000000000" }))
+  await button(page, "Play replay").click()
+  await expect(page.getByRole("status")).toContainText("ended differently")
+})
+
+test("a stored game that can't be loaded is kept until you play", async ({ page }) => {
+  const stored = () => page.evaluate(() => localStorage.getItem("hex-idle-dev"))
+  // Runs before the page's own code, after the old page has stored its game.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("broken")) localStorage.setItem("hex-idle-dev", "broken")
+    sessionStorage.setItem("broken", "yes")
+  })
+  await page.reload()
+  await expect(page.getByRole("status")).toContainText("can't be loaded")
+  await page.reload()
+  expect(await stored()).toBe("broken")
+  await startPreset(page, "fresh_start")
+  expect(await stored()).toContain("map_id")
+})
+
 test("the game survives a reload", async ({ page }) => {
   await startPreset(page, "first_warehouse")
   await expect(tile(page, "1,0")).toContainText("Warehouse")
