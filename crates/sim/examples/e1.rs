@@ -20,14 +20,14 @@ fn main() {
 
     replays(&data, folder);
     println!("\nbuys the first thing it can, never destroys:");
-    greedy(&data, 7, |_| true);
+    let stuck = greedy(&data, 60, |_| true);
     println!("\nthe same, but leaves out lumber mills and smelters:");
     let full = greedy(&data, 60, |building| {
         data.buildings[building].boosts.is_none()
     });
     println!();
     std::fs::write(folder.join("full.json"), full.save()).unwrap();
-    integers(&data, &full);
+    integers(&data, &[("full map", &full), ("stuck bot", &stuck)]);
 
     let mut game = full;
     for _ in 0..3 {
@@ -95,7 +95,7 @@ fn greedy(data: &GameData, days: u32, wants: impl Fn(&str) -> bool) -> Game {
 
 /// Compares the integer simulation with one in double precision, which is
 /// far more exact than the 0.1% that matters here.
-fn integers(data: &GameData, full: &Game) {
+fn integers(data: &GameData, idle: &[(&str, &Game)]) {
     let mut worst: f64 = 0.0;
     for choices in 0..20 {
         let replay = play_randomly(data, "first", choices, u64::from(choices) + 5000, 300)
@@ -122,14 +122,16 @@ fn integers(data: &GameData, full: &Game) {
     );
 
     // A week of idling at a full store, where the income rounds the most.
-    let mut game = Game::load(data.clone(), &full.save()).unwrap();
-    let mut reference = Reference::new(&game);
-    let end = game.tick() + 7 * u64::from(TICKS_PER_DAY);
-    reference.advance(&mut game, data, end);
-    println!(
-        "integers, idle week: worst error {:.7}%",
-        reference.error(&game) * 100.0
-    );
+    for (name, start) in idle {
+        let mut game = Game::load(data.clone(), &start.save()).unwrap();
+        let mut reference = Reference::new(&game);
+        let end = game.tick() + 7 * u64::from(TICKS_PER_DAY);
+        reference.advance(&mut game, data, end);
+        println!(
+            "integers, idle week, {name}: worst error {:.7}%",
+            reference.error(&game) * 100.0
+        );
+    }
 }
 
 struct Reference {
