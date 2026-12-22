@@ -47,29 +47,36 @@ A feature that doesn't sharpen one of these doesn't go in.
 |---|---|---|---|---|
 | 1 | - | 2 | - | 0 |
 | 2 | 1,000 timber, 700 stone | 3 | +10% | 0 |
-| 3 | 10,000 timber, 8,000 stone, 2,000 metal | 4 | +20% | 3 |
-| 4 | 200,000 timber, 150,000 stone, 50,000 metal | 5 | +35% | 5 |
-| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal | 6 | +50% | 8 |
+| 3 | 10,000 timber, 8,000 stone, 2,000 metal, 1,500 food | 4 | +20% | 3 |
+| 4 | 200,000 timber, 150,000 stone, 50,000 metal, 40,000 food | 5 | +35% | 5 |
+| 5 | 4,000,000 timber, 3,000,000 stone, 1,000,000 metal, 800,000 food | 6 | +50% | 8 |
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
 ### Buildings
-- Three resources: timber, stone and metal. [default]
+- Four resources: timber, stone, metal and food. [decided] Food is needed for core level 3 and up, and for higher levels of lumberjacks, quarries and mines. [default; tune: from level 6]
 
 | Building | Stands on | Does |
 |---|---|---|
 | Lumberjack | forest, forested hills | timber, and a little room for it |
 | Quarry | hills, forested hills, rich mountain | stone, and a little room for it |
 | Mine | hills, forested hills, rich mountain | metal, and a little room for it |
+| Farm | fields | food, and a little room for it |
 | Warehouse | plains, fields, bare mountain | raises the cap of every resource |
 | Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
 | Smelter | plains, fields, hills | boosts neighbouring mines |
+| Windmill | plains, fields, hills | boosts neighbouring farms |
+| Watermill | shallow water | boosts everything next to it that makes something, but less |
+| Market | plains, fields | sells what is above its cap for what you have least of |
 | Church | plains | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
-- Later: more boosts, refining one resource into another, farms, and food and gold as resources. [ideas from the owner, not designed yet]
+- The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
+- **Shallow water** can be claimed and built on, other water can't. [default]
+- **Markets work by themselves:** they only sell what is above its cap, and never more than comes in. You get half as much for it. [default; tune]
+- Later: gold, on the second map.
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
 
@@ -77,7 +84,7 @@ Income and relics are totals for the level, not added to the level before. The i
 
 Below the cap, income is 100%. Above it, income falls along a smooth curve, not in steps. A small drop right at the cap is allowed if it plays better.
 
-Each resource has its own cap. Warehouses raise all three, and each production building raises the cap of what it makes a little. [decided; tune: a tenth of a warehouse of the same level]
+Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: a tenth of a warehouse of the same level]
 
 Caps are rounded down to whole units.
 
@@ -146,11 +153,10 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Wood | **+25% timber**, lumber mill, stronger mills, cheaper lumberjacks, lumberjacks on plains | **+40%**, lumberjacks on fields, mills on hills, stronger mills | **+100%**, cheaper lumberjacks, stronger mills |
 | Stone | **+25% stone**, cheaper quarries, quarries on fields, on bare mountains | **+40%**, quarries on plains, in forests | **+100%**, cheaper quarries |
 | Metal | **+25% metal**, smelter, stronger smelters, cheaper mines, mines on bare mountains | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
-| Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on hills | **+60%**, more room in the core, warehouses in forests | **+150%**, much more room in the core |
+| Food | **+25% food**, windmill, stronger windmills, cheaper farms, farms on plains | **+40%**, watermill, stronger watermills, farms on hills | **+100%**, cheaper farms, stronger windmills |
+| Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on hills | **+60%**, more room in the core, warehouses in forests, market, better prices | **+150%**, much more room in the core |
 | Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
-
-The direction between metal and storage is free for food.
 
 ## 3. Maps
 
@@ -229,9 +235,14 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Lumberjack | 15 timber + 5 stone, +1.0/s per level |
 | Quarry | 10 timber + 12 stone, +0.7/s per level |
 | Mine | 25 timber + 20 stone, +0.4/s per level |
+| Farm | 20 timber + 8 stone, +0.6/s per level |
 | Warehouse | 18 timber + 12 stone. Upgrades from level 3 on also cost metal, starting at 10 |
 | Lumber mill | 30 timber + 20 stone + 10 metal, +25% per level to each neighbouring lumberjack |
 | Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
+| Windmill | 35 timber + 25 stone, +25% per level to each neighbouring farm |
+| Watermill | 80 timber + 60 stone + 30 metal, +15% per level to every neighbour that makes something |
+| Market | 120 timber + 90 stone + 40 metal + 40 food. Each level sells 10% of the income, for 50% of the amount |
+| Food for higher levels | lumberjacks and quarries from level 6, starting at 12 food. Mines at 15 |
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
 | Cap, per resource | 100 + warehouses + production buildings. Warehouses: level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
