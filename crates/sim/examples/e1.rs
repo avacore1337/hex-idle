@@ -7,7 +7,7 @@ use std::fmt::Write;
 use std::path::Path;
 use std::time::Instant;
 
-use hex_core::{Action, Amount, Game, GameData, TICKS_PER_SECOND};
+use hex_core::{Action, Amount, Game, GameData, Hex, TICKS_PER_SECOND};
 use hex_sim::{load_data, play_randomly, possible_actions};
 
 const REPLAYS: u32 = 1000;
@@ -20,9 +20,21 @@ fn main() {
 
     replays(&data, folder);
     println!("\nbuys the first thing it can, never destroys:");
-    let stuck = greedy(&data, 60, |_| true);
+    let new_game = || Game::new(data.clone(), "first", data.maps["first"].seed).unwrap();
+    let stuck = greedy(&data, new_game(), 60, |_| true);
+    println!("\nthe same, but the tutorial made it build one warehouse first:");
+    let mut taught = new_game();
+    let tile = Hex { q: 1, r: 0 };
+    let building = "warehouse".to_owned();
+    for action in [Action::Claim { tile }, Action::Build { tile, building }] {
+        while taught.check(&action).is_err() {
+            taught.advance(10);
+        }
+        taught.dispatch(action).unwrap();
+    }
+    greedy(&data, taught, 60, |_| true);
     println!("\nthe same, but leaves out lumber mills and smelters:");
-    let full = greedy(&data, 60, |building| {
+    let full = greedy(&data, new_game(), 60, |building| {
         data.buildings[building].boosts.is_none()
     });
     println!();
@@ -56,8 +68,7 @@ fn replays(data: &GameData, folder: &Path) {
 
 /// Buys everything it can, every 10 minutes. 60 days is far longer than a run
 /// should last.
-fn greedy(data: &GameData, days: u32, wants: impl Fn(&str) -> bool) -> Game {
-    let mut game = Game::new(data.clone(), "first", data.maps["first"].seed).unwrap();
+fn greedy(data: &GameData, mut game: Game, days: u32, wants: impl Fn(&str) -> bool) -> Game {
     for day in 1..=days {
         for _ in 0..24 * 6 {
             game.advance(TICKS_PER_DAY / 24 / 6);

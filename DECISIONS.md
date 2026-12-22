@@ -22,10 +22,10 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 3 | Same map every run at the start, from a fixed seed | Firm | Owner's choice | Runs repeat one opening (E2 or later) |
 | 4 | Core separate from UI, no rules in the UI | Firm | Makes bots and tests possible | - |
 | 5 | Fixed ticks, 10 per second | Firm | Exact replays | - |
-| 6 | Rust core compiled to WASM | Trial, E1 | Strict compiler, test tooling, owner has shipped this setup | Fails E1 |
-| 7 | Integers in millionths | Trial, E1 | Same result on native and WASM | Fails E1, or the game becomes endless |
+| 6 | Rust core compiled to WASM | Firm | Strict compiler, test tooling, owner has shipped this setup; passed E1 | - |
+| 7 | Integers in millionths | Firm | Same result on native and WASM; passed E1 | The game becomes endless |
 | 8 | Step every tick, no skip-ahead | Firm | Owner's choice; easier code | - |
-| 9 | Small API returning diffs, around five calls | Trial, E1 | Small boundary; the exact number doesn't matter | Fails E1 |
+| 9 | Small API returning diffs, around five calls | Firm | Small boundary; the exact number doesn't matter; passed E1 | - |
 | 10 | One building per tile: production, storage, later boosts and refining | Trial, E2 | Creates the main choice | Fails E2 |
 | 11 | Smooth softcap from 1× to 3× cap, no steps | Trial, E2 | Low storage stays playable, without sudden changes | Fails E2 |
 | 12 | Square-root reward minus an offset | Trial, E2 | First-run timing works; later runs don't yet | Fails E2 |
@@ -41,6 +41,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 22 | A dev UI with presets, speed control and cheats, updated by every ticket | Firm | Owner's choice; makes every stage of the game quick to test | - |
 | 23 | A run lasts hours to days | Firm | Owner's choice | - |
 | 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
+| 25 | A tutorial in the first run has the player build a warehouse, and a tooltip says when a price doesn't fit in the store. No extra rule against getting stuck | Firm | Owner's choice; in E1, one early warehouse was enough for the careless bot | Players still get stuck |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
@@ -133,4 +134,4 @@ Otherwise try fixed handmade layouts, or a new random layout each run.
 
 | Date | Evaluation | Result | Changes |
 |---|---|---|---|
-| | | | |
+| 2026-12-22 | E1 | Keep everything. The owner accepted the missed limit for Rust | None. Report in `evaluations/e1` |

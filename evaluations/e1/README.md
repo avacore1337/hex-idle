@@ -1,8 +1,8 @@
 # E1: core and engine
 
-Measured 2026-12-22 on commit `14c1852`. The questions and limits are in `DECISIONS.md`. The owner decides; nothing here is final until it is in the results table there.
+Measured 2026-12-22 on commit `14c1852`. The questions and limits are in `DECISIONS.md`.
 
-**Recommendation: keep everything.** Seven of eight questions pass. The one about Rust misses its number, but the cases behind it were small.
+**Recommendation: keep everything.** Accepted by the owner the same day. Seven of eight questions pass. The one about Rust misses its number, but the cases behind it were small.
 
 | Question | Result | Limit | Recommendation |
 |---|---|---|---|
@@ -40,11 +40,9 @@ A simple bot that buys the first thing it can, and never destroys, was permanent
 
 Destroying a building and putting up a warehouse gets out of it. None of the 1,000 random runs, which sometimes destroy, got stuck. But a new player may not think of that, and decision 17 says a mediocre strategy must still get there.
 
-Options for E2:
+**Decided by the owner:** no new rule. The tutorial has the player build a warehouse in the first run, and a tooltip says when a price doesn't fit in the store (decision 25, ticket 10).
 
-1. The core can be upgraded for more storage, at a price that always fits in the store. *Recommended: there is always a next step, and nothing has to be explained.*
-2. Each claimed tile adds a little storage.
-3. Leave the rules alone, and have the UI point out that a warehouse is needed.
+That is enough for the same bot: with one warehouse built first, it reached 28 buildings after a day and 47 after 60 days.
 
 ## Running it again
 

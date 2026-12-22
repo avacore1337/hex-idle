@@ -54,7 +54,7 @@ A plain web page for testing, long before the real UI: the map as simple hexes, 
 - **Checks:** a reset clears `run` and keeps `meta`. The reward matches a table of known values.
 
 ### 7. Bots and pacing report
-Bots: mixed, careless (random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
+Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 
 ### E2. Evaluate the economy
@@ -70,7 +70,9 @@ Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and cl
 
 ### 10. Playable slice
 Coloured hexes in Pixi, Vue panels for resources, buildings and reset. No art. Expose `window.__game` and the dev panel in dev builds.
-- **Checks:** a Playwright test claims, builds, saves, reloads and resets. No costs or rules are calculated in `web/`.
+- **Tutorial:** a few short steps in the first run: claim a tile, build a lumberjack, build a warehouse. It can be skipped.
+- **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
+- **Checks:** a Playwright test follows the tutorial, then claims, builds, saves, reloads and resets. No costs or rules are calculated in `web/`.
 
 ### E3. Evaluate the slice
 The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile is fun.
