@@ -142,6 +142,10 @@ pub enum Reason {
     Locked {
         upgrade: String,
     },
+    /// The first run can't end before the core has this level.
+    CoreTooLow {
+        core_level: u16,
+    },
     /// The run has ended, and the next one hasn't started.
     RunEnded,
     /// Only possible between runs.
@@ -429,6 +433,18 @@ impl Game {
         Ok(cost)
     }
 
+    /// Someone who has never earned anything doesn't know yet what ending a run
+    /// is for, so it has to be worth it.
+    fn check_sail(&self) -> Result<(), Reason> {
+        let meta = &self.state.meta;
+        let is_first = meta.relics == 0 && meta.upgrades.is_empty();
+        let core_level = self.data.economy.first_sail_core_level;
+        if is_first && self.state.run.core_level < core_level {
+            return Err(Reason::CoreTooLow { core_level });
+        }
+        Ok(())
+    }
+
     /// What an action costs in relics, if it is possible at all.
     fn relic_price(&self, action: &Action) -> u32 {
         let Action::BuyUpgrade { upgrade } = action else {
@@ -459,7 +475,7 @@ impl Game {
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
-            Action::SetSail => Ok(PerResource::default()),
+            Action::SetSail => self.check_sail().map(|()| PerResource::default()),
             Action::BuyUpgrade { upgrade } => {
                 self.check_upgrade(upgrade).map(|()| PerResource::default())
             }
@@ -1760,6 +1776,23 @@ pub(crate) mod tests {
             let diff = game.dispatch(claim).unwrap();
             assert_eq!(diff.relics.from_ruins, total);
         }
+    }
+
+    #[test]
+    fn the_first_run_ends_once_the_core_is_high_enough() {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let first = data.economy.core_levels[0].clone();
+        data.economy.core_levels = vec![first; 2];
+        data.economy.first_sail_core_level = 2;
+        let mut game = Game::new(data, "test", 1).unwrap();
+        let too_low = Reason::CoreTooLow { core_level: 2 };
+        assert_refused(&mut game, Action::SetSail, too_low);
+        let mut later = game.clone();
+        later.state.meta.relics = 1;
+        assert!(later.check(&Action::SetSail).is_ok());
+        let tile = Hex::CENTRE;
+        game.dispatch(Action::Upgrade { tile }).unwrap();
+        game.dispatch(Action::SetSail).unwrap();
     }
 
     /// Like `game`, but land 2 tiles away needs core level 2.

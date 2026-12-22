@@ -3,8 +3,9 @@
 # `costs` has one price in relics per level, so its length is the highest level.
 # `requires` is the upgrade that it grows from. It stays hidden until you have at
 # least one level of that one.
-# `at` is its place on a hex grid with the shrine at "0,0". It must be next to
-# the one it requires, or next to the shrine.
+# `at` is its place on a hex grid. The central one is at "0,0", and all others
+# must be next to the one they require. The number of steps from the middle is the
+# tier.
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
 #
@@ -12,10 +13,17 @@
 # church_discount, relics_per_church. Free claims don't raise the price of later
 # ones. All prices are placeholders until E2.
 
+[blessing]
+name = "Blessing"
+at = "0,0"
+costs = [1]
+effect = { income = { timber = 50, stone = 50, metal = 50 } }
+
 # Wood, northwest
 [lumber_mill]
 name = "Lumber mill"
 at = "0,-1"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "lumber_mill" }
 
@@ -44,6 +52,7 @@ effect = { income = { timber = 100 } }
 [more_stone]
 name = "Better chisels"
 at = "1,-1"
+requires = "blessing"
 costs = [1, 1, 2, 3, 4, 6, 8, 11, 15, 20]
 effect = { income = { stone = 15 } }
 
@@ -65,6 +74,7 @@ effect = { income = { stone = 100 } }
 [smelter]
 name = "Smelter"
 at = "1,0"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "smelter" }
 
@@ -86,6 +96,7 @@ effect = { income = { metal = 100 } }
 [more_storage]
 name = "Taller shelves"
 at = "0,1"
+requires = "blessing"
 costs = [1, 2, 3, 4, 6, 8, 11, 15, 20, 27]
 effect = { storage = 20 }
 
@@ -100,6 +111,7 @@ effect = { storage = 100 }
 [supplies]
 name = "Supplies"
 at = "-1,1"
+requires = "blessing"
 costs = [1, 2, 3]
 effect = { starting_stock = { timber = "40", stone = "20" } }
 
@@ -121,6 +133,7 @@ effect = { sight = 1 }
 [cheaper_churches]
 name = "Volunteers"
 at = "-1,0"
+requires = "blessing"
 costs = [2, 4, 7, 11, 16]
 effect = { church_discount = 10 }
 

@@ -44,7 +44,7 @@ description = "No warehouse or quarry, and every price needs more stone than fit
 map = "first"
 core_level = 5
 fill = "2.9"
-upgrades = { lumber_mill = 1, smelter = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, smelter = 1 }
 
 [stuck.buildings]
 lumberjack = { "1,-1" = 12, "-1,1" = 12, "2,0" = 12, "1,-2" = 12, "-1,2" = 12, "3,0" = 12, "3,-1" = 12, "3,-2" = 12 }
@@ -57,7 +57,7 @@ description = "Most of the land near the core, with some of every building."
 map = "first"
 core_level = 2
 fill = "0.5"
-upgrades = { lumber_mill = 1, smelter = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, smelter = 1 }
 empty_tiles = ["1,1", "1,-2"]
 
 [mid_run.buildings]
@@ -74,7 +74,7 @@ map = "first"
 claimed_ruins = ["-4,3", "1,4", "3,-3", "6,-3"]
 core_level = 5
 fill = "1"
-upgrades = { lumber_mill = 1, smelter = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, smelter = 1 }
 
 [everything_built.buildings]
 church = { "-4,3" = 10, "1,4" = 10, "3,-3" = 10, "6,-3" = 10 }
@@ -91,7 +91,7 @@ map = "first"
 core_level = 2
 fill = "0.8"
 faith = "200"
-upgrades = { lumber_mill = 1, smelter = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, smelter = 1 }
 
 [before_sailing.buildings]
 church = { "0,2" = 3, "-2,1" = 2 }
@@ -107,4 +107,4 @@ description = "The start of a later run, with a few upgrades and relics to spend
 map = "first"
 stock = { timber = "110", stone = "55" }
 relics = 5
-upgrades = { lumber_mill = 1, more_timber = 3, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, more_timber = 3, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }

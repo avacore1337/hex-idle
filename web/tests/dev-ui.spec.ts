@@ -274,7 +274,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(upgrade("mountain_quarry")).toHaveClass(/complete/)
   await expect(shrine).toContainText("5 relics to spend")
   const summary = page.getByRole("region", { name: "Your bonuses" })
-  await expect(summary).toContainText("+30% stone")
+  await expect(summary).toContainText("+80% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
 
   // Being between runs survives a reload.
@@ -285,7 +285,35 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator("dd").first()).toHaveText("5")
   await relics.getByText("Your bonuses").click()
-  await expect(relics).toContainText("+30% stone")
+  await expect(relics).toContainText("+80% stone")
+})
+
+test("the first run ends from core level 3 on, and the middle comes first", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const relics = page.getByRole("region", { name: "Relics" })
+  const sail = page.getByRole("button", { name: /^Set sail/ })
+  await expect(sail).toHaveCount(0)
+  await expect(relics).toContainText("A ship comes once your core is level 3.")
+  await page.getByLabel("core level").fill("3")
+  await button(page, "Set core level").click()
+  await sail.click()
+  await button(page, "Yes, set sail").click()
+
+  // Only the one in the middle, with a line to each of the six arms.
+  const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(1)
+  await expect(page.locator(".hint")).toHaveCount(6)
+  await upgrade("blessing").click()
+  await expect(page.locator("[data-upgrade]")).toHaveCount(7)
+  await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
+  await upgrade("more_stone").click()
+  await expect(page.getByRole("tooltip")).toContainText("Tier I")
+  // Nothing grows from the last one of an arm.
+  await upgrade("much_more_stone").hover()
+  await expect(page.getByRole("tooltip")).toContainText("Tier II")
+  await expect(page.getByRole("tooltip")).not.toContainText("Opens up more")
+  await upgrade("smelter").hover()
+  await expect(page.getByRole("tooltip")).toContainText("Opens up more")
 })
 
 test("buildings show what they would change", async ({ page }) => {
@@ -385,7 +413,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(opening).toHaveCount(0)
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)
   await expect(change("claim distance")).toContainText("3 → 4")
-  await expect(change("relics")).toContainText("9 → 10")
+  await expect(change("relics")).toContainText("9 → 12")
   const width = async () => (await reach.boundingBox())?.width ?? 0
   const before = await width()
   await button(page, "Upgrade").click()
@@ -397,7 +425,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
 
   await page.getByLabel("core level").fill("5")
   await button(page, "Set core level").click()
-  await expect(button(page, "Set sail for +17")).toBeVisible()
+  await expect(button(page, "Set sail for +19")).toBeVisible()
   await tile(page, "0,0").click()
   await expect(panel).toContainText("Level 5 of 5")
   await expect(button(page, "Upgrade")).toHaveCount(0)
@@ -430,10 +458,10 @@ test("ruins farther away give more relics", async ({ page }) => {
   await button(page, "Set core level").click()
   const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
   for (const [id, change] of [
-    ["3,-3", "15 → 17"],
-    ["-4,3", "15 → 19"],
-    ["1,4", "15 → 23"],
-    ["6,-3", "15 → 30"],
+    ["3,-3", "17 → 19"],
+    ["-4,3", "17 → 21"],
+    ["1,4", "17 → 25"],
+    ["6,-3", "17 → 32"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)

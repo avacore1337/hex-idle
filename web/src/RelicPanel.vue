@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
 import { icon } from "./pictures"
-import { amount, dispatch, duration, view, visiting } from "./game"
+import { amount, check, describe, dispatch, duration, shrine, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
 const earned = computed(() => {
@@ -12,6 +12,13 @@ const earned = computed(() => {
 })
 
 const asking = ref(false)
+
+/** Why the first run can't end yet. */
+const tooEarly = computed(() => {
+  void [view.value.core.level, shrine.value]
+  const result = check({ type: "set_sail" })
+  return "Err" in result ? describe(result.Err) : ""
+})
 </script>
 
 <template>
@@ -55,7 +62,8 @@ const asking = ref(false)
       </span>
     </p>
     <div v-else class="row">
-      <button @click="asking = true">Set sail for +{{ earned }}</button>
+      <span v-if="tooEarly">{{ tooEarly }}</span>
+      <button v-else @click="asking = true">Set sail for +{{ earned }}</button>
       <button :aria-pressed="visiting" @click="visiting = !visiting">Shrine</button>
     </div>
     <details>

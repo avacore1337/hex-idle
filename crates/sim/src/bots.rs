@@ -276,7 +276,8 @@ impl Bot<'_> {
             .advance(u32::try_from(step).expect("at most a minute"));
         if self.game.tick().is_multiple_of(MINUTE) && step > 0 {
             let relics = self.sample();
-            if relics > 0
+            let can_sail = relics > 0 && self.game.check(&Action::SetSail).is_ok();
+            if can_sail
                 && self
                     .plan
                     .run_length

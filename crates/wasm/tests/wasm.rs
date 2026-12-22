@@ -50,16 +50,21 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
     assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));
 
-    assert!(
-        game.dispatch(r#"{"type":"set_sail"}"#)?
-            .contains(r#""ended":true"#)
-    );
-    assert!(
-        game.shrine()?
-            .contains(r#""problem":{"type":"not_enough_relics","missing":1}"#)
-    );
+    // The first run has to last until core level 3, which takes a cheat here.
+    let sail = r#"{"type":"set_sail"}"#;
     let start = r#"{"type":"start_run","map":"first"}"#;
-    assert!(game.dispatch(start)?.starts_with(r#"{"Ok":{"tick":0"#));
+    assert!(game.dispatch(sail)?.contains(r#""type":"core_too_low""#));
+    let not_ended = r#""problem":{"type":"run_not_ended"}"#;
+    assert!(game.shrine()?.contains(not_ended));
+    let cheat = r#"{"type":"cheat","cheat":{"type":"set_core_level","level":3}}"#;
+    if cfg!(feature = "dev") {
+        game.dispatch(cheat)?;
+        assert!(game.dispatch(sail)?.contains(r#""ended":true"#));
+        assert!(game.shrine()?.contains(r#""affordable":true"#));
+        assert!(game.dispatch(start)?.starts_with(r#"{"Ok":{"tick":0"#));
+    } else {
+        assert!(game.dispatch(start)?.contains(r#""type":"run_not_ended""#));
+    }
 
     assert!(WasmGame::load("nonsense").is_err());
     assert!(WasmGame::new("nowhere", None).is_err());

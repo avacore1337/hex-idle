@@ -289,7 +289,7 @@ p {
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: #15181cf5;
+  background: radial-gradient(circle at 50% 54%, #3a2f5cf2, #1b1f33f7 45%, #12141af9 80%);
 }
 
 .shrine header {
@@ -390,18 +390,79 @@ p {
   cursor: default;
 }
 
+/* The faint ring through all upgrades of a tier. */
+.grid .tier polygon {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.12;
+  stroke-width: 0.02;
+}
+
+.grid .tier text {
+  fill: #c9c2e8;
+  font-size: 0.11px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.grid line.owned {
+  stroke-width: 0.06;
+  filter: drop-shadow(0 0 0.06px var(--status));
+}
+
+/* Something grows from here, once you buy it. */
+.grid line.hint {
+  stroke: #c9c2e8;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 0.05 0.05;
+}
+
+.flash {
+  position: absolute;
+  left: calc(var(--x) * var(--step));
+  top: calc(var(--y) * var(--step));
+  width: calc(var(--size) * 2.4);
+  height: calc(var(--size) * 2.4);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--arm) 35%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: flash 0.7s ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 1;
+    scale: 0.4;
+  }
+}
+
 /* The inside, which leaves a border in the colour of the status. */
 .node > span {
   position: absolute;
   inset: 3px;
   overflow: hidden;
-  background: #1d2228;
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--arm) 45%, #1d2228),
+    color-mix(in srgb, var(--arm) 14%, #1d2228)
+  );
   clip-path: inherit;
 }
 
 .node:hover > span,
 .node:focus-visible > span {
-  background: #39434e;
+  background: color-mix(in srgb, var(--arm) 55%, #39434e);
+}
+
+/* Brighter once you have a level. */
+.node.owned > span {
+  background: radial-gradient(
+    circle at 50% 40%,
+    color-mix(in srgb, var(--arm) 90%, #fff),
+    color-mix(in srgb, var(--arm) 40%, #1d2228)
+  );
 }
 
 /* In the pictures, the middle of the tile is 57% from the top. */
@@ -457,6 +518,10 @@ p {
   margin: 0 0 4px;
 }
 
+.details .tier {
+  color: #c9c2e8;
+}
+
 .details strong {
   color: var(--status);
 }
@@ -470,6 +535,7 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .node,
+  .flash,
   .grid line {
     animation: none;
   }

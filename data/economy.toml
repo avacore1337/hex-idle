@@ -5,6 +5,8 @@ core_income_per_second = { timber = "1.0", stone = "0.5" }
 base_cap = "100"
 # How many tiles away you can see from land you own.
 sight = 2
+# The very first run can only end from this core level on.
+first_sail_core_level = 3
 
 # The core. Every run starts with the first level. `cost` is for going to that
 # level, and the rest replaces what the level before gave:
@@ -23,16 +25,16 @@ income = 10
 cost = { timber = "10000", stone = "8000", metal = "2000" }
 claim_distance = 4
 income = 20
-relics = 1
+relics = 3
 
 [[core_levels]]
 cost = { timber = "200000", stone = "150000", metal = "50000" }
 claim_distance = 5
 income = 35
-relics = 3
+relics = 5
 
 [[core_levels]]
 cost = { timber = "4000000", stone = "3000000", metal = "1000000" }
 claim_distance = 6
 income = 50
-relics = 6
+relics = 8

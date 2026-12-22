@@ -127,6 +127,9 @@ pub struct Economy {
     pub sight: u32,
     /// The first one is what every run starts with.
     pub core_levels: Vec<CoreLevel>,
+    /// The core level that the very first run needs before it can end.
+    #[serde(default)]
+    pub first_sail_core_level: u16,
 }
 
 /// What the core does at one level. Replaces what the level before did.
@@ -405,6 +408,9 @@ impl Economy {
         if self.sight == 0 {
             // Then nothing could ever be claimed.
             return Err(err("sight", "must be at least 1"));
+        }
+        if usize::from(self.first_sail_core_level) > self.core_levels.len() {
+            return Err(err("first_sail_core_level", "is above the highest level"));
         }
         let Some(first) = self.core_levels.first() else {
             return Err(err("core_levels", "must have at least one level"));

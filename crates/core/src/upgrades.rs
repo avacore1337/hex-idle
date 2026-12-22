@@ -136,6 +136,8 @@ pub struct UpgradeView {
     pub name: String,
     pub at: Hex,
     pub requires: Option<String>,
+    /// Where the upgrades are that grow from it, also those that are hidden.
+    pub leads_to: Vec<Hex>,
     /// What each level adds.
     pub effect: Effect,
     /// What the levels you have add up to. `None` without any.
@@ -175,6 +177,13 @@ impl Game {
                 name: upgrade.name.clone(),
                 at: upgrade.at,
                 requires: upgrade.requires.clone(),
+                leads_to: self
+                    .data()
+                    .upgrades
+                    .values()
+                    .filter(|other| other.requires.as_ref() == Some(id))
+                    .map(|other| other.at)
+                    .collect(),
                 effect: upgrade.effect.clone(),
                 now: (level > 0).then(|| upgrade.effect.times(level)),
                 next: cost.map(|_| upgrade.effect.times(level.saturating_add(1))),
@@ -255,7 +264,7 @@ pub(crate) fn validate(
     terrain: &Terrains,
 ) -> Result<(), DataError> {
     let mut discount: u32 = 0;
-    let mut taken = BTreeSet::from([Hex::CENTRE]);
+    let mut taken = BTreeSet::new();
     for (id, upgrade) in upgrades {
         let err = |field: &str, problem: String| {
             let field = format!("{id}.{field}");
@@ -279,11 +288,13 @@ pub(crate) fn validate(
             return err("requires", "goes round in a circle".into());
         }
         let parent = upgrade.requires.as_ref().map(|id| upgrades[id].at);
-        if !parent
+        // The central one is the shrine itself, and grows from nothing.
+        let is_central = parent.is_none() && upgrade.at == Hex::CENTRE;
+        let next_to_parent = parent
             .unwrap_or(Hex::CENTRE)
             .neighbours()
-            .contains(&upgrade.at)
-        {
+            .contains(&upgrade.at);
+        if !is_central && !next_to_parent {
             return err("at", "isn't next to what it grows from".into());
         }
         if !taken.insert(upgrade.at) {

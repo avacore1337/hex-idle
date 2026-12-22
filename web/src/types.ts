@@ -27,6 +27,7 @@ export type Reason =
   | { type: "locked"; upgrade: string }
   | { type: "not_enough_relics"; missing: number }
   | { type: "too_far"; core_level: number }
+  | { type: "core_too_low"; core_level: number }
   | {
       type:
         | "hidden"
@@ -151,6 +152,8 @@ export interface Upgrade {
   at: string
   /** The upgrade that it grows from. */
   requires: string | null
+  /** Where those are that grow from it, also the hidden ones. */
+  leads_to: string[]
   /** What each level adds. */
   effect: Effect
   /** What the levels you have add up to, and with one more. */

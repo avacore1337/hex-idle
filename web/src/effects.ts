@@ -12,8 +12,12 @@ export function effectLines(effect: Effect): string[] {
     const terrain = choices.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
     lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)
   }
-  for (const [name, percent] of Object.entries(effect.income ?? {})) {
-    if (percent > 0) lines.push(`+${percent}% ${name}`)
+  const income = Object.entries(effect.income ?? {})
+  const [first = 0, ...others] = income.map(([, percent]) => percent)
+  const same = first > 0 && others.every((percent) => percent === first)
+  if (same) lines.push(`+${first}% income of everything`)
+  for (const [name, percent] of income) {
+    if (percent > 0 && !same) lines.push(`+${percent}% ${name}`)
   }
   if (effect.storage) lines.push(`+${effect.storage}% warehouse storage`)
   const stock = effect.starting_stock
