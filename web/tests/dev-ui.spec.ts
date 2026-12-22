@@ -344,6 +344,10 @@ test("buildings show what they would change", async ({ page }) => {
   await tile(page, "2,-2").click()
   await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.250")
   await expect(change("Church", "relics")).toContainText("0 → 1")
+  await expect(option("Lumber mill")).toContainText("+25% per level")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Toothed saws")
+  await button(page, "Set upgrade").click()
+  await expect(option("Lumber mill")).toContainText("+35% per level")
 })
 
 test.describe("on a small touch screen", () => {

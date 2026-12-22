@@ -12,6 +12,8 @@
 # starting_stock, free_claims, claim_discount, sight, core_start, core_discount,
 # faith, relics_per_church. Free claims don't raise the price of later ones.
 #
+# Starting stock must not pay for anything that gives relics, so it has no metal.
+#
 # After adding or changing one, run `cargo run --release -p hex-sim -- upgrades`.
 # It measures how much time each one saves when you can first afford it.
 
@@ -227,7 +229,7 @@ name = "Supplies"
 at = "-1,1"
 requires = "blessing"
 costs = [1, 2, 3]
-effect = { starting_stock = { timber = "1000", stone = "700", metal = "150" } }
+effect = { starting_stock = { timber = "1000", stone = "700" } }
 
 [free_claims]
 name = "Land rights"
@@ -262,7 +264,7 @@ name = "Full holds"
 at = "-3,1"
 requires = "longer_sight"
 costs = [6, 10, 15]
-effect = { starting_stock = { timber = "10000", stone = "8000", metal = "2500" } }
+effect = { starting_stock = { timber = "10000", stone = "8000" } }
 
 [cheap_core]
 name = "Master builders"

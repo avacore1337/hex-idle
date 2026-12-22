@@ -46,7 +46,8 @@ const boost = computed(() => {
   const found = action.type === "build" && choices.boosts[action.building]
   if (!found) return ""
   const target = (choices.buildings[found.building] ?? found.building).toLowerCase()
-  return `+${found.percent}% per level for each neighbouring ${target}`
+  const more = shrine.value.bonuses.boost[action.building] ?? 0
+  return `+${found.percent + more}% per level for each neighbouring ${target}`
 })
 </script>
 

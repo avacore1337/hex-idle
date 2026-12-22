@@ -365,7 +365,7 @@ impl SourceData {
             &data.upgrades,
             &data.buildings,
             &data.terrain,
-            &data.economy.core_levels,
+            &data.economy,
         )?;
         data.costs.validate()?;
         validate_maps(&data)?;
