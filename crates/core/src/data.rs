@@ -469,9 +469,10 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
         if map.tiles < 2 {
             return Err(DataError::new(file, field("tiles"), "must be at least 2"));
         }
-        // The core is free.
-        if map.tiles - 1 > data.costs.claim.max_claims {
-            let problem = "needs more claims than claim.max_claims in costs.toml";
+        // The core is free, but the view always shows the price of one more
+        // building, so the tables need a row to spare on a full map.
+        if map.tiles > data.costs.claim.max_claims {
+            let problem = "must be at most claim.max_claims in costs.toml";
             return Err(DataError::new(file, field("tiles"), problem));
         }
         check_terrain(

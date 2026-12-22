@@ -228,11 +228,11 @@ fn rejects_bad_maps_and_terrain() {
     assert_error(
         maps,
         "tiles = 61",
-        "tiles = 102",
+        "tiles = 101",
         "first.tiles",
         "max_claims",
     );
-    assert!(load_with(maps, "tiles = 61", "tiles = 101").is_ok());
+    assert!(load_with(maps, "tiles = 61", "tiles = 100").is_ok());
     assert_error(maps, "seed = 1", "seed = -1", "first.seed", "invalid value");
     assert_error(
         maps,

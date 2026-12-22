@@ -869,4 +869,23 @@ mod tests {
         assert!(game.check(&Action::Upgrade { tile: WEST }).is_err());
         assert!(game.dispatch(replace(WEST, "warehouse")).is_ok());
     }
+
+    /// The largest map the data allows, filled with one building type.
+    #[test]
+    fn a_full_map_still_has_a_next_price() {
+        let mut data = game(units(0, 0)).data;
+        let largest = data.tables.claim.timber.len();
+        data.maps.get_mut("test").unwrap().tiles = u16::try_from(largest).unwrap();
+        let mut game = Game::new(data, "test", 1).unwrap();
+        let tiles: Vec<Hex> = game.map.keys().copied().collect();
+        for tile in tiles {
+            game.take(tile);
+            if tile != Hex::CENTRE {
+                game.run.stock = PerResource::default().map(|_| Amount::MAX);
+                game.dispatch(build(tile, "warehouse")).unwrap();
+            }
+        }
+        assert_eq!(game.run.buildings.len(), largest - 1);
+        assert!(game.view().build_costs["warehouse"].timber > Amount::ZERO);
+    }
 }
