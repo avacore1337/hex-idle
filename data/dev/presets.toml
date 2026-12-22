@@ -71,6 +71,7 @@ warehouse = { "1,0" = 5, "-1,0" = 4 }
 [everything_built]
 description = "Every tile except water has a level 10 building. Only upgrades are left."
 map = "first"
+claimed_ruins = ["-4,3", "1,4", "3,-3", "6,-3"]
 core_level = 5
 fill = "1"
 upgrades = { lumber_mill = 1, smelter = 1 }

@@ -4,7 +4,7 @@ export type Resource = "timber" | "stone" | "metal"
 export type Cost = Record<Resource, string>
 
 export type Action =
-  | { type: "claim" | "upgrade" | "destroy"; tile: string }
+  | { type: "claim" | "claim_ruins" | "upgrade" | "destroy"; tile: string }
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
   | { type: "buy_upgrade"; upgrade: string }
@@ -39,6 +39,7 @@ export type Reason =
         | "has_building"
         | "no_building"
         | "wrong_terrain"
+        | "no_ruins"
         | "max_level"
         | "run_ended"
         | "run_not_ended"

@@ -376,16 +376,24 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(button(page, "Upgrade")).toHaveCount(0)
 })
 
-test("ruins cost metal and give relics", async ({ page }) => {
+test("ruins are claimed for relics and become plains", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await tile(page, "3,-3").click()
-  const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  const relics = panel.locator('[data-change="relics"]')
   await expect(page.getByRole("heading", { name: "Ruins" })).toBeVisible()
-  await expect(claim.locator('[data-amount="metal"]')).toContainText("/ 200.0")
-  await expect(claim.locator('[data-change="relics"]')).toContainText("9 → 11")
+  // Before owning the land, too.
+  await expect(relics).toContainText("9 → 11")
   await button(page, "Claim").click()
+  await expect(button(page, "Set sail for +11")).toBeVisible()
+
+  await expect(panel.locator('[data-amount="metal"]')).toContainText("/ 200.0")
+  await expect(relics).toContainText("9 → 11")
+  await button(page, "Claim ruins").click()
   await expect(button(page, "Set sail for +13")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Plains" })).toBeVisible()
   await expect(button(page, "Church")).toBeVisible()
+  await expect(button(page, "Claim ruins")).toHaveCount(0)
 })
 
 test("cheats", async ({ page }) => {

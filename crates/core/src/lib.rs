@@ -15,7 +15,7 @@ mod upgrades;
 pub use amount::Amount;
 pub use data::{
     Boost, Building, BuildingTable, Buildings, Claim, CoreLevel, Costs, DataError, DataFiles,
-    Economy, Faith, GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, SourceData,
+    Economy, Faith, GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, Ruins, SourceData,
     Tables, Terrain, Terrains,
 };
 #[cfg(feature = "dev")]

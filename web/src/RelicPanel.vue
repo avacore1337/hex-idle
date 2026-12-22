@@ -28,7 +28,7 @@ const asking = ref(false)
         <dt>Churches</dt>
         <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
         <dt>Ruins</dt>
-        <dd title="From the ruins you own in this run">+{{ relics.from_ruins }}</dd>
+        <dd title="From the ruins you claimed in this run">+{{ relics.from_ruins }}</dd>
         <dt>Faith</dt>
         <dd title="From the faith your churches have made in this run">
           +{{ relics.from_faith }} for {{ amount(relics.faith) }}

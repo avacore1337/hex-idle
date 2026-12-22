@@ -103,6 +103,7 @@ pub fn possible_actions(game: &Game, data: &GameData) -> Vec<Action> {
             Action::Claim { tile },
             Action::Upgrade { tile },
             Action::Destroy { tile },
+            Action::ClaimRuins { tile },
         ]
         .into_iter()
         .chain(builds)

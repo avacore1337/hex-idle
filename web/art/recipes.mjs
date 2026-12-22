@@ -68,13 +68,6 @@ export const sprites = {
     ["tree_single_A", { at: [0.42, -0.65], scale: 1.1 }],
     ["tree_single_A", { at: [0.74, -0.25], scale: 0.9 }],
   ],
-  "site-ruins": [
-    ["shadow"],
-    ["rock_single_C", { at: [-0.65, -0.35], scale: 1.6 }],
-    ["rock_single_E", { at: [0.6, -0.45], scale: 1.8 }],
-    ["resource_stone", { at: [-0.6, 0.45], scale: 1.3, turn: 50 }],
-    ["rock_single_D", { at: [0.68, 0.3], scale: 1.5 }],
-  ],
   "site-hills": [
     ["shadow"],
     ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],

@@ -223,6 +223,13 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
     let revealed = revealed.ok_or_else(|| LoadError("damaged: nothing revealed".into()))?;
     check(revealed.iter().all(on_map), "revealed tile outside the map")?;
     check(run.owned.is_subset(revealed), "owned tile isn't revealed")?;
+    for tile in &run.claimed_ruins {
+        let terrain = run.map.get(tile).and_then(|id| data.terrain.get(id));
+        check(
+            run.owned.contains(tile) && terrain.is_some_and(|t| t.ruins.is_some()),
+            "claimed ruins where there are none",
+        )?;
+    }
     for (tile, placed) in &run.buildings {
         check(
             run.owned.contains(tile) && *tile != Hex::CENTRE,
@@ -352,6 +359,11 @@ mod tests {
             ),
             (r#""core_level":1"#, r#""core_level":0"#, "core level"),
             (r#""core_level":1"#, r#""core_level":2"#, "core level"),
+            (
+                r#""claimed_ruins":["#,
+                r#""claimed_ruins":["1,-1""#,
+                "claimed ruins",
+            ),
             (r#""level":2"#, r#""level":0"#, "level"),
             (r#""level":2"#, r#""level":41"#, "level"),
             (r#""timber":""#, r#""timber":"-"#, "decimal"),

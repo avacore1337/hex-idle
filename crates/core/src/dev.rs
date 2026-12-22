@@ -64,6 +64,8 @@ pub struct Preset {
     pub fill: Option<Amount>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub empty_tiles: Vec<Hex>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub claimed_ruins: Vec<Hex>,
     /// The starting stock if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stock: Option<PerResource<Amount>>,
@@ -115,6 +117,11 @@ impl Preset {
         cheats.extend(self.faith.map(|faith| Cheat::SetFaith { faith }));
         cheats.extend(self.core_level.map(|level| Cheat::SetCoreLevel { level }));
         cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
+        for &tile in &self.claimed_ruins {
+            cheats.push(Cheat::Own { tile });
+            let action = Box::new(Action::ClaimRuins { tile });
+            cheats.push(Cheat::Free { action });
+        }
         for (building, tiles) in &self.buildings {
             cheats.extend(tiles.iter().map(|(&tile, &level)| Cheat::Place {
                 tile,
@@ -155,6 +162,7 @@ impl Game {
             seed: Some(run.seed),
             fill: None,
             empty_tiles: run.owned.iter().filter(empty).copied().collect(),
+            claimed_ruins: run.claimed_ruins.iter().copied().collect(),
             stock: Some(run.stock.clone()),
             relics: Some(self.state().meta.relics),
             faith: Some(run.faith),

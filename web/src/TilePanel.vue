@@ -41,6 +41,14 @@ const fitting = computed(() =>
     .sort((a, b) => Number(a.problem !== "") - Number(b.problem !== "")),
 )
 
+/** What is left to claim here, also before you own the land. */
+const ruins = computed((): Option | null => {
+  void shrine.value
+  const action: Action = { type: "claim_ruins", tile: selected.value }
+  const cost = preview(action)?.cost
+  return cost ? { label: "Claim ruins", action, cost } : null
+})
+
 const actions = computed((): Option[] => {
   const id = selected.value
   if (!tile.value) return []
@@ -61,6 +69,7 @@ const actions = computed((): Option[] => {
       { label: "Destroy", action: { type: "destroy", tile: id } },
     ]
   }
+  if (ruins.value) return [ruins.value]
   return fitting.value.map(({ id: building, name, cost }) => ({
     label: name,
     action: { type: "build", tile: id, building },
@@ -122,7 +131,17 @@ const options = computed(() => {
         <ChangeList :action="option.action" />
       </li>
     </ul>
-    <template v-if="!tile.owned">
+    <template v-if="ruins">
+      <p>Claiming the ruins gives relics when you set sail, and leaves land to build on.</p>
+      <ul v-if="!tile.owned" aria-label="After claiming the land">
+        <li>
+          <span>{{ ruins.label }}</span>
+          <AmountList :amounts="ruins.cost ?? NOTHING" />
+          <ChangeList :action="ruins.action" />
+        </li>
+      </ul>
+    </template>
+    <template v-else-if="!tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
         <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">

@@ -156,12 +156,18 @@ pub struct Terrain {
     /// Can be seen but not claimed.
     #[serde(default)]
     pub blocked: bool,
-    /// What setting sail gives for owning it.
-    #[serde(default)]
+    /// What can be claimed here once you own the land.
+    pub ruins: Option<Ruins>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ruins {
+    /// What setting sail gives for having claimed them.
     pub relics: u32,
-    /// On top of the price of any other claim, and not covered by free claims.
-    #[serde(default)]
-    pub extra_claim_cost: PerResource<Amount>,
+    pub cost: PerResource<Amount>,
+    /// The terrain that is left afterwards.
+    pub becomes: String,
 }
 
 /// `maps.toml`, by map id.
@@ -331,6 +337,7 @@ impl SourceData {
             costs: from_toml(DataFiles::COSTS, files.costs)?,
         };
         data.economy.validate()?;
+        validate_terrain(&data.terrain)?;
         validate_buildings(&data.buildings, &data.terrain)?;
         upgrades::validate(&data.upgrades, &data.buildings, &data.terrain)?;
         data.costs.validate()?;
@@ -414,6 +421,21 @@ impl Economy {
         }
         Ok(())
     }
+}
+
+fn validate_terrain(terrain: &Terrains) -> Result<(), DataError> {
+    let file = DataFiles::TERRAIN;
+    for (id, kind) in terrain {
+        if let Some(ruins) = &kind.ruins {
+            check_cost(file, &format!("{id}.ruins.cost"), &ruins.cost)?;
+            let becomes = terrain.get(&ruins.becomes);
+            if becomes.is_none_or(|t| t.blocked || t.ruins.is_some()) {
+                let problem = format!("`{}` isn't ordinary land", ruins.becomes);
+                return Err(DataError::new(file, format!("{id}.ruins.becomes"), problem));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), DataError> {

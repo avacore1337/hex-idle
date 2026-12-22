@@ -53,7 +53,7 @@ boosts = { building = "mine", percent = 25 }
 # Level n also gives n relics by itself, if it still stands when you set sail.
 [church]
 name = "Church"
-terrain = ["plains", "ruins"]
+terrain = ["plains"]
 cost = { timber = "40000", stone = "60000", metal = "20000" }
 growth = { copies = "2", upgrade = "2" }
 faith_per_second = "0.02"

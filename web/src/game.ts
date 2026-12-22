@@ -188,6 +188,7 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   has_building: "There is already a building.",
   no_building: "There is no building.",
   wrong_terrain: "Wrong terrain.",
+  no_ruins: "There are no ruins here.",
   max_level: "That level isn't possible.",
   run_ended: "This run is over. Start a new one at the shrine.",
   run_not_ended: "Only possible after setting sail.",

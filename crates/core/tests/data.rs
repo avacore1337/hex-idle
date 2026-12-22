@@ -344,6 +344,18 @@ fn rejects_core_levels_that_make_no_sense() {
 }
 
 #[test]
+fn rejects_ruins_that_make_no_sense() {
+    let file = DataFiles::TERRAIN;
+    for becomes in ["lava", "water", "ruins"] {
+        let to = format!("becomes = \"{becomes}\"");
+        let field = "ruins.ruins.becomes";
+        assert_error(file, "becomes = \"plains\"", &to, field, "ordinary land");
+    }
+    let (from, to) = ("metal = \"200\"", "metal = \"0\"");
+    assert_error(file, from, to, "ruins.ruins.cost", "free");
+}
+
+#[test]
 fn rejects_costs_that_shrink() {
     let to = "[church]\ngrowth = { copies = \"2\", upgrade = \"0.9\" }";
     let field = "church.growth.upgrade";

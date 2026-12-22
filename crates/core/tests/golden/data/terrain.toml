@@ -1,7 +1,7 @@
 # buildings.toml says which terrain each building accepts.
 # `blocked` terrain can be seen but not claimed.
-# `relics` is what setting sail gives for owning it, in every run.
-# `extra_claim_cost` comes on top of the normal price, also for free claims.
+# `ruins` can be claimed once per run after claiming the land. That costs extra,
+# gives relics when setting sail, and leaves another terrain.
 
 [plains]
 name = "Plains"
@@ -28,8 +28,6 @@ name = "Rich mountain"
 name = "Water"
 blocked = true
 
-# Claiming it means digging it out, which is why it costs extra.
 [ruins]
 name = "Ruins"
-relics = 2
-extra_claim_cost = { metal = "200" }
+ruins = { relics = 2, cost = { metal = "200" }, becomes = "plains" }
