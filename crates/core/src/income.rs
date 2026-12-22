@@ -41,7 +41,14 @@ pub fn times(cap: Amount, factor: Amount) -> Amount {
 }
 
 pub fn percent_of(amount: Amount, percent: u32) -> Amount {
-    clamp(amount.micros().saturating_mul(i64::from(percent)) / 100)
+    // Dividing first, so that the largest amounts fit within 64 bits too.
+    let (whole, rest) = (amount.micros() / 100, amount.micros() % 100);
+    let percent = i64::from(percent);
+    clamp(
+        whole
+            .saturating_mul(percent)
+            .saturating_add(rest * percent / 100),
+    )
 }
 
 /// For display.
@@ -122,6 +129,17 @@ mod tests {
         assert!(soft_cap(max, max, half) >= units("1000000"));
         assert!(per_tick(max, u16::MAX, u32::from(u16::MAX)) > units("1000000000"));
         assert_eq!(per_second(max), max);
+        assert_eq!(percent_of(max, 100), max);
+        assert_eq!(percent_of(max, 50), half);
+        assert_eq!(percent_of(max, u32::MAX), max);
+    }
+
+    #[test]
+    fn percent_of_rounds_down() {
+        for (micros, percent, expected) in [(199, 50, 99), (99, 101, 99), (250, 115, 287)] {
+            let amount = Amount::from_micros(micros).unwrap();
+            assert_eq!(percent_of(amount, percent).micros(), expected);
+        }
     }
 
     #[test]
