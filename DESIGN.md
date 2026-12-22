@@ -31,6 +31,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
+- Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
 - Neighbouring tiles affect each other. [default]
 - Each tile holds **one building**, of any kind. [decided]
 
@@ -84,25 +85,28 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
 - The first church is fairly expensive and needs metal, so that very short runs don't pay best. [default]
-- The UI shows the relics you would get now and the time to the next one.
+- The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
 
 **Ruins** are places on the map, a few rings out, that give relics when claimed, in every run. [decided: ruins; default: every run]
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
+- It looks like a tree on a hex grid: the shrine in the middle and one arm per theme. An upgrade stays hidden until you have a level of the one it grows from. [decided]
+- Colours show the status: blue is complete, green can be bought, red is too expensive. [decided]
+- Each upgrade grows from the one that leads to it most logically. The first one of each arm is always visible. [decided]
 - The first run has no lumber mill or smelter. [decided]
 - Levels of one bonus add up, and so do the small and the large upgrade for the same thing: ten times +15% and five times +100% give +650%, or 7.5×. [decided]
 - A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
 
-| Branch | Upgrades [tune] |
+| Arm | Upgrades [tune] |
 |---|---|
-| Wood | lumber mill (once), +15% timber (10 levels), lumberjacks on plains (once), +100% timber (5 levels) |
-| Stone | +15% stone (10 levels), quarries on bare mountains (once), +100% stone (5 levels) |
-| Metal | smelter (once), +15% metal (10 levels), +100% metal (5 levels) |
-| Warehouses | +20% warehouse storage, then +100% |
-| Settling | starting supplies, first claims free, see one step further (once) |
-| Faith | cheaper churches, then +1 relic per church |
+| Wood | lumber mill (once) → +15% timber (10 levels) → lumberjacks on plains (once), and +100% timber (5 levels) |
+| Stone | +15% stone (10 levels) → quarries on bare mountains (once), and +100% stone (5 levels) |
+| Metal | smelter (once) → +15% metal (10 levels) → +100% metal (5 levels) |
+| Warehouses | +20% warehouse storage → +100% |
+| Settling | starting supplies → first claims free, and see one step further (once) |
+| Faith | cheaper churches → +1 relic per church |
 
 ## 3. Maps
 
