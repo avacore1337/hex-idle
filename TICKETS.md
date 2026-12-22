@@ -63,8 +63,8 @@ Churches with base relics and faith, `SetSail`, `BuyUpgrade`, `StartRun { map }`
 - **More terrain (owner's wish):** upgrades for quarries on bare mountains and lumberjacks on plains.
 
 ### 6c. Ruins
-Ruins that give relics when claimed, in every run.
-- **Checks:** a ruin pays once per run. It is far enough out that a very short run can't reach it cheaply.
+Two ruins on map 1 that count as relics when you own them, in every run. Their places are fixed in `maps.toml`.
+- **Checks:** a ruin pays once per run. Claiming one costs metal, so a very short run can't reach it.
 
 ### 7. Bots and pacing report
 Bots: mixed, careless (follows the tutorial, then random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.

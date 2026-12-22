@@ -27,7 +27,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 ### Tiles
 - One core base in the middle. Any revealed tile next to owned land can be claimed. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
-- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, water. [decided: types; tune: list]
+- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
@@ -46,7 +46,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 | Warehouse | plains, fields, bare mountain | raises the cap of every resource |
 | Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
 | Smelter | plains, fields, hills | boosts neighbouring mines |
-| Church | plains | relics: a base for each level, and more over time |
+| Church | plains, ruins | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
@@ -81,13 +81,15 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Relics** are what a run earns. They come from churches and ruins, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
 
-**Churches** stand on plains and give relics in two ways: [decided; tune: numbers]
+**Churches** give relics in two ways: [decided; tune: numbers]
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
 - The first church is fairly expensive and needs metal, so that very short runs don't pay best. [default]
 - The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
 
-**Ruins** are places on the map, a few rings out, that give relics when claimed, in every run. [decided: ruins; default: every run]
+**Ruins** are places on the map, a few rings out, that count as 2 relics each when you own them, in every run. [decided: ruins; default: every run; tune: number]
+- Claiming one also costs 200 metal. Free claims don't cover that, so that sailing again and again to the nearest ruin doesn't pay. [default; tune]
+- A church can stand on one. [default]
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
