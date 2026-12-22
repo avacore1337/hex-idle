@@ -311,6 +311,13 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
 }
 
 #[test]
+fn rejects_costs_that_shrink() {
+    let to = "[church]\ngrowth = { copies = \"2\", upgrade = \"0.9\" }";
+    let field = "church.growth.upgrade";
+    assert_error(DataFiles::BUILDINGS, "[church]", to, field, "at least 1");
+}
+
+#[test]
 fn rejects_fixed_tiles_that_do_not_fit() {
     let file = DataFiles::MAPS;
     for (fixed, problem) in [

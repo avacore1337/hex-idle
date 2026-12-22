@@ -4,7 +4,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use hex_core::{Amount, Building, Costs, DataFiles, PerResource, SourceData};
+use hex_core::{Amount, Building, DataFiles, PerResource, SourceData};
 
 use crate::{Result, root};
 
@@ -69,27 +69,25 @@ fn render(source: &SourceData) -> Result<String> {
         faith.first_relic,
         faith.growth,
         faith.max_relics,
-    )?;
+    );
 
     out.push_str("\n[claim]\n");
     let claim = &costs.claim;
-    push_cost(&mut out, "", &claim.cost, claim.growth, claim.max_claims)?;
+    push_cost(&mut out, "", &claim.cost, claim.growth, claim.max_claims);
 
     for (id, building) in &source.buildings {
         let _ = write!(out, "\n[buildings.{id}]\n");
         // A map never has more buildings than claims.
         let copies = claim.max_claims;
-        push_cost(
-            &mut out,
-            "build.",
-            &building.cost,
-            costs.copies.growth,
-            copies,
-        )?;
-        push_upgrades(&mut out, building, costs)?;
+        let (copy_growth, upgrade_growth) = match &building.growth {
+            Some(own) => (own.copies, own.upgrade),
+            None => (costs.copies.growth, costs.upgrade.growth),
+        };
+        push_cost(&mut out, "build.", &building.cost, copy_growth, copies);
+        push_upgrades(&mut out, building, upgrade_growth, costs.max_level);
         if let Some(first) = &building.capacity {
             let growth = costs.capacity.growth;
-            push_cost(&mut out, "capacity.", first, growth, costs.max_level)?;
+            push_cost(&mut out, "capacity.", first, growth, costs.max_level);
         }
     }
     Ok(out)
@@ -101,14 +99,13 @@ fn push_cost(
     first: &PerResource<Amount>,
     growth: Amount,
     len: u16,
-) -> Result {
-    push_series(out, &format!("{prefix}timber"), first.timber, growth, len)?;
-    push_series(out, &format!("{prefix}stone"), first.stone, growth, len)?;
-    push_series(out, &format!("{prefix}metal"), first.metal, growth, len)
+) {
+    push_series(out, &format!("{prefix}timber"), first.timber, growth, len);
+    push_series(out, &format!("{prefix}stone"), first.stone, growth, len);
+    push_series(out, &format!("{prefix}metal"), first.metal, growth, len);
 }
 
-fn push_upgrades(out: &mut String, building: &Building, costs: &Costs) -> Result {
-    let (growth, levels) = (costs.upgrade.growth, costs.max_level);
+fn push_upgrades(out: &mut String, building: &Building, growth: Amount, levels: u16) {
     let base = &building.cost;
     let none = PerResource::default();
     // Entry `n` leads to level `n + 1`.
@@ -122,21 +119,17 @@ fn push_upgrades(out: &mut String, building: &Building, costs: &Costs) -> Result
         ("metal", base.metal, extra.metal),
     ] {
         let key = format!("upgrade.{name}");
-        let error = |e| format!("{key}: {e}");
-        let mut entries = series(base, growth, levels).map_err(error)?;
-        let extra = series(extra, growth, levels - skip).map_err(error)?;
+        let mut entries = series(base, growth, levels);
+        let extra = series(extra, growth, levels - skip);
         for (entry, extra) in entries.iter_mut().skip(skip.into()).zip(extra) {
-            *entry += extra;
+            *entry = (*entry + extra).min(Amount::MAX.micros());
         }
         push_entries(out, &key, &entries);
     }
-    Ok(())
 }
 
-fn push_series(out: &mut String, key: &str, first: Amount, growth: Amount, len: u16) -> Result {
-    let entries = series(first, growth, len).map_err(|e| format!("{key}: {e}"))?;
-    push_entries(out, key, &entries);
-    Ok(())
+fn push_series(out: &mut String, key: &str, first: Amount, growth: Amount, len: u16) {
+    push_entries(out, key, &series(first, growth, len));
 }
 
 fn push_entries(out: &mut String, key: &str, entries: &[i64]) {
@@ -148,7 +141,9 @@ fn push_entries(out: &mut String, key: &str, entries: &[i64]) {
     out.push_str("]\n");
 }
 
-fn series(first: Amount, growth: Amount, len: u16) -> Result<Vec<i64>> {
+/// Stays at the highest possible amount once it gets there. That is far out of
+/// reach, so it doesn't matter that it stops growing.
+fn series(first: Amount, growth: Amount, len: u16) -> Vec<i64> {
     let unit = i128::from(Amount::UNIT);
     let mut value = first;
     let mut entries = Vec::new();
@@ -158,11 +153,11 @@ fn series(first: Amount, growth: Amount, len: u16) -> Result<Vec<i64>> {
             value = i64::try_from((product + unit / 2) / unit)
                 .ok()
                 .and_then(Amount::from_micros)
-                .ok_or_else(|| format!("entry {index} is above the limit of 1e12 units"))?;
+                .unwrap_or(Amount::MAX);
         }
         entries.push(value.micros());
     }
-    Ok(entries)
+    entries
 }
 
 #[cfg(test)]
@@ -175,13 +170,14 @@ mod tests {
 
     #[test]
     fn rounds_to_the_nearest_millionth() {
-        let entries = series(amount("0.000003"), amount("1.5"), 4).unwrap();
+        let entries = series(amount("0.000003"), amount("1.5"), 4);
         assert_eq!(entries, [3, 5, 8, 12]);
     }
 
     #[test]
     fn stops_at_the_amount_limit() {
-        assert!(series(amount("1"), amount("10"), 13).is_ok());
-        assert!(series(amount("1"), amount("10"), 14).is_err());
+        let entries = series(amount("1"), amount("30"), 11);
+        assert_eq!(entries[8], 656_100_000_000 * Amount::UNIT);
+        assert_eq!(entries[9..], [Amount::MAX.micros(); 2]);
     }
 }

@@ -186,8 +186,18 @@ pub struct Building {
     pub boosts: Option<Boost>,
     /// Makes it a church, which also gives relics for its levels.
     pub faith_per_second: Option<Amount>,
+    /// Instead of the growth of `copies` and `upgrade` in `Costs`.
+    pub growth: Option<CostGrowth>,
     /// Added to the upgrade costs from some level on.
     pub later_upgrades: Option<LaterUpgrades>,
+}
+
+/// How the costs of one type of building grow.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CostGrowth {
+    pub copies: Amount,
+    pub upgrade: Amount,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -368,6 +378,14 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         }
         for wanted in &building.terrain {
             check_terrain(file, &field("terrain"), wanted, terrain)?;
+        }
+        if let Some(growth) = &building.growth {
+            for (name, growth) in [("copies", growth.copies), ("upgrade", growth.upgrade)] {
+                if growth.micros() < Amount::UNIT {
+                    let field = field(&format!("growth.{name}"));
+                    return Err(DataError::new(file, field, "must be at least 1"));
+                }
+            }
         }
         if let Some(later) = &building.later_upgrades {
             check_cost(file, &field("later_upgrades.cost"), &later.cost)?;

@@ -356,7 +356,7 @@ test("ruins cost metal and give relics", async ({ page }) => {
   await expect(claim.locator('[data-change="relics"]')).toContainText("9 → 11")
   await button(page, "Claim").click()
   await expect(button(page, "Set sail for +13")).toBeVisible()
-  await expect(button(page, "Church")).toBeEnabled()
+  await expect(button(page, "Church")).toBeVisible()
 })
 
 test("cheats", async ({ page }) => {
