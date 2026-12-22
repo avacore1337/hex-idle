@@ -179,7 +179,7 @@ mod tests {
         }
     }
 
-    /// Saves store only the seed, so a change here breaks them.
+    /// Replays store only the seed, so a change here breaks them.
     #[test]
     fn layouts_never_change() {
         let map = generate(&spec(8, &[("a", 3), ("b", 3), ("c", 1)]), 1);

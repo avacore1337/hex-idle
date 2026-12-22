@@ -3,46 +3,57 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
+
 use crate::income::{per_second, per_tick, soft_cap};
-use crate::{Amount, GameData, Hex, Map, PerResource, generate};
+use crate::{Amount, GameData, Hex, Map, PerResource, Step, generate};
 
 #[derive(Clone, Debug)]
 pub struct Game {
     data: GameData,
-    /// Follows from the run's map and seed, so it isn't part of the state.
-    map: Map,
-    meta: Meta,
-    run: Run,
+    state: State,
+}
+
+/// Everything that a save contains.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct State {
+    pub(crate) meta: Meta,
+    pub(crate) run: Run,
 }
 
 /// Kept after a reset.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Meta {
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Meta {
     /// By map id.
-    revealed: BTreeMap<String, BTreeSet<Hex>>,
+    pub(crate) revealed: BTreeMap<String, BTreeSet<Hex>>,
 }
 
 /// Cleared by a reset.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Run {
-    map: String,
-    seed: u32,
-    tick: u64,
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Run {
+    pub(crate) map_id: String,
+    pub(crate) seed: u32,
+    /// Saved in full, so that changing `maps.toml` can't break old saves.
+    pub(crate) map: Map,
+    pub(crate) tick: u64,
     /// Includes the core.
-    owned: BTreeSet<Hex>,
-    buildings: BTreeMap<Hex, Placed>,
-    stock: PerResource<Amount>,
+    pub(crate) owned: BTreeSet<Hex>,
+    pub(crate) buildings: BTreeMap<Hex, Placed>,
+    pub(crate) stock: PerResource<Amount>,
     /// Income actually received.
-    total_produced: PerResource<Amount>,
+    pub(crate) total_produced: PerResource<Amount>,
+    /// Every action so far, so that any save can be replayed.
+    pub(crate) steps: Vec<Step>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Placed {
-    building: String,
-    level: u16,
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Placed {
+    pub(crate) building: String,
+    pub(crate) level: u16,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Action {
     Claim {
         tile: Hex,
@@ -61,7 +72,8 @@ pub enum Action {
 }
 
 /// Why an action isn't possible.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
 pub enum Reason {
     /// Also given for positions outside the map, so it doesn't leak the edge.
     Hidden,
@@ -83,14 +95,14 @@ pub enum Reason {
 }
 
 /// What the player can see of a tile.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct TileView {
     pub terrain: String,
     pub owned: bool,
     pub building: Option<BuildingView>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct BuildingView {
     pub building: String,
     pub level: u16,
@@ -101,7 +113,7 @@ pub struct BuildingView {
 }
 
 /// New values for whatever may have changed.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Diff {
     pub tick: u64,
     pub stock: PerResource<Amount>,
@@ -134,61 +146,80 @@ impl Game {
             .maps
             .get(map_id)
             .ok_or_else(|| UnknownMap(map_id.to_owned()))?;
-        let mut game = Game {
-            map: generate(spec, seed),
+        let state = State {
             meta: Meta {
                 revealed: BTreeMap::new(),
             },
             run: Run {
-                map: map_id.to_owned(),
+                map_id: map_id.to_owned(),
                 seed,
+                map: generate(spec, seed),
                 tick: 0,
                 owned: BTreeSet::new(),
                 buildings: BTreeMap::new(),
                 stock: data.economy.starting_stock.clone(),
                 total_produced: PerResource::default(),
+                steps: Vec::new(),
             },
-            data,
         };
+        let mut game = Game { data, state };
         game.take(Hex::CENTRE);
         Ok(game)
     }
 
+    /// `state` must have been checked against `data`.
+    pub(crate) fn from_state(data: GameData, state: State) -> Game {
+        Game { data, state }
+    }
+
+    pub(crate) fn state(&self) -> &State {
+        &self.state
+    }
+
+    pub fn tick(&self) -> u64 {
+        self.state.run.tick
+    }
+
     pub fn map_id(&self) -> &str {
-        &self.run.map
+        &self.state.run.map_id
     }
 
     pub fn seed(&self) -> u32 {
-        self.run.seed
+        self.state.run.seed
     }
 
     pub fn stock(&self) -> &PerResource<Amount> {
-        &self.run.stock
+        &self.state.run.stock
     }
 
     pub fn total_produced(&self) -> &PerResource<Amount> {
-        &self.run.total_produced
+        &self.state.run.total_produced
     }
 
     /// Every tile the player can see.
     pub fn tiles(&self) -> BTreeMap<Hex, TileView> {
-        let revealed = self.meta.revealed.get(&self.run.map);
+        let revealed = self.state.meta.revealed.get(&self.state.run.map_id);
         self.tile_views(revealed.into_iter().flatten().copied())
     }
 
     /// Cost of the next claim, or `None` when only blocked tiles are left.
     pub fn claim_cost(&self) -> Option<PerResource<Amount>> {
-        let mut unowned = self.map.keys().filter(|t| !self.run.owned.contains(t));
+        let mut unowned = self
+            .state
+            .run
+            .map
+            .keys()
+            .filter(|t| !self.state.run.owned.contains(t));
         if unowned.all(|&tile| self.is_blocked(tile)) {
             return None;
         }
         // The core wasn't claimed.
-        self.data.tables.claim.entry(self.run.owned.len() - 1)
+        self.data.tables.claim.entry(self.state.run.owned.len() - 1)
     }
 
     /// Cost of a new building. `building` must exist in the data.
     fn build_cost(&self, building: &str) -> PerResource<Amount> {
-        let placed = self.run.buildings.values();
+        let placed = self.state.run.buildings.values();
         let count = placed.filter(|p| p.building == building).count();
         self.data.tables.buildings[building]
             .build
@@ -198,7 +229,7 @@ impl Game {
 
     /// The whole view: what a diff would be if everything had changed.
     pub fn view(&self) -> Diff {
-        let revealed = self.meta.revealed.get(&self.run.map);
+        let revealed = self.state.meta.revealed.get(&self.state.run.map_id);
         self.diff(revealed.into_iter().flatten().copied())
     }
 
@@ -210,7 +241,7 @@ impl Game {
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
         }?;
-        match self.run.stock.missing(&cost) {
+        match self.state.run.stock.missing(&cost) {
             Some(missing) => Err(Reason::CannotAfford { missing }),
             None => Ok(cost),
         }
@@ -219,22 +250,26 @@ impl Game {
     /// Does the action, or changes nothing and says why.
     pub fn dispatch(&mut self, action: Action) -> Result<Diff, Reason> {
         let cost = self.check(&action)?;
-        self.run.stock = self.run.stock.minus(&cost);
+        self.state.run.steps.push(Step {
+            tick: self.state.run.tick,
+            action: action.clone(),
+        });
+        self.state.run.stock = self.state.run.stock.minus(&cost);
         let changed = match action {
             Action::Claim { tile } => self.take(tile),
             Action::Build { tile, building } => {
                 let placed = Placed { building, level: 1 };
-                self.run.buildings.insert(tile, placed);
+                self.state.run.buildings.insert(tile, placed);
                 self.with_neighbours(tile)
             }
             Action::Upgrade { tile } => {
-                if let Some(placed) = self.run.buildings.get_mut(&tile) {
+                if let Some(placed) = self.state.run.buildings.get_mut(&tile) {
                     placed.level += 1;
                 }
                 self.with_neighbours(tile)
             }
             Action::Destroy { tile } => {
-                self.run.buildings.remove(&tile);
+                self.state.run.buildings.remove(&tile);
                 self.with_neighbours(tile)
             }
         };
@@ -248,12 +283,12 @@ impl Game {
         let income = self.full_income();
         let cap = self.cap();
         for _ in 0..ticks {
-            let stock = &self.run.stock;
+            let stock = &self.state.run.stock;
             let received = income.zip(stock, |income, stock| soft_cap(income, stock, cap));
-            self.run.stock = stock.plus(&received);
-            self.run.total_produced = self.run.total_produced.plus(&received);
+            self.state.run.stock = stock.plus(&received);
+            self.state.run.total_produced = self.state.run.total_produced.plus(&received);
         }
-        self.run.tick += u64::from(ticks);
+        self.state.run.tick = self.state.run.tick.saturating_add(u64::from(ticks));
         self.diff([])
     }
 
@@ -261,13 +296,17 @@ impl Game {
         if !self.is_revealed(tile) {
             return Err(Reason::Hidden);
         }
-        if self.run.owned.contains(&tile) {
+        if self.state.run.owned.contains(&tile) {
             return Err(Reason::AlreadyOwned);
         }
         if self.is_blocked(tile) {
             return Err(Reason::Blocked);
         }
-        if !tile.neighbours().iter().any(|n| self.run.owned.contains(n)) {
+        if !tile
+            .neighbours()
+            .iter()
+            .any(|n| self.state.run.owned.contains(n))
+        {
             return Err(Reason::NotAdjacent);
         }
         let cost = self
@@ -296,19 +335,19 @@ impl Game {
 
     /// The building on an owned tile, if any.
     fn placed(&self, tile: Hex) -> Result<Option<&Placed>, Reason> {
-        if !self.run.owned.contains(&tile) {
+        if !self.state.run.owned.contains(&tile) {
             return Err(Reason::NotOwned);
         }
         if tile == Hex::CENTRE {
             return Err(Reason::IsCore);
         }
-        Ok(self.run.buildings.get(&tile))
+        Ok(self.state.run.buildings.get(&tile))
     }
 
     fn check_fits(&self, tile: Hex, building: &str) -> Result<(), Reason> {
         let building = self.data.buildings.get(building);
         let terrain = &building.ok_or(Reason::UnknownBuilding)?.terrain;
-        if terrain.contains(&self.map[&tile]) {
+        if terrain.contains(&self.state.run.map[&tile]) {
             Ok(())
         } else {
             Err(Reason::WrongTerrain)
@@ -326,7 +365,7 @@ impl Game {
     /// down to a whole number of units.
     fn cap(&self) -> Amount {
         let mut cap = self.data.economy.base_cap;
-        for placed in self.run.buildings.values() {
+        for placed in self.state.run.buildings.values() {
             let table = &self.data.tables.buildings[&placed.building].capacity;
             let levels = table.iter().flatten().take(placed.level.into());
             for amount in levels.filter_map(|&micros| Amount::from_micros(micros)) {
@@ -340,7 +379,7 @@ impl Game {
     fn full_income(&self) -> PerResource<Amount> {
         let core = &self.data.economy.core_income_per_second;
         let mut income = core.map(|rate| per_tick(rate, 1, 0));
-        for (&tile, placed) in &self.run.buildings {
+        for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
                 let boost = self.boost(tile, &placed.building);
                 income = income.plus(&rates.map(|rate| per_tick(rate, placed.level, boost)));
@@ -352,7 +391,9 @@ impl Game {
     /// Percent that the neighbours add to the income of `building` on `tile`.
     fn boost(&self, tile: Hex, building: &str) -> u32 {
         let neighbours = tile.neighbours();
-        let placed = neighbours.iter().filter_map(|n| self.run.buildings.get(n));
+        let placed = neighbours
+            .iter()
+            .filter_map(|n| self.state.run.buildings.get(n));
         placed
             .filter_map(|p| {
                 let boost = self.data.buildings[&p.building].boosts.as_ref()?;
@@ -364,30 +405,36 @@ impl Game {
     /// The tiles that a building on `tile` can affect.
     fn with_neighbours(&self, tile: Hex) -> Vec<Hex> {
         let near = tile.neighbours().into_iter();
-        near.filter(|n| self.run.owned.contains(n))
+        near.filter(|n| self.state.run.owned.contains(n))
             .chain([tile])
             .collect()
     }
 
     fn is_blocked(&self, tile: Hex) -> bool {
-        self.data.terrain[&self.map[&tile]].blocked
+        self.data.terrain[&self.state.run.map[&tile]].blocked
     }
 
     fn is_revealed(&self, tile: Hex) -> bool {
-        self.meta
+        self.state
+            .meta
             .revealed
-            .get(&self.run.map)
+            .get(&self.state.run.map_id)
             .is_some_and(|tiles| tiles.contains(&tile))
     }
 
     /// Owns a tile and reveals its neighbours. Returns every tile that changed.
     fn take(&mut self, tile: Hex) -> Vec<Hex> {
-        self.run.owned.insert(tile);
-        let revealed = self.meta.revealed.entry(self.run.map.clone()).or_default();
+        self.state.run.owned.insert(tile);
+        let revealed = self
+            .state
+            .meta
+            .revealed
+            .entry(self.state.run.map_id.clone())
+            .or_default();
         revealed.insert(tile);
         let mut changed = vec![tile];
         for next in tile.neighbours() {
-            if self.map.contains_key(&next) && revealed.insert(next) {
+            if self.state.run.map.contains_key(&next) && revealed.insert(next) {
                 changed.push(next);
             }
         }
@@ -399,10 +446,10 @@ impl Game {
         let per_second = |full, stock| per_second(soft_cap(full, stock, cap));
         let buildings = self.data.buildings.keys();
         Diff {
-            tick: self.run.tick,
-            stock: self.run.stock.clone(),
+            tick: self.state.run.tick,
+            stock: self.state.run.stock.clone(),
             cap,
-            income_per_second: self.full_income().zip(&self.run.stock, per_second),
+            income_per_second: self.full_income().zip(&self.state.run.stock, per_second),
             claim_cost: self.claim_cost(),
             build_costs: buildings
                 .map(|id| (id.clone(), self.build_cost(id)))
@@ -415,10 +462,10 @@ impl Game {
         tiles
             .into_iter()
             .map(|tile| {
-                let placed = self.run.buildings.get(&tile);
+                let placed = self.state.run.buildings.get(&tile);
                 let view = TileView {
-                    terrain: self.map[&tile].clone(),
-                    owned: self.run.owned.contains(&tile),
+                    terrain: self.state.run.map[&tile].clone(),
+                    owned: self.state.run.owned.contains(&tile),
                     building: placed.map(|placed| BuildingView {
                         building: placed.building.clone(),
                         level: placed.level,
@@ -433,7 +480,7 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::DataFiles;
 
@@ -449,9 +496,8 @@ mod tests {
         }
     }
 
-    /// The 20-tile test map, made of plains only.
-    fn game(stock: PerResource<Amount>) -> Game {
-        let mut data = GameData::parse(DataFiles {
+    pub(crate) fn real_data() -> GameData {
+        GameData::parse(DataFiles {
             economy: include_str!("../../../data/economy.toml"),
             terrain: include_str!("../../../data/terrain.toml"),
             buildings: include_str!("../../../data/buildings.toml"),
@@ -459,18 +505,41 @@ mod tests {
             costs: include_str!("../../../data/costs.toml"),
             tables: include_str!("../../../data/tables.toml"),
         })
-        .unwrap();
+        .unwrap()
+    }
+
+    /// A real run on the first map, with every kind of action except destroy.
+    pub(crate) fn played() -> Game {
+        let mut game = Game::new(real_data(), "first", 1).unwrap();
+        // The northeastern neighbour of the core is always forest.
+        let tile = Hex { q: 1, r: -1 };
+        game.advance(600);
+        for action in [
+            Action::Claim { tile },
+            build(tile, "lumberjack"),
+            Action::Upgrade { tile },
+            Action::Claim { tile: EAST },
+        ] {
+            game.dispatch(action).unwrap();
+            game.advance(777);
+        }
+        game
+    }
+
+    /// The 20-tile test map, made of plains only.
+    fn game(stock: PerResource<Amount>) -> Game {
+        let mut data = real_data();
         data.maps.get_mut("test").unwrap().mix = BTreeMap::from([("plains".to_owned(), 1)]);
         let mut game = Game::new(data, "test", 1).unwrap();
-        game.run.stock = stock;
+        game.state.run.stock = stock;
         game
     }
 
     #[track_caller]
     fn assert_rejected(game: &mut Game, tile: Hex, reason: Reason) {
-        let before = (game.meta.clone(), game.run.clone());
+        let before = game.state.clone();
         assert_eq!(game.dispatch(Action::Claim { tile }), Err(reason));
-        assert_eq!((game.meta.clone(), game.run.clone()), before);
+        assert_eq!(game.state.clone(), before);
     }
 
     #[test]
@@ -525,7 +594,7 @@ mod tests {
     #[test]
     fn rejects_hidden_tiles() {
         let mut game = game(units(1000, 1000));
-        assert!(game.map.contains_key(&FAR_EAST));
+        assert!(game.state.run.map.contains_key(&FAR_EAST));
         assert_rejected(&mut game, FAR_EAST, Reason::Hidden);
         assert_rejected(&mut game, Hex { q: 99, r: 0 }, Reason::Hidden);
     }
@@ -542,14 +611,19 @@ mod tests {
     #[test]
     fn rejects_tiles_that_are_not_adjacent() {
         let mut game = game(units(1000, 1000));
-        game.meta.revealed.get_mut("test").unwrap().insert(FAR_EAST);
+        game.state
+            .meta
+            .revealed
+            .get_mut("test")
+            .unwrap()
+            .insert(FAR_EAST);
         assert_rejected(&mut game, FAR_EAST, Reason::NotAdjacent);
     }
 
     #[test]
     fn rejects_blocked_terrain() {
         let mut game = game(units(1000, 1000));
-        game.map.insert(EAST, "water".to_owned());
+        game.state.run.map.insert(EAST, "water".to_owned());
         assert_rejected(&mut game, EAST, Reason::Blocked);
     }
 
@@ -557,7 +631,7 @@ mod tests {
     fn no_claim_cost_when_only_water_is_left() {
         let mut game = game(units(0, 0));
         assert!(game.claim_cost().is_some());
-        for (tile, terrain) in &mut game.map {
+        for (tile, terrain) in &mut game.state.run.map {
             if *tile != Hex::CENTRE {
                 *terrain = "water".to_owned();
             }
@@ -589,7 +663,7 @@ mod tests {
                 .expect("a tile can be claimed");
             game.dispatch(Action::Claim { tile }).unwrap();
         }
-        assert_eq!(game.run.owned.len(), 20);
+        assert_eq!(game.state.run.owned.len(), 20);
         assert_eq!(game.claim_cost(), None);
     }
 
@@ -623,31 +697,31 @@ mod tests {
     /// Owns every tile. East is forest, west is plains, southeast is hills.
     fn settled() -> Game {
         let mut game = game(units(0, 0));
-        let tiles: Vec<Hex> = game.map.keys().copied().collect();
+        let tiles: Vec<Hex> = game.state.run.map.keys().copied().collect();
         for tile in tiles {
             game.take(tile);
         }
-        game.map.insert(EAST, "forest".to_owned());
-        game.map.insert(SOUTH_EAST, "hills".to_owned());
+        game.state.run.map.insert(EAST, "forest".to_owned());
+        game.state.run.map.insert(SOUTH_EAST, "hills".to_owned());
         rich(&mut game);
         game
     }
 
     fn rich(game: &mut Game) {
-        game.run.stock = micros(1_000_000_000_000, 1_000_000_000_000, 1_000_000_000_000);
+        game.state.run.stock = micros(1_000_000_000_000, 1_000_000_000_000, 1_000_000_000_000);
     }
 
     #[track_caller]
     fn assert_refused(game: &mut Game, action: Action, reason: Reason) {
-        let before = (game.meta.clone(), game.run.clone());
+        let before = game.state.clone();
         assert_eq!(game.dispatch(action), Err(reason));
-        assert_eq!((game.meta.clone(), game.run.clone()), before);
+        assert_eq!(game.state.clone(), before);
     }
 
     #[test]
     fn building_pays_and_produces() {
         let mut game = settled();
-        game.run.stock = units(15, 5);
+        game.state.run.stock = units(15, 5);
         let diff = game.dispatch(build(EAST, "lumberjack")).unwrap();
         assert_eq!(diff.stock, units(0, 0));
         // Core 1.0 and lumberjack 1.0; core 0.5.
@@ -671,7 +745,7 @@ mod tests {
     fn upgrades_add_a_level_of_income() {
         let mut game = settled();
         game.dispatch(build(EAST, "lumberjack")).unwrap();
-        game.run.stock = micros(21_750_000, 7_250_000, 0);
+        game.state.run.stock = micros(21_750_000, 7_250_000, 0);
         let diff = game.dispatch(Action::Upgrade { tile: EAST }).unwrap();
         assert_eq!(diff.stock, units(0, 0));
         assert_eq!(diff.income_per_second.timber.micros(), 3_000_000);
@@ -702,7 +776,7 @@ mod tests {
         game.dispatch(build(mill, "lumber_mill")).unwrap();
         let diff = game.dispatch(Action::Upgrade { tile: mill }).unwrap();
         assert_eq!(diff.tiles[&EAST].building.as_ref().unwrap().boost, 50);
-        game.run.stock = units(0, 0);
+        game.state.run.stock = units(0, 0);
         // Core 1.0 and 1.0 × 150%; core 0.5 and quarry 0.7 unboosted.
         let income = game.view().income_per_second;
         assert_eq!(income, micros(2_500_000, 1_200_000, 0));
@@ -718,7 +792,7 @@ mod tests {
     fn destroying_is_free_and_refunds_nothing() {
         let mut game = settled();
         game.dispatch(build(WEST, "warehouse")).unwrap();
-        game.run.stock = units(3, 2);
+        game.state.run.stock = units(3, 2);
         let diff = game.dispatch(Action::Destroy { tile: WEST }).unwrap();
         assert_eq!(diff.stock, units(3, 2));
         assert_eq!(diff.cap, units(100, 0).timber);
@@ -730,7 +804,7 @@ mod tests {
     #[test]
     fn says_why_building_is_not_possible() {
         let mut game = settled();
-        game.run.owned.remove(&FAR_EAST);
+        game.state.run.owned.remove(&FAR_EAST);
         assert_refused(&mut game, build(FAR_EAST, "warehouse"), Reason::NotOwned);
         assert_refused(&mut game, build(Hex::CENTRE, "warehouse"), Reason::IsCore);
         assert_refused(&mut game, build(EAST, "casino"), Reason::UnknownBuilding);
@@ -748,11 +822,11 @@ mod tests {
         game.dispatch(build(EAST, "lumberjack")).unwrap();
         assert_refused(&mut game, build(EAST, "lumber_mill"), Reason::HasBuilding);
 
-        game.run.stock = units(0, 0);
+        game.state.run.stock = units(0, 0);
         let missing = micros(21_750_000, 7_250_000, 0);
         let reason = Reason::CannotAfford { missing };
         assert_refused(&mut game, Action::Upgrade { tile: EAST }, reason);
-        game.run.buildings.get_mut(&EAST).unwrap().level = 40;
+        game.state.run.buildings.get_mut(&EAST).unwrap().level = 40;
         assert_refused(&mut game, Action::Upgrade { tile: EAST }, Reason::MaxLevel);
     }
 
@@ -785,7 +859,7 @@ mod tests {
         let mut game = game(units(0, 0));
         // 0.1 below the cap: a full tick of 0.1, then one at exactly the cap,
         // then one at 100.1: 0.1 × (199.9 / 200)².
-        game.run.stock.timber = Amount::parse("99.9").unwrap();
+        game.state.run.stock.timber = Amount::parse("99.9").unwrap();
         assert_eq!(game.advance(1).stock.timber.micros(), 100_000_000);
         assert_eq!(game.advance(1).stock.timber.micros(), 100_100_000);
         assert_eq!(game.advance(1).stock.timber.micros(), 100_199_900);
@@ -795,34 +869,34 @@ mod tests {
     fn splitting_time_changes_nothing() {
         let mut start = settled();
         start.dispatch(build(EAST, "lumberjack")).unwrap();
-        start.run.stock = units(0, 0);
+        start.state.run.stock = units(0, 0);
         let mut whole = start.clone();
         whole.advance(5000);
         for split in [0, 1, 499, 500, 501, 4999] {
             let mut parts = start.clone();
             parts.advance(split);
             parts.advance(5000 - split);
-            assert_eq!(parts.run, whole.run);
+            assert_eq!(parts.state.run, whole.state.run);
         }
         // Long enough to have passed the cap.
-        assert!(whole.run.stock.timber > whole.cap());
+        assert!(whole.state.run.stock.timber > whole.cap());
     }
 
     /// Every tile is full of the wrong thing and too upgraded to go on.
     #[test]
     fn destroying_leads_out_of_a_dead_end() {
         let mut game = settled();
-        let tiles: Vec<Hex> = game.run.owned.iter().copied().collect();
+        let tiles: Vec<Hex> = game.state.run.owned.iter().copied().collect();
         for tile in tiles {
             if tile != Hex::CENTRE {
                 let placed = Placed {
                     building: "smelter".to_owned(),
                     level: 20,
                 };
-                game.run.buildings.insert(tile, placed);
+                game.state.run.buildings.insert(tile, placed);
             }
         }
-        game.run.stock = units(0, 0);
+        game.state.run.stock = units(0, 0);
         game.advance(20_000);
         assert!(game.check(&Action::Upgrade { tile: WEST }).is_err());
         game.dispatch(Action::Destroy { tile: WEST }).unwrap();
@@ -836,15 +910,15 @@ mod tests {
         let largest = data.tables.claim.timber.len();
         data.maps.get_mut("test").unwrap().tiles = u16::try_from(largest).unwrap();
         let mut game = Game::new(data, "test", 1).unwrap();
-        let tiles: Vec<Hex> = game.map.keys().copied().collect();
+        let tiles: Vec<Hex> = game.state.run.map.keys().copied().collect();
         for tile in tiles {
             game.take(tile);
             if tile != Hex::CENTRE {
-                game.run.stock = PerResource::default().map(|_| Amount::MAX);
+                game.state.run.stock = PerResource::default().map(|_| Amount::MAX);
                 game.dispatch(build(tile, "warehouse")).unwrap();
             }
         }
-        assert_eq!(game.run.buildings.len(), largest - 1);
+        assert_eq!(game.state.run.buildings.len(), largest - 1);
         assert!(game.view().build_costs["warehouse"].timber > Amount::ZERO);
     }
 }

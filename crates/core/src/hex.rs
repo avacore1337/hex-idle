@@ -1,3 +1,7 @@
+use std::fmt;
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+
 /// A tile position in axial coordinates. The core base is at (0, 0).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Hex {
@@ -13,6 +17,33 @@ impl Hex {
             q: self.q.saturating_add(q),
             r: self.r.saturating_add(r),
         })
+    }
+}
+
+impl fmt::Display for Hex {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{},{}", self.q, self.r)
+    }
+}
+
+/// As `"q,r"`, because JSON only allows text as keys.
+impl Serialize for Hex {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
+impl<'de> Deserialize<'de> for Hex {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        let parse = || {
+            let (q, r) = text.split_once(',')?;
+            Some(Hex {
+                q: q.parse().ok()?,
+                r: r.parse().ok()?,
+            })
+        };
+        parse().ok_or_else(|| de::Error::custom(format!("`{text}` is not a tile like \"1,-2\"")))
     }
 }
 

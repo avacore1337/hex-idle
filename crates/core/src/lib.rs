@@ -6,6 +6,7 @@ mod game;
 mod hex;
 mod income;
 mod map;
+mod save;
 
 pub use amount::Amount;
 pub use data::{
@@ -16,6 +17,7 @@ pub use data::{
 pub use game::{Action, BuildingView, Diff, Game, Reason, TileView, UnknownMap};
 pub use hex::Hex;
 pub use map::{Map, generate};
+pub use save::{LoadError, Replay, Step};
 
 /// Simulation steps per second of game time.
 pub const TICKS_PER_SECOND: i64 = 10;

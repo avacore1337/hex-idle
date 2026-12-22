@@ -1,14 +1,19 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use hex_core::{Action, Game, GameData, Hex, Map, generate};
+use hex_core::{Action, Game, GameData, Hex, LoadError, Map, Replay, generate};
+use hex_sim::play_randomly;
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
 
   check [data folder]     validate the game data
   map <id> [seed]...      print a map, by default with its own seed
+  replay <file>           play a saved replay and print the end state
+  record <data folder> <map> <seed> <choices> <actions>
+                          print a random replay and its state hash
   bench                   time 30 simulated days; use `cargo run --release`";
 
 fn main() -> ExitCode {
@@ -18,6 +23,8 @@ fn main() -> ExitCode {
         ["check"] => check("data"),
         ["check", dir] => check(dir),
         ["bench"] => bench(),
+        ["record", dir, map, seed, choices, actions] => record(dir, map, seed, choices, actions),
+        ["replay", file] => replay(file),
         ["map", id, ref seeds @ ..] => print_maps(id, seeds),
         _ => Err(USAGE.to_owned()),
     };
@@ -37,6 +44,45 @@ fn load(dir: &str) -> Result<GameData, String> {
 fn check(dir: &str) -> Result<(), String> {
     load(dir)?;
     println!("{dir} is valid");
+    Ok(())
+}
+
+fn number<T: std::str::FromStr>(text: &str) -> Result<T, String> {
+    text.parse()
+        .map_err(|_| format!("error: `{text}` is not a valid number"))
+}
+
+/// The output is the format of the golden replays.
+fn record(dir: &str, map: &str, seed: &str, choices: &str, actions: &str) -> Result<(), String> {
+    let data = load(dir)?;
+    let game = play_randomly(
+        &data,
+        map,
+        number(seed)?,
+        number(choices)?,
+        number(actions)?,
+    )
+    .map_err(|e| format!("error: {e}"))?;
+    println!("{:016x}\n{}", game.state_hash(), game.replay().to_json());
+    Ok(())
+}
+
+fn replay(file: &str) -> Result<(), String> {
+    let text = fs::read_to_string(file).map_err(|e| format!("error: {file}: {e}"))?;
+    let game = Replay::from_json(&text)
+        .and_then(|replay| replay.play(load("data").map_err(LoadError)?))
+        .map_err(|e| format!("error: {e}"))?;
+    let run = game.view();
+    println!("tick {}, state hash {:016x}", run.tick, game.state_hash());
+    println!(
+        "timber {}, stone {}, metal {}, cap {}",
+        run.stock.timber, run.stock.stone, run.stock.metal, run.cap
+    );
+    for (tile, view) in run.tiles {
+        if let Some(b) = view.building {
+            println!("  {tile}: {} level {}", b.building, b.level);
+        }
+    }
     Ok(())
 }
 
@@ -80,7 +126,7 @@ fn print_maps(id: &str, seeds: &[&str]) -> Result<(), String> {
         .ok_or_else(|| format!("error: there is no map called `{id}`"))?;
     let mut seeds = seeds
         .iter()
-        .map(|s| s.parse().map_err(|_| format!("error: `{s}` is not a seed")))
+        .map(|s| number(s))
         .collect::<Result<Vec<u32>, _>>()?;
     if seeds.is_empty() {
         seeds.push(spec.seed);

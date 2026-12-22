@@ -1,0 +1,27 @@
+# buildings.toml says which terrain each building accepts.
+# `blocked` terrain can be seen but not claimed.
+
+[plains]
+name = "Plains"
+
+[fields]
+name = "Fields"
+
+[forest]
+name = "Forest"
+
+[hills]
+name = "Hills"
+
+[forested_hills]
+name = "Forested hills"
+
+[mountain]
+name = "Bare mountain"
+
+[rich_mountain]
+name = "Rich mountain"
+
+[water]
+name = "Water"
+blocked = true

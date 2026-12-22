@@ -1,0 +1,35 @@
+# `tiles` includes the core. `rings` are the fixed tiles around it: 6 in the
+# first ring, 12 in the second, and so on, each starting in the east and going
+# counterclockwise. The remaining tiles are shared out by the weights in `mix`,
+# then shuffled using `seed`. To look at a layout, or try other seeds:
+#   cargo run -p hex-sim -- map first 1 2 3
+
+[first]
+tiles = 61
+seed = 1
+core_terrain = "plains"
+rings = [
+    ["plains", "forest", "hills", "plains", "forest", "fields"],
+    [
+        "forest", "forested_hills", "plains",
+        "forest", "hills", "fields",
+        "rich_mountain", "plains", "forested_hills",
+        "forest", "plains", "hills",
+    ],
+]
+
+[first.mix]
+plains = 15
+fields = 10
+forest = 20
+hills = 15
+forested_hills = 12
+rich_mountain = 10
+mountain = 8
+water = 10
+
+[test]
+tiles = 20
+seed = 1
+core_terrain = "plains"
+mix = { plains = 7, forest = 6, rich_mountain = 3, mountain = 2, water = 1 }

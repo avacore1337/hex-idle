@@ -1,4 +1,6 @@
-use serde::{Deserialize, Deserializer, de};
+use std::fmt;
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 /// A non-negative quantity in millionths of a unit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -61,6 +63,24 @@ impl Amount {
     }
 }
 
+/// The shortest decimal that [`Amount::parse`] reads back exactly.
+impl fmt::Display for Amount {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0 / Amount::UNIT)?;
+        let fraction = format!("{:06}", self.0 % Amount::UNIT);
+        match fraction.trim_end_matches('0') {
+            "" => Ok(()),
+            digits => write!(f, ".{digits}"),
+        }
+    }
+}
+
+impl Serialize for Amount {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(self)
+    }
+}
+
 /// Data files write amounts as strings, so they never pass through a float.
 impl<'de> Deserialize<'de> for Amount {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -93,6 +113,21 @@ mod tests {
             ("1000000000000", Amount::MAX.micros()),
         ] {
             assert_eq!(Amount::parse(text).map(Amount::micros), Ok(micros));
+        }
+    }
+
+    #[test]
+    fn prints_what_it_parses() {
+        for text in [
+            "0",
+            "15",
+            "0.7",
+            "1.26",
+            "0.000001",
+            "20.05",
+            "1000000000000",
+        ] {
+            assert_eq!(Amount::parse(text).unwrap().to_string(), text);
         }
     }
 

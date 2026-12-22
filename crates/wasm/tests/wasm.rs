@@ -1,0 +1,52 @@
+//! Runs in Node with `wasm-pack test --node crates/wasm`.
+#![cfg(target_arch = "wasm32")]
+
+use hex_wasm::WasmGame;
+use wasm_bindgen::JsError;
+use wasm_bindgen_test::wasm_bindgen_test;
+
+#[path = "../../core/tests/golden/mod.rs"]
+mod golden;
+
+#[wasm_bindgen_test]
+fn golden_replays_end_in_the_same_state() {
+    golden::check_replays();
+}
+
+#[wasm_bindgen_test]
+fn old_saves_still_load() {
+    golden::check_old_saves();
+}
+
+#[wasm_bindgen_test]
+fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
+    let mut game = WasmGame::new("first", None)?;
+    let claim = r#"{"type":"claim","tile":"1,-1"}"#;
+    let refused = game.dispatch(claim)?;
+    assert!(
+        refused.starts_with(r#"{"Err":{"type":"cannot_afford""#),
+        "{refused}"
+    );
+
+    let diff = game.advance(100)?;
+    assert!(
+        diff.contains(r#""stock":{"timber":"40","stone":"20""#),
+        "{diff}"
+    );
+    assert!(game.check(claim)?.starts_with(r#"{"Ok":"#));
+    let done = game.dispatch(claim)?;
+    assert!(
+        done.contains(r#""1,-1":{"terrain":"forest","owned":true"#),
+        "{done}"
+    );
+
+    let loaded = WasmGame::load(&game.save())?;
+    assert_eq!(loaded.state_hash(), game.state_hash());
+    let replayed = WasmGame::play_replay(&game.replay())?;
+    assert_eq!(replayed.view()?, game.view()?);
+
+    assert!(WasmGame::load("nonsense").is_err());
+    assert!(WasmGame::new("nowhere", None).is_err());
+    assert!(game.dispatch("nonsense").is_err());
+    Ok(())
+}
