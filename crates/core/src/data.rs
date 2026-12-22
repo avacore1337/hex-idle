@@ -60,10 +60,11 @@ impl fmt::Display for DataError {
 impl std::error::Error for DataError {}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct PerResource<T> {
     pub timber: T,
     pub stone: T,
+    pub metal: T,
 }
 
 impl PerResource<Amount> {
@@ -78,6 +79,7 @@ impl PerResource<Amount> {
         PerResource {
             timber: self.timber.saturating_sub(other.timber),
             stone: self.stone.saturating_sub(other.stone),
+            metal: self.metal.saturating_sub(other.metal),
         }
     }
 }
@@ -106,6 +108,9 @@ pub type Terrains = BTreeMap<String, Terrain>;
 #[serde(deny_unknown_fields)]
 pub struct Terrain {
     pub name: String,
+    /// Can be seen but not claimed.
+    #[serde(default)]
+    pub blocked: bool,
 }
 
 /// `maps.toml`, by map id.
@@ -119,26 +124,40 @@ pub struct MapSpec {
     pub tiles: u16,
     pub seed: u32,
     pub core_terrain: String,
-    /// Relative share of each terrain id, not counting the core.
+    /// Fixed terrain around the core, ring by ring, from the east going
+    /// counterclockwise.
+    #[serde(default)]
+    pub rings: Vec<Vec<String>>,
+    /// Relative share of each terrain id among the remaining tiles.
     pub mix: BTreeMap<String, u16>,
 }
 
 /// `buildings.toml`, by building id.
 pub type Buildings = BTreeMap<String, Building>;
 
-/// A building either produces or stores, never both.
+/// A building does exactly one of: produce, store, boost.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Building {
     pub name: String,
     /// Ids of the terrain it can stand on.
     pub terrain: Vec<String>,
-    /// Cost of level 1.
+    /// Cost of the first one, at level 1.
     pub cost: PerResource<Amount>,
     /// Income added by each level.
     pub produces_per_second: Option<PerResource<Amount>>,
     /// Cap added by level 1, for each resource.
     pub capacity: Option<Amount>,
+    pub boosts: Option<Boost>,
+}
+
+/// Raises the income of neighbouring buildings of one type.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Boost {
+    pub building: String,
+    /// Added by each level.
+    pub percent: u16,
 }
 
 /// `costs.toml`: how costs and capacity grow. The simulation doesn't use
@@ -148,6 +167,7 @@ pub struct Building {
 pub struct Costs {
     pub max_level: u16,
     pub claim: Claim,
+    pub copies: Growth,
     pub upgrade: Growth,
     pub capacity: Growth,
 }
@@ -179,8 +199,11 @@ pub struct Tables {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BuildingTable {
+    /// Entry `n` is the cost of building one when you already have `n`.
+    pub build: PerResource<Vec<i64>>,
     /// Entry `n` is the cost of going from level `n` to level `n + 1`.
-    pub cost: PerResource<Vec<i64>>,
+    /// Entry 0 is only the base cost; use `build` for new buildings.
+    pub upgrade: PerResource<Vec<i64>>,
     /// Entry `n` is the cap that going from level `n` to `n + 1` adds.
     pub capacity: Option<Vec<i64>>,
 }
@@ -283,21 +306,39 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         for wanted in &building.terrain {
             check_terrain(file, &field("terrain"), wanted, terrain)?;
         }
-        match (&building.produces_per_second, building.capacity) {
-            (Some(rate), None) => {
+        match (
+            &building.produces_per_second,
+            building.capacity,
+            &building.boosts,
+        ) {
+            (Some(rate), None, None) => {
                 check_rate(file, &field("produces_per_second"), rate)?;
                 if *rate == PerResource::default() {
                     let problem = "must produce something";
                     return Err(DataError::new(file, field("produces_per_second"), problem));
                 }
             }
-            (None, Some(capacity)) => {
+            (None, Some(capacity), None) => {
                 if capacity == Amount::ZERO {
                     return Err(DataError::new(file, field("capacity"), "must be above 0"));
                 }
             }
+            (None, None, Some(boost)) => {
+                let target = buildings.get(&boost.building);
+                if target.is_none_or(|b| b.produces_per_second.is_none()) {
+                    let problem = format!("`{}` doesn't produce anything", boost.building);
+                    return Err(DataError::new(file, field("boosts.building"), problem));
+                }
+                if boost.percent == 0 {
+                    return Err(DataError::new(
+                        file,
+                        field("boosts.percent"),
+                        "must be above 0",
+                    ));
+                }
+            }
             _ => {
-                let problem = "needs either `produces_per_second` or `capacity`, not both";
+                let problem = "needs exactly one of `produces_per_second`, `capacity` and `boosts`";
                 return Err(DataError::new(file, id, problem));
             }
         }
@@ -319,6 +360,7 @@ impl Costs {
         check_cost(file, "claim.cost", &self.claim.cost)?;
         for (field, growth) in [
             ("claim.growth", self.claim.growth),
+            ("copies.growth", self.copies.growth),
             ("upgrade.growth", self.upgrade.growth),
             ("capacity.growth", self.capacity.growth),
         ] {
@@ -337,6 +379,7 @@ impl Tables {
         Some(PerResource {
             timber: entry(&self.claim.timber)?,
             stone: entry(&self.claim.stone)?,
+            metal: entry(&self.claim.metal)?,
         })
     }
 
@@ -359,12 +402,11 @@ impl Tables {
                 return Err(DataError::new(file, field, problem));
             };
             let levels = source.costs.max_level;
-            check_cost_table(
-                &format!("{field}.cost"),
-                &table.cost,
-                &building.cost,
-                levels,
-            )?;
+            let copies = source.costs.claim.max_claims;
+            let build = format!("{field}.build");
+            check_cost_table(&build, &table.build, &building.cost, copies)?;
+            let upgrade = format!("{field}.upgrade");
+            check_cost_table(&upgrade, &table.upgrade, &building.cost, levels)?;
             let field = format!("{field}.capacity");
             match (&table.capacity, building.capacity) {
                 (Some(entries), Some(first)) => check_table(&field, entries, first, levels)?,
@@ -400,6 +442,26 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
             &map.core_terrain,
             &data.terrain,
         )?;
+        let mut fixed = 0;
+        for (index, ring) in map.rings.iter().enumerate() {
+            let field = field(&format!("rings[{index}]"));
+            let expected = 6 * (index + 1);
+            if ring.len() != expected {
+                let problem = format!("has {} tiles, expected {expected}", ring.len());
+                return Err(DataError::new(file, field, problem));
+            }
+            for wanted in ring {
+                check_terrain(file, &field, wanted, &data.terrain)?;
+            }
+            fixed += expected;
+        }
+        if fixed >= usize::from(map.tiles) {
+            return Err(DataError::new(
+                file,
+                field("rings"),
+                "has more than `tiles`",
+            ));
+        }
         for wanted in map.mix.keys() {
             check_terrain(file, &field("mix"), wanted, &data.terrain)?;
         }
@@ -431,7 +493,11 @@ fn check_cost(file: &str, field: &str, cost: &PerResource<Amount>) -> Result<(),
 
 /// Rates must be a whole number of millionths per tick.
 fn check_rate(file: &str, field: &str, rate: &PerResource<Amount>) -> Result<(), DataError> {
-    for (resource, amount) in [("timber", rate.timber), ("stone", rate.stone)] {
+    for (resource, amount) in [
+        ("timber", rate.timber),
+        ("stone", rate.stone),
+        ("metal", rate.metal),
+    ] {
         if amount.micros() % TICKS_PER_SECOND != 0 {
             let problem = "has more than 5 decimals, so it isn't exact per tick";
             return Err(DataError::new(file, format!("{field}.{resource}"), problem));
@@ -447,7 +513,8 @@ fn check_cost_table(
     len: u16,
 ) -> Result<(), DataError> {
     check_table(&format!("{field}.timber"), &table.timber, first.timber, len)?;
-    check_table(&format!("{field}.stone"), &table.stone, first.stone, len)
+    check_table(&format!("{field}.stone"), &table.stone, first.stone, len)?;
+    check_table(&format!("{field}.metal"), &table.metal, first.metal, len)
 }
 
 fn check_table(field: &str, entries: &[i64], first: Amount, len: u16) -> Result<(), DataError> {

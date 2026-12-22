@@ -17,12 +17,12 @@ Create the layout from `DESIGN.md`. Load `data/` at runtime in `sim`, and embed 
 - **Checks:** invalid data gives an error naming the file and field. Clippy rejects floats in `core`. Regenerating the tables produces no diff.
 
 ### 2. Hex map and claiming
-Axial coordinates, terrain types, maps generated from size, mix and seed, reveal, adjacency and `Claim`. Include a 20-tile test map and a way to print a map for any seed.
-- **Checks:** the same seed always gives the same map, with exactly the chosen mix. Claims fail with a specific reason when a tile is hidden, not adjacent, owned or unaffordable. A failed action leaves the state unchanged.
+Axial coordinates, terrain types, maps made from fixed inner rings plus a mix and seed, blocking water, reveal, adjacency and `Claim`. Include a 20-tile test map and a way to print a map for any seed.
+- **Checks:** the same seed always gives the same map, with exactly the chosen mix. Claims fail with a specific reason when a tile is hidden, blocked, not adjacent, owned or unaffordable. A failed action leaves the state unchanged.
 
 ### 3. Production, storage and softcaps
-`Build`, `Upgrade` and the three starting buildings, limited by terrain. `advance` steps one tick at a time.
-- **Checks:** hand-calculated tests of the soft cap curve at 1×, 2× and 3× cap and in between. Income never rises as stock rises. Resources are never negative. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
+`Build`, `Upgrade`, `Replace` (see D3) and the six starting buildings, limited by terrain. Boosts for neighbours. Prices that grow per building type. `advance` steps one tick at a time.
+- **Checks:** hand-calculated tests of the soft cap curve at 1×, 2× and 3× cap and in between. Income never rises as stock rises. Resources are never negative. No state is a dead end: with every tile built on and every price above the soft cap limit, `Replace` still offers a way out. `advance(a)` then `advance(b)` equals `advance(a + b)`. A benchmark reports the time for 30 simulated days.
 
 ### 4. Skip-ahead
 Dropped: decision 8 is firm.
@@ -39,15 +39,15 @@ See `DECISIONS.md`. The agent writes the measuring scripts and a one-page report
 - **Checks:** a reset clears `run` and keeps `meta`. The reward matches a table of known values.
 
 ### 7. Bots and pacing report
-Bots: mixed, production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
+Bots: mixed, careless (random purchases), production-heavy, storage-heavy, and casual (three visits a day). Vary the reset time. Print a one-page report and write Parquet.
 - **Checks:** the same seed gives the same report. The report covers every target in `DESIGN.md` section 6. Compare against the rough results there and explain large differences.
 
 ### E2. Evaluate the economy
 See `DECISIONS.md`. Settle D1 and D2 here.
 
 ### 8. Map 1
-Choose the size, mix and seed (61 tiles to start). Add adjacency bonuses and one region behind the pass.
-- **Checks:** every tile is reachable. The pacing report runs on it.
+Choose the size, mix and seed (61 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
+- **Checks:** every tile is reachable, counting bridges. The pacing report runs on it.
 
 ### 9. Full `verify`
 Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and close the gaps.
@@ -69,12 +69,15 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 
 | # | Question | Needed by | Starting point |
 |---|---|---|---|
-| D1 | How do we make overbuilding storage cost more? | E2 | Upkeep, or a smaller cap bonus for each extra warehouse |
+| D1 | How do we make overbuilding storage cost more? | E2 | Partly answered: each warehouse makes the next one dearer. Simulate whether that is enough |
 | D2 | How should the reward offset grow with permanent upgrades? With a fixed one, each doubling of income halves the best run length | E2 | Raise it with each reset or map, then simulate runs 1-8 |
-| D3 | Can a building be replaced, and what is refunded? | 6 | Yes, 50% of its cost |
-| D4 | Which adjacency bonuses? | 8 | Two at most, visible before you build |
-| D5 | Is a third resource needed? | After slice | No, unless choices feel flat |
+| D3 | Can a building be replaced, and what is refunded? | 3 | Yes, 50% of its cost |
+| D4 | Are more adjacency bonuses needed than lumber mill and smelter? | 8 | No. Bonuses are visible before you build |
+| D5 | Is metal worth having, and what is it spent on besides lumber mills? | E2 | Bridges and later buildings |
 | D6 | What are the full upgrade list and prices? | After slice | About 12 upgrades |
 | D7 | What rule makes maps 2 and 3 different? | After slice | Map 2: scarce stone. Map 3: stock slowly decays |
 | D8 | When do new maps unlock? | After slice | Resets 3 and 5 |
 | D9 | Is there automation, such as auto-upgrade? | After slice | A late permanent upgrade, run inside `core` |
+| D10 | How do you cross water? | 6 | A bridge, built on water next to your land, paid in metal, unlocked by a permanent upgrade |
+| D11 | What are fields for? | 8 | The same as plains for now. A farm could make them matter |
+| D12 | How much harder and more rewarding is each next map? | After slice | Simulate so that quick runs and deep runs pay about the same per hour |

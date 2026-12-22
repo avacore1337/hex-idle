@@ -40,6 +40,7 @@ fn units(timber: &str, stone: &str) -> PerResource<Amount> {
     PerResource {
         timber: Amount::parse(timber).unwrap(),
         stone: Amount::parse(stone).unwrap(),
+        metal: Amount::ZERO,
     }
 }
 
@@ -52,13 +53,17 @@ fn real_data_matches_the_design() {
     assert_eq!(data.economy.base_cap, Amount::parse("100").unwrap());
     assert_eq!((data.economy.reset.k, data.economy.reset.offset), (400, 12));
 
-    assert_eq!(data.buildings.len(), 3);
-    let camp = &data.buildings["lumber_camp"];
+    assert_eq!(data.buildings.len(), 6);
+    let camp = &data.buildings["lumberjack"];
     assert_eq!(camp.cost, units("15", "5"));
     assert_eq!(camp.produces_per_second, Some(units("1", "0")));
     let quarry = &data.buildings["quarry"];
     assert_eq!(quarry.cost, units("10", "12"));
     assert_eq!(quarry.produces_per_second, Some(units("0", "0.7")));
+    let mine = data.buildings["mine"].produces_per_second.as_ref();
+    assert_eq!(mine.unwrap().metal, Amount::parse("0.4").unwrap());
+    let mill = data.buildings["lumber_mill"].boosts.as_ref().unwrap();
+    assert_eq!((mill.building.as_str(), mill.percent), ("lumberjack", 25));
     let warehouse = &data.buildings["warehouse"];
     assert_eq!(warehouse.cost, units("18", "12"));
     assert_eq!(warehouse.capacity, Some(Amount::parse("80").unwrap()));
@@ -73,7 +78,14 @@ fn real_data_matches_the_design() {
         [20_000_000, 25_200_000, 31_752_000]
     );
     let table = &tables.buildings["warehouse"];
-    assert_eq!(table.cost.timber[..3], [18_000_000, 26_100_000, 37_845_000]);
+    assert_eq!(
+        table.upgrade.timber[..3],
+        [18_000_000, 26_100_000, 37_845_000]
+    );
+    assert_eq!(
+        table.build.timber[..3],
+        [18_000_000, 20_700_000, 23_805_000]
+    );
     assert_eq!(
         table.capacity.as_ref().unwrap()[..3],
         [80_000_000, 116_000_000, 168_200_000]
@@ -88,22 +100,22 @@ fn rejects_bad_syntax_and_wrong_shapes() {
         file,
         "timber = \"15\"",
         "timber = 15",
-        "lumber_camp.cost.timber",
+        "lumberjack.cost.timber",
         "expected a quoted decimal",
     );
     assert_error(
         file,
         "timber = \"15\"",
         "timber = \"-15\"",
-        "lumber_camp.cost.timber",
+        "lumberjack.cost.timber",
         "not a plain decimal",
     );
     assert_error(
         file,
-        "timber = \"15\", ",
+        "name = \"Quarry\"",
         "",
-        "lumber_camp.cost",
-        "missing field `timber`",
+        "quarry",
+        "missing field `name`",
     );
     assert_error(
         file,
@@ -145,14 +157,14 @@ fn rejects_bad_values() {
         buildings,
         "timber = \"15\", stone = \"5\"",
         "timber = \"0\", stone = \"0\"",
-        "lumber_camp.cost",
+        "lumberjack.cost",
         "free",
     );
     assert_error(
         buildings,
-        "timber = \"1.0\"",
-        "timber = \"0\"",
-        "lumber_camp.produces_per_second",
+        "{ timber = \"1.0\" }",
+        "{}",
+        "lumberjack.produces_per_second",
         "must produce",
     );
     assert_error(
@@ -160,13 +172,31 @@ fn rejects_bad_values() {
         "capacity = \"80\"",
         "",
         "warehouse",
-        "needs either",
+        "exactly one",
     );
     assert_error(
         buildings,
         "capacity = \"80\"",
         "capacity = \"0\"",
         "warehouse.capacity",
+        "above 0",
+    );
+
+    let mill = "building = \"lumberjack\"";
+    let field = "lumber_mill.boosts.building";
+    assert_error(
+        buildings,
+        mill,
+        "building = \"warehouse\"",
+        field,
+        "produce",
+    );
+    assert_error(buildings, mill, "building = \"casino\"", field, "produce");
+    assert_error(
+        buildings,
+        "percent = 25",
+        "percent = 0",
+        "lumber_mill.boosts.percent",
         "above 0",
     );
 
@@ -207,14 +237,36 @@ fn rejects_bad_maps_and_terrain() {
         "first.core_terrain",
         "`lava`",
     );
-    assert_error(maps, "water = 5", "lava = 5", "first.mix", "`lava`");
-    let mix = "{ plains = 35, forest = 30, rich_mountain = 20, mountain = 10, water = 5 }";
-    assert_error(maps, mix, "{ plains = 0 }", "first.mix", "above 0");
+    assert_error(maps, "water = 10", "lava = 10", "first.mix", "`lava`");
+    let test_mix = "{ plains = 7, forest = 6, rich_mountain = 3, mountain = 2, water = 1 }";
+    assert_error(maps, test_mix, "{ plains = 0 }", "test.mix", "above 0");
+    assert_error(maps, "[\"plains\", ", "[", "first.rings[0]", "expected 6");
+    assert_error(
+        maps,
+        "[\"plains\", ",
+        "[\"lava\", ",
+        "first.rings[0]",
+        "`lava`",
+    );
+    assert_error(maps, "tiles = 61", "tiles = 18", "first.rings", "more than");
+    assert!(load_with(maps, "tiles = 61", "tiles = 19").is_ok());
 
     let buildings = DataFiles::BUILDINGS;
-    let field = "lumber_camp.terrain";
-    assert_error(buildings, "[\"forest\"]", "[\"lava\"]", field, "`lava`");
-    assert_error(buildings, "[\"forest\"]", "[]", field, "empty");
+    let field = "lumberjack.terrain";
+    assert_error(
+        buildings,
+        "[\"forest\", \"forested_hills\"]",
+        "[\"lava\"]",
+        field,
+        "`lava`",
+    );
+    assert_error(
+        buildings,
+        "[\"forest\", \"forested_hills\"]",
+        "[]",
+        field,
+        "empty",
+    );
 }
 
 #[test]
@@ -222,8 +274,8 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
     assert_error(
         DataFiles::TABLES,
         "[buildings.quarry]",
-        "[buildings.mine]",
-        "buildings.mine",
+        "[buildings.casino]",
+        "buildings.casino",
         "not in buildings.toml",
     );
     assert_error(
@@ -251,6 +303,6 @@ fn rejects_tables_that_do_not_belong_to_the_data() {
     // Data changed, but nobody regenerated the tables.
     let error = load_with(DataFiles::BUILDINGS, "timber = \"15\"", "timber = \"16\"").unwrap_err();
     assert_eq!(error.file, DataFiles::TABLES);
-    assert_eq!(error.field, "buildings.lumber_camp.cost.timber");
+    assert_eq!(error.field, "buildings.lumberjack.build.timber");
     assert!(error.problem.contains("cargo xtask tables"));
 }

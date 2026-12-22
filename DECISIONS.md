@@ -31,8 +31,13 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 12 | Square-root reward minus an offset | Trial, E2 | First-run timing works; later runs don't yet | Fails E2 |
 | 13 | Pixi for the map | Trial, E3 | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
 | 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
-| 15 | Maps generated from size, terrain mix and seed | Trial, E3 | Easy to test without handmade content; a bad layout only needs a new seed | Fails E3 |
+| 15 | Maps with fixed inner rings and the rest from terrain mix and seed | Trial, E3 | A reliable start, and easy to test without handmade content | Fails E3 |
 | 16 | Each warehouse level adds cap on top of the levels before | Trial, E2 | Owner's soft choice; upgrading and building new cost the same per unit of cap | Fails E2 |
+| 17 | Not a puzzle: a mediocre strategy still gets there, in about 4× the time | Firm | Owner's choice | - |
+| 18 | At a reset, replay this map or go to a harder one that pays more | Firm | Owner's choice; quick runs against deep runs | - |
+| 19 | Each building of a type raises the price of the next | Trial, E2 | Balance; discourages filling the map with one type | Fails E2 |
+| 20 | Metal as third resource, and buildings that boost neighbours | Trial, E2 | More interesting choices per tile | Fails E2 |
+| 21 | Water blocks early on | Firm | Owner's choice; shapes where you can grow | - |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
@@ -69,10 +74,11 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | Question | Keep if |
 |---|---|
 | Is storage vs production a real choice? | Mixed play beats both extremes by at least 15% |
+| Can a careless player push through? | The careless bot finishes a first run within 4× the best time |
 | Is low storage playable? | The production-heavy bot finishes a first run |
 | Is reset timing interesting? | Best at 45-90 min in run 1 and at least 30 min in runs 2-8; missing by 20% costs under 10% |
 | Do upgrades change play? | At least two upgrades change the best bot's first eight claims |
-| Do two resources pull their weight? | Removing one makes the best and second-best next purchase clearly easier to tell apart |
+| Does each of the three resources pull its weight? | Removing one makes the best and second-best next purchase clearly easier to tell apart |
 
 **If a limit fails:** change numbers first, then formulas, then rules. Two rounds of changing numbers without passing means moving to the next level.
 
@@ -101,7 +107,7 @@ With about 60 tiles, SVG may be enough and is easier to test. Trial it for half 
 
 | Question | Keep generated maps if |
 |---|---|
-| Is a random layout good enough? | Trying a few seeds gives a map that is fun to expand on |
+| Is a random layout good enough? | With fixed inner rings, trying a few seeds gives a map that is fun to expand on |
 
 Otherwise try fixed handmade layouts, or a new random layout each run.
 

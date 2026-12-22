@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -51,7 +51,9 @@ fn print_maps(id: &str, seeds: &[&str]) -> Result<(), String> {
         seeds.push(spec.seed);
     }
     for seed in seeds {
-        println!("{id}, seed {seed}\n\n{}", draw(&generate(spec, seed)));
+        let map = generate(spec, seed);
+        println!("{id}, seed {seed}\n\n{}", draw(&map));
+        println!("{} tiles are cut off by water\n", cut_off(&map, &data));
     }
 
     let mut counts = BTreeMap::new();
@@ -69,9 +71,33 @@ fn print_maps(id: &str, seeds: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-/// The first two letters of a terrain id.
+/// How many claimable tiles can't be reached because blocked ones surround them.
+fn cut_off(map: &Map, data: &GameData) -> usize {
+    let open = |hex: &Hex| map.get(hex).is_some_and(|t| !data.terrain[t].blocked);
+    let mut reached = BTreeSet::from([Hex::CENTRE]);
+    let mut queue = vec![Hex::CENTRE];
+    while let Some(hex) = queue.pop() {
+        for next in hex.neighbours() {
+            if open(&next) && reached.insert(next) {
+                queue.push(next);
+            }
+        }
+    }
+    map.keys()
+        .filter(|h| open(h) && !reached.contains(h))
+        .count()
+}
+
+/// The first two letters of a terrain id, or the initials of two words.
 fn short(terrain: &str) -> String {
-    terrain.chars().take(2).collect()
+    match terrain.split_once('_') {
+        Some((first, second)) => first
+            .chars()
+            .take(1)
+            .chain(second.chars().take(1))
+            .collect(),
+        None => terrain.chars().take(2).collect(),
+    }
 }
 
 /// Rows are `r`. Each row is shifted half a tile from the one above.

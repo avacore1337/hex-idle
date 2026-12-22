@@ -43,6 +43,8 @@ pub enum Reason {
     Hidden,
     AlreadyOwned,
     NotAdjacent,
+    /// The terrain can't be claimed.
+    Blocked,
     CannotAfford {
         missing: PerResource<Amount>,
     },
@@ -117,9 +119,10 @@ impl Game {
         self.view(revealed.into_iter().flatten().copied())
     }
 
-    /// Cost of the next claim, or `None` when every tile is owned.
+    /// Cost of the next claim, or `None` when only blocked tiles are left.
     pub fn claim_cost(&self) -> Option<PerResource<Amount>> {
-        if self.run.owned.len() >= self.map.len() {
+        let mut unowned = self.map.keys().filter(|t| !self.run.owned.contains(t));
+        if unowned.all(|&tile| self.is_blocked(tile)) {
             return None;
         }
         // The core wasn't claimed.
@@ -133,6 +136,9 @@ impl Game {
         }
         if self.run.owned.contains(&tile) {
             return Err(Reason::AlreadyOwned);
+        }
+        if self.is_blocked(tile) {
+            return Err(Reason::Blocked);
         }
         if !tile.neighbours().iter().any(|n| self.run.owned.contains(n)) {
             return Err(Reason::NotAdjacent);
@@ -160,6 +166,10 @@ impl Game {
                 })
             }
         }
+    }
+
+    fn is_blocked(&self, tile: Hex) -> bool {
+        self.data.terrain[&self.map[&tile]].blocked
     }
 
     fn is_revealed(&self, tile: Hex) -> bool {
@@ -210,11 +220,13 @@ mod tests {
         PerResource {
             timber: amount(timber),
             stone: amount(stone),
+            metal: Amount::ZERO,
         }
     }
 
+    /// The 20-tile test map, made of plains only.
     fn game(stock: PerResource<Amount>) -> Game {
-        let data = GameData::parse(DataFiles {
+        let mut data = GameData::parse(DataFiles {
             economy: include_str!("../../../data/economy.toml"),
             terrain: include_str!("../../../data/terrain.toml"),
             buildings: include_str!("../../../data/buildings.toml"),
@@ -223,6 +235,7 @@ mod tests {
             tables: include_str!("../../../data/tables.toml"),
         })
         .unwrap();
+        data.maps.get_mut("test").unwrap().mix = BTreeMap::from([("plains".to_owned(), 1)]);
         let mut game = Game::new(data, "test", 1).unwrap();
         game.run.stock = stock;
         game
@@ -306,6 +319,25 @@ mod tests {
         let mut game = game(units(1000, 1000));
         game.meta.revealed.get_mut("test").unwrap().insert(FAR_EAST);
         assert_rejected(&mut game, FAR_EAST, Reason::NotAdjacent);
+    }
+
+    #[test]
+    fn rejects_blocked_terrain() {
+        let mut game = game(units(1000, 1000));
+        game.map.insert(EAST, "water".to_owned());
+        assert_rejected(&mut game, EAST, Reason::Blocked);
+    }
+
+    #[test]
+    fn no_claim_cost_when_only_water_is_left() {
+        let mut game = game(units(0, 0));
+        assert!(game.claim_cost().is_some());
+        for (tile, terrain) in &mut game.map {
+            if *tile != Hex::CENTRE {
+                *terrain = "water".to_owned();
+            }
+        }
+        assert_eq!(game.claim_cost(), None);
     }
 
     #[test]

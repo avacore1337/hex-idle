@@ -8,41 +8,46 @@ use crate::{Hex, MapSpec};
 pub type Map = BTreeMap<Hex, String>;
 
 pub fn generate(spec: &MapSpec, seed: u32) -> Map {
-    let mut terrain = terrain_counts(spec);
-    shuffle(&mut terrain, seed);
-    terrain.insert(0, &spec.core_terrain);
-    positions(spec.tiles)
+    let mut terrain = vec![spec.core_terrain.as_str()];
+    terrain.extend(spec.rings.iter().flatten().map(String::as_str));
+    let mut random = share_out(&spec.mix, usize::from(spec.tiles) - terrain.len());
+    shuffle(&mut random, seed);
+    terrain.extend(random);
+    positions(terrain.len())
         .into_iter()
         .zip(terrain.into_iter().map(str::to_owned))
         .collect()
 }
 
-/// The `count` positions closest to the centre, centre first.
-fn positions(count: u16) -> Vec<Hex> {
+/// The centre, then ring by ring, each from the east going counterclockwise.
+fn positions(count: usize) -> Vec<Hex> {
+    // Towards the northwest, west, southwest, southeast, east and northeast.
+    const SIDES: [(i32, i32); 6] = [(0, -1), (-1, 0), (-1, 1), (0, 1), (1, 0), (1, -1)];
     let mut found = vec![Hex::CENTRE];
-    let mut radius: i32 = 0;
-    while found.len() < usize::from(count) {
+    let mut radius = 0;
+    while found.len() < count {
         radius += 1;
-        for q in -radius..=radius {
-            for r in -radius..=radius {
-                let distance = i32::max(q.abs(), i32::max(r.abs(), (q + r).abs()));
-                if distance == radius {
-                    found.push(Hex { q, r });
-                }
+        let mut hex = Hex { q: radius, r: 0 };
+        for (q, r) in SIDES {
+            for _ in 0..radius {
+                found.push(hex);
+                hex = Hex {
+                    q: hex.q + q,
+                    r: hex.r + r,
+                };
             }
         }
     }
-    found.truncate(usize::from(count));
+    found.truncate(count);
     found
 }
 
-/// Every tile except the core, in the exact proportions of the mix. Tiles left
+/// Terrain for `tiles` tiles, in the exact proportions of the mix. Tiles left
 /// over from rounding down go to the types that lost the most.
-fn terrain_counts(spec: &MapSpec) -> Vec<&str> {
-    let tiles = u64::from(spec.tiles.saturating_sub(1));
-    let total: u64 = spec.mix.values().map(|&w| u64::from(w)).sum();
-    let mut shares: Vec<(&str, u64, u64)> = spec
-        .mix
+fn share_out(mix: &BTreeMap<String, u16>, tiles: usize) -> Vec<&str> {
+    let tiles = tiles as u64;
+    let total: u64 = mix.values().map(|&w| u64::from(w)).sum();
+    let mut shares: Vec<(&str, u64, u64)> = mix
         .iter()
         .map(|(id, &weight)| {
             let exact = tiles * u64::from(weight);
@@ -100,6 +105,7 @@ mod tests {
             tiles,
             seed: 0,
             core_terrain: "core".to_owned(),
+            rings: Vec::new(),
             mix: mix.iter().map(|&(id, w)| (id.to_owned(), w)).collect(),
         }
     }
@@ -145,12 +151,40 @@ mod tests {
         assert_eq!(layouts.len(), 20);
     }
 
+    #[test]
+    fn rings_are_the_same_for_every_seed() {
+        let ring = |ids: &[&str]| ids.iter().map(|&id| id.to_owned()).collect::<Vec<_>>();
+        let mut spec = spec(20, &[("a", 1), ("b", 1)]);
+        spec.rings = vec![
+            ring(&["e", "ne", "nw", "w", "sw", "se"]),
+            ring(&[
+                "E", "2", "3", "4", "5", "6", "W", "8", "9", "10", "11", "12",
+            ]),
+        ];
+        for seed in 0..20 {
+            let map = generate(&spec, seed);
+            let at = |q, r| map[&Hex { q, r }].as_str();
+            let first = [
+                at(1, 0),
+                at(1, -1),
+                at(0, -1),
+                at(-1, 0),
+                at(-1, 1),
+                at(0, 1),
+            ];
+            assert_eq!(first, ["e", "ne", "nw", "w", "sw", "se"]);
+            assert_eq!((at(2, 0), at(2, -1), at(2, -2)), ("E", "2", "3"));
+            assert_eq!((at(-2, 0), at(1, 1)), ("W", "12"));
+            assert!(["a", "b"].contains(&at(3, 0)));
+        }
+    }
+
     /// Saves store only the seed, so a change here breaks them.
     #[test]
     fn layouts_never_change() {
         let map = generate(&spec(8, &[("a", 3), ("b", 3), ("c", 1)]), 1);
         let layout: Vec<&str> = map.values().map(String::as_str).collect();
-        assert_eq!(layout, ["a", "b", "c", "b", "core", "b", "a", "a"]);
+        assert_eq!(layout, ["b", "a", "b", "core", "a", "c", "b", "a"]);
     }
 
     #[test]

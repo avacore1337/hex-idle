@@ -57,8 +57,23 @@ fn render(source: &SourceData) -> Result<String> {
 
     for (id, building) in &source.buildings {
         let _ = write!(out, "\n[buildings.{id}]\n");
-        let growth = costs.upgrade.growth;
-        push_cost(&mut out, "cost.", &building.cost, growth, costs.max_level)?;
+        // A map never has more buildings than claims.
+        let copies = claim.max_claims;
+        push_cost(
+            &mut out,
+            "build.",
+            &building.cost,
+            costs.copies.growth,
+            copies,
+        )?;
+        let levels = costs.max_level;
+        push_cost(
+            &mut out,
+            "upgrade.",
+            &building.cost,
+            costs.upgrade.growth,
+            levels,
+        )?;
         if let Some(first) = building.capacity {
             let growth = costs.capacity.growth;
             push_series(&mut out, "capacity", first, growth, costs.max_level)?;
@@ -75,7 +90,8 @@ fn push_cost(
     len: u16,
 ) -> Result {
     push_series(out, &format!("{prefix}timber"), first.timber, growth, len)?;
-    push_series(out, &format!("{prefix}stone"), first.stone, growth, len)
+    push_series(out, &format!("{prefix}stone"), first.stone, growth, len)?;
+    push_series(out, &format!("{prefix}metal"), first.metal, growth, len)
 }
 
 fn push_series(out: &mut String, key: &str, first: Amount, growth: Amount, len: u16) -> Result {

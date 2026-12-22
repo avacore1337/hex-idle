@@ -8,8 +8,8 @@ mod map;
 
 pub use amount::Amount;
 pub use data::{
-    Building, BuildingTable, Buildings, Claim, Costs, DataError, DataFiles, Economy, GameData,
-    Growth, MapSpec, Maps, PerResource, Reset, SourceData, Tables, Terrain, Terrains,
+    Boost, Building, BuildingTable, Buildings, Claim, Costs, DataError, DataFiles, Economy,
+    GameData, Growth, MapSpec, Maps, PerResource, Reset, SourceData, Tables, Terrain, Terrains,
 };
 pub use game::{Action, Diff, Game, Reason, TileView, UnknownMap};
 pub use hex::Hex;

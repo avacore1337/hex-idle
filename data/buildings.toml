@@ -1,22 +1,42 @@
-# A building has either `produces_per_second` or `capacity`.
 # `terrain` lists where it can stand.
-# `cost` and `capacity` are for level 1; costs.toml says how they grow.
-# After changing them, run `cargo xtask tables`.
+# A building does one thing: `produces_per_second`, `capacity` or `boosts`.
+# `cost` is for the first one at level 1; costs.toml says how it grows.
+# Resources that aren't mentioned are 0.
+# After changing costs or capacity, run `cargo xtask tables`.
 
-[lumber_camp]
-name = "Lumber camp"
-terrain = ["forest"]
+[lumberjack]
+name = "Lumberjack"
+terrain = ["forest", "forested_hills"]
 cost = { timber = "15", stone = "5" }
-produces_per_second = { timber = "1.0", stone = "0" }
+produces_per_second = { timber = "1.0" }
 
 [quarry]
 name = "Quarry"
-terrain = ["rich_mountain"]
+terrain = ["hills", "forested_hills", "rich_mountain"]
 cost = { timber = "10", stone = "12" }
-produces_per_second = { timber = "0", stone = "0.7" }
+produces_per_second = { stone = "0.7" }
+
+[mine]
+name = "Mine"
+terrain = ["hills", "forested_hills", "rich_mountain"]
+cost = { timber = "25", stone = "20" }
+produces_per_second = { metal = "0.4" }
 
 [warehouse]
 name = "Warehouse"
-terrain = ["plains", "mountain"]
+terrain = ["plains", "fields", "mountain"]
 cost = { timber = "18", stone = "12" }
 capacity = "80"
+
+# Each level raises the income of every neighbouring building of one type.
+[lumber_mill]
+name = "Lumber mill"
+terrain = ["plains", "fields", "forest"]
+cost = { timber = "30", stone = "20", metal = "10" }
+boosts = { building = "lumberjack", percent = 25 }
+
+[smelter]
+name = "Smelter"
+terrain = ["plains", "fields", "hills"]
+cost = { timber = "30", stone = "35" }
+boosts = { building = "mine", percent = 25 }

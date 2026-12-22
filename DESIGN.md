@@ -14,9 +14,11 @@ The three decisions that must stay interesting:
 
 1. **Which tile next?**
 2. **Production or storage?**
-3. **Reset now or push on?**
+3. **Reset now or push on?** And after a reset: this map again, or the next, harder one?
 
 A feature that doesn't sharpen one of these doesn't go in.
+
+**This is not a puzzle game.** Good choices make you faster, but a mediocre strategy must still get there by pushing through. Taking about 4× the expected time is fine. Getting stuck is not. [decided]
 
 **Not in this game:** combat, several bases, multiplayer, real-money purchases, build timers.
 
@@ -25,15 +27,27 @@ A feature that doesn't sharpen one of these doesn't go in.
 ### Tiles
 - One core base in the middle. Any revealed tile next to owned land can be claimed. [decided]
 - Claiming a tile reveals its neighbours. Each claim costs more than the last. [decided]
-- Tiles have a terrain type, such as plains, forest, water, and mountain with or without stone. [decided: types; tune: list]
+- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, water. [decided: types; tune: list]
+- Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
 - Terrain limits which buildings a tile accepts. [decided]
 - Neighbouring tiles affect each other. [default]
 - Each tile holds **one building**, of any kind. [decided]
 
 ### Buildings
-- Two resources in the first version: timber and stone. [default]
-- Production buildings: lumber camp, quarry. Storage building: warehouse, which raises the cap of both resources. [default]
-- Later kinds: boosting neighbouring tiles, refining resources. [default]
+- Three resources: timber, stone and metal. [default]
+
+| Building | Stands on | Does |
+|---|---|---|
+| Lumberjack | forest, forested hills | timber |
+| Quarry | hills, forested hills, rich mountain | stone |
+| Mine | hills, forested hills, rich mountain | metal |
+| Warehouse | plains, fields, bare mountain | raises the cap of every resource |
+| Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
+| Smelter | plains, fields, hills | boosts neighbouring mines |
+
+- The table is a starting point. [tune]
+- **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
+- Later kinds: more boosts, refining one resource into another. [default]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
 
@@ -66,13 +80,14 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ## 3. Maps
 
-- **Maps are generated** from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now: fully random or handmade layouts are evaluated in E3]
+- **Maps are part fixed, part random.** The rings around the core are fixed by hand (two on map 1). The rest comes from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now, evaluated in E3]
 - **Map 1 is the same every run**, because its seed is fixed. 61 tiles. [decided: same map; tune: size, mix, seed]
 - **More maps unlock later.** [decided]
 - One map is active at a time. [decided]
-- You pick the map when you reset, and permanent upgrades apply on all of them. [default]
+- **At a reset you choose:** play this map again, or move on to the next one, which is harder but pays more. Quick runs on an easy map compete with deep runs on a hard one. [decided]
+- Permanent upgrades apply on all maps. [default]
 - Revealed tiles stay revealed after a reset. [default]
-- Each new map has one rule that changes the storage/production balance. [default]
+- Each new map has one rule that changes the storage/production balance. [default for now; to be worked out further, ticket D7]
 
 **Main risk:** on a fixed map, players may repeat one memorized opening. Permanent upgrades must therefore change the best route, for example by opening a region behind a mountain pass. Section 6 tests this.
 
@@ -127,9 +142,13 @@ Actions: `Claim`, `Build`, `Upgrade`, `Replace`, `Reset { map }`, `BuyPermanent`
 | Starting stock | 30 timber, 15 stone |
 | Core income | 1.0 timber/s, 0.5 stone/s |
 | Claim cost | 40 timber + 20 stone, ×1.26 each |
-| Lumber camp | 15 timber + 5 stone, +1.0/s per level |
+| Lumberjack | 15 timber + 5 stone, +1.0/s per level |
 | Quarry | 10 timber + 12 stone, +0.7/s per level |
+| Mine | 25 timber + 20 stone, +0.4/s per level |
 | Warehouse | 18 timber + 12 stone |
+| Lumber mill | 30 timber + 20 stone + 10 metal, +25% per level to each neighbouring lumberjack |
+| Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
+| Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
 | Cap | 100 + warehouses; level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total) |
 | Reset | K = 400, OFFSET = 12 |
@@ -140,7 +159,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Replace`, `Reset { map }`, `BuyPermanent`
 
 ### What the rough simulation showed
 
-A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, adjacency or permanent upgrades, so treat the results as direction, not proof. Strategy results shift by a few percent from tiny rounding changes.
+A throwaway greedy bot played one 75-minute first run with the numbers above. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Strategy results shift by a few percent from tiny rounding changes.
 
 | Check | Result |
 |---|---|
@@ -157,6 +176,7 @@ A throwaway greedy bot played one 75-minute first run with the numbers above. It
 
 - A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Storage-heavy currently fails.*
 - Neither extreme gets stuck.
+- A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
 - The best first reset is at 45-90 minutes. Missing it by 20% costs less than 10%.
 - The best reset time in runs 2-8 stays at 30 minutes or more.
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes, and under 10 minutes later.
