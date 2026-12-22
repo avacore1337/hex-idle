@@ -9,7 +9,8 @@
 # thing from different upgrades add up too.
 #
 # Effects: unlock, terrain, income, storage, starting_stock, free_claims, sight,
-# church_discount, relics_per_church. All prices are placeholders until E2.
+# church_discount, relics_per_church. Free claims don't raise the price of later
+# ones. All prices are placeholders until E2.
 
 # Wood, northwest
 [lumber_mill]
@@ -106,7 +107,7 @@ effect = { starting_stock = { timber = "40", stone = "20" } }
 name = "Land rights"
 at = "-2,2"
 requires = "supplies"
-costs = [2, 4, 8]
+costs = [2, 4, 8, 14, 22]
 effect = { free_claims = 1 }
 
 [longer_sight]

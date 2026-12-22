@@ -356,6 +356,23 @@ fn rejects_ruins_that_make_no_sense() {
 }
 
 #[test]
+fn rejects_impossible_starting_land() {
+    let file = DataFiles::MAPS;
+    // Too far away, the core itself, and water.
+    for start in [
+        "\"2,0\"]",
+        "\"0,0\"]",
+        "\"1,0\"]\nfixed = { \"1,0\" = \"water\" }",
+    ] {
+        let to = format!("[first]\nstart = [{start}");
+        assert_error(file, "[first]", &to, "first.start", "next to the core");
+    }
+    // On this map, the seed decides what is there.
+    let to = "[test]\nstart = [\"1,0\"]";
+    assert_error(file, "[test]", to, "test.start", "next to the core");
+}
+
+#[test]
 fn rejects_costs_that_shrink() {
     let to = "[church]\ngrowth = { copies = \"2\", upgrade = \"0.9\" }";
     let field = "church.growth.upgrade";

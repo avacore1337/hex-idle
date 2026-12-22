@@ -16,7 +16,7 @@ fn golden_replays_end_in_the_same_state() {
 #[wasm_bindgen_test]
 fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let mut game = WasmGame::new("first", None)?;
-    let claim = r#"{"type":"claim","tile":"1,-1"}"#;
+    let claim = r#"{"type":"claim","tile":"-1,1"}"#;
     let refused = game.dispatch(claim)?;
     assert!(
         refused.starts_with(r#"{"Err":{"type":"cannot_afford""#),
@@ -31,7 +31,7 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     assert!(game.check(claim)?.starts_with(r#"{"Ok":"#));
     let done = game.dispatch(claim)?;
     assert!(
-        done.contains(r#""1,-1":{"terrain":"forest","owned":true"#),
+        done.contains(r#""-1,1":{"terrain":"forest","owned":true"#),
         "{done}"
     );
 

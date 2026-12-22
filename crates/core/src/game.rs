@@ -47,6 +47,8 @@ pub(crate) struct Run {
     pub(crate) tick: u64,
     /// Includes the core.
     pub(crate) owned: BTreeSet<Hex>,
+    /// Land that the run started with, apart from the core.
+    pub(crate) given: BTreeSet<Hex>,
     /// Starts at 1.
     pub(crate) core_level: u16,
     /// Ruins that have become ordinary land. `map` still has them as ruins.
@@ -265,12 +267,20 @@ impl Game {
             .maps
             .get(map_id)
             .ok_or_else(|| UnknownMap(map_id.to_owned()))?;
-        let map = generate(spec, seed);
-        Ok(Game::on_map(data, map_id, seed, map, Meta::default()))
+        let (map, given) = (generate(spec, seed), spec.start.clone());
+        let meta = Meta::default();
+        Ok(Game::on_map(data, map_id, seed, map, given, meta))
     }
 
     /// Starts a run on an existing layout, which must fit `data`.
-    pub(crate) fn on_map(data: GameData, map_id: &str, seed: u32, map: Map, meta: Meta) -> Game {
+    pub(crate) fn on_map(
+        data: GameData,
+        map_id: &str,
+        seed: u32,
+        map: Map,
+        given: BTreeSet<Hex>,
+        meta: Meta,
+    ) -> Game {
         let bonuses = Bonuses::new(&data.upgrades, &meta.upgrades);
         let run = Run {
             map_id: map_id.to_owned(),
@@ -278,6 +288,7 @@ impl Game {
             map,
             tick: 0,
             owned: BTreeSet::new(),
+            given: given.clone(),
             core_level: 1,
             claimed_ruins: BTreeSet::new(),
             buildings: BTreeMap::new(),
@@ -299,6 +310,9 @@ impl Game {
             revealed.retain(|tile| map.contains_key(tile));
         }
         game.take(Hex::CENTRE);
+        for tile in given {
+            game.take(tile);
+        }
         game
     }
 
@@ -353,12 +367,13 @@ impl Game {
         if unowned.all(|&tile| self.is_blocked(tile)) {
             return None;
         }
-        // The core wasn't claimed.
-        let claims = self.state.run.owned.len() - 1;
-        if claims < self.bonuses.free_claims as usize {
-            return Some(PerResource::default());
+        // The core and the land you start with weren't claimed.
+        let claims = self.state.run.owned.len() - 1 - self.state.run.given.len();
+        // Free claims don't make the others more expensive.
+        match claims.checked_sub(self.bonuses.free_claims as usize) {
+            Some(paid) => self.data.tables.claim.entry(paid),
+            None => Some(PerResource::default()),
         }
-        self.data.tables.claim.entry(claims)
     }
 
     /// Cost of a new building. `building` must exist in the data.
@@ -551,8 +566,9 @@ impl Game {
             Action::StartRun { map } => {
                 let spec = &self.data.maps[&map];
                 let (seed, layout) = (spec.seed, generate(spec, spec.seed));
+                let given = spec.start.clone();
                 let meta = std::mem::take(&mut self.state.meta);
-                *self = Game::on_map(self.data.clone(), &map, seed, layout, meta);
+                *self = Game::on_map(self.data.clone(), &map, seed, layout, given, meta);
                 self.revealed().collect()
             }
             #[cfg(feature = "dev")]
@@ -1781,16 +1797,43 @@ pub(crate) mod tests {
                 .into(),
             ..Meta::default()
         };
-        let mut game = Game::on_map(data, "first", 1, map, meta);
+        let mut game = Game::on_map(data, "first", 1, map, BTreeSet::new(), meta);
         assert_eq!(*game.stock(), units(70, 35));
         // Two steps instead of one.
         assert_eq!(game.tiles().len(), 19);
         assert_eq!(game.claim_cost(), Some(units(0, 0)));
         let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_eq!(diff.stock, units(70, 35));
-        // The free one still makes the next one dearer.
-        let second = game.data.tables.claim.entry(1);
-        assert_eq!(diff.claim_cost, second);
+        // The free one doesn't make the next one dearer.
+        assert_eq!(diff.claim_cost, Some(units(40, 20)));
+    }
+
+    #[test]
+    fn every_run_starts_with_some_land() {
+        let mut data = game(units(0, 0)).data;
+        data.maps.get_mut("test").unwrap().start = [EAST, SOUTH].into();
+        let mut game = Game::new(data, "test", 1).unwrap();
+        for _ in 0..2 {
+            let tiles = game.tiles();
+            assert_eq!(tiles.values().filter(|t| t.owned).count(), 3);
+            assert!(tiles.contains_key(&FAR_EAST));
+            // It doesn't count as claimed.
+            assert_eq!(game.claim_cost(), Some(units(40, 20)));
+
+            game.advance(500);
+            game.dispatch(Action::Claim { tile: WEST }).unwrap();
+            assert_eq!(game.claim_cost(), game.data.tables.claim.entry(1));
+            let loaded = Game::load(game.data.clone(), &game.save()).unwrap();
+            assert_eq!(loaded.view(), game.view());
+            // Also after a change to the map's data.
+            let mut changed = game.data.clone();
+            changed.maps.get_mut("test").unwrap().start.clear();
+            let replay = game.replay();
+            assert!(replay.matches(&replay.play(changed).unwrap()));
+
+            game.dispatch(Action::SetSail).unwrap();
+            game.dispatch(start_run()).unwrap();
+        }
     }
 
     #[test]

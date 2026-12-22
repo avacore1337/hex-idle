@@ -1,6 +1,6 @@
 //! Game data: parsing and validation. Callers supply the file contents.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use serde::de::DeserializeOwned;
@@ -188,6 +188,9 @@ pub struct MapSpec {
     /// Terrain at exact places, instead of what the rest gives.
     #[serde(default)]
     pub fixed: BTreeMap<Hex, String>,
+    /// Land next to the core that every run starts with.
+    #[serde(default)]
+    pub start: BTreeSet<Hex>,
     /// Relative share of each terrain id among the remaining tiles.
     pub mix: BTreeMap<String, u16>,
 }
@@ -634,6 +637,20 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
             if *tile == Hex::CENTRE || !places.contains(tile) {
                 let problem = format!("`{tile}` isn't a tile around the core");
                 return Err(DataError::new(file, field("fixed"), problem));
+            }
+        }
+        for tile in &map.start {
+            // Its terrain must not depend on the seed.
+            let in_rings = || {
+                let index = places.iter().position(|place| place == tile)?;
+                map.rings.iter().flatten().nth(index.checked_sub(1)?)
+            };
+            let terrain = map.fixed.get(tile).or_else(in_rings);
+            let blocked = terrain.is_some_and(|id| data.terrain[id].blocked);
+            if tile.distance(Hex::CENTRE) != 1 || terrain.is_none() || blocked {
+                let problem =
+                    format!("`{tile}` must be next to the core, with land from `rings` or `fixed`");
+                return Err(DataError::new(file, field("start"), problem));
             }
         }
         for wanted in map.mix.keys() {

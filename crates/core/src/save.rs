@@ -1,5 +1,6 @@
 //! Saves and replays, as JSON. `export` turns saves into text for players.
 
+use std::collections::BTreeSet;
 use std::fmt;
 
 use serde::de::DeserializeOwned;
@@ -10,8 +11,8 @@ use crate::{Action, Game, GameData, Hex, Map};
 
 /// Raise this when the format changes. Older ones aren't supported until the
 /// game has players.
-const SAVE_VERSION: u32 = 3;
-const REPLAY_VERSION: u32 = 2;
+const SAVE_VERSION: u32 = 4;
+const REPLAY_VERSION: u32 = 3;
 
 /// A year. Playing a damaged replay must not take forever.
 const MAX_REPLAY_TICKS: u64 = 365 * 24 * 60 * 60 * 10;
@@ -49,6 +50,8 @@ pub struct Replay {
     pub seed: u32,
     /// Included so that changing `maps.toml` can't break it.
     pub layout: Map,
+    /// The land that the run started with.
+    pub given: BTreeSet<Hex>,
     pub steps: Vec<Step>,
     /// When the replay ends.
     pub ticks: u64,
@@ -94,6 +97,7 @@ impl Game {
             map: run.map_id.clone(),
             seed: run.seed,
             layout: run.map.clone(),
+            given: run.given.clone(),
             steps: run.steps.clone(),
             ticks: run.tick,
             state_hash: self.state_hash(),
@@ -121,9 +125,17 @@ impl Replay {
             return Err(LoadError(format!("tick {} is out of order", late.tick)));
         }
         check_layout(&data, &self.layout)?;
+        check_given(&self.given, &self.layout)?;
         check_meta(&data, &self.start)?;
         let (layout, start) = (self.layout.clone(), self.start.clone());
-        let mut game = Game::on_map(data, &self.map, self.seed, layout, start);
+        let mut game = Game::on_map(
+            data,
+            &self.map,
+            self.seed,
+            layout,
+            self.given.clone(),
+            start,
+        );
         for (index, step) in self.steps.iter().enumerate() {
             advance_to(&mut game, step.tick)?;
             if matches!(step.action, Action::StartRun { .. }) {
@@ -194,6 +206,11 @@ fn check_layout(data: &GameData, layout: &Map) -> Result<(), LoadError> {
     check(layout.len() <= limit, "the map is too large")
 }
 
+fn check_given(given: &BTreeSet<Hex>, layout: &Map) -> Result<(), LoadError> {
+    let fits = |tile: &Hex| layout.contains_key(tile) && *tile != Hex::CENTRE;
+    check(given.iter().all(fits), "started with impossible land")
+}
+
 fn check_meta(data: &GameData, meta: &Meta) -> Result<(), LoadError> {
     for (id, &level) in &meta.upgrades {
         let upgrade = data.upgrades.get(id);
@@ -211,7 +228,12 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
     let run = &state.run;
     check_layout(data, &run.map)?;
     check_meta(data, &state.meta)?;
+    check_given(&run.given, &run.map)?;
     check(run.owned.contains(&Hex::CENTRE), "the core is missing")?;
+    check(
+        run.given.is_subset(&run.owned),
+        "the land at the start is missing",
+    )?;
     let levels = 1..=data.economy.core_levels.len();
     check(
         levels.contains(&usize::from(run.core_level)),
@@ -339,7 +361,7 @@ mod tests {
         let load = |text: &str| Game::load(test_data(), text).unwrap_err().0;
         assert!(load("hello").contains("can't read this"));
         assert!(load("{}").contains("missing field `version`"));
-        assert!(load(r#"{"version":3}"#).contains("missing field"));
+        assert!(load(r#"{"version":4}"#).contains("missing field"));
         assert!(load(r#"{"version":99}"#).contains("newer version"));
         assert!(load(r#"{"version":1}"#).contains("older version"));
     }
@@ -357,6 +379,8 @@ mod tests {
                 r#""building":"casino","level":2"#,
                 "casino",
             ),
+            (r#""given":["#, r#""given":["0,0""#, "impossible land"),
+            (r#""given":["#, r#""given":["-1,0""#, "start is missing"),
             (r#""core_level":1"#, r#""core_level":0"#, "core level"),
             (r#""core_level":1"#, r#""core_level":2"#, "core level"),
             (

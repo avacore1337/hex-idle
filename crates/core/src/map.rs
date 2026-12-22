@@ -109,6 +109,7 @@ mod tests {
             core_terrain: "core".to_owned(),
             rings: Vec::new(),
             fixed: BTreeMap::new(),
+            start: BTreeSet::new(),
             mix: mix.iter().map(|&(id, w)| (id.to_owned(), w)).collect(),
         }
     }

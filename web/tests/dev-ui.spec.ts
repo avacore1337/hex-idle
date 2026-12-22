@@ -22,7 +22,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a player can claim, build and upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
-  await tile(page, "1,-1").click()
+  await tile(page, "-1,1").click()
   await expect(button(page, "Claim")).toBeDisabled()
   const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
   const price = claim.locator("[data-amount]")
@@ -32,15 +32,15 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await button(page, "Skip until affordable").click()
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("100")
   await button(page, "Claim").click()
-  await expect(tile(page, "1,-1")).toHaveClass(/owned/)
+  await expect(tile(page, "-1,1")).toHaveClass(/owned/)
 
   const lumberjack = page.getByRole("listitem").filter({ hasText: "Lumberjack" })
   await lumberjack.getByText("Skip until affordable").click()
   await button(page, "Lumberjack").click()
-  await expect(tile(page, "1,-1")).toContainText("Lumberjack")
+  await expect(tile(page, "-1,1")).toContainText("Lumberjack")
   await button(page, "Skip until affordable").click()
   await button(page, "Upgrade").click()
-  await expect(tile(page, "1,-1")).toContainText("level 2")
+  await expect(tile(page, "-1,1")).toContainText("level 2")
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("no")
 })
 
@@ -102,7 +102,7 @@ test("in the stuck preset, only destroying helps", async ({ page }) => {
   const owned = await page.locator(".tile.owned").evaluateAll((tiles) =>
     tiles.map((tile) => tile.getAttribute("data-tile") ?? ""),
   )
-  expect(owned).toHaveLength(13)
+  expect(owned).toHaveLength(16)
   for (const id of owned.filter((id) => id !== "0,0")) {
     await tile(page, id).click()
     await button(page, "Skip until affordable").click()
@@ -118,7 +118,7 @@ test("in the stuck preset, only destroying helps", async ({ page }) => {
 
 test("the map only moves when the player moves it", async ({ page }) => {
   await startPreset(page, "fresh_start")
-  await expect(page.locator(".tile")).toHaveCount(19)
+  await expect(page.locator(".tile")).toHaveCount(30)
   const place = async () => {
     const box = await tile(page, "0,0").locator(".ground").boundingBox()
     if (!box) throw new Error("the core isn't visible")
@@ -179,17 +179,19 @@ test("the map shows what you own and what you can buy", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const sides = async (id: string) =>
     ((await tile(page, id).locator(".border").getAttribute("d")) ?? "").split("M").length - 1
-  expect(await sides("0,0")).toBe(6)
+  // Every run starts with a forest, hills and plains.
+  await expect(page.locator(".tile.owned")).toHaveCount(4)
+  expect(await sides("0,0")).toBe(3)
   await expect(page.locator(".buy")).toHaveCount(0)
   await button(page, "1× cap").click()
-  await expect(page.locator(".buy")).toHaveCount(6)
+  await expect(page.locator(".buy")).toHaveCount(10)
 
-  await tile(page, "1,0").click()
+  await tile(page, "-1,0").click()
   await button(page, "Claim").click()
-  // One line around both tiles, and none between them.
-  await expect(page.locator(".border")).toHaveCount(2)
-  expect(await sides("0,0")).toBe(5)
-  expect(await sides("1,0")).toBe(5)
+  // One line around all of them, and none between them.
+  await expect(page.locator(".border")).toHaveCount(5)
+  expect(await sides("0,0")).toBe(2)
+  expect(await sides("-1,0")).toBe(4)
 })
 
 test("a tile shows only what fits, also before you own it", async ({ page }) => {
@@ -214,7 +216,7 @@ test("upgrades that are missing are greyed out with their name", async ({ page }
       .getByRole("list", { name: "Can be built here" })
       .getByRole("listitem")
       .filter({ hasText: new RegExp(`^${name}`) })
-  await tile(page, "1,0").click()
+  await tile(page, "-1,0").click()
   await expect(plan("Warehouse")).not.toHaveClass(/locked/)
   await expect(plan("Church")).not.toHaveClass(/locked/)
   await expect(plan("Smelter")).toHaveClass(/locked/)
@@ -279,7 +281,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(shrine).toContainText("5 relics to spend")
   await button(page, "Start a new run").click()
   await expect(shrine).toHaveCount(0)
-  await expect(page.locator(".tile.owned")).toHaveCount(1)
+  await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator("dd").first()).toHaveText("5")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+30% stone")
@@ -502,7 +504,7 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   await button(page, "Pause").click()
   await startPreset(page, "first_warehouse")
   await page.waitForTimeout(5500)
-  expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(3)
+  expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(4)
 })
 
 test("the game survives a reload", async ({ page }) => {

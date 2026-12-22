@@ -21,7 +21,7 @@ export function effectLines(effect: Effect): string[] {
     if (stock && Number(stock[name]) > 0) lines.push(`Start with ${Number(stock[name])} more ${name}`)
   }
   const claims = effect.free_claims
-  if (claims) lines.push(`${claims} free ${claims === 1 ? "claim" : "claims"}`)
+  if (claims) lines.push(`First ${claims === 1 ? "claim" : `${claims} claims`} free, without raising the price`)
   const sight = effect.sight
   if (sight) lines.push(`See ${sight} ${sight === 1 ? "tile" : "tiles"} further`)
   if (effect.church_discount) lines.push(`Churches cost ${effect.church_discount}% less`)
