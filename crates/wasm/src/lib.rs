@@ -1,5 +1,8 @@
 //! The browser build: a thin layer over `hex_core::Game` that speaks JSON.
 
+#[cfg(feature = "dev")]
+mod dev;
+
 use hex_core::{Action, DataError, DataFiles, Game, GameData, Replay, pack, unpack};
 use wasm_bindgen::prelude::*;
 

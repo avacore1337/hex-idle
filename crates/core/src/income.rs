@@ -33,6 +33,13 @@ pub fn soft_cap(income: Amount, stock: Amount, cap: Amount) -> Amount {
     clamp(scale(scale(income.micros())))
 }
 
+/// `cap × factor`, where `cap` is a whole number of units.
+#[cfg(feature = "dev")]
+pub fn times(cap: Amount, factor: Amount) -> Amount {
+    let units = cap.micros() / Amount::UNIT;
+    clamp(units.saturating_mul(factor.micros()))
+}
+
 /// For display.
 pub fn per_second(per_tick: Amount) -> Amount {
     clamp(per_tick.micros().saturating_mul(TICKS_PER_SECOND))

@@ -9,10 +9,11 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 # For testing. Never in the released game.
-dev = []
+dev = ["hex-core/dev"]
 
 [dependencies]
 hex-core.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 wasm-bindgen = "0.2"
 

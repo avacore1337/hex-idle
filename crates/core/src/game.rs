@@ -26,6 +26,9 @@ pub(crate) struct State {
 pub(crate) struct Meta {
     /// By map id.
     pub(crate) revealed: BTreeMap<String, BTreeSet<Hex>>,
+    /// Whether dev cheats were ever used. Left out of normal saves.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) cheated: bool,
 }
 
 /// Cleared by a reset.
@@ -68,6 +71,10 @@ pub enum Action {
     /// Leaves the tile empty. Free, but nothing is refunded.
     Destroy {
         tile: Hex,
+    },
+    #[cfg(feature = "dev")]
+    Cheat {
+        cheat: crate::Cheat,
     },
 }
 
@@ -155,6 +162,7 @@ impl Game {
         let state = State {
             meta: Meta {
                 revealed: BTreeMap::new(),
+                cheated: false,
             },
             run: Run {
                 map_id: map_id.to_owned(),
@@ -241,15 +249,23 @@ impl Game {
 
     /// Whether an action is possible now, and if so, what it costs.
     pub fn check(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
-        let cost = match action {
+        let cost = self.price(action)?;
+        match self.state.run.stock.missing(&cost) {
+            Some(missing) => Err(Reason::CannotAfford { missing }),
+            None => Ok(cost),
+        }
+    }
+
+    /// What an action costs, whether or not that is affordable. Fails if it
+    /// isn't possible for any other reason.
+    pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
+        match action {
             Action::Claim { tile } => self.claim_price(*tile),
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
             Action::Destroy { tile } => self.destroy_price(*tile),
-        }?;
-        match self.state.run.stock.missing(&cost) {
-            Some(missing) => Err(Reason::CannotAfford { missing }),
-            None => Ok(cost),
+            #[cfg(feature = "dev")]
+            Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
         }
     }
 
@@ -261,7 +277,14 @@ impl Game {
             action: action.clone(),
         });
         self.state.run.stock = self.state.run.stock.minus(&cost);
-        let changed = match action {
+        let changed = self.apply(action);
+        Ok(self.diff(changed))
+    }
+
+    /// Does an action that has been checked and paid for. Returns the tiles
+    /// that may have changed.
+    fn apply(&mut self, action: Action) -> Vec<Hex> {
+        match action {
             Action::Claim { tile } => self.take(tile),
             Action::Build { tile, building } => {
                 let placed = Placed { building, level: 1 };
@@ -278,13 +301,56 @@ impl Game {
                 self.state.run.buildings.remove(&tile);
                 self.with_neighbours(tile)
             }
-        };
-        Ok(self.diff(changed))
+            #[cfg(feature = "dev")]
+            Action::Cheat { cheat } => self.apply_cheat(cheat),
+        }
+    }
+
+    #[cfg(feature = "dev")]
+    fn apply_cheat(&mut self, cheat: crate::Cheat) -> Vec<Hex> {
+        use crate::Cheat;
+        self.state.meta.cheated = true;
+        match cheat {
+            Cheat::Free { action } => self.apply(*action),
+            Cheat::SetStock { stock } => {
+                self.state.run.stock = stock;
+                Vec::new()
+            }
+            Cheat::Fill { caps } => {
+                let stock = crate::income::times(self.cap(), caps);
+                self.state.run.stock = self.state.run.stock.map(|_| stock);
+                Vec::new()
+            }
+            Cheat::RevealAll => {
+                let all: Vec<Hex> = self.state.run.map.keys().copied().collect();
+                let map_id = self.state.run.map_id.clone();
+                let revealed = self.state.meta.revealed.entry(map_id).or_default();
+                revealed.extend(&all);
+                all
+            }
+            Cheat::Own { tile } => self.take(tile),
+            Cheat::Place {
+                tile,
+                building,
+                level,
+            } => {
+                let mut changed = self.take(tile);
+                let placed = Placed { building, level };
+                self.state.run.buildings.insert(tile, placed);
+                changed.extend(self.with_neighbours(tile));
+                changed
+            }
+        }
     }
 
     /// Lets time pass, one tick at a time. A tick's income depends on the
     /// stock at its start.
     pub fn advance(&mut self, ticks: u32) -> Diff {
+        self.pass_time(ticks);
+        self.diff([])
+    }
+
+    pub(crate) fn pass_time(&mut self, ticks: u32) {
         // Only actions change these.
         let income = self.full_income();
         let cap = self.cap();
@@ -295,7 +361,16 @@ impl Game {
             self.state.run.total_produced = self.state.run.total_produced.plus(&received);
         }
         self.state.run.tick = self.state.run.tick.saturating_add(u64::from(ticks));
-        self.diff([])
+    }
+
+    #[cfg(feature = "dev")]
+    pub(crate) fn data(&self) -> &GameData {
+        &self.data
+    }
+
+    #[cfg(feature = "dev")]
+    pub(crate) fn full_income_per_second(&self) -> PerResource<Amount> {
+        self.full_income().map(per_second)
     }
 
     fn claim_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
@@ -502,21 +577,22 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn real_data() -> GameData {
+    /// The frozen copy, so that balance changes don't break the tests.
+    pub(crate) fn test_data() -> GameData {
         GameData::parse(DataFiles {
-            economy: include_str!("../../../data/economy.toml"),
-            terrain: include_str!("../../../data/terrain.toml"),
-            buildings: include_str!("../../../data/buildings.toml"),
-            maps: include_str!("../../../data/maps.toml"),
-            costs: include_str!("../../../data/costs.toml"),
-            tables: include_str!("../../../data/tables.toml"),
+            economy: include_str!("../tests/golden/data/economy.toml"),
+            terrain: include_str!("../tests/golden/data/terrain.toml"),
+            buildings: include_str!("../tests/golden/data/buildings.toml"),
+            maps: include_str!("../tests/golden/data/maps.toml"),
+            costs: include_str!("../tests/golden/data/costs.toml"),
+            tables: include_str!("../tests/golden/data/tables.toml"),
         })
         .unwrap()
     }
 
     /// A real run on the first map, with every kind of action except destroy.
     pub(crate) fn played() -> Game {
-        let mut game = Game::new(real_data(), "first", 1).unwrap();
+        let mut game = Game::new(test_data(), "first", 1).unwrap();
         // The northeastern neighbour of the core is always forest.
         let tile = Hex { q: 1, r: -1 };
         game.advance(600);
@@ -534,7 +610,7 @@ pub(crate) mod tests {
 
     /// The 20-tile test map, made of plains only.
     fn game(stock: PerResource<Amount>) -> Game {
-        let mut data = real_data();
+        let mut data = test_data();
         data.maps.get_mut("test").unwrap().mix = BTreeMap::from([("plains".to_owned(), 1)]);
         let mut game = Game::new(data, "test", 1).unwrap();
         game.state.run.stock = stock;

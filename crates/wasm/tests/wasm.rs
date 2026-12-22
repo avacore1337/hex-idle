@@ -51,6 +51,10 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let from_json = WasmGame::import_save(&game.save());
     assert_eq!(from_json.is_ok(), cfg!(feature = "dev"));
 
+    // The released game doesn't know what a cheat is.
+    let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
+    assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));
+
     assert!(WasmGame::load("nonsense").is_err());
     assert!(WasmGame::new("nowhere", None).is_err());
     assert!(game.dispatch("nonsense").is_err());

@@ -2,12 +2,12 @@
 
 use hex_core::{Amount, DataError, DataFiles, GameData, PerResource};
 
-const ECONOMY: &str = include_str!("../../../data/economy.toml");
-const BUILDINGS: &str = include_str!("../../../data/buildings.toml");
-const TERRAIN: &str = include_str!("../../../data/terrain.toml");
-const MAPS: &str = include_str!("../../../data/maps.toml");
-const COSTS: &str = include_str!("../../../data/costs.toml");
-const TABLES: &str = include_str!("../../../data/tables.toml");
+const ECONOMY: &str = include_str!("golden/data/economy.toml");
+const BUILDINGS: &str = include_str!("golden/data/buildings.toml");
+const TERRAIN: &str = include_str!("golden/data/terrain.toml");
+const MAPS: &str = include_str!("golden/data/maps.toml");
+const COSTS: &str = include_str!("golden/data/costs.toml");
+const TABLES: &str = include_str!("golden/data/tables.toml");
 
 /// Loads the real data with one replacement made in one file.
 fn load_with(file: &str, from: &str, to: &str) -> Result<GameData, DataError> {
@@ -46,7 +46,7 @@ fn units(timber: &str, stone: &str) -> PerResource<Amount> {
 
 /// The values in `DESIGN.md` section 5.
 #[test]
-fn real_data_matches_the_design() {
+fn reads_every_value() {
     let data = load_with("", "", "").unwrap();
     assert_eq!(data.economy.starting_stock, units("30", "15"));
     assert_eq!(data.economy.core_income_per_second, units("1", "0.5"));

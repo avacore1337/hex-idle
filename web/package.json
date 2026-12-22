@@ -1,0 +1,23 @@
+{
+  "name": "hex-idle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack --log-level warn build ../crates/wasm --release --target web --out-dir ../../web/pkg --features dev",
+    "dev": "npm run wasm && vite",
+    "typecheck": "vue-tsc --noEmit",
+    "pretest": "npm run wasm",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5",
+    "vue-tsc": "^3.4.4"
+  }
+}

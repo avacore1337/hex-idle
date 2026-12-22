@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[features]
+# Cheats and presets for testing. Never in the released game.
+dev = []
+
 [dependencies]
 base64 = "0.23"
 flate2 = "1"

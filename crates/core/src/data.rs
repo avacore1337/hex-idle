@@ -302,7 +302,7 @@ impl GameData {
     }
 }
 
-fn from_toml<T: DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
+pub(crate) fn from_toml<T: DeserializeOwned>(file: &str, text: &str) -> Result<T, DataError> {
     let parser = toml::Deserializer::parse(text)
         .map_err(|e| DataError::new(file, "", e.to_string().trim_end()))?;
     serde_path_to_error::deserialize(parser).map_err(|e| {

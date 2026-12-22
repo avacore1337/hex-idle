@@ -1,0 +1,244 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.4 system-ui, sans-serif;
+  background: #15181c;
+  color: #e6e8ea;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) 320px 380px;
+  height: 100vh;
+}
+
+.side,
+aside {
+  overflow-y: auto;
+  padding: 12px;
+  border-left: 1px solid #333a42;
+}
+
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr 1fr;
+    height: auto;
+  }
+
+  .map {
+    grid-column: 1 / -1;
+    max-height: 70vh;
+  }
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+p {
+  margin: 4px 0 12px;
+  color: #a9b1b9;
+}
+
+.message {
+  min-height: 1.4em;
+  color: #ffc46b;
+}
+
+/* Map */
+.map {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.tile {
+  cursor: pointer;
+}
+
+.tile polygon {
+  stroke: #15181c;
+  stroke-width: 2;
+}
+
+.tile text {
+  fill: #fff;
+  font-size: 10.5px;
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #0009;
+  stroke-width: 3px;
+}
+
+.far polygon {
+  opacity: 0.35;
+}
+
+.reachable polygon {
+  opacity: 0.6;
+}
+
+.claimable polygon {
+  opacity: 0.6;
+  stroke: #ffc46b;
+  stroke-dasharray: 6 4;
+}
+
+.owned polygon {
+  stroke: #e6e8ea;
+}
+
+.tile.selected polygon {
+  stroke: #ffc46b;
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+.plains {
+  fill: #7d9a4f;
+}
+
+.fields {
+  fill: #b99a3c;
+}
+
+.forest {
+  fill: #2f6b3c;
+}
+
+.hills {
+  fill: #96704a;
+}
+
+.forested_hills {
+  fill: #566b3a;
+}
+
+.mountain {
+  fill: #6d747c;
+}
+
+.rich_mountain {
+  fill: #8d7f9e;
+}
+
+.water {
+  fill: #2c5f93;
+}
+
+/* Panels */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-weight: 500;
+  text-align: left;
+  color: #a9b1b9;
+}
+
+td,
+thead th:not(:first-child) {
+  text-align: right;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+li .small {
+  grid-column: 2;
+  justify-self: start;
+}
+
+fieldset {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #333a42;
+  border-radius: 6px;
+}
+
+fieldset p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+button,
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid #4a535d;
+  border-radius: 4px;
+  background: #252b32;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: #323a43;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button[aria-pressed="true"] {
+  border-color: #ffc46b;
+  color: #ffc46b;
+}
+
+input[type="number"] {
+  width: 60px;
+}
+
+textarea {
+  width: 100%;
+  font: 12px/1.3 ui-monospace, monospace;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 2px 8px;
+  margin: 0;
+}
+
+dt {
+  color: #a9b1b9;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

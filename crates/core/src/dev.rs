@@ -1,0 +1,369 @@
+//! Cheats and presets for testing. Only built with the `dev` feature.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::from_toml;
+use crate::{Action, Amount, DataError, Diff, Game, GameData, Hex, PerResource, Reason};
+
+/// Changes the game in ways the rules don't allow. Used as an action, so that
+/// replays include it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Cheat {
+    /// Does an action without paying.
+    Free {
+        action: Box<Action>,
+    },
+    SetStock {
+        stock: PerResource<Amount>,
+    },
+    /// Sets every resource to this many times the cap.
+    Fill {
+        caps: Amount,
+    },
+    RevealAll,
+    /// Any tile on the map, even water.
+    Own {
+        tile: Hex,
+    },
+    /// Also owns the tile, and ignores its terrain.
+    Place {
+        tile: Hex,
+        building: String,
+        level: u16,
+    },
+}
+
+/// A situation to start testing from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Preset {
+    pub description: String,
+    pub map: String,
+    /// The map's own seed if left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seed: Option<u32>,
+    /// Sets the stock to this many times the cap, instead of `stock`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<Amount>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub empty_tiles: Vec<Hex>,
+    /// The starting stock if left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stock: Option<PerResource<Amount>>,
+    /// Level by tile, by building id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub buildings: BTreeMap<String, BTreeMap<Hex, u16>>,
+}
+
+/// More about the state than the player gets to see.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Inspection {
+    pub map: String,
+    pub seed: u32,
+    pub cheated: bool,
+    pub state_hash: String,
+    pub total_produced: PerResource<Amount>,
+    /// Before the soft cap.
+    pub full_income_per_second: PerResource<Amount>,
+}
+
+impl Preset {
+    pub const FILE: &'static str = "dev/presets.toml";
+
+    pub fn parse_all(text: &str) -> Result<BTreeMap<String, Preset>, DataError> {
+        from_toml(Preset::FILE, text)
+    }
+
+    pub fn start(&self, data: GameData) -> Result<Game, String> {
+        let spec = data.maps.get(&self.map);
+        let seed = self.seed.or(spec.map(|s| s.seed)).unwrap_or(0);
+        let mut game = Game::new(data, &self.map, seed).map_err(|e| e.to_string())?;
+
+        let mut cheats: Vec<Cheat> = Vec::new();
+        cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
+        for (building, tiles) in &self.buildings {
+            cheats.extend(tiles.iter().map(|(&tile, &level)| Cheat::Place {
+                tile,
+                building: building.clone(),
+                level,
+            }));
+        }
+        match (&self.stock, self.fill) {
+            (Some(_), Some(_)) => return Err("needs either `stock` or `fill`, not both".into()),
+            (Some(stock), None) => cheats.push(Cheat::SetStock {
+                stock: stock.clone(),
+            }),
+            (None, Some(caps)) => cheats.push(Cheat::Fill { caps }),
+            (None, None) => {}
+        }
+        for cheat in cheats {
+            let action = Action::Cheat { cheat };
+            game.dispatch(action.clone())
+                .map_err(|reason| format!("{action:?} isn't possible: {reason:?}"))?;
+        }
+        Ok(game)
+    }
+}
+
+impl Game {
+    /// The current situation in the format of `presets.toml`.
+    pub fn to_preset(&self, name: &str) -> String {
+        let run = &self.state().run;
+        let mut buildings: BTreeMap<String, BTreeMap<Hex, u16>> = BTreeMap::new();
+        for (&tile, placed) in &run.buildings {
+            let tiles = buildings.entry(placed.building.clone()).or_default();
+            tiles.insert(tile, placed.level);
+        }
+        let empty = |tile: &&Hex| **tile != Hex::CENTRE && !run.buildings.contains_key(tile);
+        let preset = Preset {
+            description: "Exported from the dev UI.".to_owned(),
+            map: run.map_id.clone(),
+            seed: Some(run.seed),
+            fill: None,
+            empty_tiles: run.owned.iter().filter(empty).copied().collect(),
+            stock: Some(run.stock.clone()),
+            buildings,
+        };
+        toml::to_string(&BTreeMap::from([(name, preset)])).expect("a preset is valid TOML")
+    }
+
+    pub fn inspect(&self) -> Inspection {
+        Inspection {
+            map: self.map_id().to_owned(),
+            seed: self.seed(),
+            cheated: self.state().meta.cheated,
+            state_hash: self.state_hash(),
+            total_produced: self.total_produced().clone(),
+            full_income_per_second: self.full_income_per_second(),
+        }
+    }
+
+    /// Lets time pass until `action` is possible, for at most `max_ticks`. If
+    /// that doesn't happen, no time passes at all.
+    pub fn advance_until(&mut self, action: &Action, max_ticks: u32) -> Result<Diff, Reason> {
+        let cost = self.price(action)?;
+        let mut trial = self.clone();
+        // Stock never falls while waiting. So look for the last moment that is
+        // too early, in steps that double and then halve again.
+        let (mut passed, mut step, mut growing) = (0, 1, true);
+        while step > 0 {
+            let Some(missing) = trial.stock().missing(&cost) else {
+                break;
+            };
+            let mut next = trial.clone();
+            if passed + u64::from(step) <= u64::from(max_ticks) {
+                next.pass_time(step);
+                // If one of the missing resources stands still, it always will.
+                let gained = next.stock().minus(trial.stock());
+                let stuck = missing.zip(&gained, |missing, gained| {
+                    if gained == Amount::ZERO {
+                        missing
+                    } else {
+                        Amount::ZERO
+                    }
+                });
+                if stuck != PerResource::default() {
+                    break;
+                }
+                if next.stock().missing(&cost).is_some() {
+                    trial = next;
+                    passed += u64::from(step);
+                } else {
+                    growing = false;
+                }
+            } else {
+                growing = false;
+            }
+            step = if growing {
+                step.saturating_mul(2)
+            } else {
+                step / 2
+            };
+        }
+        if trial.check(action).is_err() && passed < u64::from(max_ticks) {
+            trial.pass_time(1);
+        }
+        trial.check(action).or_else(|_| self.check(action))?;
+        *self = trial;
+        Ok(self.view())
+    }
+
+    pub(crate) fn check_cheat(&self, cheat: &Cheat) -> Result<(), Reason> {
+        let on_map = |tile: &Hex| {
+            let found = self.state().run.map.contains_key(tile);
+            if found { Ok(()) } else { Err(Reason::Hidden) }
+        };
+        match cheat {
+            Cheat::Free { action } => self.price(action).map(drop),
+            Cheat::SetStock { .. } | Cheat::Fill { .. } | Cheat::RevealAll => Ok(()),
+            Cheat::Own { tile } => on_map(tile),
+            Cheat::Place {
+                tile,
+                building,
+                level,
+            } => {
+                on_map(tile)?;
+                if *tile == Hex::CENTRE {
+                    return Err(Reason::IsCore);
+                }
+                let table = self.data().tables.buildings.get(building);
+                let table = table.ok_or(Reason::UnknownBuilding)?;
+                if (1..=table.upgrade.timber.len()).contains(&usize::from(*level)) {
+                    Ok(())
+                } else {
+                    Err(Reason::MaxLevel)
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::tests::{played, test_data};
+
+    const EAST: Hex = Hex { q: 1, r: 0 };
+
+    fn cheat(game: &mut Game, cheat: Cheat) -> Result<Diff, Reason> {
+        game.dispatch(Action::Cheat { cheat })
+    }
+
+    fn new_game() -> Game {
+        Game::new(test_data(), "first", 1).unwrap()
+    }
+
+    fn caps(text: &str) -> Cheat {
+        let caps = Amount::parse(text).unwrap();
+        Cheat::Fill { caps }
+    }
+
+    #[test]
+    fn free_actions_cost_nothing_but_keep_the_rules() {
+        let mut game = new_game();
+        let claim = |tile| Cheat::Free {
+            action: Box::new(Action::Claim { tile }),
+        };
+        let stock = game.stock().clone();
+        let diff = cheat(&mut game, claim(EAST)).unwrap();
+        assert_eq!(diff.stock, stock);
+        assert!(diff.tiles[&EAST].owned);
+        assert_eq!(cheat(&mut game, claim(EAST)), Err(Reason::AlreadyOwned));
+    }
+
+    #[test]
+    fn placing_and_filling() {
+        let mut game = new_game();
+        let place = |tile, building: &str, level| Cheat::Place {
+            tile,
+            building: building.to_owned(),
+            level,
+        };
+        let far = Hex { q: 4, r: 0 };
+        let diff = cheat(&mut game, place(far, "warehouse", 2)).unwrap();
+        assert_eq!(diff.cap.to_string(), "296");
+        assert!(diff.tiles[&far].owned);
+        assert_eq!(
+            cheat(&mut game, caps("1.5"))
+                .unwrap()
+                .stock
+                .metal
+                .to_string(),
+            "444"
+        );
+
+        let mut refused = |cheat_: Cheat| cheat(&mut game, cheat_).unwrap_err();
+        assert_eq!(refused(place(far, "casino", 1)), Reason::UnknownBuilding);
+        assert_eq!(refused(place(far, "quarry", 0)), Reason::MaxLevel);
+        assert_eq!(refused(place(far, "quarry", 41)), Reason::MaxLevel);
+        assert_eq!(refused(place(Hex::CENTRE, "quarry", 1)), Reason::IsCore);
+        assert_eq!(
+            refused(Cheat::Own {
+                tile: Hex { q: 9, r: 9 }
+            }),
+            Reason::Hidden
+        );
+    }
+
+    #[test]
+    fn revealing_everything() {
+        let mut game = new_game();
+        let diff = cheat(&mut game, Cheat::RevealAll).unwrap();
+        assert_eq!(diff.tiles.len(), 61);
+        assert_eq!(game.tiles().len(), 61);
+    }
+
+    #[test]
+    fn cheating_is_marked_saved_and_replayed() {
+        let mut game = played();
+        assert!(!game.inspect().cheated);
+        assert!(!game.save().contains("cheated"));
+        cheat(&mut game, caps("2")).unwrap();
+        game.advance(50);
+        assert!(game.inspect().cheated);
+        let loaded = Game::load(test_data(), &game.save()).unwrap();
+        assert!(loaded.inspect().cheated);
+        let replay = loaded.replay();
+        assert!(replay.matches(&replay.play(test_data()).unwrap()));
+    }
+
+    #[test]
+    fn waits_exactly_until_it_is_possible() {
+        let mut game = new_game();
+        let claim = Action::Claim { tile: EAST };
+        // 10 more timber at 1 per second.
+        assert_eq!(game.advance_until(&claim, 1000).unwrap().tick, 100);
+        assert_eq!(game.advance_until(&claim, 1000).unwrap().tick, 100);
+
+        // No metal without a mine, so don't even try.
+        cheat(&mut game, Cheat::Own { tile: EAST }).unwrap();
+        let mill = Action::Build {
+            tile: EAST,
+            building: "lumber_mill".to_owned(),
+        };
+        let before = game.clone().state_hash();
+        assert!(game.advance_until(&mill, u32::MAX).is_err());
+        assert_eq!(game.state_hash(), before);
+    }
+
+    #[test]
+    fn exported_presets_start_the_same_situation() {
+        let mut game = played();
+        cheat(
+            &mut game,
+            Cheat::Own {
+                tile: Hex { q: 0, r: 2 },
+            },
+        )
+        .unwrap();
+        let text = game.to_preset("my_test");
+        let preset = &Preset::parse_all(&text).unwrap()["my_test"];
+        let started = preset.start(test_data()).unwrap();
+        assert_eq!(started.stock(), game.stock());
+        assert_eq!(started.state().run.owned, game.state().run.owned);
+        assert_eq!(started.state().run.buildings, game.state().run.buildings);
+    }
+
+    /// Uses the current data, so a preset that no longer fits fails here.
+    #[test]
+    fn every_preset_starts() {
+        let data = GameData::parse(crate::DataFiles {
+            economy: include_str!("../../../data/economy.toml"),
+            terrain: include_str!("../../../data/terrain.toml"),
+            buildings: include_str!("../../../data/buildings.toml"),
+            maps: include_str!("../../../data/maps.toml"),
+            costs: include_str!("../../../data/costs.toml"),
+            tables: include_str!("../../../data/tables.toml"),
+        })
+        .unwrap();
+        let presets = include_str!("../../../data/dev/presets.toml");
+        for (name, preset) in Preset::parse_all(presets).unwrap() {
+            if let Err(error) = preset.start(data.clone()) {
+                panic!("{name}: {error}");
+            }
+        }
+    }
+}

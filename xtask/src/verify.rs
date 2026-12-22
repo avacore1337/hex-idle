@@ -10,7 +10,7 @@ type Step = (&'static str, fn() -> Result);
 
 /// Groups run at the same time, and the steps in a group one after another.
 /// Cargo locks its build folder, so steps that share one belong together.
-const GROUPS: [&[Step]; 4] = [
+const GROUPS: [&[Step]; 5] = [
     &[
         ("formatting", || cargo("fmt --all --check")),
         ("cost tables are up to date", tables::check),
@@ -20,7 +20,30 @@ const GROUPS: [&[Step]; 4] = [
         ("clippy", || {
             cargo("clippy --quiet --locked --workspace --all-targets -- -D warnings")
         }),
+        // The line above includes the cheats, because hex-sim uses them.
+        ("clippy, release build", || {
+            cargo("clippy --quiet --locked --package hex-wasm -- -D warnings")
+        }),
+        ("clippy, dev build", || {
+            cargo("clippy --quiet --locked --package hex-wasm --features dev -- -D warnings")
+        }),
         ("tests", || cargo("test --quiet --locked --workspace")),
+    ],
+    &[
+        ("web packages", || {
+            check_node()?;
+            if root().join("web/node_modules").exists() {
+                return Ok(());
+            }
+            wasm("target/wasm-web", "npm", "--prefix web ci")
+        }),
+        // Also builds the package that the type check needs.
+        ("dev UI in the browser", || {
+            wasm("target/wasm-web", "npm", "--prefix web test")
+        }),
+        ("web types", || {
+            wasm("target/wasm-web", "npm", "--prefix web run typecheck")
+        }),
     ],
     &[
         ("wasm build", || {

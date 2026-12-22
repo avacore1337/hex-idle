@@ -1,0 +1,164 @@
+// The running game and its clock. All rules live in the core; this only turns
+// real time into ticks and passes actions on.
+import { computed, ref, shallowRef } from "vue"
+import { Game } from "../pkg/hex_wasm.js"
+import type { Action, Choices, Cost, Inspection, Reason, Result, View } from "./types"
+
+const TICKS_PER_SECOND = 10
+// 30 days, which takes about a second. Without a limit, a computer that wakes
+// from sleep at 1000× would freeze the page.
+const MAX_TICKS_AT_ONCE = 30 * 24 * 60 * 60 * TICKS_PER_SECOND
+const STORAGE_KEY = "hex-idle-dev"
+
+export const choices: Choices = JSON.parse(Game.devChoices())
+export const speeds = [0, 1, 10, 100, 1000]
+
+export const speed = ref(1)
+export const freePurchases = ref(false)
+export const selected = ref("0,0")
+export const message = ref("")
+
+const failed = (error: unknown) => {
+  message.value = error instanceof Error ? error.message : String(error)
+}
+
+function firstGame(): Game {
+  const save = localStorage.getItem(STORAGE_KEY)
+  if (save) {
+    try {
+      return Game.load(save)
+    } catch (error) {
+      failed(error)
+    }
+  }
+  return new Game("first")
+}
+
+let game = firstGame()
+const readView = (): View => JSON.parse(game.view())
+const readInspection = (): Inspection => JSON.parse(game.devInspect())
+
+export const view = shallowRef(readView())
+export const inspection = shallowRef(readInspection())
+
+function refresh() {
+  view.value = readView()
+  inspection.value = readInspection()
+}
+
+/** Replaces the game. Shows the error and keeps the old one if that fails. */
+function replace(create: () => Game): boolean {
+  try {
+    const next = create()
+    game.free()
+    game = next
+  } catch (error) {
+    failed(error)
+    return false
+  }
+  message.value = ""
+  selected.value = "0,0"
+  refresh()
+  store()
+  return true
+}
+
+export const newGame = (map: string, seed?: number) => replace(() => new Game(map, seed))
+export const startPreset = (name: string) => replace(() => Game.devPreset(name))
+export const importSave = (text: string) => replace(() => Game.importSave(text))
+export const playReplay = (text: string) => replace(() => Game.playReplay(text))
+
+export const exportSave = () => game.exportSave()
+export const exportJson = () => JSON.stringify(JSON.parse(game.save()), null, 2)
+export const exportReplay = () => game.replay()
+export const exportPreset = () => game.devExportPreset("new_preset")
+
+const wrap = (action: Action): Action =>
+  freePurchases.value && action.type !== "cheat"
+    ? { type: "cheat", cheat: { type: "free", action } }
+    : action
+
+/** What an action costs, or why it isn't possible. */
+export function check(action: Action): Result<Cost> {
+  return JSON.parse(game.check(JSON.stringify(wrap(action))))
+}
+
+export function dispatch(action: Action) {
+  const result: Result<View> = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
+  message.value = "Err" in result ? describe(result.Err) : ""
+  refresh()
+  store()
+}
+
+export function step(ticks: number) {
+  game.advance(ticks)
+  refresh()
+}
+
+/** Skips to the moment that an action becomes possible. */
+export function waitFor(action: Action) {
+  const json = game.devAdvanceUntil(JSON.stringify(action), MAX_TICKS_AT_ONCE)
+  const result: Result<View> = JSON.parse(json)
+  message.value =
+    "Err" in result ? `Waiting won't help, even for 30 days. ${describe(result.Err)}` : ""
+  refresh()
+}
+
+/** Unowned tiles next to yours: whether you can afford them now. */
+export const claims = computed(() => {
+  const found = new Map<string, boolean>()
+  for (const [tile, { owned }] of Object.entries(view.value.tiles)) {
+    if (owned) continue
+    const result = check({ type: "claim", tile })
+    if ("Ok" in result) found.set(tile, true)
+    else if (result.Err.type === "cannot_afford") found.set(tile, false)
+  }
+  return found
+})
+
+export const amount = (text: string) => {
+  const value = Number(text)
+  return value.toLocaleString("en", { maximumFractionDigits: value < 1000 ? 2 : 0 })
+}
+
+export const costText = (cost: Cost) =>
+  Object.entries(cost)
+    .filter(([, value]) => Number(value) > 0)
+    .map(([resource, value]) => `${amount(value)} ${resource}`)
+    .join(", ") || "free"
+
+const reasons: Record<Exclude<Reason["type"], "cannot_afford">, string> = {
+  hidden: "This tile is hidden.",
+  already_owned: "You already own this.",
+  not_owned: "You don't own this tile.",
+  not_adjacent: "It isn't next to your land.",
+  blocked: "Water can't be claimed yet.",
+  is_core: "The core stays as it is.",
+  unknown_building: "There is no such building.",
+  has_building: "There is already a building.",
+  no_building: "There is no building.",
+  wrong_terrain: "Wrong terrain.",
+  max_level: "That level isn't possible.",
+}
+
+export const describe = (reason: Reason) =>
+  reason.type === "cannot_afford" ? `Missing ${costText(reason.missing)}.` : reasons[reason.type]
+
+function store() {
+  localStorage.setItem(STORAGE_KEY, game.save())
+}
+
+// Real time to ticks. The remainder is carried over, and a clock that goes
+// backwards counts as standing still.
+let last = performance.now()
+let carried = 0
+setInterval(() => {
+  const now = performance.now()
+  carried += (Math.max(0, now - last) / 1000) * TICKS_PER_SECOND * speed.value
+  last = now
+  const ticks = Math.min(Math.floor(carried), MAX_TICKS_AT_ONCE)
+  carried %= 1
+  if (ticks > 0) step(ticks)
+}, 100)
+setInterval(store, 5000)
+addEventListener("pagehide", store)

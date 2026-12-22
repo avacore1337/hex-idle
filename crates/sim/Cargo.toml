@@ -5,4 +5,5 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-hex-core.workspace = true
+# A development tool, so it can also replay runs with cheats.
+hex-core = { workspace = true, features = ["dev"] }

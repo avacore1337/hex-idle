@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { computed, reactive, ref } from "vue"
+import * as game from "./game"
+import { choices, dispatch, freePurchases, inspection, selected, speed, speeds, view } from "./game"
+import type { Cheat } from "./types"
+
+const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
+
+const time = computed(() => {
+  const seconds = Math.floor(view.value.tick / 10)
+  const [days, hours] = [Math.floor(seconds / 86_400), Math.floor(seconds / 3600) % 24]
+  const rest = [Math.floor(seconds / 60) % 60, seconds % 60]
+  return `${days}d ${hours}h ${rest[0]}m ${rest[1]}s`
+})
+
+const preset = ref(Object.keys(choices.presets)[0] ?? "")
+const map = ref("first")
+const seed = ref("")
+const newGame = () => game.newGame(map.value, seed.value === "" ? undefined : Number(seed.value))
+
+const cheat = (cheat: Cheat) => dispatch({ type: "cheat", cheat })
+const stock = reactive({ timber: "1000", stone: "1000", metal: "1000" })
+const building = ref("warehouse")
+const level = ref(1)
+
+const text = ref("")
+const copied = ref(false)
+async function show(value: string) {
+  text.value = value
+  try {
+    await navigator.clipboard.writeText(value)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1500)
+  } catch {
+    // Not allowed in this browser. The text can still be copied by hand.
+  }
+}
+</script>
+
+<template>
+  <aside aria-label="Dev panel">
+    <h2>Dev</h2>
+
+    <fieldset>
+      <legend>Time: {{ time }}</legend>
+      <div class="row">
+        <button
+          v-for="option in speeds"
+          :key="option"
+          :aria-pressed="speed === option"
+          @click="speed = option"
+        >
+          {{ option === 0 ? "Pause" : `${option}×` }}
+        </button>
+      </div>
+      <div class="row">
+        <button v-for="(ticks, label) in steps" :key="label" @click="game.step(ticks)">
+          +{{ label }}
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Presets</legend>
+      <div class="row">
+        <select v-model="preset" aria-label="Preset">
+          <option v-for="(_, name) in choices.presets" :key="name">{{ name }}</option>
+        </select>
+        <button @click="game.startPreset(preset)">Start</button>
+      </div>
+      <p>{{ choices.presets[preset] }}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>New game</legend>
+      <div class="row">
+        <select v-model="map" aria-label="Map">
+          <option v-for="(_, name) in choices.maps" :key="name">{{ name }}</option>
+        </select>
+        <input
+          v-model.trim="seed"
+          aria-label="Seed"
+          inputmode="numeric"
+          size="8"
+          :placeholder="`seed ${choices.maps[map]}`"
+        />
+        <button :disabled="!/^\d{0,9}$/.test(seed)" @click="newGame">Start</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Cheats</legend>
+      <label><input v-model="freePurchases" type="checkbox" /> Free purchases</label>
+      <div class="row">
+        <label v-for="(_, name) in stock" :key="name">
+          {{ name }} <input v-model.trim="stock[name]" size="7" />
+        </label>
+        <button @click="cheat({ type: 'set_stock', stock: { ...stock } })">Set</button>
+      </div>
+      <div class="row">
+        Stock to
+        <button v-for="caps in ['0', '1', '2', '3']" :key="caps" @click="cheat({ type: 'fill', caps })">
+          {{ caps }}× cap
+        </button>
+      </div>
+      <div class="row">
+        <button @click="cheat({ type: 'reveal_all' })">Reveal map</button>
+        <button @click="cheat({ type: 'own', tile: selected })">Own {{ selected }}</button>
+      </div>
+      <div class="row">
+        <select v-model="building" aria-label="Building">
+          <option v-for="(name, id) in choices.buildings" :key="id" :value="id">{{ name }}</option>
+        </select>
+        <label>level <input v-model.number="level" type="number" min="1" max="40" /></label>
+        <button @click="cheat({ type: 'place', tile: selected, building, level })">
+          Place on {{ selected }}
+        </button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Saves</legend>
+      <div class="row">
+        <button @click="show(game.exportSave())">Save text</button>
+        <button @click="show(game.exportJson())">Save JSON</button>
+        <button @click="show(game.exportReplay())">Replay</button>
+        <button @click="show(game.exportPreset())">Export preset</button>
+        <span v-if="copied">Copied</span>
+      </div>
+      <textarea v-model="text" aria-label="Save or replay" rows="5" spellcheck="false" />
+      <div class="row">
+        <button :disabled="!text" @click="game.importSave(text)">Load save</button>
+        <button :disabled="!text" @click="game.playReplay(text)">Play replay</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>State</legend>
+      <dl>
+        <dt>Map</dt>
+        <dd>{{ inspection.map }}, seed {{ inspection.seed }}</dd>
+        <dt>Tick</dt>
+        <dd>{{ view.tick }}</dd>
+        <dt>Hash</dt>
+        <dd>{{ inspection.state_hash }}</dd>
+        <dt>Cheated</dt>
+        <dd>{{ inspection.cheated ? "yes" : "no" }}</dd>
+        <dt>Produced</dt>
+        <dd>{{ game.costText(inspection.total_produced) }}</dd>
+        <dt>Next claim</dt>
+        <dd>{{ view.claim_cost ? game.costText(view.claim_cost) : "nothing left" }}</dd>
+      </dl>
+    </fieldset>
+  </aside>
+</template>

@@ -2,6 +2,8 @@
 
 mod amount;
 mod data;
+#[cfg(feature = "dev")]
+mod dev;
 mod export;
 mod game;
 mod hex;
@@ -15,6 +17,8 @@ pub use data::{
     GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, Reset, SourceData, Tables,
     Terrain, Terrains,
 };
+#[cfg(feature = "dev")]
+pub use dev::{Cheat, Inspection, Preset};
 pub use export::{pack, unpack};
 pub use game::{Action, BuildingView, Diff, Game, Reason, TileView, UnknownMap};
 pub use hex::Hex;

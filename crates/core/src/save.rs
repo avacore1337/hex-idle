@@ -207,12 +207,12 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::tests::{played, real_data};
+    use crate::game::tests::{played, test_data};
 
     #[test]
     fn loading_gives_back_the_same_game() {
         let mut game = played();
-        let mut loaded = Game::load(real_data(), &game.save()).unwrap();
+        let mut loaded = Game::load(test_data(), &game.save()).unwrap();
         assert_eq!(loaded.state(), game.state());
         assert_eq!(loaded.view(), game.view());
         assert_eq!(loaded.state_hash(), game.state_hash());
@@ -227,7 +227,7 @@ mod tests {
         let replay = Replay::from_json(&game.replay().to_json()).unwrap();
         assert_eq!(replay, game.replay());
         assert_eq!(replay.steps.len(), 4);
-        assert_eq!(replay.play(real_data()).unwrap().state(), game.state());
+        assert_eq!(replay.play(test_data()).unwrap().state(), game.state());
     }
 
     #[test]
@@ -235,12 +235,12 @@ mod tests {
         let mut replay = played().replay();
         replay.steps[0].tick = 0;
         assert_eq!(replay.steps[1].tick, 1377);
-        let error = replay.play(real_data()).unwrap_err();
+        let error = replay.play(test_data()).unwrap_err();
         assert!(error.0.contains("step 0 isn't possible"), "{error}");
 
         let mut replay = played().replay();
         replay.ticks = 1;
-        let error = replay.play(real_data()).unwrap_err();
+        let error = replay.play(test_data()).unwrap_err();
         assert!(error.0.contains("out of order"), "{error}");
     }
 
@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn refuses_what_it_cannot_read() {
-        let load = |text: &str| Game::load(real_data(), text).unwrap_err().0;
+        let load = |text: &str| Game::load(test_data(), text).unwrap_err().0;
         assert!(load("hello").contains("can't read this"));
         assert!(load("{}").contains("missing field `version`"));
         assert!(load(r#"{"version":1}"#).contains("missing field"));
@@ -290,7 +290,7 @@ mod tests {
             ),
         ] {
             assert!(save.contains(from), "`{from}` is not in {save}");
-            let error = Game::load(real_data(), &save.replacen(from, to, 1)).unwrap_err();
+            let error = Game::load(test_data(), &save.replacen(from, to, 1)).unwrap_err();
             assert!(error.0.contains(problem), "{to}: {error}");
         }
     }
@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn changing_the_maps_breaks_nothing() {
         let game = played();
-        let mut data = real_data();
+        let mut data = test_data();
         let mut spec = data.maps.remove("first").unwrap();
         spec.rings.clear();
         data.maps.insert("renamed".to_owned(), spec);
@@ -312,7 +312,7 @@ mod tests {
     #[test]
     fn notices_when_the_numbers_have_changed() {
         let replay = played().replay();
-        let mut data = real_data();
+        let mut data = test_data();
         data.economy.core_income_per_second = data
             .economy
             .core_income_per_second
@@ -324,6 +324,6 @@ mod tests {
     fn endless_replays_are_refused() {
         let mut replay = played().replay();
         replay.ticks = u64::MAX;
-        assert!(replay.play(real_data()).unwrap_err().0.contains("a year"));
+        assert!(replay.play(test_data()).unwrap_err().0.contains("a year"));
     }
 }
