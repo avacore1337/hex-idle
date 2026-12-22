@@ -157,7 +157,7 @@ advance(ticks)   -> Diff
 
 Everything crosses the boundary as JSON. Amounts are exact decimals in text, such as `"1.5"`.
 
-A save is JSON in the browser's storage. When a player exports it, it becomes gzip + base64 text, as in the owner's other games. Importing reads that text, and dev builds also accept plain JSON. [decided]
+A save is JSON in the browser's storage. Only the newest tab plays and saves; older tabs stop and offer to take over. When a player exports it, it becomes gzip + base64 text, as in the owner's other games. Importing reads that text, and dev builds also accept plain JSON. [decided]
 
 A save holds the run's tile layout, so changing `maps.toml` doesn't break old saves, and every action so far, so any save can be replayed from the start of its run. If the rules or numbers have changed since, the replay says that it ends differently.
 
