@@ -127,7 +127,7 @@ advance(ticks)   -> Diff
 
 Everything crosses the boundary as JSON. Amounts are exact decimals in text, such as `"1.5"`.
 
-A save is JSON text too, so it can be copied and pasted. It holds the run's tile layout, so changing `maps.toml` doesn't break old saves, and every action so far, so any save can be replayed from the start of its run.
+A save is JSON text too, so it can be copied and pasted. It holds the run's tile layout, so changing `maps.toml` doesn't break old saves, and every action so far, so any save can be replayed from the start of its run. If the rules or numbers have changed since, the replay says that it ends differently.
 
 The number of calls may grow, but should stay around five.
 
