@@ -2,12 +2,18 @@
 
 mod amount;
 mod data;
+mod game;
+mod hex;
+mod map;
 
 pub use amount::Amount;
 pub use data::{
     Building, BuildingTable, Buildings, Claim, Costs, DataError, DataFiles, Economy, GameData,
-    Growth, PerResource, Reset, SourceData, Tables,
+    Growth, MapSpec, Maps, PerResource, Reset, SourceData, Tables, Terrain, Terrains,
 };
+pub use game::{Action, Diff, Game, Reason, TileView, UnknownMap};
+pub use hex::Hex;
+pub use map::{Map, generate};
 
 /// Simulation steps per second of game time.
 pub const TICKS_PER_SECOND: i64 = 10;

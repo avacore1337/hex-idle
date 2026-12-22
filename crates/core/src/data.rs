@@ -12,7 +12,9 @@ use crate::{Amount, TICKS_PER_SECOND};
 #[derive(Clone, Copy, Debug)]
 pub struct DataFiles<'a> {
     pub economy: &'a str,
+    pub terrain: &'a str,
     pub buildings: &'a str,
+    pub maps: &'a str,
     pub costs: &'a str,
     pub tables: &'a str,
 }
@@ -20,6 +22,8 @@ pub struct DataFiles<'a> {
 impl DataFiles<'_> {
     pub const ECONOMY: &'static str = "economy.toml";
     pub const BUILDINGS: &'static str = "buildings.toml";
+    pub const TERRAIN: &'static str = "terrain.toml";
+    pub const MAPS: &'static str = "maps.toml";
     pub const COSTS: &'static str = "costs.toml";
     pub const TABLES: &'static str = "tables.toml";
 }
@@ -62,6 +66,22 @@ pub struct PerResource<T> {
     pub stone: T,
 }
 
+impl PerResource<Amount> {
+    /// What is needed on top of `self` to pay `cost`, or `None` if it is enough.
+    pub fn missing(&self, cost: &PerResource<Amount>) -> Option<PerResource<Amount>> {
+        let missing = cost.minus(self);
+        (missing != PerResource::default()).then_some(missing)
+    }
+
+    /// Never goes below zero.
+    pub fn minus(&self, other: &PerResource<Amount>) -> PerResource<Amount> {
+        PerResource {
+            timber: self.timber.saturating_sub(other.timber),
+            stone: self.stone.saturating_sub(other.stone),
+        }
+    }
+}
+
 /// `economy.toml`
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +99,30 @@ pub struct Reset {
     pub offset: i64,
 }
 
+/// `terrain.toml`, by terrain id.
+pub type Terrains = BTreeMap<String, Terrain>;
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Terrain {
+    pub name: String,
+}
+
+/// `maps.toml`, by map id.
+pub type Maps = BTreeMap<String, MapSpec>;
+
+/// What a map is generated from.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapSpec {
+    /// Includes the core.
+    pub tiles: u16,
+    pub seed: u32,
+    pub core_terrain: String,
+    /// Relative share of each terrain id, not counting the core.
+    pub mix: BTreeMap<String, u16>,
+}
+
 /// `buildings.toml`, by building id.
 pub type Buildings = BTreeMap<String, Building>;
 
@@ -87,6 +131,8 @@ pub type Buildings = BTreeMap<String, Building>;
 #[serde(deny_unknown_fields)]
 pub struct Building {
     pub name: String,
+    /// Ids of the terrain it can stand on.
+    pub terrain: Vec<String>,
     /// Cost of level 1.
     pub cost: PerResource<Amount>,
     /// Income added by each level.
@@ -143,7 +189,9 @@ pub struct BuildingTable {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceData {
     pub economy: Economy,
+    pub terrain: Terrains,
     pub buildings: Buildings,
+    pub maps: Maps,
     pub costs: Costs,
 }
 
@@ -151,7 +199,9 @@ pub struct SourceData {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GameData {
     pub economy: Economy,
+    pub terrain: Terrains,
     pub buildings: Buildings,
+    pub maps: Maps,
     pub tables: Tables,
 }
 
@@ -160,12 +210,15 @@ impl SourceData {
     pub fn parse(files: DataFiles) -> Result<SourceData, DataError> {
         let data = SourceData {
             economy: from_toml(DataFiles::ECONOMY, files.economy)?,
+            terrain: from_toml(DataFiles::TERRAIN, files.terrain)?,
             buildings: from_toml(DataFiles::BUILDINGS, files.buildings)?,
+            maps: from_toml(DataFiles::MAPS, files.maps)?,
             costs: from_toml(DataFiles::COSTS, files.costs)?,
         };
         data.economy.validate()?;
-        validate_buildings(&data.buildings)?;
+        validate_buildings(&data.buildings, &data.terrain)?;
         data.costs.validate()?;
+        validate_maps(&data)?;
         Ok(data)
     }
 }
@@ -177,7 +230,9 @@ impl GameData {
         tables.validate(&source)?;
         Ok(GameData {
             economy: source.economy,
+            terrain: source.terrain,
             buildings: source.buildings,
+            maps: source.maps,
             tables,
         })
     }
@@ -214,7 +269,7 @@ impl Economy {
     }
 }
 
-fn validate_buildings(buildings: &Buildings) -> Result<(), DataError> {
+fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), DataError> {
     let file = DataFiles::BUILDINGS;
     if buildings.is_empty() {
         return Err(DataError::new(file, "", "has no buildings"));
@@ -222,6 +277,12 @@ fn validate_buildings(buildings: &Buildings) -> Result<(), DataError> {
     for (id, building) in buildings {
         let field = |name: &str| format!("{id}.{name}");
         check_cost(file, &field("cost"), &building.cost)?;
+        if building.terrain.is_empty() {
+            return Err(DataError::new(file, field("terrain"), "must not be empty"));
+        }
+        for wanted in &building.terrain {
+            check_terrain(file, &field("terrain"), wanted, terrain)?;
+        }
         match (&building.produces_per_second, building.capacity) {
             (Some(rate), None) => {
                 check_rate(file, &field("produces_per_second"), rate)?;
@@ -270,6 +331,15 @@ impl Costs {
 }
 
 impl Tables {
+    /// Cost of the next claim, or `None` past the end of the table.
+    pub fn claim_cost(&self, claims_made: usize) -> Option<PerResource<Amount>> {
+        let entry = |table: &[i64]| Amount::from_micros(*table.get(claims_made)?);
+        Some(PerResource {
+            timber: entry(&self.claim.timber)?,
+            stone: entry(&self.claim.stone)?,
+        })
+    }
+
     /// Catches tables that were edited by hand or clearly belong to other
     /// data. `cargo xtask tables --check` is what proves they are up to date.
     fn validate(&self, source: &SourceData) -> Result<(), DataError> {
@@ -307,6 +377,49 @@ impl Tables {
         }
         Ok(())
     }
+}
+
+fn validate_maps(data: &SourceData) -> Result<(), DataError> {
+    let file = DataFiles::MAPS;
+    if data.maps.is_empty() {
+        return Err(DataError::new(file, "", "has no maps"));
+    }
+    for (id, map) in &data.maps {
+        let field = |name: &str| format!("{id}.{name}");
+        if map.tiles < 2 {
+            return Err(DataError::new(file, field("tiles"), "must be at least 2"));
+        }
+        // The core is free.
+        if map.tiles - 1 > data.costs.claim.max_claims {
+            let problem = "needs more claims than claim.max_claims in costs.toml";
+            return Err(DataError::new(file, field("tiles"), problem));
+        }
+        check_terrain(
+            file,
+            &field("core_terrain"),
+            &map.core_terrain,
+            &data.terrain,
+        )?;
+        for wanted in map.mix.keys() {
+            check_terrain(file, &field("mix"), wanted, &data.terrain)?;
+        }
+        if map.mix.values().all(|&weight| weight == 0) {
+            return Err(DataError::new(
+                file,
+                field("mix"),
+                "must have a weight above 0",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn check_terrain(file: &str, field: &str, id: &str, terrain: &Terrains) -> Result<(), DataError> {
+    if terrain.contains_key(id) {
+        return Ok(());
+    }
+    let problem = format!("`{id}` is not in terrain.toml");
+    Err(DataError::new(file, field, problem))
 }
 
 fn check_cost(file: &str, field: &str, cost: &PerResource<Amount>) -> Result<(), DataError> {

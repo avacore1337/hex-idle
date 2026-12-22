@@ -1,18 +1,22 @@
 # A building has either `produces_per_second` or `capacity`.
+# `terrain` lists where it can stand.
 # `cost` and `capacity` are for level 1; costs.toml says how they grow.
 # After changing them, run `cargo xtask tables`.
 
 [lumber_camp]
 name = "Lumber camp"
+terrain = ["forest"]
 cost = { timber = "15", stone = "5" }
 produces_per_second = { timber = "1.0", stone = "0" }
 
 [quarry]
 name = "Quarry"
+terrain = ["rich_mountain"]
 cost = { timber = "10", stone = "12" }
 produces_per_second = { timber = "0", stone = "0.7" }
 
 [warehouse]
 name = "Warehouse"
+terrain = ["plains", "mountain"]
 cost = { timber = "18", stone = "12" }
 capacity = "80"

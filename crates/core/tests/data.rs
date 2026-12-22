@@ -4,6 +4,8 @@ use hex_core::{Amount, DataError, DataFiles, GameData, PerResource};
 
 const ECONOMY: &str = include_str!("../../../data/economy.toml");
 const BUILDINGS: &str = include_str!("../../../data/buildings.toml");
+const TERRAIN: &str = include_str!("../../../data/terrain.toml");
+const MAPS: &str = include_str!("../../../data/maps.toml");
 const COSTS: &str = include_str!("../../../data/costs.toml");
 const TABLES: &str = include_str!("../../../data/tables.toml");
 
@@ -19,6 +21,8 @@ fn load_with(file: &str, from: &str, to: &str) -> Result<GameData, DataError> {
     GameData::parse(DataFiles {
         economy: &edit(DataFiles::ECONOMY, ECONOMY),
         buildings: &edit(DataFiles::BUILDINGS, BUILDINGS),
+        terrain: &edit(DataFiles::TERRAIN, TERRAIN),
+        maps: &edit(DataFiles::MAPS, MAPS),
         costs: &edit(DataFiles::COSTS, COSTS),
         tables: &edit(DataFiles::TABLES, TABLES),
     })
@@ -181,6 +185,36 @@ fn rejects_bad_values() {
         "claim.max_claims",
         "above 0",
     );
+}
+
+#[test]
+fn rejects_bad_maps_and_terrain() {
+    let maps = DataFiles::MAPS;
+    assert_error(maps, "tiles = 61", "tiles = 1", "first.tiles", "at least 2");
+    assert_error(
+        maps,
+        "tiles = 61",
+        "tiles = 102",
+        "first.tiles",
+        "max_claims",
+    );
+    assert!(load_with(maps, "tiles = 61", "tiles = 101").is_ok());
+    assert_error(maps, "seed = 1", "seed = -1", "first.seed", "invalid value");
+    assert_error(
+        maps,
+        "\"plains\"",
+        "\"lava\"",
+        "first.core_terrain",
+        "`lava`",
+    );
+    assert_error(maps, "water = 5", "lava = 5", "first.mix", "`lava`");
+    let mix = "{ plains = 35, forest = 30, rich_mountain = 20, mountain = 10, water = 5 }";
+    assert_error(maps, mix, "{ plains = 0 }", "first.mix", "above 0");
+
+    let buildings = DataFiles::BUILDINGS;
+    let field = "lumber_camp.terrain";
+    assert_error(buildings, "[\"forest\"]", "[\"lava\"]", field, "`lava`");
+    assert_error(buildings, "[\"forest\"]", "[]", field, "empty");
 }
 
 #[test]

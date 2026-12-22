@@ -1,20 +1,105 @@
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::Path;
 use std::process::ExitCode;
 
-/// Usage: hex-sim [data folder]
+use hex_core::{GameData, Hex, Map, generate};
+
+const USAGE: &str = "usage: hex-sim <command>, from the project folder
+
+  check [data folder]     validate the game data
+  map <id> [seed]...      print a map, by default with its own seed";
+
 fn main() -> ExitCode {
-    let dir = std::env::args_os()
-        .nth(1)
-        .map_or_else(|| PathBuf::from("data"), PathBuf::from);
-    match hex_sim::load_data(&dir) {
-        Ok(data) => {
-            let names: Vec<_> = data.buildings.values().map(|b| b.name.as_str()).collect();
-            println!("Data is valid. Buildings: {}", names.join(", "));
-            ExitCode::SUCCESS
-        }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = match args[..] {
+        ["check"] => check("data"),
+        ["check", dir] => check(dir),
+        ["map", id, ref seeds @ ..] => print_maps(id, seeds),
+        _ => Err(USAGE.to_owned()),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("error: {error}");
+            eprintln!("{error}");
             ExitCode::FAILURE
         }
     }
+}
+
+fn load(dir: &str) -> Result<GameData, String> {
+    hex_sim::load_data(Path::new(dir)).map_err(|e| format!("error: {e}"))
+}
+
+fn check(dir: &str) -> Result<(), String> {
+    load(dir)?;
+    println!("{dir} is valid");
+    Ok(())
+}
+
+fn print_maps(id: &str, seeds: &[&str]) -> Result<(), String> {
+    let data = load("data")?;
+    let spec = data
+        .maps
+        .get(id)
+        .ok_or_else(|| format!("error: there is no map called `{id}`"))?;
+    let mut seeds = seeds
+        .iter()
+        .map(|s| s.parse().map_err(|_| format!("error: `{s}` is not a seed")))
+        .collect::<Result<Vec<u32>, _>>()?;
+    if seeds.is_empty() {
+        seeds.push(spec.seed);
+    }
+    for seed in seeds {
+        println!("{id}, seed {seed}\n\n{}", draw(&generate(spec, seed)));
+    }
+
+    let mut counts = BTreeMap::new();
+    for terrain in generate(spec, spec.seed).values() {
+        *counts.entry(terrain.clone()).or_insert(0) += 1;
+    }
+    println!("## core");
+    for (terrain, count) in counts {
+        println!(
+            "{} {} ×{count}",
+            short(&terrain),
+            data.terrain[&terrain].name
+        );
+    }
+    Ok(())
+}
+
+/// The first two letters of a terrain id.
+fn short(terrain: &str) -> String {
+    terrain.chars().take(2).collect()
+}
+
+/// Rows are `r`. Each row is shifted half a tile from the one above.
+fn draw(map: &Map) -> String {
+    let column = |hex: &Hex| 2 * hex.q + hex.r;
+    let left = map.keys().map(column).min().unwrap_or(0);
+    let mut rows: BTreeMap<i32, BTreeMap<i32, String>> = BTreeMap::new();
+    for (hex, terrain) in map {
+        let label = if *hex == Hex::CENTRE {
+            "##".to_owned()
+        } else {
+            short(terrain)
+        };
+        rows.entry(hex.r)
+            .or_default()
+            .insert(column(hex) - left, label);
+    }
+    let mut out = String::new();
+    for row in rows.values() {
+        let mut next = 0;
+        for (&column, label) in row {
+            for _ in next..column {
+                out.push_str("  ");
+            }
+            out.push_str(label);
+            next = column + 1;
+        }
+        out.push('\n');
+    }
+    out
 }

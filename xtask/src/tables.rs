@@ -33,6 +33,8 @@ fn read(file: &str) -> Result<String> {
 fn generate() -> Result<String> {
     let source = SourceData::parse(DataFiles {
         economy: &read(DataFiles::ECONOMY)?,
+        terrain: &read(DataFiles::TERRAIN)?,
+        maps: &read(DataFiles::MAPS)?,
         buildings: &read(DataFiles::BUILDINGS)?,
         costs: &read(DataFiles::COSTS)?,
         tables: "",

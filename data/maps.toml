@@ -1,0 +1,15 @@
+# `tiles` includes the core. The other tiles are shared out by the weights in
+# `mix`, then shuffled using `seed`. To look at a layout, or try other seeds:
+#   cargo run -p hex-sim -- map first 1 2 3
+
+[first]
+tiles = 61
+seed = 1
+core_terrain = "plains"
+mix = { plains = 35, forest = 30, rich_mountain = 20, mountain = 10, water = 5 }
+
+[test]
+tiles = 20
+seed = 1
+core_terrain = "plains"
+mix = { plains = 7, forest = 6, rich_mountain = 3, mountain = 2, water = 1 }

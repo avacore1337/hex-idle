@@ -1,0 +1,16 @@
+# buildings.toml says which terrain each building accepts.
+
+[plains]
+name = "Plains"
+
+[forest]
+name = "Forest"
+
+[mountain]
+name = "Bare mountain"
+
+[rich_mountain]
+name = "Mountain with stone"
+
+[water]
+name = "Water"

@@ -22,6 +22,11 @@ impl Amount {
         self.0
     }
 
+    /// Zero if `other` is larger.
+    pub fn saturating_sub(self, other: Amount) -> Amount {
+        Amount((self.0 - other.0).max(0))
+    }
+
     /// Parses a plain decimal such as `"15"` or `"0.75"` exactly.
     pub fn parse(text: &str) -> Result<Amount, String> {
         let invalid = || format!("`{text}` is not a plain decimal such as \"1.5\"");

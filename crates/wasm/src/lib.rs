@@ -4,6 +4,8 @@ use hex_core::{DataError, DataFiles, GameData};
 
 const FILES: DataFiles = DataFiles {
     economy: include_str!("../../../data/economy.toml"),
+    terrain: include_str!("../../../data/terrain.toml"),
+    maps: include_str!("../../../data/maps.toml"),
     buildings: include_str!("../../../data/buildings.toml"),
     costs: include_str!("../../../data/costs.toml"),
     tables: include_str!("../../../data/tables.toml"),

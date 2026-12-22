@@ -14,6 +14,8 @@ pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
     };
     GameData::parse(DataFiles {
         economy: &read(DataFiles::ECONOMY)?,
+        terrain: &read(DataFiles::TERRAIN)?,
+        maps: &read(DataFiles::MAPS)?,
         buildings: &read(DataFiles::BUILDINGS)?,
         costs: &read(DataFiles::COSTS)?,
         tables: &read(DataFiles::TABLES)?,
