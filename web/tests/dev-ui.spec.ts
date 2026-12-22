@@ -57,6 +57,26 @@ test("time runs at the chosen speed and stops when paused", async ({ page }) => 
   await expect(tick).toHaveText(stopped ?? "")
 })
 
+test("time passing leaves the dev panel's controls alone", async ({ page }) => {
+  // Or open dropdowns flicker.
+  await page.evaluate(() => {
+    const observer = new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        const element = target instanceof Element ? target : target.parentElement
+        if (element?.closest("select, button, input")) document.body.dataset.touched = "yes"
+      }
+    })
+    const panel = document.querySelector("aside")
+    if (!panel) throw new Error("there is no dev panel")
+    observer.observe(panel, { subtree: true, childList: true, attributes: true, characterData: true })
+  })
+  const tick = page.locator("dt:text-is('Tick') + dd")
+  const before = Number(await tick.textContent())
+  await button(page, "+1 min").click()
+  await expect(tick).toHaveText(String(before + 600))
+  await expect(page.locator("body")).not.toHaveAttribute("data-touched")
+})
+
 test("soft cap presets show the promised income", async ({ page }) => {
   for (const [preset, expected] of [
     ["at_cap", "100%"],

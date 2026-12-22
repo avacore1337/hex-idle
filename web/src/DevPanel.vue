@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue"
-import AmountList from "./AmountList.vue"
+// Nothing here may depend on the tick: a redraw makes open dropdowns flicker.
+// What changes with time belongs in DevClock and DevState.
+import { reactive, ref } from "vue"
+import DevClock from "./DevClock.vue"
+import DevState from "./DevState.vue"
 import * as game from "./game"
-import { choices, dispatch, freePurchases, inspection, selected, showPictures } from "./game"
-import { speed, speeds, view } from "./game"
+import { choices, dispatch, freePurchases, selected, showPictures, speed, speeds } from "./game"
 import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
 
-// Only whole seconds that have passed.
-const time = computed(() => game.duration(view.value.tick - (view.value.tick % 10)))
 
 const preset = ref(Object.keys(choices.presets)[0] ?? "")
 const map = ref("first")
@@ -44,7 +44,7 @@ async function show(value: string) {
     <label><input v-model="showPictures" type="checkbox" /> Pictures on the map</label>
 
     <fieldset>
-      <legend>Time: {{ time }}</legend>
+      <legend>Time: <DevClock /></legend>
       <div class="row">
         <button
           v-for="option in speeds"
@@ -157,23 +157,7 @@ async function show(value: string) {
 
     <fieldset>
       <legend>State</legend>
-      <dl>
-        <dt>Map</dt>
-        <dd>{{ inspection.map }}, seed {{ inspection.seed }}</dd>
-        <dt>Tick</dt>
-        <dd>{{ view.tick }}</dd>
-        <dt>Hash</dt>
-        <dd>{{ inspection.state_hash }}</dd>
-        <dt>Cheated</dt>
-        <dd>{{ inspection.cheated ? "yes" : "no" }}</dd>
-        <dt>Produced</dt>
-        <dd><AmountList :amounts="inspection.total_produced" total /></dd>
-        <dt>Next claim</dt>
-        <dd>
-          <AmountList v-if="view.claim_cost" :amounts="view.claim_cost" />
-          <template v-else>nothing left</template>
-        </dd>
-      </dl>
+      <DevState />
     </fieldset>
   </aside>
 </template>
