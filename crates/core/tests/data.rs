@@ -428,9 +428,9 @@ fn rejects_upgrades_that_make_no_sense() {
         ),
         (
             "at = \"2,-1\"",
-            "at = \"3,-1\"",
+            "at = \"5,-1\"",
             "mountain_quarry.at",
-            "next to",
+            "1 or 2 steps",
         ),
         (
             "at = \"2,-1\"",

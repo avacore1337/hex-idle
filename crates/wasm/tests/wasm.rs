@@ -50,10 +50,10 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
     assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));
 
-    // The first run has to last until core level 3, which takes a cheat here.
+    // The first run has to be worth 3 relics, which takes a cheat here.
     let sail = r#"{"type":"set_sail"}"#;
     let start = r#"{"type":"start_run","map":"first"}"#;
-    assert!(game.dispatch(sail)?.contains(r#""type":"core_too_low""#));
+    assert!(game.dispatch(sail)?.contains(r#""type":"too_few_relics""#));
     let not_ended = r#""problem":{"type":"run_not_ended"}"#;
     assert!(game.shrine()?.contains(not_ended));
     let cheat = r#"{"type":"cheat","cheat":{"type":"set_core_level","level":3}}"#;

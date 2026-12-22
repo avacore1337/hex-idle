@@ -28,6 +28,7 @@ export type Reason =
   | { type: "not_enough_relics"; missing: number }
   | { type: "too_far"; core_level: number }
   | { type: "core_too_low"; core_level: number }
+  | { type: "too_few_relics"; needed: number }
   | {
       type:
         | "hidden"
@@ -64,6 +65,8 @@ export interface View {
   relics: {
     /** From earlier runs, not spent yet. */
     owned: number
+  /** How many a run must give before it can end. */
+  needed: number
     /** What setting sail now would add. */
     from_churches: number
     from_ruins: number
@@ -141,6 +144,7 @@ export interface ForBuilding {
 /** What one level of an upgrade adds. Has exactly one of these. */
 export interface Effect {
   unlock?: string
+  map?: string
   terrain?: ExtraTerrain
   income?: Record<Resource, number>
   storage?: number
@@ -181,7 +185,7 @@ export interface Shrine {
   /** Only those within reach. */
   upgrades: Record<string, Upgrade>
   /** All bought upgrades together. */
-  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "discount" | "boost">> & {
+  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "discount" | "boost">> & {
     /** By building id. */
     discount: Record<string, number>
     boost: Record<string, number>
@@ -190,6 +194,8 @@ export interface Shrine {
   }
   /** For `start_run`. */
   next_map: string
+  /** Names of the maps that can be chosen, by id. */
+  maps: Record<string, string>
   /** By terrain. `needs` is the upgrade that must be bought first. */
   fits: Record<string, { building: string; needs: string | null }[]>
 }

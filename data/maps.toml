@@ -6,7 +6,10 @@
 # To look at a layout, or try other seeds:
 #   cargo run -p hex-sim -- map first 1 2 3
 
+# Players can only choose maps with a `name`.
+
 [first]
+name = "Home island"
 tiles = 127
 seed = 1
 core_terrain = "plains"
@@ -31,6 +34,35 @@ forested_hills = 12
 rich_mountain = 10
 mountain = 8
 water = 10
+
+# The goal of the first wave, and only a starting point: later it also has the
+# second resource. The Sea chart in upgrades.toml leads here.
+[coast]
+name = "The coast"
+tiles = 127
+seed = 1
+core_terrain = "plains"
+fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins" }
+start = ["1,-1", "0,-1", "1,0"]
+rings = [
+    ["plains", "forest", "hills", "plains", "water", "fields"],
+    [
+        "plains", "forest", "plains",
+        "forested_hills", "hills", "fields",
+        "rich_mountain", "plains", "water",
+        "water", "plains", "water",
+    ],
+]
+
+[coast.mix]
+plains = 20
+fields = 14
+forest = 14
+hills = 8
+forested_hills = 6
+rich_mountain = 5
+mountain = 3
+water = 30
 
 [test]
 tiles = 20

@@ -12,6 +12,10 @@ pub const DAY: u64 = 24 * HOUR;
 
 /// How long a careless player looks around before buying something, at most.
 const CARELESS_PAUSE: u32 = 60 * TICKS_PER_SECOND as u32;
+/// How long a casual player stays each time.
+const VISIT: u64 = 20 * MINUTE;
+/// Relics come in slowly enough to sail below this share of the best rate.
+const SLOWING: f64 = 0.9;
 /// Even a quick player needs a moment for each purchase.
 const CLICK: u64 = 2 * TICKS_PER_SECOND as u64;
 /// A resource without income would make everything that needs it look endless.
@@ -34,16 +38,25 @@ pub enum Style {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Presence {
     Always,
-    /// Plays the first hour, then only looks in three times a day.
+    /// Plays the first hour, then looks in three times a day for a while.
     ThreeVisits,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sailing {
+    Never,
+    /// After this long, once it is allowed.
+    Every(u64),
+    /// Once relics come in more slowly than before, unless the next level of
+    /// the core is near. Stops for good once this upgrade is bought.
+    Towards(&'static str),
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct Plan {
     pub style: Style,
     pub presence: Presence,
-    /// Sets sail after this long, once there is a relic to collect.
-    pub run_length: Option<u64>,
+    pub sailing: Sailing,
     /// How long it plays in total, over all runs.
     pub ticks: u64,
 }
@@ -96,6 +109,8 @@ pub struct Log {
     /// What stands at the end of the last run, and on how many tiles.
     pub buildings: BTreeMap<String, usize>,
     pub tiles: usize,
+    /// When the upgrade it plays towards was bought, over all runs.
+    pub finished: Option<u64>,
 }
 
 impl Log {
@@ -130,6 +145,12 @@ struct Bot<'a> {
     run: u32,
     /// Ticks in the runs before this one.
     before: u64,
+    /// The most relics per tick at any time in this run.
+    best_rate: f64,
+    /// The highest core level in the runs before.
+    best_core: u16,
+    /// Whether the player is looking.
+    here: bool,
     log: Log,
 }
 
@@ -157,6 +178,9 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         random: Random(choices),
         run: 1,
         before: 0,
+        best_rate: 0.0,
+        best_core: 1,
+        here: true,
         log: Log::default(),
     };
     bot.sample();
@@ -179,15 +203,15 @@ impl Bot<'_> {
     }
 
     fn is_over(&self) -> bool {
-        self.now() >= self.plan.ticks
+        self.now() >= self.plan.ticks || self.log.finished.is_some()
     }
 
     fn play_until(&mut self, storage: f64, end: u64) {
-        while self.now() < end {
+        while self.now() < end && !self.is_over() {
             match self.goal(storage) {
                 Some(action) => {
                     let run = self.run;
-                    while self.now() < end && self.run == run {
+                    while self.now() < end && !self.is_over() && self.run == run {
                         if self.buy(&action) {
                             self.wait(CLICK);
                             break;
@@ -206,8 +230,10 @@ impl Bot<'_> {
     fn look_in(&mut self, storage: f64) {
         self.play_until(storage, HOUR.min(self.plan.ticks));
         // Morning, midday and evening. The first hour was in the evening.
+        let mut next = HOUR;
         for pause in [11, 5, 8].into_iter().cycle() {
-            let next = self.now() + pause * HOUR;
+            self.here = false;
+            next += pause * HOUR;
             while self.now() < next && !self.is_over() {
                 self.wait(next - self.now());
             }
@@ -215,9 +241,8 @@ impl Bot<'_> {
                 return;
             }
             let before = self.log.events.len();
-            while let Some(action) = self.affordable_goal(storage) {
-                self.buy(&action);
-            }
+            self.here = true;
+            self.play_until(storage, self.now() + VISIT);
             self.log.visits.push(self.log.events.len() - before);
         }
     }
@@ -282,16 +307,38 @@ impl Bot<'_> {
             .advance(u32::try_from(step).expect("at most a minute"));
         if self.game.tick().is_multiple_of(MINUTE) && step > 0 {
             let relics = self.sample();
-            let can_sail = relics > 0 && self.game.check(&Action::SetSail).is_ok();
-            if can_sail
-                && self
-                    .plan
-                    .run_length
-                    .is_some_and(|length| self.game.tick() >= length)
-            {
+            if self.here && self.wants_to_sail(relics) {
                 self.sail(relics);
             }
         }
+    }
+
+    fn wants_to_sail(&mut self, relics: u32) -> bool {
+        let tick = self.game.tick();
+        let rate = f64::from(relics) / tick.max(1) as f64;
+        self.best_rate = self.best_rate.max(rate);
+        if relics == 0 || self.game.check(&Action::SetSail).is_err() {
+            return false;
+        }
+        match self.plan.sailing {
+            Sailing::Never => false,
+            Sailing::Every(length) => tick >= length,
+            Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
+        }
+    }
+
+    /// Whether saving for the core takes less than a quarter of the run so far.
+    /// For a level never reached before, a player is willing to wait longer.
+    fn core_is_near(&self) -> bool {
+        let tile = Hex::CENTRE;
+        let level = self.game.view().core.level + 1;
+        let share = if level > self.best_core { 0.5 } else { 0.25 };
+        self.game
+            .preview(&Action::Upgrade { tile })
+            .is_some_and(|preview| {
+                let seconds = longest(&preview.cost, &preview.before.income_per_second);
+                seconds * TICKS_PER_SECOND as f64 <= self.game.tick() as f64 * share
+            })
     }
 
     fn sample(&mut self) -> u32 {
@@ -315,23 +362,37 @@ impl Bot<'_> {
     fn sail(&mut self, relics: u32) {
         let possible = "nothing else happens between runs";
         let ticks = self.game.tick();
+        self.best_core = self.best_core.max(self.game.view().core.level);
         self.game.dispatch(Action::SetSail).expect(possible);
         self.log.sailed.push(EndedRun { ticks, relics });
         self.before += ticks;
         while let Some(upgrade) = self.next_upgrade() {
+            let is_goal = matches!(self.plan.sailing, Sailing::Towards(goal) if goal == upgrade);
             self.buy(&Action::BuyUpgrade { upgrade });
+            if is_goal {
+                self.log.finished = Some(self.before);
+                return;
+            }
         }
         let map = self.game.map_id().to_owned();
         self.game
             .dispatch(Action::StartRun { map })
             .expect(possible);
         self.run += 1;
+        self.best_rate = 0.0;
         self.sample();
     }
 
     /// The cheapest one, or any if the player is careless.
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
+        if let Sailing::Towards(goal) = self.plan.sailing
+            && let Some(upgrade) = shrine.upgrades.get(goal)
+            && !matches!(upgrade.problem, Some(hex_core::Reason::CoreTooLow { .. }))
+        {
+            // Only the price is missing, so save for it.
+            return upgrade.affordable.then(|| goal.to_owned());
+        }
         let mut options: Vec<(u32, String)> = Vec::new();
         for (id, upgrade) in shrine.upgrades {
             if let (true, None, Some(cost)) = (upgrade.affordable, upgrade.problem, upgrade.cost) {
@@ -364,25 +425,11 @@ impl Bot<'_> {
         ((seconds * TICKS_PER_SECOND as f64) as u64).clamp(TICKS_PER_SECOND as u64, MINUTE)
     }
 
-    fn affordable_goal(&self, storage: f64) -> Option<Action> {
-        self.choose(storage, true)
-    }
-
     /// What to buy next, even if that means waiting.
     fn goal(&self, storage: f64) -> Option<Action> {
-        self.choose(storage, false)
-    }
-
-    fn choose(&self, storage: f64, only_affordable: bool) -> Option<Action> {
         let view = self.game.view();
         let options = Options::new(self.data, &self.game, &view);
-        let allowed = |option: &&Choice| {
-            if only_affordable {
-                self.game.check(&option.action).is_ok()
-            } else {
-                option.fill <= REACH
-            }
-        };
+        let allowed = |option: &&Choice| option.fill <= REACH;
 
         let elapsed = self.game.tick() as f64 / TICKS_PER_SECOND as f64;
         let patience = (elapsed * PATIENCE).max(LEAST_PATIENCE);

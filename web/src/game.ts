@@ -196,7 +196,7 @@ const missingText = (missing: Cost) =>
     .map(([resource, value]) => `${amount(value, true)} ${resource}`)
     .join(", ")
 
-const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "too_far" | "core_too_low">, string> = {
+const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "too_far" | "core_too_low" | "too_few_relics">, string> = {
   hidden: "This tile is hidden.",
   already_owned: "You already own this.",
   not_owned: "You don't own this tile.",
@@ -227,7 +227,9 @@ export function describe(reason: Reason): string {
     case "too_far":
       return `Too far away. Needs core level ${reason.core_level}.`
     case "core_too_low":
-      return `A ship comes once your core is level ${reason.core_level}.`
+      return `Reach core level ${reason.core_level} first.`
+    case "too_few_relics":
+      return `A ship comes once this run is worth ${reason.needed} relics.`
     default:
       return reasons[reason.type]
   }

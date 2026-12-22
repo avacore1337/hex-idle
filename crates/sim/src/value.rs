@@ -8,7 +8,7 @@ use std::thread;
 
 use hex_core::{Action, Cheat, Game, GameData, Hex};
 
-use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Style, play_from};
+use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sailing, Style, play_from};
 
 type Levels = BTreeMap<String, u16>;
 
@@ -125,8 +125,9 @@ fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
     let mut act = |action| {
         game.dispatch(action).expect(possible);
     };
-    // Someone without relics or upgrades can't sail yet.
-    let cheat = Cheat::SetRelics { relics: 1 };
+    // Which makes the run worth enough to end it.
+    let level = u16::try_from(data.economy.core_levels.len()).unwrap_or(u16::MAX);
+    let cheat = Cheat::SetCoreLevel { level };
     act(Action::Cheat { cheat });
     act(Action::SetSail);
     for (upgrade, &level) in levels {
@@ -168,7 +169,7 @@ fn average(data: &GameData, game: &Game, ticks: u64) -> Times {
         let plan = Plan {
             style: Style::Planner { storage },
             presence: Presence::Always,
-            run_length: None,
+            sailing: Sailing::Never,
             ticks,
         };
         let log = play_from(data, game.clone(), plan);

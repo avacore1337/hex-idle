@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use hex_core::GameData;
-use hex_sim::bots::{DAY, HOUR, Plan, Presence, Style, play};
+use hex_sim::bots::{DAY, HOUR, Plan, Presence, Sailing, Style, play};
 
 fn data() -> GameData {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/golden/data");
@@ -30,7 +30,7 @@ fn a_casual_player_only_buys_during_visits() {
     let plan = Plan {
         style: Style::Planner { storage: 0.5 },
         presence: Presence::ThreeVisits,
-        run_length: None,
+        sailing: Sailing::Never,
         ticks: DAY,
     };
     let log = play(&data(), "first", plan);
@@ -48,7 +48,7 @@ fn nobody_waits_for_something_that_never_comes() {
     let plan = Plan {
         style: Style::Planner { storage: 8.0 },
         presence: Presence::Always,
-        run_length: None,
+        sailing: Sailing::Never,
         ticks: 6 * HOUR,
     };
     let log = play(&data, "first", plan);
@@ -61,7 +61,7 @@ fn sailing_starts_a_new_run() {
     let plan = Plan {
         style: Style::Careless { choices: 1 },
         presence: Presence::Always,
-        run_length: Some(HOUR),
+        sailing: Sailing::Every(HOUR),
         ticks: DAY / 2,
     };
     let log = play(&data(), "first", plan);

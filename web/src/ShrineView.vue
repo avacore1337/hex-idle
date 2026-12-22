@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import centre from "./art/icon-shrine.webp"
 import { effectLines } from "./effects"
-import { dispatch, freePurchases, shrine, view, visiting } from "./game"
+import { describe, dispatch, freePurchases, shrine, view, visiting } from "./game"
 import { icon, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
@@ -15,12 +15,12 @@ function place(at: string) {
 
 // Each arm has the colour of the first upgrade on it, by its place.
 const ARMS: Record<string, string> = {
-  "0,-1": "#5f9e4a",
-  "1,-1": "#8b9bb0",
-  "1,0": "#d9793b",
-  "0,1": "#b98a4e",
-  "-1,1": "#d6b93c",
-  "-1,0": "#a06fd8",
+  "0,-2": "#5f9e4a",
+  "2,-2": "#8b9bb0",
+  "2,0": "#d9793b",
+  "0,2": "#b98a4e",
+  "-2,2": "#d6b93c",
+  "-2,0": "#a06fd8",
 }
 const MIDDLE = "#ffc46b"
 /** The number of steps from the middle. */
@@ -35,8 +35,10 @@ function colour(id: string | null): string {
   return ARMS[upgrade.at] ?? colour(upgrade.requires)
 }
 
-const status = ({ cost, affordable }: Upgrade) =>
-  cost === null ? "complete" : affordable ? "affordable" : "expensive"
+const status = ({ cost, affordable, problem }: Upgrade) =>
+  cost === null
+    ? "complete"
+    : affordable && problem?.type !== "core_too_low" ? "affordable" : "expensive"
 
 const canBuy = ({ problem }: Upgrade) =>
   !problem || (freePurchases.value && problem.type === "not_enough_relics")
@@ -64,8 +66,13 @@ const nodes = computed(() => {
 const shownId = ref("")
 const shown = computed(() => nodes.value.find(({ id }) => id === shownId.value))
 
+// Buying can make the tree smaller, which moves it away under the mouse. The
+// details of what was bought stay then.
+let moved = false
 function hover(event: PointerEvent, id: string) {
-  if (event.pointerType === "mouse") shownId.value = id
+  if (event.pointerType !== "mouse") return
+  if (id || !moved) shownId.value = id
+  moved = false
 }
 
 // Without a mouse, the first tap only shows the details and the second one
@@ -83,7 +90,9 @@ function onClick(id: string, buyable: boolean) {
   tap = null
   shownId.value = id
   if (!buys || !buyable) return
+  const before = reach.value
   dispatch({ type: "buy_upgrade", upgrade: id })
+  moved = reach.value !== before
   bought.value = { id, count: bought.value.count + 1 }
 }
 
@@ -96,6 +105,14 @@ const reach = computed(() => {
 })
 
 const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id))
+
+/** The buttons that start a run, by map. */
+const starts = computed(() => {
+  const { maps, next_map } = shrine.value
+  const names = Object.entries(maps)
+  if (names.length < 2) return { [next_map]: "Start a new run" }
+  return Object.fromEntries(names.map(([id, name]) => [id, `Start on ${name}`]))
+})
 
 const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
 </script>
@@ -117,13 +134,16 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <span class="complete">Complete</span>
         </p>
       </div>
-      <button
-        v-if="view.ended"
-        class="go"
-        @click="dispatch({ type: 'start_run', map: shrine.next_map })"
-      >
-        Start a new run
-      </button>
+      <div v-if="view.ended" class="row">
+        <button
+          v-for="(name, map) in starts"
+          :key="map"
+          class="go"
+          @click="dispatch({ type: 'start_run', map })"
+        >
+          {{ name }}
+        </button>
+      </div>
       <button v-else @click="visiting = false">Back to the map</button>
     </header>
 
@@ -192,6 +212,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <template v-else>
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
           </template>
+          <p v-if="shown.problem?.type === 'core_too_low'">{{ describe(shown.problem) }}</p>
           <p v-if="shown.hints.length > 0">Opens up more</p>
           <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
         </div>

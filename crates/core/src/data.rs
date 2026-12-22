@@ -127,9 +127,25 @@ pub struct Economy {
     pub sight: u32,
     /// The first one is what every run starts with.
     pub core_levels: Vec<CoreLevel>,
-    /// The core level that the very first run needs before it can end.
     #[serde(default)]
-    pub first_sail_core_level: u16,
+    pub sail: SailMinimum,
+}
+
+/// How many relics a run must be worth before it can end.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SailMinimum {
+    pub first: u32,
+    /// Added every time.
+    pub more: u32,
+    pub most: u32,
+}
+
+impl SailMinimum {
+    pub(crate) fn after(&self, sailed: u32) -> u32 {
+        let needed = self.first.saturating_add(self.more.saturating_mul(sailed));
+        needed.min(self.most)
+    }
 }
 
 /// What the core does at one level. Replaces what the level before did.
@@ -196,6 +212,9 @@ pub type Maps = BTreeMap<String, MapSpec>;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapSpec {
+    /// Players can only choose maps with a name.
+    #[serde(default)]
+    pub name: Option<String>,
     /// Includes the core.
     pub tiles: u16,
     pub seed: u32,
@@ -366,6 +385,7 @@ impl SourceData {
             &data.buildings,
             &data.terrain,
             &data.economy,
+            &data.maps,
         )?;
         data.costs.validate()?;
         validate_maps(&data)?;
@@ -414,8 +434,8 @@ impl Economy {
             // Then nothing could ever be claimed.
             return Err(err("sight", "must be at least 1"));
         }
-        if usize::from(self.first_sail_core_level) > self.core_levels.len() {
-            return Err(err("first_sail_core_level", "is above the highest level"));
+        if self.sail.most < self.sail.first {
+            return Err(err("sail.most", "must be at least `first`"));
         }
         let Some(first) = self.core_levels.first() else {
             return Err(err("core_levels", "must have at least one level"));

@@ -13,9 +13,9 @@ const earned = computed(() => {
 
 const asking = ref(false)
 
-/** Why the first run can't end yet. */
+/** Why this run can't end yet. */
 const tooEarly = computed(() => {
-  void [view.value.core.level, shrine.value]
+  void [earned.value, shrine.value]
   const result = check({ type: "set_sail" })
   return "Err" in result ? describe(result.Err) : ""
 })

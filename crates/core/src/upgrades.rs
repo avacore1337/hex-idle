@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::data::{Buildings, Economy, Terrains};
+use crate::data::{Buildings, Economy, Maps, Terrains};
 use crate::income::percent_of;
 use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
 
@@ -23,6 +23,9 @@ pub struct Upgrade {
     pub costs: Vec<u32>,
     /// What each level adds.
     pub effect: Effect,
+    /// The core must have had this level in some run. 0 if it doesn't matter.
+    #[serde(default)]
+    pub core_level: u16,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,6 +34,8 @@ pub enum Effect {
     /// A building that can't be built without this.
     Unlock(String),
     Terrain(ExtraTerrain),
+    /// A map that can't be chosen without this.
+    Map(String),
     /// In percent, on all income of a resource.
     Income(PerResource<u32>),
     /// In percent, on buildings that only store.
@@ -96,7 +101,7 @@ impl Effect {
     fn times(&self, levels: u16) -> Effect {
         let times = |value: u32| value.saturating_mul(levels.into());
         match self {
-            Effect::Unlock(_) | Effect::Terrain(_) => self.clone(),
+            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) => self.clone(),
             Effect::Income(percent) => Effect::Income(percent.zip(percent, |p, _| times(p))),
             Effect::Storage(percent) => Effect::Storage(times(*percent)),
             Effect::StartingStock(stock) => {
@@ -148,6 +153,8 @@ impl Bonuses {
             Effect::Terrain(extra) => {
                 self.terrain.insert(extra.clone());
             }
+            // The shrine lists the maps themselves.
+            Effect::Map(_) => {}
             Effect::Income(percent) => {
                 self.income = self.income.zip(percent, u32::saturating_add);
             }
@@ -187,6 +194,8 @@ pub struct Shrine {
     pub bonuses: Bonuses,
     /// The map of this run, or another one if it no longer exists.
     pub next_map: String,
+    /// The names of all maps that can be chosen now, by id.
+    pub maps: BTreeMap<String, String>,
     /// By terrain id. Buildings that can never stand there are left out.
     pub fits: BTreeMap<String, Vec<Fit>>,
 }
@@ -279,6 +288,11 @@ impl Game {
                 .filter_map(|(id, upgrade)| Some((id.clone(), view(id, upgrade)?)))
                 .collect(),
             bonuses: self.bonuses().clone(),
+            maps: maps
+                .iter()
+                .filter(|(id, _)| self.check_map(id).is_ok())
+                .filter_map(|(id, map)| Some((id.clone(), map.name.clone()?)))
+                .collect(),
             next_map: next.expect("the data has at least one map").0.clone(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
         }
@@ -323,6 +337,7 @@ pub(crate) fn validate(
     buildings: &Buildings,
     terrain: &Terrains,
     economy: &Economy,
+    maps: &Maps,
 ) -> Result<(), DataError> {
     let mut total = Bonuses::default();
     let mut taken = BTreeSet::new();
@@ -336,6 +351,9 @@ pub(crate) fn validate(
         }
         if u16::try_from(upgrade.costs.len()).is_err() {
             return err("costs", "has too many levels".into());
+        }
+        if usize::from(upgrade.core_level) > economy.core_levels.len() {
+            return err("core_level", "is above the highest level".into());
         }
         let mut next = upgrade.requires.as_ref();
         for _ in 0..=upgrades.len() {
@@ -351,12 +369,9 @@ pub(crate) fn validate(
         let parent = upgrade.requires.as_ref().map(|id| upgrades[id].at);
         // The central one is the shrine itself, and grows from nothing.
         let is_central = parent.is_none() && upgrade.at == Hex::CENTRE;
-        let next_to_parent = parent
-            .unwrap_or(Hex::CENTRE)
-            .neighbours()
-            .contains(&upgrade.at);
-        if !is_central && !next_to_parent {
-            return err("at", "isn't next to what it grows from".into());
+        let steps = parent.unwrap_or(Hex::CENTRE).distance(upgrade.at);
+        if !is_central && !(1..=2).contains(&steps) {
+            return err("at", "isn't 1 or 2 steps from what it grows from".into());
         }
         if !taken.insert(upgrade.at) {
             return err("at", "is already taken".into());
@@ -369,7 +384,10 @@ pub(crate) fn validate(
             Effect::Terrain(extra) if !terrain.contains_key(&extra.terrain) => {
                 "names an unknown terrain"
             }
-            Effect::Unlock(_) | Effect::Terrain(_) if !once => "can only have one level",
+            Effect::Map(map) if !maps.contains_key(map) => "names an unknown map",
+            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) if !once => {
+                "can only have one level"
+            }
             Effect::Discount(discount) if !known(&discount.building) => "names an unknown building",
             Effect::Boost(boost)
                 if buildings

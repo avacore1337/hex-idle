@@ -8,7 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
 use crate::{
-    Amount, Bonuses, CoreLevel, GameData, Hex, Map, PerResource, Ruins, RuinsPrize, Step, generate,
+    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Map, PerResource, Ruins, RuinsPrize, Step,
+    generate,
 };
 
 #[derive(Clone, Debug)]
@@ -36,9 +37,19 @@ pub(crate) struct Meta {
     pub(crate) relics: u32,
     /// Level by upgrade id. Never 0.
     pub(crate) upgrades: BTreeMap<String, u16>,
+    /// How often the player has set sail.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub(crate) sailed: u32,
+    /// The highest level of the core in any run. 0 until the first upgrade.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub(crate) best_core_level: u32,
     /// Whether dev cheats were ever used. Left out of normal saves.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cheated: bool,
+}
+
+fn is_zero(number: &u32) -> bool {
+    *number == 0
 }
 
 /// Replaced by a new one after setting sail.
@@ -142,9 +153,13 @@ pub enum Reason {
     Locked {
         upgrade: String,
     },
-    /// The first run can't end before the core has this level.
+    /// Some upgrades need a core that has once had this level.
     CoreTooLow {
         core_level: u16,
+    },
+    /// A run has to be worth this many relics before it can end.
+    TooFewRelics {
+        needed: u32,
     },
     /// The run has ended, and the next one hasn't started.
     RunEnded,
@@ -211,6 +226,8 @@ pub struct Diff {
 pub struct Relics {
     /// Not spent yet, from earlier runs.
     pub owned: u32,
+    /// How many a run must give before it can end.
+    pub needed: u32,
     /// What setting sail now gives for the churches themselves.
     pub from_churches: u32,
     /// What setting sail now gives for the ruins you claimed.
@@ -438,14 +455,13 @@ impl Game {
         Ok(cost)
     }
 
-    /// Someone who has never earned anything doesn't know yet what ending a run
-    /// is for, so it has to be worth it.
+    /// So that nobody ends a run before it is worth it, or does it again and
+    /// again for a few relics.
     fn check_sail(&self) -> Result<(), Reason> {
-        let meta = &self.state.meta;
-        let is_first = meta.relics == 0 && meta.upgrades.is_empty();
-        let core_level = self.data.economy.first_sail_core_level;
-        if is_first && self.state.run.core_level < core_level {
-            return Err(Reason::CoreTooLow { core_level });
+        let relics = self.relics();
+        let needed = relics.needed;
+        if relics.without_faith().saturating_add(relics.from_faith) < needed {
+            return Err(Reason::TooFewRelics { needed });
         }
         Ok(())
     }
@@ -484,10 +500,7 @@ impl Game {
             Action::BuyUpgrade { upgrade } => {
                 self.check_upgrade(upgrade).map(|()| PerResource::default())
             }
-            Action::StartRun { map } => match self.data.maps.get(map) {
-                Some(_) => Ok(PerResource::default()),
-                None => Err(Reason::UnknownMap),
-            },
+            Action::StartRun { map } => self.check_map(map).map(|()| PerResource::default()),
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
         }
@@ -594,7 +607,7 @@ impl Game {
                 self.with_neighbours(tile)
             }
             Action::Upgrade { tile: Hex::CENTRE } => {
-                self.state.run.core_level += 1;
+                self.set_core_level(self.state.run.core_level + 1);
                 Vec::new()
             }
             Action::Upgrade { tile } => {
@@ -615,6 +628,7 @@ impl Game {
                 let relics = self.relics();
                 let earned = relics.without_faith().saturating_add(relics.from_faith);
                 self.state.meta.relics = relics.owned.saturating_add(earned);
+                self.state.meta.sailed = self.state.meta.sailed.saturating_add(1);
                 self.state.run.ended = true;
                 Vec::new()
             }
@@ -664,7 +678,7 @@ impl Game {
                 Vec::new()
             }
             Cheat::SetCoreLevel { level } => {
-                self.state.run.core_level = level;
+                self.set_core_level(level);
                 Vec::new()
             }
             Cheat::SetFaith { faith } => {
@@ -747,6 +761,21 @@ impl Game {
         self.bonuses = Bonuses::new(&self.data.upgrades, upgrades);
     }
 
+    /// Whether a run can start on this map.
+    pub(crate) fn check_map(&self, map: &str) -> Result<(), Reason> {
+        if !self.data.maps.contains_key(map) {
+            return Err(Reason::UnknownMap);
+        }
+        let mut upgrades = self.data.upgrades.iter();
+        let chart = upgrades.find(|(_, u)| matches!(&u.effect, Effect::Map(id) if id == map));
+        match chart {
+            Some((id, _)) if self.upgrade_level(id) == 0 => Err(Reason::Locked {
+                upgrade: id.clone(),
+            }),
+            _ => Ok(()),
+        }
+    }
+
     /// Whether another level can be bought, apart from its price.
     fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
         let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
@@ -757,8 +786,19 @@ impl Game {
             Some(required) if self.upgrade_level(required) == 0 => Err(Reason::Locked {
                 upgrade: required.clone(),
             }),
+            _ if self.state.meta.best_core_level < upgrade.core_level.into() => {
+                Err(Reason::CoreTooLow {
+                    core_level: upgrade.core_level,
+                })
+            }
             _ => Ok(()),
         }
+    }
+
+    fn set_core_level(&mut self, level: u16) {
+        self.state.run.core_level = level;
+        let best = &mut self.state.meta.best_core_level;
+        *best = (*best).max(level.into());
     }
 
     /// What there is, and what setting sail now would add.
@@ -806,6 +846,7 @@ impl Game {
         };
         Relics {
             owned: self.state.meta.relics,
+            needed: self.data.economy.sail.after(self.state.meta.sailed),
             from_churches,
             from_ruins,
             from_core: self.core().relics,
@@ -1787,20 +1828,60 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_first_run_ends_once_the_core_is_high_enough() {
+    fn each_run_has_to_be_worth_more_before_it_can_end() {
         let mut data = GameData::clone(&game(units(0, 0)).data);
-        let first = data.economy.core_levels[0].clone();
-        data.economy.core_levels = vec![first; 2];
-        data.economy.first_sail_core_level = 2;
+        let level = data.economy.core_levels[0].clone();
+        data.economy.core_levels = vec![level; 3];
+        data.economy.core_levels[1].relics = 1;
+        data.economy.core_levels[2].relics = 2;
+        data.economy.sail = crate::SailMinimum {
+            first: 1,
+            more: 1,
+            most: 2,
+        };
         let mut game = Game::new(data, "test", 1).unwrap();
-        let too_low = Reason::CoreTooLow { core_level: 2 };
-        assert_refused(&mut game, Action::SetSail, too_low);
-        let mut later = game.clone();
-        later.state.meta.relics = 1;
-        assert!(later.check(&Action::SetSail).is_ok());
+        let upgrade = Action::Upgrade { tile: Hex::CENTRE };
+        // The third run needs no more than the second.
+        for needed in [1, 2, 2] {
+            assert_eq!(game.view().relics.needed, needed);
+            for _ in 0..needed {
+                let too_few = Reason::TooFewRelics { needed };
+                assert_refused(&mut game, Action::SetSail, too_few);
+                game.dispatch(upgrade.clone()).unwrap();
+            }
+            game.dispatch(Action::SetSail).unwrap();
+            game.dispatch(start_run()).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_map_can_need_an_upgrade_and_that_a_core_level() {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let level = data.economy.core_levels[0].clone();
+        data.economy.core_levels = vec![level; 2];
+        let mut chart = data.upgrades["more_stone"].clone();
+        chart.effect = crate::Effect::Map("far".to_owned());
+        chart.core_level = 2;
+        data.upgrades.insert("chart".to_owned(), chart);
+        let far = data.maps["test"].clone();
+        data.maps.insert("far".to_owned(), far);
+        let mut game = Game::new(data, "test", 1).unwrap();
+        game.state.meta.relics = 9;
+        let map = "far".to_owned();
+        let (start, buy) = (Action::StartRun { map }, buy("chart"));
+
+        game.dispatch(Action::SetSail).unwrap();
+        let upgrade = "chart".to_owned();
+        assert_refused(&mut game, start.clone(), Reason::Locked { upgrade });
+        assert_refused(&mut game, buy.clone(), Reason::CoreTooLow { core_level: 2 });
+        // Reaching it once is enough.
+        game.dispatch(start_run()).unwrap();
         let tile = Hex::CENTRE;
         game.dispatch(Action::Upgrade { tile }).unwrap();
         game.dispatch(Action::SetSail).unwrap();
+        game.dispatch(buy).unwrap();
+        game.dispatch(start).unwrap();
+        assert_eq!(game.map_id(), "far");
     }
 
     #[test]

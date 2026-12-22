@@ -6,7 +6,7 @@ use std::thread;
 
 use hex_core::{Amount, GameData, PerResource};
 
-use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sample, Style, play, units};
+use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style, play, units};
 use crate::parquet::{self, Column};
 
 /// A first run is worth ending at this many relics.
@@ -43,7 +43,7 @@ pub struct Report {
 /// If the map doesn't exist.
 pub fn write(data: &GameData, map: &str, ticks: u64) -> Report {
     let logs = play_all(data, map, ticks);
-    let first_sail = data.economy.first_sail_core_level;
+    let first_sail = data.economy.sail.first;
     let text = Page {
         logs: &logs,
         ticks,
@@ -57,7 +57,7 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
     let plan = |style| Plan {
         style,
         presence: Presence::Always,
-        run_length: None,
+        sailing: Sailing::Never,
         ticks,
     };
     let good = plan(Style::Planner { storage: 0.5 });
@@ -72,8 +72,9 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
         plans.push((name, plan(Style::Careless { choices })));
     }
     for minutes in RUN_MINUTES {
-        let run_length = Some(minutes * MINUTE);
-        plans.push((sailing(minutes), Plan { run_length, ..good }));
+        let sailing = Sailing::Every(minutes * MINUTE);
+        let every = Plan { sailing, ..good };
+        plans.push((interval(minutes), every));
     }
     // In this order whichever finishes first, so the report is always the same.
     thread::scope(|scope| {
@@ -88,15 +89,15 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
     })
 }
 
-fn sailing(minutes: u64) -> String {
+fn interval(minutes: u64) -> String {
     format!("sails every {}", time(minutes * MINUTE))
 }
 
 struct Page<'a> {
     logs: &'a [(String, Log)],
     ticks: u64,
-    /// The core level that the first run needs before it can end.
-    first_sail: u16,
+    /// The relics that the first run needs before it can end.
+    first_sail: u32,
 }
 
 /// Whether a target was met, or `None` if this length can't tell.
@@ -234,7 +235,7 @@ impl Page<'_> {
             time(self.ticks)
         );
         for minutes in RUN_MINUTES {
-            let log = self.log(&sailing(minutes));
+            let log = self.log(&interval(minutes));
             let relics = |run: Option<&crate::bots::EndedRun>| {
                 run.map_or("-".to_owned(), |run| run.relics.to_string())
             };
@@ -265,7 +266,7 @@ impl Page<'_> {
         let first = good.samples.iter().take_while(|s| s.run == 1);
         let possible = first
             .into_iter()
-            .find(|s| s.core_level >= self.first_sail)
+            .find(|s| s.relics >= self.first_sail)
             .map(|s| s.tick);
         let (best_name, best) = self.best_first_run();
         let mut all = vec![
@@ -352,7 +353,7 @@ impl Page<'_> {
     /// The moment in the first run with the most relics per hour, and what
     /// missing it costs.
     fn best_reset(&self) -> Vec<(&'static str, String, Verdict)> {
-        let logs = RUN_MINUTES.map(|minutes| self.log(&sailing(minutes)));
+        let logs = RUN_MINUTES.map(|minutes| self.log(&interval(minutes)));
         // The longest of equally good ones. A run can last longer than planned,
         // because nobody sails without a relic.
         let best = logs.into_iter().max_by_key(|log| log.collected());
@@ -451,7 +452,7 @@ impl Page<'_> {
     }
 
     fn claims(&self) -> (&'static str, String, Verdict) {
-        let log = self.log(&sailing(240));
+        let log = self.log(&interval(240));
         let (first, fourth) = (log.first_claims(1, 8), log.first_claims(4, 8));
         let differ = fourth.iter().filter(|tile| !first.contains(tile)).count();
         let known = first.len() == 8 && fourth.len() == 8;

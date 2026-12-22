@@ -104,6 +104,7 @@ mod tests {
 
     fn spec(tiles: u16, mix: &[(&str, u16)]) -> MapSpec {
         MapSpec {
+            name: None,
             tiles,
             seed: 0,
             core_terrain: "core".to_owned(),

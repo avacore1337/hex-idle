@@ -289,12 +289,12 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(relics).toContainText("+125% stone")
 })
 
-test("the first run ends from core level 3 on, and the middle comes first", async ({ page }) => {
+test("the first run ends once it is worth 3 relics, and the middle comes first", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const relics = page.getByRole("region", { name: "Relics" })
   const sail = page.getByRole("button", { name: /^Set sail/ })
   await expect(sail).toHaveCount(0)
-  await expect(relics).toContainText("A ship comes once your core is level 3.")
+  await expect(relics).toContainText("A ship comes once this run is worth 3 relics.")
   await page.getByLabel("core level").fill("3")
   await button(page, "Set core level").click()
   await sail.click()
@@ -312,11 +312,13 @@ test("the first run ends from core level 3 on, and the middle comes first", asyn
   // One you own lights up under the mouse too.
   const background = () =>
     upgrade("more_stone").locator("span").evaluate((span) => getComputedStyle(span).background)
+  // The tree got smaller, away from the mouse.
+  await upgrade("more_stone").hover()
   const lit = await background()
   await upgrade("supplies").hover()
   expect(await background()).not.toBe(lit)
   // Nothing grows from the last one of an arm.
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Stonemasons")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Field stones")
   await button(page, "Set upgrade").click()
   await upgrade("gravel_pits").hover()
   await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
