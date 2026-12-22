@@ -49,7 +49,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 | Church | plains, ruins | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
-- **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. [decided: growing price; default: upgrades unaffected]
+- **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - Later: more boosts, refining one resource into another, farms, and food and gold as resources. [ideas from the owner, not designed yet]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
@@ -84,7 +84,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 **Churches** give relics in two ways: [decided; tune: numbers]
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
-- The first church is fairly expensive and needs metal, so that very short runs don't pay best. [default]
+- Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins are. [decided; tune: numbers]
 - The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
 
 **Ruins** are places on the map, a few rings out, that count as 2 relics each when you own them, in every run. [decided: ruins; default: every run; tune: number]
@@ -190,7 +190,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `SetSail`, and between runs `Bu
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |
 | Cap, per resource | 100 + warehouses + production buildings. Warehouses: level 1 adds 80, each further level adds ×1.45 more than the one before (level 2 adds 116, for 196 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
-| Church | 150 timber + 200 stone + 60 metal, 0.02 faith/s per level |
+| Church | 40,000 timber + 60,000 stone + 20,000 metal, ×2 for each further church and ×2 per level. 0.02 faith/s per level |
 | Faith per relic | 60 for the first in a run, ×1.25 for each further one |
 | Upgrade prices | in `data/upgrades.toml` |
 
