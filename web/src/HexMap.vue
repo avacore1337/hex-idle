@@ -122,7 +122,7 @@ function onDown(event: PointerEvent) {
 function onMove(event: PointerEvent) {
   if (drag?.id !== event.pointerId) return
   // The button may have been released outside the map.
-  if (event.buttons === 0) return onUp()
+  if (event.buttons === 0) return onUp(event)
   const [x, y] = [event.clientX - drag.x, event.clientY - drag.y]
   if (!dragging.value) {
     if (Math.hypot(x, y) < DRAG_FROM) return
@@ -134,7 +134,9 @@ function onMove(event: PointerEvent) {
   drag = { id: drag.id, x: event.clientX, y: event.clientY }
 }
 
-function onUp() {
+function onUp(event: PointerEvent) {
+  // Another finger doesn't end this drag.
+  if (drag?.id !== event.pointerId) return
   drag = null
   // The click event comes after this one, and must still see it.
   setTimeout(() => (dragging.value = false))

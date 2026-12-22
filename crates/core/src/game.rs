@@ -183,7 +183,13 @@ impl Game {
 
     /// `state` must have been checked against `data`.
     pub(crate) fn from_state(data: GameData, state: State) -> Game {
-        Game { data, state }
+        let mut game = Game { data, state };
+        // The player may see further now than when this was saved.
+        let owned: Vec<Hex> = game.state.run.owned.iter().copied().collect();
+        for tile in owned {
+            game.reveal_around(tile);
+        }
+        game
     }
 
     pub(crate) fn state(&self) -> &State {
@@ -506,14 +512,20 @@ impl Game {
     /// Owns a tile and reveals the tiles around it. Returns every tile that changed.
     fn take(&mut self, tile: Hex) -> Vec<Hex> {
         self.state.run.owned.insert(tile);
+        let mut changed = self.reveal_around(tile);
+        changed.push(tile);
+        changed
+    }
+
+    /// Returns the tiles that weren't visible before.
+    fn reveal_around(&mut self, tile: Hex) -> Vec<Hex> {
         let revealed = self
             .state
             .meta
             .revealed
             .entry(self.state.run.map_id.clone())
             .or_default();
-        revealed.insert(tile);
-        let mut changed = vec![tile];
+        let mut changed = Vec::new();
         let sight = self.data.economy.sight;
         let near = self.state.run.map.keys();
         for &next in near.filter(|next| tile.distance(**next) <= sight) {
@@ -649,6 +661,21 @@ pub(crate) mod tests {
         // Five tiles at distance 2 from the new land weren't visible yet.
         let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_eq!(diff.tiles.len(), 1 + 5);
+    }
+
+    #[test]
+    fn older_games_get_a_longer_sight_too() {
+        let mut data = test_data();
+        let mut old = Game::new(data.clone(), "first", 1).unwrap();
+        old.state.run.stock = units(1000, 1000);
+        old.dispatch(Action::Claim { tile: EAST }).unwrap();
+        data.economy.sight = 2;
+        let loaded = Game::load(data.clone(), &old.save()).unwrap();
+        // The same as if it had been played with the longer sight.
+        let mut new = Game::new(data, "first", 1).unwrap();
+        new.state.run.stock = units(1000, 1000);
+        new.dispatch(Action::Claim { tile: EAST }).unwrap();
+        assert_eq!(loaded.tiles(), new.tiles());
     }
 
     #[test]

@@ -143,9 +143,22 @@ p {
   filter: brightness(0.68) saturate(0.75);
 }
 
-/* The ring alone is hard to see around a mountain. */
-.tile.selected image {
+/* The ring alone is hard to see around a mountain, so also brighten the tile,
+   but not so much that it looks like yours. */
+.owned.selected image {
   filter: brightness(1.12);
+}
+
+.far.selected image {
+  filter: brightness(0.6) saturate(0.6);
+}
+
+.reachable.selected image {
+  filter: brightness(0.75) saturate(0.75);
+}
+
+.claimable.selected image {
+  filter: brightness(0.82) saturate(0.75);
 }
 
 .overlay {
