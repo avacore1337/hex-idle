@@ -56,6 +56,8 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 Below the cap, income is 100%. Above it, income falls along a smooth curve, not in steps. A small drop right at the cap is allowed if it plays better.
 
+Caps are rounded down to whole units.
+
 Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3× cap.
 
 | Stock | Income |

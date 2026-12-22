@@ -22,6 +22,11 @@ impl Amount {
         self.0
     }
 
+    /// Rounds down to a whole number of units.
+    pub fn whole_units(self) -> Amount {
+        Amount(self.0 - self.0 % Amount::UNIT)
+    }
+
     /// [`Amount::MAX`] if the sum is larger.
     pub fn saturating_add(self, other: Amount) -> Amount {
         Amount((self.0 + other.0).min(Amount::MAX.0))

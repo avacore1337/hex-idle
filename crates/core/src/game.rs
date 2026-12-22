@@ -322,7 +322,8 @@ impl Game {
             .entry(placed.level.into())
     }
 
-    /// How much of each resource fits before the soft cap sets in.
+    /// How much of each resource fits before the soft cap sets in, rounded
+    /// down to a whole number of units.
     fn cap(&self) -> Amount {
         let mut cap = self.data.economy.base_cap;
         for placed in self.run.buildings.values() {
@@ -332,7 +333,7 @@ impl Game {
                 cap = cap.saturating_add(amount);
             }
         }
-        cap
+        cap.whole_units()
     }
 
     /// Income per tick before the soft cap.
@@ -686,6 +687,9 @@ mod tests {
         assert_eq!(diff.cap, units(296, 0).timber);
         let next = diff.tiles[&WEST].building.clone().unwrap().upgrade_cost;
         assert_eq!(next, Some(micros(37_845_000, 25_230_000, 10_000_000)));
+        // 296 + 168.2, rounded down.
+        let diff = game.dispatch(Action::Upgrade { tile: WEST }).unwrap();
+        assert_eq!(diff.cap, units(464, 0).timber);
     }
 
     #[test]

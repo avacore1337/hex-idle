@@ -16,7 +16,7 @@ pub fn per_tick(per_second: Amount, level: u16, boost: u32) -> Amount {
 /// What is left of `income` at this stock: all of it up to the cap, then
 /// `((3 × cap - stock) / (2 × cap))²` of it, and nothing from 3× cap.
 ///
-/// `cap` must be at least 1 unit. Above 9 million units per tick, income
+/// `cap` must be a whole number of units, at least 1. Above 9 million units per tick, income
 /// stops growing instead of overflowing.
 pub fn soft_cap(income: Amount, stock: Amount, cap: Amount) -> Amount {
     if stock <= cap {
@@ -84,10 +84,9 @@ mod tests {
         }
     }
 
-    /// Caps are rarely whole numbers, which costs a little precision.
     #[test]
     fn stays_close_to_the_exact_curve() {
-        for cap in ["100", "464.2", "708.09", "123456.789", "1000000"] {
+        for cap in ["100", "464", "708", "123456", "1000000"] {
             let cap = units(cap);
             for step in 101..300 {
                 let stock = Amount::from_micros(cap.micros() / 100 * step).unwrap();
@@ -96,7 +95,10 @@ mod tests {
                 let whole = i128::from(2 * cap.micros());
                 let exact = 1_000_000_000 * room * room / (whole * whole);
                 let error = (i128::from(income) - exact).abs();
-                assert!(error <= exact / 500 + 100, "{cap:?} {stock:?}: {error}");
+                assert!(
+                    error <= exact / 100_000 + 2000,
+                    "{cap:?} {stock:?}: {error}"
+                );
             }
         }
     }
