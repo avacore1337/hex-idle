@@ -26,6 +26,8 @@ A feature that doesn't sharpen one of these doesn't go in.
 
 ### Tiles
 - One core base in the middle. Any revealed tile next to owned land can be claimed, up to a distance from the core that depends on the core's level. [decided]
+- Every run starts with a forest, hills and plains tile next to the core. They don't count as claimed, so the first claim still has the lowest price. [decided]
+- Free claims from permanent upgrades don't raise the price of later claims. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
@@ -124,7 +126,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Stone | +15% stone (10 levels) → quarries on bare mountains (once), and +100% stone (5 levels) |
 | Metal | smelter (once) → +15% metal (10 levels) → +100% metal (5 levels) |
 | Warehouses | +20% warehouse storage → +100% |
-| Settling | starting supplies → first claims free, and see one step further (once) |
+| Settling | starting supplies → first claims free (up to 5), and see one step further (once) |
 | Faith | cheaper churches → +1 relic per church |
 
 ## 3. Maps
@@ -161,7 +163,7 @@ xtask/        verify
 ```text
 Game { version, meta, run }
 meta  permanent upgrades, relics, unlocked maps, revealed tiles per map
-run   what it started with, whether it has ended, map id, seed, tick, tiles, core level, claimed ruins, resources, faith, total_produced
+run   what it started with, whether it has ended, map id, seed, tick, tiles, the land it started with, core level, claimed ruins, resources, faith, total_produced
 ```
 
 ### API
