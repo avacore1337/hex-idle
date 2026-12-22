@@ -76,11 +76,41 @@ impl PerResource<Amount> {
 
     /// Never goes below zero.
     pub fn minus(&self, other: &PerResource<Amount>) -> PerResource<Amount> {
+        self.zip(other, Amount::saturating_sub)
+    }
+
+    /// Never goes above [`Amount::MAX`].
+    pub fn plus(&self, other: &PerResource<Amount>) -> PerResource<Amount> {
+        self.zip(other, Amount::saturating_add)
+    }
+
+    pub fn map(&self, f: impl Fn(Amount) -> Amount) -> PerResource<Amount> {
+        self.zip(self, |amount, _| f(amount))
+    }
+
+    /// Combines each resource with the same one in `other`.
+    pub fn zip(
+        &self,
+        other: &PerResource<Amount>,
+        f: impl Fn(Amount, Amount) -> Amount,
+    ) -> PerResource<Amount> {
         PerResource {
-            timber: self.timber.saturating_sub(other.timber),
-            stone: self.stone.saturating_sub(other.stone),
-            metal: self.metal.saturating_sub(other.metal),
+            timber: f(self.timber, other.timber),
+            stone: f(self.stone, other.stone),
+            metal: f(self.metal, other.metal),
         }
+    }
+}
+
+impl PerResource<Vec<i64>> {
+    /// Row `index` of a cost table, or `None` past its end.
+    pub fn entry(&self, index: usize) -> Option<PerResource<Amount>> {
+        let entry = |table: &[i64]| Amount::from_micros(*table.get(index)?);
+        Some(PerResource {
+            timber: entry(&self.timber)?,
+            stone: entry(&self.stone)?,
+            metal: entry(&self.metal)?,
+        })
     }
 }
 
@@ -149,6 +179,17 @@ pub struct Building {
     /// Cap added by level 1, for each resource.
     pub capacity: Option<Amount>,
     pub boosts: Option<Boost>,
+    /// Added to the upgrade costs from some level on.
+    pub later_upgrades: Option<LaterUpgrades>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LaterUpgrades {
+    /// The first level that costs extra.
+    pub from_level: u16,
+    /// Grows like other upgrade costs.
+    pub cost: PerResource<Amount>,
 }
 
 /// Raises the income of neighbouring buildings of one type.
@@ -306,6 +347,13 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         for wanted in &building.terrain {
             check_terrain(file, &field("terrain"), wanted, terrain)?;
         }
+        if let Some(later) = &building.later_upgrades {
+            check_cost(file, &field("later_upgrades.cost"), &later.cost)?;
+            if later.from_level < 2 {
+                let field = field("later_upgrades.from_level");
+                return Err(DataError::new(file, field, "must be at least 2"));
+            }
+        }
         match (
             &building.produces_per_second,
             building.capacity,
@@ -373,16 +421,6 @@ impl Costs {
 }
 
 impl Tables {
-    /// Cost of the next claim, or `None` past the end of the table.
-    pub fn claim_cost(&self, claims_made: usize) -> Option<PerResource<Amount>> {
-        let entry = |table: &[i64]| Amount::from_micros(*table.get(claims_made)?);
-        Some(PerResource {
-            timber: entry(&self.claim.timber)?,
-            stone: entry(&self.claim.stone)?,
-            metal: entry(&self.claim.metal)?,
-        })
-    }
-
     /// Catches tables that were edited by hand or clearly belong to other
     /// data. `cargo xtask tables --check` is what proves they are up to date.
     fn validate(&self, source: &SourceData) -> Result<(), DataError> {

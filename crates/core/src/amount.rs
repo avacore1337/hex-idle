@@ -22,6 +22,11 @@ impl Amount {
         self.0
     }
 
+    /// [`Amount::MAX`] if the sum is larger.
+    pub fn saturating_add(self, other: Amount) -> Amount {
+        Amount((self.0 + other.0).min(Amount::MAX.0))
+    }
+
     /// Zero if `other` is larger.
     pub fn saturating_sub(self, other: Amount) -> Amount {
         Amount((self.0 - other.0).max(0))

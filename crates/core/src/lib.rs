@@ -4,14 +4,16 @@ mod amount;
 mod data;
 mod game;
 mod hex;
+mod income;
 mod map;
 
 pub use amount::Amount;
 pub use data::{
     Boost, Building, BuildingTable, Buildings, Claim, Costs, DataError, DataFiles, Economy,
-    GameData, Growth, MapSpec, Maps, PerResource, Reset, SourceData, Tables, Terrain, Terrains,
+    GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, Reset, SourceData, Tables,
+    Terrain, Terrains,
 };
-pub use game::{Action, Diff, Game, Reason, TileView, UnknownMap};
+pub use game::{Action, BuildingView, Diff, Game, Price, Reason, TileView, UnknownMap};
 pub use hex::Hex;
 pub use map::{Map, generate};
 

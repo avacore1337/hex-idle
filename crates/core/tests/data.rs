@@ -200,6 +200,10 @@ fn rejects_bad_values() {
         "above 0",
     );
 
+    let later = "from_level = 3";
+    let field = "warehouse.later_upgrades.from_level";
+    assert_error(buildings, later, "from_level = 1", field, "at least 2");
+
     let costs = DataFiles::COSTS;
     assert_error(
         costs,
