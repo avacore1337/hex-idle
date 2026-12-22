@@ -33,27 +33,17 @@ let keepStored = false
 // It writes its own id here before it reads the game. Any other tab stops as
 // soon as it notices, and checks this every time before it stores something.
 const TAB_KEY = "hex-idle-tab"
-const HANDOVER_KEY = "hex-idle-handover"
 const tabId = `${Date.now()}-${Math.random()}`
 localStorage.setItem(TAB_KEY, tabId)
 
 /** Whether a newer tab took over. This one no longer plays or stores the game. */
 export const elsewhere = ref(false)
 
-// The tab before this one may still have something newer than what is stored.
-// It answers at once, unless it sleeps, and then its answer is too late.
-let awaitsHandover = true
-/** What this tab stored last. */
-let stored: string | null = null
-setTimeout(() => (awaitsHandover = false), 3000)
-
 function firstGame(): Game {
   const save = localStorage.getItem(STORAGE_KEY)
   if (save) {
     try {
-      const game = Game.load(save)
-      stored = save
-      return game
+      return Game.load(save)
     } catch (error) {
       failed(error)
       message.value = `Your stored game can't be loaded, and is replaced once you play. ${message.value}`
@@ -81,7 +71,6 @@ function refresh() {
 
 /** Replaces the game. Shows the error and keeps the old one if that fails. */
 function replace(create: () => Game): boolean {
-  awaitsHandover = false
   try {
     const next = create()
     game.free()
@@ -132,7 +121,6 @@ export function preview(action: Action): Preview | null {
 }
 
 export function dispatch(action: Action) {
-  awaitsHandover = false
   let result: Result<View>
   try {
     result = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
@@ -153,9 +141,15 @@ export function dispatch(action: Action) {
   store()
 }
 
-export function step(ticks: number) {
+function step(ticks: number) {
   game.advance(ticks)
   refresh()
+}
+
+/** Skips time. Stored at once, because it can be a lot of progress. */
+export function skip(ticks: number) {
+  step(ticks)
+  store()
 }
 
 /** Skips to the moment that an action becomes possible. */
@@ -165,6 +159,7 @@ export function waitFor(action: Action) {
   message.value =
     "Err" in result ? `Waiting won't help, even for 30 days. ${describe(result.Err)}` : ""
   refresh()
+  store()
 }
 
 /** Unowned tiles next to yours: whether you can afford them now. */
@@ -254,24 +249,13 @@ function mayStore(): boolean {
 }
 
 function store() {
-  if (elsewhere.value || !mayStore() || keepStored) return
-  const save = game.save()
-  localStorage.setItem(STORAGE_KEY, save)
-  stored = save
+  if (!elsewhere.value && mayStore() && !keepStored) localStorage.setItem(STORAGE_KEY, game.save())
 }
 
-// Only other tabs' changes arrive here.
+// Only other tabs' changes arrive here. The new tab goes on from what is
+// stored, which is at most a few seconds old.
 addEventListener("storage", ({ key, newValue }) => {
-  if (!newValue || elsewhere.value) return
-  if (key === TAB_KEY && !mayStore()) {
-    // Not if this tab slept while another one played, or has only just opened.
-    const isLatest = localStorage.getItem(STORAGE_KEY) === stored
-    if (isLatest && !awaitsHandover) localStorage.setItem(HANDOVER_KEY, game.save())
-  }
-  if (key === HANDOVER_KEY && awaitsHandover) {
-    localStorage.removeItem(HANDOVER_KEY)
-    replace(() => Game.load(newValue))
-  }
+  if (key === TAB_KEY && newValue) mayStore()
 })
 
 // Real time to ticks. The remainder is carried over, and a clock that goes

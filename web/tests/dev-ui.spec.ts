@@ -525,7 +525,7 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   const stored = () => page.evaluate(() => localStorage.getItem("hex-idle-dev"))
   const tick = (tab: Page) => tab.locator("dt:text-is('Tick') + dd")
   await startPreset(page, "first_warehouse")
-  // Skipping time doesn't store the game, but the next tab gets it anyway.
+  // Skipped time is stored at once, so the next tab has it too.
   await button(page, "+1 day").click()
 
   const second = await context.newPage()

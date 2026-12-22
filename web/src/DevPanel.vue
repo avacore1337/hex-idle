@@ -57,7 +57,7 @@ async function show(value: string) {
         </button>
       </div>
       <div class="row">
-        <button v-for="(ticks, label) in steps" :key="label" @click="game.step(ticks)">
+        <button v-for="(ticks, label) in steps" :key="label" @click="game.skip(ticks)">
           +{{ label }}
         </button>
       </div>
