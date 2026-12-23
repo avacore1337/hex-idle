@@ -19,7 +19,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 | Clicks in a run | 130 to 250 | 130 to 210 |
 | To map 2 with three visits a day | 5 days, 11 runs | **almost 8 days, 13 runs** |
 
-- **The way to map 2 got longer than the target of 3 to 5 days.** Relics for the castle fell from 14 to 3 at level 5, and nothing else makes up for all of it. A cheaper Sea chart would be the simplest fix. That is left for after you have played.
+- **The way to map 2 got longer than the target of 3 to 5 days.** Relics for the castle fell from 14 to 3 at level 5, and nothing else makes up for all of it. A cheaper Sea chart would be the simplest fix.
+- **Decided:** the first few runs come first. The way to island 2 and its balance wait until the owner is happy with those, because much about that island is still open.
 - **Boosters are rarer than you expect:** the bots have 0.4 to 0.9 next to each producer. A person plans ahead better than they do, so look at your own.
 - **Runs are worth playing for longer.** Leaving as soon as the ship comes is no longer the best from run 2 on.
 

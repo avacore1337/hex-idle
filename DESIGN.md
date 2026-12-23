@@ -380,7 +380,8 @@ Bots can show that choices matter. Only playing shows whether they are fun.
 
 - Work in WSL2, with Node 20 or newer (`nvm use` picks the right one). Unattended runs happen in a container that mounts only this repo.
 - The outer script, not the agent, runs `verify` and merges to `main`. There is no `develop` branch.
-- The agent can't edit `verify`, balance targets or golden replays. It proposes changes as a ticket.
+- The agent can't edit `verify` or balance targets. It proposes changes as a ticket.
+- Golden replays are only recorded again when a rule changes on purpose. The agent finds out exactly what made them differ, and tells the owner why it was needed.
 - Work stops at each evaluation in `DECISIONS.md` until the owner records a result.
 - A dev UI with presets, speed control, tick stepping and cheats is kept current by every ticket (ticket 5b). [decided]
 - Three failed attempts park a ticket for the owner.
