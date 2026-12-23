@@ -17,12 +17,10 @@ The owner likes these. [decided: these come next; tune: what they do exactly]
 | **Mason's yard** | plains, hills | Raises neighbouring quarries, like a lumber mill for stone | Stone is the only basic resource without one | data |
 
 ### Later
-Too far away to think about now. Kept only so that they aren't forgotten.
+Too far away to think about now. Kept only so that they aren't forgotten. The harbour and the bridge were here too, and are now in the plan: see "Water" in `DESIGN.md`.
 
 | Building | Stands on | Does | Why it is interesting | Work |
 |---|---|---|---|---|
-| Harbour | shallow water | Setting sail from it gives a few more relics | You already wanted ships to leave from a harbour one day | small |
-| Bridge | water | Makes land behind water reachable | Already in the plan (D10). Gives metal a use | small |
 | Stables | plains | Makes the next claims cheaper | A choice between land and income | small |
 | Workshop | plains | Makes upgrades of its neighbours cheaper | Worth it only in long runs | small |
 | Granary | fields | Stores a lot, but only food | One of these for each resource makes storage a choice, not just "a warehouse" | data |

@@ -52,13 +52,13 @@ Only two of the first eight claims change between run 1 and run 4. The aim was t
 The minimum number of relics prevents resetting too early, and so do the prices of core levels and ruins. The target "20% too early costs less than 10%" no longer makes sense, because just before core level 3 a run is worth almost nothing. Suggestion: drop that target, and keep the one for resetting too late.
 
 ### 3.6 What makes the coast different?
-The plan says that each map has one rule of its own. The coast now has gold and more water, but plays the same otherwise. Ideas: warehouses hold half as much near water, income goes up and down with the tide, or land is scarce, so that every tile counts.
+The plan says that each map has one rule of its own. The coast now has gold and more water, but plays the same otherwise. Ideas: warehouses hold half as much near water, income goes up and down with the tide, or land is scarce, so that every tile counts. Now that the home island gets a river, the coast could have two of them, or be several small islands.
 
 ### 3.7 Should the home island stay useful?
 "Play this map again or go to the harder one" is one of the three big choices. For that, the home island needs something that the coast doesn't have. The Prospectors upgrade does the opposite: it brings gold to the home island. Maybe that should be a late one, or go.
 
 ### 3.8 Ticket 8 is partly done
-Map 1 has its size, fixed rings, ruins and seed. What is left is "a region behind the pass". Suggestion: make that the bridge (D10), and close the rest.
+Map 1 has its size, fixed rings, ruins and seed. What is left is "a region behind the pass". **Decided:** that is now the far side of the river, tickets 7d to 7f. The rest can be closed.
 
 ### 3.9 Is Pixi still needed?
 **Decided:** Pixi draws the map by default, because it looks better. The old map stays as "performance mode": plain, static, and easier on phones and batteries. A browser that can't run Pixi switches to it by itself.

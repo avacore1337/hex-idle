@@ -30,7 +30,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Free claims from permanent upgrades don't raise the price of later claims. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, water. [decided: types; tune: list]
-- Water blocks: you see it but can't claim it early on. Later you may cross it by building a bridge. [decided: blocks; default: bridge, ticket D10]
+- Water blocks: you see it but can't claim it early on. Later you cross it with a bridge, and after that with ferries. See "Water". [decided]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
 - Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
@@ -102,8 +102,26 @@ Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3
 
 Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default] The game catches up when the page was closed, the computer slept, or the tab was in the background, and then shows what came in. [decided] More than 30 days at once count as 30.
 
+### Water [decided: river, ocean, harbour, bridge, ferries; not built yet, tickets 7d to 7f]
+- **Ocean** surrounds the whole island. It can't be claimed, and doesn't count as land. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
+- **A river runs through the island**, from ocean to ocean, and cuts one side off. All water is connected this way, without lakes. Shallow water lies along the banks. [decided: river, one side cut off; default: shallow water]
+- At its nearest point the river is 3 tiles from the core, so core level 2 reaches it. About a fifth of the land is on the far side. [decided: not too far away; tune: numbers]
+- The far side is worth wanting: the best ruins, and rich mountains. The nearest ruins are on your side, so the first reset works without crossing. [default]
+
+| | Stands on | Does |
+|---|---|---|
+| **Harbour** | river or ocean, next to your land | Setting sail needs it, on top of the minimum number of relics. One per run |
+| **Bridge** | river, next to your land | You can claim the land next to it, also on the other side. One per run |
+| **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
+
+- You don't claim the water under a harbour or a bridge first, and it doesn't make land more expensive. [default]
+- The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. Land can't be claimed from it. [default; tune: price]
+- The bridge is a cheap upgrade, for the second or third run. Where to put it is the choice. [decided: opens one place; default: price]
+- Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
+- Later upgrades could let you start with a harbour, or give it more to do. [idea]
+
 ### Reset: setting sail
-- A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
+- A ship ends the run. For now it is a button; next comes a harbour that you build, see "Water". [decided]
 - **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [decided: 2 more; tune: the rest] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
@@ -113,7 +131,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
 - Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
-- The UI shows the relics you would get now, the faith made so far and per second, and how much faith and time the next relic needs. [decided]
+- The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. [decided: compact; not built yet, ticket 7c]
 
 **Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: relics when you set sail, in every run. [decided; default: every run]
 - The farther from the core, the more relics, and the more metal it costs. [decided; tune: numbers]

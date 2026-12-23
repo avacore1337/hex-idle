@@ -92,6 +92,29 @@ Comes after E2, because its steps depend on the numbers. One step at a time, eac
 - **Checks:** a bot that only follows the tutorial gets to its first reset. Every step can be finished, and none can block another.
 - **Left for later:** a tooltip for prices that don't fit in the store (ticket 10), and hints for the second map.
 
+### 7c. Compact panels
+Relics in one line, "5, +11 this run", with the rest on mouseover. Resources show only what you have and what fits. Mouseover shows income per second, the normal income and why it has fallen.
+- A small arrow stays visible while income is slowed, because that is easy to miss.
+- A phone has no mouse, so a tap opens the same box.
+- **Checks:** nothing moves when a box opens. Every number that is there today can still be found.
+
+### 7d. River, ocean and harbour
+A river from ocean to ocean that cuts one side off, ocean around the whole island, and a harbour that you need to set sail. See "Water" in `DESIGN.md`.
+- `maps.toml` says how near the river comes, and the seed decides its course. The core, the inner rings and the ruins stay where they are, and are never cut off by accident.
+- **Tutorial:** a step for the harbour, before setting sail.
+- **Bots:** they build a harbour before they sail.
+- **Dev UI:** the harbour in the presets that can set sail.
+- **Checks:** for many seeds, the river goes from ocean to ocean, comes to 3 tiles from the core, and leaves the far side neither too small nor too large. No other land is cut off. Setting sail without a harbour says what is missing. The pacing report before and after, side by side.
+- Needs a new game.
+
+### 7e. Bridge
+An upgrade that unlocks a bridge, one per run, on a river tile next to your land. The price is a placeholder until the balance round.
+- **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away.
+
+### 7f. Ferries
+An upgrade that needs the bridge. With a harbour you can claim any bank of the river, and small islands off the coast. The price is a placeholder until the balance round.
+- **Checks:** ferries need a harbour, and never reach farther than the core does. `hex-sim -- upgrades` shows what they save compared to a bridge.
+
 ### 8. Map 1
 Choose the size, mix and seed (127 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
 - **Checks:** every tile is reachable, counting bridges. The pacing report runs on it.
@@ -127,7 +150,7 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 | D7 | What rule makes maps 2 and 3 different? | After slice | Map 2: scarce stone. Map 3: stock slowly decays |
 | D8 | When do new maps unlock? | After slice | Resets 3 and 5 |
 | D9 | Is there automation, such as auto-upgrade? | After slice | A late permanent upgrade, run inside `core` |
-| D10 | How do you cross water? | 6 | A bridge, built on water next to your land, paid in metal, unlocked by a permanent upgrade |
+| D10 | How do you cross water? | 7e | Answered: one bridge per run, unlocked at the shrine, and later ferries along the whole river |
 | D11 | What are fields for? | After slice | The same as plains for now. Later probably farms that make food |
 | D12 | How much harder and more rewarding is each next map? | After slice | Simulate so that quick runs and deep runs pay about the same per hour |
 | D13 | What would food and gold be for, and does each add a real choice? | After slice | Owner's ideas. Add one at a time |
