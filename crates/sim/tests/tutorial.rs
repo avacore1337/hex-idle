@@ -9,9 +9,7 @@ const HOUR: u64 = 36_000;
 
 fn start() -> Game {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
-    let text = std::fs::read_to_string(folder.join("tutorial.toml")).unwrap();
     let data = hex_sim::load_data(&folder).unwrap();
-    let data = data.with_tutorial(&text).unwrap();
     let seed = data.maps["first"].seed;
     Game::new(data, "first", seed).unwrap()
 }

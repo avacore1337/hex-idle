@@ -88,6 +88,7 @@ p {
   position: relative;
   min-width: 0;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .map {
@@ -703,6 +704,13 @@ p {
   border: 1px solid #ffc46b;
   border-radius: 8px;
   background: #15181cf2;
+}
+
+/* Above the zoom buttons if there is no room beside them. */
+@container (max-width: 540px) {
+  .tutorial {
+    bottom: 56px;
+  }
 }
 
 .tutorial h2 {

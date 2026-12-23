@@ -109,9 +109,9 @@ impl Goal {
         matches!(self, Goal::Upgrade(_) | Goal::NewRun(_))
     }
 
-    fn action(&self) -> Option<&'static str> {
+    fn action(&self, game: &Game) -> Option<&'static str> {
         match self {
-            Goal::Build(goal) if goal.level > 1 => Some("upgrade"),
+            Goal::Build(goal) if game.best_of(goal).is_some() => Some("upgrade"),
             Goal::Build(_) => Some("build"),
             Goal::AnyBuilding(_) | Goal::CoreLevel(_) => Some("upgrade"),
             Goal::Land(_) => Some("claim"),
@@ -135,12 +135,12 @@ impl Goal {
 impl GameData {
     /// Adds `tutorial.toml`. A game without one has no tutorial.
     pub fn with_tutorial(mut self, text: &str) -> Result<GameData, DataError> {
-        let tutorial: Tutorial = from_toml(FILE, text)?;
+        let tutorial: Tutorial = from_toml(Tutorial::FILE, text)?;
         let mut ids = BTreeSet::new();
         for (index, step) in tutorial.steps.iter().enumerate() {
             let err = |field: &str, problem: &str| {
                 let field = format!("steps[{index}].{field}");
-                Err(DataError::new(FILE, field, problem))
+                Err(DataError::new(Tutorial::FILE, field, problem))
             };
             if !ids.insert(&step.id) {
                 return err("id", "is already used");
@@ -176,7 +176,9 @@ impl GameData {
     }
 }
 
-const FILE: &str = "tutorial.toml";
+impl Tutorial {
+    pub const FILE: &'static str = "tutorial.toml";
+}
 
 impl Game {
     pub fn tutorial(&self) -> TutorialView {
@@ -218,7 +220,7 @@ impl Game {
             text: step.text.clone(),
             number: index.map(|index| (index + 1, lessons.len())),
             progress: goal.map(|goal| self.progress(goal)),
-            action: goal.and_then(Goal::action),
+            action: goal.and_then(|goal| goal.action(self)),
             what: goal.and_then(Goal::what).cloned(),
             tiles: goal.map(|goal| self.places(goal)).unwrap_or_default(),
         }
@@ -268,6 +270,17 @@ impl Game {
         (now.min(needed), needed)
     }
 
+    /// The building to upgrade for a goal, if it is about a higher level.
+    fn best_of(&self, goal: &BuildGoal) -> Option<Hex> {
+        if goal.level < 2 {
+            return None;
+        }
+        let same = self.state().run.buildings.iter();
+        let same = same.filter(|(_, placed)| placed.building == goal.building);
+        let best = same.max_by_key(|(_, placed)| placed.level);
+        best.map(|(&tile, _)| tile)
+    }
+
     /// Where the action for a goal is possible, apart from its price.
     fn places(&self, goal: &Goal) -> Vec<Hex> {
         let possible = |action: &dyn Fn(Hex) -> Action| -> Vec<Hex> {
@@ -278,16 +291,10 @@ impl Game {
         };
         let claim = |tile| Action::Claim { tile };
         match goal {
-            Goal::Build(goal) if goal.level > 1 => {
-                let run = &self.state().run;
-                let same = run.buildings.iter();
-                let same = same.filter(|(_, placed)| placed.building == goal.building);
-                same.max_by_key(|(_, placed)| placed.level)
-                    .map(|(&tile, _)| tile)
-                    .into_iter()
-                    .collect()
-            }
             Goal::Build(goal) => {
+                if let Some(best) = self.best_of(goal) {
+                    return vec![best];
+                }
                 let building = &goal.building;
                 let sites = possible(&|tile| Action::Build {
                     tile,
@@ -484,6 +491,41 @@ mod tests {
         game.dispatch(Action::SetTutorial { on: true }).unwrap();
         assert!(game.tutorial().on);
         assert_eq!(shown(&game), "land");
+    }
+
+    #[test]
+    fn a_goal_for_a_level_starts_with_the_building_itself() {
+        let steps = STEPS.replace("\"lumberjack\" }", "\"lumberjack\", level = 3 }");
+        let data = test_data().with_tutorial(&steps).unwrap();
+        let mut game = Game::new(data, "first", 1).unwrap();
+        game.advance(300);
+        let step = game.tutorial().step.unwrap();
+        assert_eq!(step.action, Some("build"));
+        assert!(step.tiles.contains(&FOREST));
+        build_lumberjack(&mut game);
+        let step = game.tutorial().step.unwrap();
+        assert_eq!((step.action, step.tiles), (Some("upgrade"), vec![FOREST]));
+        assert_eq!(step.progress, Some((1, 3)));
+    }
+
+    #[test]
+    fn replays_and_hashes_ignore_it() {
+        let mut game = start();
+        game.advance(300);
+        build_lumberjack(&mut game);
+        let without = Game::load(test_data(), &game.save()).unwrap();
+        assert_eq!(without.state_hash(), game.state_hash());
+        let replayed = game.replay().play(test_data()).unwrap();
+        assert!(game.replay().matches(&replayed));
+
+        // Also right after a run has begun, which finishes a step.
+        game.state_mut().run.ended = true;
+        game.state_mut().meta.sailed = 1;
+        let map = "first".to_owned();
+        game.dispatch(Action::StartRun { map }).unwrap();
+        let data = test_data().with_tutorial(STEPS).unwrap();
+        let replayed = game.replay().play(data).unwrap();
+        assert!(game.replay().matches(&replayed));
     }
 
     #[test]

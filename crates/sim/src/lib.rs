@@ -8,7 +8,7 @@ pub mod value;
 use std::fs;
 use std::path::Path;
 
-use hex_core::{Action, DataError, DataFiles, Game, GameData, Hex, UnknownMap};
+use hex_core::{Action, DataError, DataFiles, Game, GameData, Hex, Tutorial, UnknownMap};
 
 /// Loads game data from a folder at runtime.
 pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
@@ -17,7 +17,7 @@ pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
         fs::read_to_string(&path)
             .map_err(|e| DataError::new(file, "", format!("can't read {}: {e}", path.display())))
     };
-    GameData::parse(DataFiles {
+    let data = GameData::parse(DataFiles {
         economy: &read(DataFiles::ECONOMY)?,
         terrain: &read(DataFiles::TERRAIN)?,
         maps: &read(DataFiles::MAPS)?,
@@ -25,7 +25,13 @@ pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
         upgrades: &read(DataFiles::UPGRADES)?,
         costs: &read(DataFiles::COSTS)?,
         tables: &read(DataFiles::TABLES)?,
-    })
+    })?;
+    // The frozen data for tests has none.
+    if dir.join(Tutorial::FILE).exists() {
+        data.with_tutorial(&read(Tutorial::FILE)?)
+    } else {
+        Ok(data)
+    }
 }
 
 /// Plays by choosing at random among everything that is possible, `actions`

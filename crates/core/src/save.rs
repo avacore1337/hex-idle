@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::game::{Meta, State};
+use crate::tutorial::Progress;
 use crate::{Action, Game, GameData, Hex, Map};
 
 /// Raise this when the format changes. Older ones aren't supported until the
@@ -78,14 +79,26 @@ impl Game {
         Ok(Game::from_state(data, state))
     }
 
-    /// Changes whenever anything in the state does. The same on every platform.
+    fn save_without_tutorial(&self) -> String {
+        let State { meta, run } = self.state();
+        if meta.tutorial.is_new() && run.start.tutorial.is_new() {
+            return self.save();
+        }
+        let mut state = self.state().clone();
+        state.meta.tutorial = Progress::default();
+        state.run.start.tutorial = Progress::default();
+        to_json(SAVE_VERSION, &state)
+    }
+
+    /// Changes whenever anything in the rules' state does. The same on every platform.
     /// In hexadecimal, because JavaScript numbers can't hold it.
     pub fn state_hash(&self) -> String {
         // FNV-1a, written out so that no library update can change it.
         // Without food it is the same as before there was any, so that older
         // replays still prove that the rules haven't changed.
+        // The tutorial only tells the player things, so it doesn't count.
         let hash = self
-            .save()
+            .save_without_tutorial()
             .replace(r#","food":"0""#, "")
             .bytes()
             .fold(0xCBF2_9CE4_8422_2325, |hash, byte| {

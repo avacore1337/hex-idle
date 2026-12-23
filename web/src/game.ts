@@ -137,7 +137,8 @@ export function dispatch(action: Action) {
   }
   message.value = "Err" in result ? describe(result.Err) : ""
   if ("Ok" in result) {
-    keepStored = false
+    // Reading or hiding the tutorial isn't playing yet.
+    if (action.type !== "dismiss_hint" && action.type !== "set_tutorial") keepStored = false
     if (action.type === "start_run") {
       visiting.value = false
       selected.value = "0,0"
