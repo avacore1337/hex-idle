@@ -7,10 +7,11 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue"
+import { FRAME } from "../art/frame.mjs"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
-import { position, spots, type Point } from "./scenery"
+import { HEXAGON, middle, mix, position, surroundings, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
@@ -76,36 +77,37 @@ const nodes = computed(() => {
   })
 })
 
-/** The coloured ground behind each section, as far as it is visible. */
-const regions = computed(() =>
-  Object.entries(SECTIONS)
-    .map(([section, colour]) => ({
-      section,
-      colour,
-      nodes: nodes.value.filter((node) => node.section === section),
-    }))
-    // Brighter the more of it you own.
-    .map((region) => {
-      const owned = region.nodes.filter(({ level }) => level > 0).length
-      const all = Object.values(shrine.value.layout)
-      const total = all.filter(({ section }) => section === region.section).length
-      return { ...region, opacity: 0.2 + 0.25 * (owned / total) }
-    })
-    .filter((region) => region.nodes.length > 0),
+// For the tiles of upgrades, the first ring around them, and the second.
+const DARK = [0.55, 0.44, 0.2]
+const LIT = [0.95, 0.72, 0.3]
+/** Coloured tiles under the upgrades and around them. The empty ones take the
+ * colours of the upgrades nearby, mixed where sections meet. What you own
+ * lights up the tiles around it. */
+const ground = computed(() =>
+  surroundings(
+    nodes.value.filter(({ isMiddle }) => !isMiddle).map(({ at, colour, level }) => ({ at, colour, lit: level > 0 })),
+    LIT.length - 1,
+  ).map(({ at, ring, colours, lit }) => ({
+    at,
+    ...position(at),
+    colour: mix(colours),
+    opacity: (lit ? LIT : DARK)[ring],
+  })),
 )
 
-const places = spots(shrine.value.layout)
-
-/** Something grows beside each upgrade that you own. */
-const scenery = computed(() =>
-  nodes.value
-    .flatMap(({ id, section, level }) => {
-      const [picture, spot] = [scene(section), places.get(id)]
-      return level > 0 && picture && spot ? [{ id, section, picture, ...spot }] : []
-    })
-    // The nearest last, so that it covers what is behind it.
-    .sort((a, b) => a.y - b.y),
-)
+/** What each section is about: one large picture behind its first cluster. It is
+ * a bit darker than the upgrades and not see-through, so that the ground doesn't colour it. */
+const symbols = Object.keys(SECTIONS).map((section) => {
+  const { x, y } = middle(shrine.value.layout, section)
+  const width = 2.9
+  const height = (width * (FRAME.top - FRAME.bottom)) / (FRAME.right - FRAME.left)
+  // What it shows stands a bit below the middle of the picture.
+  return { section, href: scene(section), width, x: x - width / 2, y: y - height * 0.55 }
+})
+const shownSymbols = computed(() => {
+  const visible = new Set(nodes.value.map(({ section }) => section))
+  return symbols.filter(({ section, href }) => href && visible.has(section))
+})
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   // So that the first cluster of each section fits.
@@ -264,23 +266,27 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         :style="{ '--step': `${camera.zoom}px`, '--camera-x': camera.x, '--camera-y': camera.y }"
       >
         <svg viewBox="-13 -13 26 26" aria-hidden="true">
-          <g
-            v-for="region in regions"
-            :key="region.section"
-            class="region"
-            :data-section="region.section"
-            :style="{ '--arm': region.colour, opacity: region.opacity }"
-          >
-            <template v-for="node in region.nodes" :key="node.id">
-              <circle :cx="node.x" :cy="node.y" r="0.95" />
-              <template v-for="(from, index) in node.from" :key="index">
-                <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
-              </template>
-            </template>
-            <template v-for="spot in scenery" :key="spot.id">
-              <circle v-if="spot.section === region.section" :cx="spot.x" :cy="spot.y" r="0.8" />
-            </template>
-          </g>
+          <polygon
+            v-for="tile in ground"
+            :key="tile.at"
+            class="ground-tile"
+            :points="HEXAGON"
+            :transform="`translate(${tile.x} ${tile.y})`"
+            :fill="tile.colour"
+            :style="{ opacity: tile.opacity }"
+          />
+        </svg>
+        <!-- Not in the drawing, because Safari can't darken a part of one. -->
+        <img
+          v-for="symbol in shownSymbols"
+          :key="symbol.section"
+          class="symbol"
+          :data-symbol="symbol.section"
+          :src="symbol.href"
+          alt=""
+          :style="{ '--x': symbol.x, '--y': symbol.y, '--width': symbol.width }"
+        />
+        <svg viewBox="-13 -13 26 26" aria-hidden="true">
           <template v-for="node in nodes" :key="node.id">
             <line
               v-for="(from, index) in node.from"
@@ -302,14 +308,6 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             />
           </template>
         </svg>
-        <img
-          v-for="spot in scenery"
-          :key="spot.id"
-          class="scenery"
-          :src="spot.picture"
-          alt=""
-          :style="{ '--x': spot.x, '--y': spot.y, '--room': spot.size }"
-        />
         <div
           v-if="flash"
           :key="bought.count"

@@ -206,28 +206,15 @@ export const sprites = {
   "shrine-3": [...shrineTile, ...island.woods, ...island.rocks, ...island.field, ...island.camp],
   "shrine-4": [...shrineTile, ...island.woods, ...island.rocks, ...island.mill, ...island.camp, ...island.forge, ...island.homes],
   "shrine-5": [...island.castle, ...island.woods, ...island.mine, ...island.mill, ...island.market, ...island.tower, ...island.church],
-
-  // Scenery beside the upgrades that you own, by section.
-  "scene-wood": [["trees_A_medium", { scale: 0.95 }]],
-  "scene-stone": [
-    ["rock_single_E", { at: [-0.3, 0], scale: 4 }],
-    ["rock_single_C", { at: [0.4, 0.2], scale: 3.4 }],
-    ["rock_single_A", { at: [0, 0.6], scale: 3 }],
-  ],
-  "scene-metal": [["mountain_B", { scale: 0.85 }], gold(-0.45, 0.42, 0.42, 0.13), gold(0.32, 0.5, 0.5, 0.15), gold(0.1, 0.12, 0.9, 0.12)],
-  "scene-food": [
-    ["building_grain", { scale: 0.62, at: [-0.1, 0.35] }],
-    ["building_windmill_blue", { scale: 0.85, at: [0.15, -0.25] }],
-  ],
-  "scene-storage": [
-    ["crate_A_big", { at: [-0.3, 0], scale: 2.6 }],
-    ["crate_B_big", { at: [0.4, 0.15], scale: 2.4, turn: 20 }],
-    ["barrel", { at: [0, 0.65], scale: 2.4 }],
-    ["sack", { at: [-0.55, 0.6], scale: 2.4 }],
-  ],
-  "scene-land": [["hills_B", { scale: 0.85, ...green }], ["building_tent_blue", { at: [0, 0.2], y: 0.15, scale: 1 }]],
-  "scene-sea": [["ship", { scale: 0.62 }]],
-  "scene-faith": [["tree_single_B", { at: [-0.5, -0.2], scale: 1.2 }], ["building_church_blue", { at: [0.2, 0.1], scale: 1.05 }]],
+  // One large, faint symbol behind each section of the shrine: what it gives.
+  "scene-wood": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],
+  "scene-stone": [["resources/Stone_Bricks_Stack_Medium", { scale: 1.1 }]],
+  "scene-metal": [["resources/Iron_Bar", { scale: 3, turn: 30, tint: "#9cc4ff" }]],
+  "scene-food": [["resources/Food_Apple_Red", { scale: 4.4 }]],
+  "scene-storage": [["resources/Containers_Crate_Large", { scale: 1.1 }]],
+  "scene-land": [["tools/map", { scale: 1.1 }]],
+  "scene-sea": [["anchor", { scale: 9 }]],
+  "scene-faith": [["tools/journal_open", { y: 0.4, scale: 1.8, lean: 40 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
   "upgrade-bridge": [["hex_water", {}], ["building_bridge_A", { turn: 60 }]],
@@ -315,9 +302,9 @@ export const sprites = {
   "upgrade-cathedrals": [["building_church_blue", { scale: 1.1, at: [0, -0.1] }], ["resources/Gem_Large", { at: [0.5, 0.6], scale: 1.4, lean: 40 }]],
 
   // Next to amounts, so they must be clear when small.
-  "icon-timber": [["resources/Wood_Log_Stack", { scale: 1 }]],
+  "icon-timber": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
-  "icon-metal": [["resources/Iron_Bars", { scale: 1.3 }]],
+  "icon-metal": [["resources/Iron_Bar", { scale: 3, turn: 30, tint: "#9cc4ff" }]],
   "upgrade-gold_pans": [["bucket_water", { at: [-0.3, 0.1], scale: 3.4 }], gold(0.4, 0.2, 0.5, 0.24), gold(0.1, 0.15, 0.8, 0.18)],
   "upgrade-fishing_docks": [["building_docks_blue", { scale: 1.1 }]],
   "upgrade-cheap_gold_mines": [["building_mine_yellow", { scale: 0.95 }]],
@@ -326,7 +313,7 @@ export const sprites = {
   "upgrade-treasure_chambers": [["building_tower_base_yellow", { scale: 1.2, at: [0, -0.1] }], gold(-0.4, 0.15, 0.7, 0.2), gold(0.05, 0.15, 0.85, 0.22), gold(0.45, 0.15, 0.65, 0.18)],
   "icon-gold": [gold(-0.35, 0.3, 0.2, 0.42), gold(0.4, 0.25, 0.1, 0.36), gold(0.1, 0.2, 0.7, 0.34)],
   "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
-  "icon-relics": [["resources/Gem_Large", { scale: 2.6, lean: 40 }]],
+  "icon-relics": [["resources/Gems_Chest", { scale: 1.15, at: [0, 0.2] }]],
 
   "building-warehouse": [
     ["shadow"],

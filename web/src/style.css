@@ -334,7 +334,7 @@ p {
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(circle at 50% 54%, #3a2f5cf2, #1b1f33f7 45%, #12141af9 80%);
+  background: radial-gradient(circle at 50% 54%, #574a86, #333b60 50%, #232a42 90%);
 }
 
 .shrine header {
@@ -347,6 +347,7 @@ p {
 
 .shrine header p {
   margin: 0;
+  color: #d3dae2;
 }
 
 .shrine h1 {
@@ -377,7 +378,7 @@ p {
 }
 
 .blocked {
-  --status: #8d93a3;
+  --status: #aab4c4;
 }
 
 .legend span {
@@ -415,16 +416,8 @@ p {
   translate: -50% -50%;
 }
 
-/* The parts overlap, so only the whole can be see-through. */
-.region {
-  fill: var(--arm);
-  transition: opacity 0.8s;
-  filter: blur(0.12px);
-}
-
-.region line {
-  stroke: var(--arm);
-  stroke-width: 1.1;
+.ground-tile {
+  transition: fill 0.8s, opacity 0.8s;
 }
 
 .link {
@@ -536,7 +529,7 @@ p {
 
 .node.expensive img,
 .node.blocked img {
-  filter: brightness(0.6) saturate(0.7);
+  filter: brightness(0.92) saturate(0.95);
 }
 
 /* The shrine itself, on an island that grows. */
@@ -570,14 +563,14 @@ p {
   filter: drop-shadow(0 0 6px var(--status)) brightness(1.15);
 }
 
-.scenery {
+.symbol {
   position: absolute;
   left: calc(var(--x) * var(--step));
   top: calc(var(--y) * var(--step));
-  width: calc(var(--step) * 0.8 * var(--room));
-  translate: -50% -57%;
+  width: calc(var(--width) * var(--step));
+  max-width: none;
   pointer-events: none;
-  animation: appear 0.6s;
+  filter: brightness(0.85) saturate(1.1);
 }
 
 /* A ship brings the relics of the last run. */
@@ -695,7 +688,6 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .node,
   .node.middle img,
-  .scenery,
   .flash,
   .grid line {
     animation: none;

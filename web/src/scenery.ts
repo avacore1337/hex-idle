@@ -1,5 +1,5 @@
-// Where scenery stands in the shrine. It is worked out once for all upgrades,
-// also those that are still hidden, so that nothing moves when more show up.
+// Where things are in the shrine. Worked out for all upgrades, also those that
+// are still hidden, so that nothing moves when more show up.
 import type { Shrine } from "./types"
 
 export interface Point {
@@ -13,49 +13,74 @@ export function position(at: string): Point {
   return { x: q + r / 2, y: (r * Math.sqrt(3)) / 2 }
 }
 
-/** How far a point is from a line. */
-function distance(point: Point, from: Point, to: Point): number {
-  const [dx, dy] = [to.x - from.x, to.y - from.y]
-  const along = ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)
-  const part = Math.min(1, Math.max(0, along))
-  return Math.hypot(from.x + dx * part - point.x, from.y + dy * part - point.y)
+/** The middle of the first cluster of a section, which shows up first. It is
+ * around the upgrade that grows from another section, and at most two steps
+ * from it. */
+export function middle(layout: Shrine["layout"], section: string): Point {
+  const all = Object.values(layout).filter((place) => place.section === section)
+  const root = all.find(({ requires }) => requires.some((id) => layout[id]?.section !== section))
+  if (!root) return { x: 0, y: 0 }
+  const from = position(root.at)
+  const near = all
+    .map(({ at }) => position(at))
+    .filter(({ x, y }) => Math.hypot(x - from.x, y - from.y) < 2.1)
+  const sum = near.reduce((sum, { x, y }) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
+  return { x: sum.x / near.length, y: sum.y / near.length }
 }
 
-/** Around an upgrade: its six neighbours, and between them. */
-const AROUND = Array.from({ length: 12 }, (_, index) => {
-  const turn = (index < 6 ? index * 2 : index * 2 - 11) * (Math.PI / 6)
-  return { x: Math.cos(turn), y: Math.sin(turn) }
-})
+/** A tile around 0,0 that leaves a thin line between neighbours. */
+export const HEXAGON = Array.from({ length: 6 }, (_, corner) => {
+  const angle = (Math.PI / 180) * (60 * corner - 30)
+  return `${(0.565 * Math.cos(angle)).toFixed(3)},${(0.565 * Math.sin(angle)).toFixed(3)}`
+}).join(" ")
 
-export interface Spot extends Point {
-  /** 1 where there is enough room. */
-  size: number
+const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const
+
+interface Tile {
+  at: string
+  /** Steps to the nearest upgrade. */
+  ring: number
+  /** Of every neighbour in the ring before. */
+  colours: string[]
+  /** Whether one of the nearest upgrades is lit. */
+  lit: boolean
 }
 
-/** A place beside each upgrade, by id. */
-export function spots(layout: Shrine["layout"]): Map<string, Spot> {
-  const all = Object.entries(layout).map(([id, { at, requires }]) => ({
-    id,
-    here: position(at),
-    from: requires.flatMap((parent) => layout[parent] ? [position(layout[parent].at)] : []),
-  }))
-  const lines = all.flatMap(({ here, from }) => from.map((start) => [start, here] as const))
-  const found = new Map<string, Spot>()
-  all.forEach(({ id, here }, index) => {
-    let best: Spot = { ...here, size: 0 }
-    // Starts in another direction for each, or it would look like a pattern.
-    for (let turn = 0; turn < 12 && best.size < 1; turn++) {
-      const step = AROUND[turn < 6 ? (index + turn) % 6 : turn]!
-      const spot = { x: here.x + step.x, y: here.y + step.y }
-      const others = [...all.map((other) => other.here), ...found.values()]
-      const room = Math.min(
-        1,
-        ...others.map((other) => Math.hypot(other.x - spot.x, other.y - spot.y) / 0.9),
-        ...lines.map(([start, end]) => distance(spot, start, end) / 0.42),
-      )
-      if (room > best.size) best = { ...spot, size: room }
+/** The tiles with an upgrade and those up to `rings` steps around them, except
+ * for the island in the middle. */
+export function surroundings(
+  upgrades: { at: string; colour: string; lit: boolean }[],
+  rings: number,
+): Tile[] {
+  const found = new Map<string, Tile>()
+  let edge: Tile[] = upgrades.map(({ at, colour, lit }) => ({ at, ring: 0, colours: [colour], lit }))
+  for (let ring = 1; ring <= rings + 1; ring++) {
+    for (const tile of edge) found.set(tile.at, tile)
+    const next = new Map<string, Tile>()
+    for (const { at, colours, lit } of edge) {
+      const [q = 0, r = 0] = at.split(",").map(Number)
+      for (const [dq, dr] of NEIGHBOURS) {
+        const [x, y] = [q + dq, r + dr]
+        const there = `${x},${y}`
+        const isIsland = Math.max(Math.abs(x), Math.abs(y), Math.abs(x + y)) <= 1
+        if (isIsland || found.has(there)) continue
+        const tile = next.get(there) ?? { at: there, ring, colours: [], lit: false }
+        tile.colours.push(mix(colours))
+        tile.lit ||= lit
+        next.set(there, tile)
+      }
     }
-    found.set(id, { ...best, size: Math.max(0.6, best.size) })
-  })
-  return found
+    edge = [...next.values()]
+  }
+  return [...found.values()]
+}
+
+/** The average of colours such as `#5f9e4a`. */
+export function mix(colours: string[]): string {
+  const part = (from: number) => {
+    const values = colours.map((colour) => parseInt(colour.slice(from, from + 2), 16))
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length
+    return Math.round(average).toString(16).padStart(2, "0")
+  }
+  return `#${part(1)}${part(3)}${part(5)}`
 }

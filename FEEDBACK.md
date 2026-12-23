@@ -80,7 +80,7 @@ These don't change the balance, so they don't have to wait for it.
 ### 6. Symbols in the shrine (2026-12-23)
 **The owner:** The new tree is a lot better, and good enough for now. But the small symbols are confusing. Maybe one bigger, faint symbol in the background is better. Stone and metal look too similar: maybe use a metal bar. Relics should have another symbol too. Maybe think of the end product, not the building it comes from.
 
-**Idea:** one large, faint picture behind each section: planks, stone blocks, a metal bar, bread, a chest, a map, and a church window or candle. The small scenery goes away.
+**Built:** one large, faint picture behind each section: planks, stone blocks, a metal bar, an apple, a chest, a map, an anchor and an open book. It is a little darker than the upgrades and not see-through, so that the ground doesn't colour it. The empty tiles around upgrades have the colour of their section, and light up around what you own (2026-12-23, after the owner's look at the first version). The small scenery is gone. In the panels, metal is a bluish bar, timber is planks, and relics are a treasure chest.
 
 ### 7. The plus buys the land straight away (2026-12-23)
 **The owner:** Maybe clicking a plus on the map buys that land at once. Less clicking.
