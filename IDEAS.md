@@ -1,12 +1,14 @@
 # Ideas
 
-Loose ideas, not a plan. Nothing here is decided. A good idea sharpens one of the three choices in `DESIGN.md`: which tile next, production or storage, reset now or push on.
+Loose ideas, not a plan. Nothing here is decided unless it says so. A good idea sharpens one of the three choices in `DESIGN.md`: which tile next, production or storage, reset now or push on.
 
 **Work** is a rough guess: *data* needs only numbers and a picture, *small* needs a new rule in `core`, *large* needs more than that. All pictures named here are in the KayKit packs we have.
 
 ## Buildings
 
 ### Best first
+The owner likes these. [decided: these come next; tune: what they do exactly]
+
 | Building | Stands on | Does | Why it is interesting | Work |
 |---|---|---|---|---|
 | **Town hall** | plains | One per run. Raises all income for each *different* building next to it | Makes the tiles around one place a small plan of their own, instead of "more of the same" | small |
@@ -15,6 +17,8 @@ Loose ideas, not a plan. Nothing here is decided. A good idea sharpens one of th
 | **Mason's yard** | plains, hills | Raises neighbouring quarries, like a lumber mill for stone | Stone is the only basic resource without one | data |
 
 ### Later
+Too far away to think about now. Kept only so that they aren't forgotten.
+
 | Building | Stands on | Does | Why it is interesting | Work |
 |---|---|---|---|---|
 | Harbour | shallow water | Setting sail from it gives a few more relics | You already wanted ships to leave from a harbour one day | small |
@@ -31,7 +35,7 @@ Loose ideas, not a plan. Nothing here is decided. A good idea sharpens one of th
 ## Upgrades
 
 ### More places to build
-You liked these, and they only need data.
+The game should start more restrictive and open up bit by bit, so the first upgrades of this kind give back what is taken away at the start: see note 3 in `FEEDBACK.md`. [decided] After those, these could follow. They only need data.
 - Churches in forests, on bare mountains
 - Farms in forests, on bare mountains (terraces)
 - Lumberjacks on hills, on bare mountains
@@ -51,7 +55,11 @@ You liked these, and they only need data.
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
-| **Bigger villages** | The price of the next building of a type grows by 12% instead of 15% | small |
+| **Bigger villages** | The price of the next building of a type rises more slowly. For long runs | small |
+| **Standard plans** | The price of the next level of a building rises more slowly. For long runs | small |
+| **Old maps** | The price of the next claim rises more slowly. For long runs | small |
+
+Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long, like the three about prices. [decided]
 
 ### Special ones
 - **A capstone for each section:** one upgrade at the far end that changes a rule instead of a number. Wood: lumber mills reach two tiles. Stone: quarries also store other things. Faith: the first church of a run is free. Land: you start with six tiles instead of three.

@@ -70,6 +70,6 @@ Its question was whether the economy works. The missed targets are in `DESIGN.md
 
 1. You play, and your notes go into `FEEDBACK.md`. Then one balance round uses all of them together.
 2. Close E2, and drop or change the targets named above.
-3. Town hall, Tavern and Watchtower.
+3. Town hall, Tavern, Watchtower and Mason's yard.
 4. Balance the coast: one rule of its own, and a goal that leads to map 3.
 5. Better bots, when the coast needs them.

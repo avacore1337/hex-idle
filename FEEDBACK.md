@@ -22,13 +22,26 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - Smelters and windmills work the same way, so change them together.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
-### 3. Warehouses can stand in too many places at the start (2026-12-23)
-**The owner:** They shouldn't be able to go everywhere from the start. Add that as upgrades to buy.
+### 3. Buildings can stand in too many places at the start (2026-12-23)
+**The owner:** Warehouses shouldn't be able to go everywhere from the start. Add that as upgrades to buy. More places to build is a good kind of upgrade, but then the game should start more restrictive and open up bit by bit.
 
-**For the balance round:**
-- Now they fit on plains, fields and bare mountain. Hills and forest are already upgrades.
-- For example, start with plains only, and add fields and bare mountain to the shrine.
-- Every run starts with a plains tile, so the tutorial's first warehouse still works. Check that nobody gets stuck when that tile is used for something else.
+**For the balance round:** a possible start, where everything in the last column becomes an upgrade, on top of those that exist:
+
+| Building | Now | Start with | Moves to the shrine |
+|---|---|---|---|
+| Lumberjack | forest, forested hills | forest | forested hills |
+| Quarry | hills, forested hills, rich mountain | hills | forested hills, rich mountain |
+| Mine | hills, forested hills, rich mountain | hills, rich mountain | forested hills |
+| Warehouse | plains, fields, bare mountain | plains | fields, bare mountain |
+| Lumber mill | plains, fields, forest | plains | fields, forest |
+| Smelter | plains, fields, hills | plains | fields, hills |
+| Windmill | plains, fields, hills | fields | plains, hills |
+| Market | plains, fields | plains | fields |
+
+- Every run starts with forest, hills and plains, so the basics always work.
+- Plains become scarce, because warehouses, mills, markets and churches all want them. That is a real choice, but it also makes the first run slower.
+- The first upgrades of this kind should be cheap and early, so that the second run already feels wider.
+- Land that is useless without an upgrade must be easy to recognise. Forested hills would be that at the start, so maybe one building should keep fitting there.
 
 ### 4. The Sea chart behind core level 5 feels odd (2026-12-23)
 **The owner:** To a player, the map and the shrine are very separate screens. Balancing and gating here need a lot more discussion.
@@ -38,18 +51,30 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - Should the way there be something you do on the map, such as a shipyard, a harbour or a far landmark?
 - If a run's goal unlocks something in the shrine, the game has to say so on the map, when it happens.
 
+### 5. Upgrades for rushers and for long runs (2026-12-23)
+**The owner:** Have upgrades that suit both players who push one run for long, and those who rush, such as a faster start. Upgrades that change how fast prices rise are welcome too.
+
+**For the balance round:**
+- **For rushers:** more starting stock, free claims, the core starting at a higher level, or double income for the first 10 minutes. These lose their value in a long run.
+- **For long runs:** prices that rise more slowly, more storage, or every fifth level counting double. These do little in the first hour.
+- There are two kinds of price rise to change: for the next building of a type, and for the next level of a building. The first rewards spreading out, the second building up.
+- Slower price rises get stronger the longer a run lasts, so take small steps, with few levels, and measure them in long runs.
+- Both kinds of runs should pay about as much per hour. Measure that with one bot that sails as soon as it can and one that pushes on.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
-### 5. Symbols in the shrine (2026-12-23)
+### 6. Symbols in the shrine (2026-12-23)
 **The owner:** The new tree is a lot better, and good enough for now. But the small symbols are confusing. Maybe one bigger, faint symbol in the background is better. Stone and metal look too similar: maybe use a metal bar. Relics should have another symbol too. Maybe think of the end product, not the building it comes from.
 
 **Idea:** one large, faint picture behind each section: planks, stone blocks, a metal bar, bread, a chest, a map, and a church window or candle. The small scenery goes away.
 
-### 6. The plus buys the land straight away (2026-12-23)
+### 7. The plus buys the land straight away (2026-12-23)
 **The owner:** Maybe clicking a plus on the map buys that land at once. Less clicking.
 
 **Idea:** the plus buys, and the rest of the tile still only selects it. The price has to be visible before the click, for example with the mouse on the plus. On a phone there is no mouse, so there a tap on the plus may need to select first.
 
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
+- The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
+- The game starts restrictive, and opens up bit by bit. (2026-12-23)
