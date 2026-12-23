@@ -49,6 +49,7 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Home ground** | Buildings on their best terrain, such as lumberjacks in a forest, make +50% | small |
 | **Head start** | Income is doubled for the first 10 minutes of a run | small |
 | **Night shift** | Storage fills more slowly while you are away: the soft cap goes to 4× instead of 3× | small |
+| **Saved time** | Time that a full store wasted is saved, up to a limit, and speeds the game up later. The owner isn't sure about it, so not now. Nothing is built | small |
 | **Two of a kind** | Two buildings of the same type next to each other raise each other by 5% | small |
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
