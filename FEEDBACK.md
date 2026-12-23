@@ -6,24 +6,24 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 ## For the next balance round
 
-**A first pass is done (2026-12-23), on the owner's word.** Notes 1, 2, 3 and 8 say what changed. The owner plays it next and gives a larger round of feedback.
+**The second pass is done (2026-12-23), on the owner's word.** It builds notes 2, 7, 9 to 12 and 14 to 19. Each of them says "Built" at the top; what follows there is how it was before, and what was planned. [`SHRINE.md`](SHRINE.md) is the list of when each upgrade should be bought and what it should give.
+
+**What came out,** from the bots:
+
+| | Before | Now |
+|---|---|---|
+| First run | 1h 39m, 6 relics | 1h 27m, 4 relics |
+| Second run | 1h 03m | 1h 51m, 5 relics |
+| Best length from run 3 on | 3 to 5½ hours | 4½ to 11½ hours |
+| Runs with something new, of 18 | 18 | 18 |
+| Clicks in a run | 130 to 250 | 130 to 210 |
+| To map 2 with three visits a day | 5 days, 11 runs | **almost 8 days, 13 runs** |
+
+- **The way to map 2 got longer than the target of 3 to 5 days.** Relics for the castle fell from 14 to 3 at level 5, and nothing else makes up for all of it. A cheaper Sea chart would be the simplest fix. That is left for after you have played.
+- **Boosters are rarer than you expect:** the bots have 0.4 to 0.9 next to each producer. A person plans ahead better than they do, so look at your own.
+- **Runs are worth playing for longer.** Leaving as soon as the ship comes is no longer the best from run 2 on.
 
 **What "a round" means:** short and deep runs may take turns being the best, so a run isn't a fixed amount of game. [`reports/news.md`](reports/news.md) therefore also shows how long each run is worth playing, and the time and clicks between new things.
-
-| Run | Best length | Still good between |
-|---|---|---|
-| 1 | 1h 39m | 1h 39m and 1h 56m |
-| 2 | 1h 03m | 1h 03m and 1h 14m |
-| 3 | 3h 16m | 3h 16m and 3h 50m |
-| 4 | 4½h | 4½ and 5½ hours |
-| 6 | 3h | 3 and 3½ hours |
-| 8 | 5h | 4½ and 6½ hours |
-| 10 | 5½h | 5 and 11 hours |
-| 12 to 18 | 3½ to 4h | 3½ and 5 to 6 hours |
-
-- "Still good" is at least 85% of the most relics per hour. The first three runs are for a player who looks in every minute, and the others every 30 minutes.
-- **The lengths are even now:** 3 to 5½ hours from run 3 on. Deep runs are not the best at any point, but they aren't useless either: from run 3 on, 12 hours give 60 to 83% of the best rate.
-- **Still too narrow:** it is almost always best to leave as soon as the ship can come. Relics come in lumps, from the core and from ruins, so there is a second good moment only much later.
 
 ### 1. Too many clicks in the first minutes (2026-12-23)
 **The owner:** Maybe upgrades should start more expensive, so that the player focuses more on buying new areas. Multi-buy, or at least "buy max", would also mean less clicking.
@@ -37,6 +37,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **Built already:** "Buy 5 levels" below Upgrade buys as many levels of a building as you can pay for, and shows the total price and what you get. It spends everything, also what you were saving for a claim.
 
 ### 2. The lumber mill is too strong early (2026-12-23)
+**Built (2026-12-23):** The lumber mill and the mason's yard both give 10% per level now, and the smelter and windmill 15%. The second run takes the bots 1h 51m instead of 1h 03m.
+
 **The owner:** It gets past 100% too early in the game, which makes it not tactical enough.
 
 **For the balance round:**
@@ -119,6 +121,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **Still open:** from run 19 there is little left but percentages. That needs new content, such as map 3 or the later buildings in `IDEAS.md`.
 
 ### 9. Lumberjacks should cost stone, and quarries wood (2026-12-23)
+**Built (2026-12-23):** 65–35, for the lumber mill and the mason's yard too, and the levels follow.
+
 **The owner:** A lumberjack should mostly cost stone, and a quarry mostly wood. The same goes for their upgrades. That nudges you towards the balance you need. 60–40 is enough, maybe a bit more.
 
 **Today it is nearly the other way around:** a lumberjack costs 15 timber and 5 stone (75% timber), and a quarry 10 timber and 12 stone (55% stone). Levels follow the same split.
@@ -130,6 +134,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 **Decided:** the lumber mill should cost mostly stone too. It takes 30 timber, 20 stone and 10 metal now. To try: 20 timber and 35 stone, the mirror of the mason's yard (note 2), which hasn't been measured yet.
 
 ### 12. The castle opens buildings, such as the harbour at level 3 (2026-12-23)
+**Built (2026-12-23):** The harbour needs castle level 3 and is greyed out until then. The castle's upgrade says "Allows the harbour".
+
 **The owner:** The core should be called the castle. Buildings can also be locked behind its level, maybe the harbour behind level 3. This ties back to the earlier idea that the first reset needs level 3.
 
 **Why it fits:** level 3 gives 3 relics, which is exactly what the first run needs to end, so most first runs go there anyway. Now the harbour can be built as soon as the river is in reach at level 2, before it is of any use. With this, the castle leads the way: level 3, then the harbour, then set sail.
@@ -148,6 +154,8 @@ That is a false promise. The harbour costs 2,000 timber and 1,000 stone, and lev
 **To discuss:** which other buildings should wait for the castle. A first suggestion is the church at level 4. Only a few, because many buildings already wait for the shrine, and two locks on one building are confusing.
 
 ### 14. Fewer levels that each do more (2026-12-23)
+**Built (2026-12-23):** Each level after the first adds twice what the first one makes, and costs 2.1 times the one before. Food is needed from level 4 and metal for warehouses from level 3.
+
 **The owner:** Make upgrades more expensive, but let them give more. Levels should end up about half as high. Now one level isn't impactful enough.
 
 **To try:** each new level is two old ones in one. The first level stays as it is.
@@ -167,6 +175,8 @@ Apart from the mills, what you get for your money stays about the same, so the p
 **Open:** each level still adds the same amount as the last, so high levels feel weaker: going from level 5 to 6 would give 22% more, against 20% now. If that is still too little, each level could add more than the one before. That changes the whole balance, so doubling comes first.
 
 ### 15. Churches are far too expensive (2026-12-23)
+**Built (2026-12-23):** A quarter of the price: 30,000 timber, 45,000 stone and 15,000 metal. The next one costs 2.5 times as much and a level 3 times, or else churches were the best plan for everything.
+
 **The owner:** They cost way too much for how little they give, compared to a normal run to level 3 that takes both ruins. Cut the cost at least in half.
 
 **How bad it is:**
@@ -190,6 +200,8 @@ Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. Th
 **Also possible:** let a church give more instead, such as 2 relics for the first level or faster faith.
 
 ### 17. Relics from ruins first, and 1 for each castle level (2026-12-23)
+**Built (2026-12-23):** Level 3 gives 1, level 4 gives 2 and level 5 gives 3. The tutorial has a step for two ruins before the harbour, and one for a better mine to pay for them. The bots take the ruins first too. The minimum for a ship still grows to 20, because churches give enough by then.
+
 **The owner:** Count the ruins in what we expect a player to get in the first few runs. That is fine as long as the tutorial tells them to take them. The bots must take the ruins before they go for the harbour, or else the numbers are very wrong. The castle shouldn't give that much, because it makes the ruins pointless: 1 per level.
 
 **The owner, on where it starts:** From castle level 3. So level 3 gives 1, level 4 gives 2 and level 5 gives 3, in all.
@@ -213,6 +225,8 @@ Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. Th
 - **What castle level 5 is for:** 1 relic for 240,000 stone is little. It needs other reasons, such as reach, income and buildings it opens (note 12).
 
 ### 18. Shrine prices, and boosters as the heart of the game (2026-12-23)
+**Built (2026-12-23):** Each of the four areas starts with its booster. All boosters have three upgrades of +5%, at 2, 4, 8, then 10, 20, 40, then 40, 80, 160. The mason's yard got three new ones: Block and tackle, Stone cranes and Master carvers.
+
 A booster is a building that helps its neighbours: lumber mill, mason's yard, smelter, windmill.
 
 **The owner:**
@@ -247,6 +261,8 @@ These don't change the balance, so they don't have to wait for it.
 **Built:** one large, faint picture behind each section: planks, stone blocks, a metal bar, an apple, a chest, a map, an anchor and an open book. It is a little darker than the upgrades and not see-through, so that the ground doesn't colour it. The empty tiles around upgrades have the colour of their section, and light up around what you own (2026-12-23, after the owner's look at the first version). The small scenery is gone. In the panels, metal is a bluish bar, timber is planks, and relics are a treasure chest.
 
 ### 7. The plus buys the land straight away (2026-12-23)
+**Built (2026-12-23):** One click or tap on the plus only selects, and shows the price. Two within half a second buy.
+
 **The owner:** Maybe clicking a plus on the map buys that land at once. Less clicking.
 
 **Built:** the plus buys, and the rest of the tile still only selects it. With the mouse on the plus you see the price. A finger selects with the first tap and buys with the second.
@@ -256,6 +272,8 @@ These don't change the balance, so they don't have to wait for it.
 **To do:** one click on the plus only selects the tile and shows the price, like the rest of the tile. A double click on the plus buys. A finger works the same way, with a double tap, so that two slow taps no longer buy.
 
 ### 10. Show which buildings you can upgrade (2026-12-23)
+**Built (2026-12-23):** A small green arrow in the upper right of a building, also on the castle. It doesn't move or blink.
+
 **The owner:** Buildings or tiles should be highlighted when you can afford an upgrade. It should be subtle but clear, maybe a small symbol.
 
 **To try:** a small arrow pointing up, always in the same corner of the tile, on each building whose next level you can pay for now. It doesn't move or blink. It has to be readable on a phone, and must not be mistaken for the plus on land you can buy.
@@ -263,6 +281,8 @@ These don't change the balance, so they don't have to wait for it.
 **Watch out for:** later in a run, most buildings may show it at once, and then it says little. If so, show it only on the cheapest ones, or make it stronger where you can buy several levels.
 
 ### 11. Time until a store is full (2026-12-23)
+**Built (2026-12-23):** "Full in" and "2× in" in the box you get by pointing at a resource. They aren't in the list, to save room on a phone.
+
 **The owner:** Show the time until full for each resource, which is when the soft cap kicks in. Maybe also the time until 2× the cap, if that is easy.
 
 **It is easy, and exact as long as income stays the same.** The curve has a simple formula:
@@ -278,6 +298,8 @@ These don't change the balance, so they don't have to wait for it.
 **The owner:** First too strict, because more warehouses work too. Then: never mind, level 5 is cheap. If note 14 is built, the goal becomes level 3, which is the same warehouse.
 
 ### 16. The box with this run's relics is unclear (2026-12-23)
+**Built (2026-12-23):** "Castle level 4", "3 ruins", "1 church", faith, and a line for this run's total. The castle's upgrade shows how many relics the next level adds.
+
 **The owner:** Why does it say +15 this run? It seems to count my old relics too.
 
 **It doesn't.** It was castle level 4 for 7, three ruins for 1 + 2 + 4, and a church for 1, all from this run. But the box only says "Core +7" and "Ruins +7", so you can't see that.
@@ -285,6 +307,8 @@ These don't change the balance, so they don't have to wait for it.
 **To try:** say where each number comes from, such as "Castle level 4: +7", "3 ruins: +7" and "1 church: +1", with a line for the total. The castle's upgrade should show how many relics the next level *adds*, not only the new total.
 
 ### 19. "Costs 20% less" should mention upgrades (2026-12-23)
+**Built (2026-12-23):** "Building and upgrading costs 20% less", and discounts multiply.
+
 **The owner:** Is "Farm: costs 20% less" also for upgrading farms? Most of the cost is there. It should be, and the description should say so.
 
 **It already is:** the discount counts for building and for every level, with the food that higher levels need. Only the text doesn't say it.

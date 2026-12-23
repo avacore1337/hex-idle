@@ -1,0 +1,108 @@
+# What the shrine should cost
+
+When a player is expected to take each upgrade, roughly what it should give then, and what that says about its price. It is a plan to judge prices by, not a promise: nothing here has to be perfectly balanced. An upgrade may be a bargain at its first level. How many levels to buy now, and when something else is better, is for the player to find out.
+
+The numbers are in `data/upgrades.toml`. [`reports/news.md`](reports/news.md) shows what the bots really buy in each run.
+
+## How many relics there are
+
+Measured with the bots: about an hour or two for each of the first three runs, and 6 hours after that.
+
+| Before run | Relics to spend | In all so far | Where they come from |
+|---|---|---|---|
+| 2 | 4 | 4 | castle level 3 and two ruins |
+| 3 | 5 | 9 | castle level 4 and two ruins |
+| 4 | 10 | 19 | the third ruins, and a first church |
+| 5 | 19 | 38 | castle level 5, more churches |
+| 6 to 8 | 19 to 27 each | 108 | mostly churches |
+| 9 to 13 | 22 to 42 each | 272 | mostly churches |
+| 14 and later | 30 to 50 each | 455 before run 18 | churches, and the ruins on the coast |
+
+## The rules behind the prices
+
+- **1 relic is a choice in run 2.** Everything that starts an area costs 1, so that the first 4 relics are the Blessing and three areas out of seven.
+- **An upgrade that can be bought many times doubles in price, or nearly.** The first level is cheap because it should be tempting. The third should compete with something from the next stage.
+- **Unlocks cost what the first run with them gives back.** New land for a building gives more choice but little income, so it is cheap early on and dearer for boosters, where it matters most.
+- **The next stage costs about 5 times as much, and gives about twice as much.** The player has about 5 times the relics by then.
+- **Discounts multiply.** "20% less" is always 20% less than now, for building and for upgrading, so three levels give 49% off and not 60%.
+
+## Boosters are the heart of it
+
+The prices assume that each producer has **two boosters** next to it. One is what nearly any layout gives, and a good one, with as many boosters as producers, gives three.
+
+| Boosters at level | A producer makes, with 10% per level | With one more +5% | That is |
+|---|---|---|---|
+| 2 | 1.4× | 1.6× | 14% more |
+| 4 | 1.8× | 2.2× | 22% more |
+| 6 | 2.2× | 2.8× | 27% more |
+| 8 | 2.6× | 3.4× | 31% more |
+
+So +5% is worth about as much as the +25% income upgrade once boosters are at level 5, and more in long runs. It costs 2 instead of 1, and doubles each time.
+
+**The bots build worse layouts than this.** They end up with 0.4 to 0.9 boosters next to each producer. If players do too, these upgrades are too dear. If they get to three, they are cheap.
+
+**So the bots can't check these prices.** In [`reports/upgrades.md`](reports/upgrades.md), most upgrades save them a few percent or nothing, and unlocking a booster doesn't make their next run faster at all. The Blessing is clearly worth it (42% sooner to castle level 3), and so are Supplies and Full holds (17% and 25%). For the rest, this list is reasoning, and your playing is the test.
+
+## The list
+
+### Before run 2: 4 relics
+
+| Upgrade | Price | Should give |
+|---|---|---|
+| Blessing | 1 | +50% income of everything. Always first |
+| Lumber mill, Mason's yard | 1 each | 10% more for each neighbour and level. Little at level 1, and the heart of a good layout later |
+| Smelter, Windmill | 1 each | The same for metal and food, which matter from castle level 3 on |
+| Supplies | 1, 2, 3 | A few minutes at the start of each run |
+| Taller shelves | 1, 2, 3, 5, 8 | +40% room. For those who look in now and then |
+| Volunteers | 1, 2, 4, 7, 11 | 10% off churches. Nothing before run 3 |
+
+### Before runs 3 and 4: 5 to 10 relics
+
+| Upgrade | Price | Should give |
+|---|---|---|
+| +25% timber, stone, metal, food | 1, 2, 3, 5, 8 | +25% of one resource. After the Blessing that is 17% more for the first level, and 11% for the fifth |
+| Apprentices, Stonemasons, Pit props, Farmhands, Carpenters | 1, 2, 4 | One kind of building 20% cheaper. A bit less than +25% income, but better when that building is what you buy most |
+| Toothed saws, Block and tackle, Bellows, Wider sails | 2, 4, 8 | +5% for each level of the booster, so 14 to 22% more |
+| Wooded slopes, Mountain paths, Hidden shafts | 1 to 2 | One more kind of land. More choice, and room for a better layout |
+| Land rights | 1, 3, 6, 12, 20 | A free claim, worth less for each one |
+| Tavern | 2 | A booster for every producer, but weaker and hungry |
+
+### Before runs 5 to 8: about 20 relics each
+
+| Upgrade | Price | Should give |
+|---|---|---|
+| Barns, Cleared meadows, Open skies, Mountain quarries, Mountain mines, Woodland sawmills | 3 to 7 | Land for the buildings that crowd each other. The best ones are for boosters |
+| Town hall | 5 | About 10% more of everything at level 1, in a varied town |
+| Old foundations | 5 | Castle level 2 from the start, so 10 minutes saved in each run |
+| Full holds | 6, 10, 15 | The first 10 to 20 minutes of a run |
+| Choirs | 2, 3, 5, 8, 12 | +25% faith, or about one relic in a long run |
+| Third level of the boosters, fourth of the +25% | 5 to 8 | Still a fair choice, no longer the obvious one |
+
+### Before runs 9 to 13: about 30 relics each
+
+| Upgrade | Price | Should give |
+|---|---|---|
+| +40% timber, stone, metal, food, +60% room | 6, 9, 13, 18, 24 | About 15 to 20% more of one resource |
+| Twin saws, Stone cranes, Double bellows, Millraces | 10, 20, 40 | +5% again, so about a quarter more with grown boosters |
+| Pilgrims | 10, 25, 50 | One relic more for each church, in every run. Pays for itself after 3 to 4 runs |
+| Bridge | 8 | The far bank, with the ruins worth 8 relics |
+| Master builders | 10, 16, 25 | The castle 15% cheaper |
+| Sea chart | 40 | The second map. It takes a whole run's relics, and is worth saving for |
+
+### Later: 30 to 50 relics each
+
+| Upgrade | Price | Should give |
+|---|---|---|
+| +100% timber, stone, metal, food, +150% room | 20, 30, 45, 70, 100 | About a third more of one resource at first |
+| Giant saws, Master carvers, Blast furnaces, Tower mills | 40, 80, 160 | The last +5%. For whoever builds around boosters |
+| Guilds | 25, 40 | 10% off, on top of the earlier discounts |
+| Watermill | 25 | A booster on water, where nothing else fits |
+| Market | 30 | Uses what would be lost above the cap |
+| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches |
+| Everything that costs gold | 5 to 100, and gold | For the coast. Not balanced yet |
+
+## What to watch when playing
+
+1. Is there anything besides the Blessing that you buy first every time? Then it is too cheap, or the others are too dear.
+2. How many boosters does a producer of yours have? The prices stand or fall with that.
+3. Do the first levels of the later upgrades tempt you, or do you finish the old ones first?
