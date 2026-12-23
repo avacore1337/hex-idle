@@ -280,7 +280,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Watermill | 80 timber + 60 stone + 30 metal, +15% per level to every neighbour that makes something |
 | Mason's yard | 35 timber + 20 stone, +10% per level to each neighbouring quarry |
 | Tavern | 50 timber + 30 stone + 40 food, +10% per level to every neighbour that makes something. Eats 0.2 food/s per level |
-| Town hall | 200 timber + 200 stone + 60 metal, +2% to all income per level and type of neighbour |
+| Town hall | 40 timber + 40 stone, +2% to all income per level and type of neighbour |
 | Watchtower | 500 timber + 800 stone + 100 metal, ×3 for each one you have |
 | Market | 120 timber + 90 stone + 40 metal + 40 food. Each level sells 10% of the income, for 50% of the amount |
 | Harbour | 2,000 timber + 1,000 stone. No levels |

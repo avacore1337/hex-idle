@@ -119,7 +119,7 @@ An upgrade that needs the bridge. With a harbour you can claim any bank of the r
 
 ### 7g. Early buildings
 *Built.* The mason's yard, tavern, town hall and watchtower from `IDEAS.md`, each unlocked by a cheap upgrade in the first ring of the shrine.
-- The first run stays the same, because they are locked. Later runs get shorter: over many runs, about 2 hours instead of 3, mostly from the mason's yard. The prices are placeholders until the balance round.
+- The first run stays the same, because they are locked. Later runs get shorter: over many runs, about 1 hour 40 minutes instead of 3 hours, mostly from the mason's yard. The prices are placeholders until the balance round.
 - The bots don't see what a watchtower is good for, so they never build one.
 - **Dev UI:** the preset "town" has all four.
 - **Checks:** a town hall counts each type once. Taverns do nothing without food, and never make a stock fall. A watchtower opens only land near it.
