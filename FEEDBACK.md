@@ -111,6 +111,20 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 **Decided:** the lumber mill should cost mostly stone too. It takes 30 timber, 20 stone and 10 metal now. To try: 18 timber, 32 stone and 10 metal, which hasn't been measured yet. The mason's yard already costs mostly timber.
 
+### 12. The castle opens buildings, such as the harbour at level 3 (2026-12-23)
+**The owner:** The core should be called the castle. Buildings can also be locked behind its level, maybe the harbour behind level 3. This ties back to the earlier idea that the first reset needs level 3.
+
+**Why it fits:** level 3 gives 3 relics, which is exactly what the first run needs to end, so most first runs go there anyway. Now the harbour can be built as soon as the river is in reach at level 2, before it is of any use. With this, the castle leads the way: level 3, then the harbour, then set sail.
+
+**To do:**
+- Rename the core to castle everywhere the player sees it.
+- Let a building need a castle level, as a number in the data. It counts in every run, unlike an unlock at the shrine, which is for good.
+- Show the harbour greyed out with "Needs castle level 3", and show at the castle's upgrade what the next level opens.
+
+**To measure:** the harbour then comes after the big payment for level 3 and not before it, so the first reset may move a little later. Short runs that get their relics from ruins alone are no longer possible.
+
+**To discuss:** which other buildings should wait for the castle. A first suggestion is the church at level 4. Only a few, because many buildings already wait for the shrine, and two locks on one building are confusing.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
