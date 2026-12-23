@@ -128,6 +128,13 @@ These don't change the balance, so they don't have to wait for it.
 
 **To do:** one click on the plus only selects the tile and shows the price, like the rest of the tile. A double click on the plus buys. A finger works the same way, with a double tap, so that two slow taps no longer buy.
 
+### 10. Show which buildings you can upgrade (2026-12-23)
+**The owner:** Buildings or tiles should be highlighted when you can afford an upgrade. It should be subtle but clear, maybe a small symbol.
+
+**To try:** a small arrow pointing up, always in the same corner of the tile, on each building whose next level you can pay for now. It doesn't move or blink. It has to be readable on a phone, and must not be mistaken for the plus on land you can buy.
+
+**Watch out for:** later in a run, most buildings may show it at once, and then it says little. If so, show it only on the cheapest ones, or make it stronger where you can buy several levels.
+
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
