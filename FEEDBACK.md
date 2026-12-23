@@ -48,7 +48,9 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **The owner, after playing the first pass (2026-12-23):** The second run took about 30 minutes for a potential of 6 relics, because the lumber mill and the mason's yard boosted all buildings by more than 100%.
 - **So the first pass wasn't enough, and the bot misses it.** It took 1h 03m for the same 6 relics, because it doesn't plan a layout around a mill. Run lengths from the bot are too long wherever mills matter.
 - **Why it runs away:** a mill multiplies everything around it, and the neighbours' levels multiply that again. Both unlocks are also there from the second run on, for 1 or 2 relics.
-- **To try first:** together with note 14, keep mills at the same percent for each level (15%, and 10% for the mason's yard) while a level costs as much as two old ones. That takes half of the boost away for the same money.
+- **The owner:** Why is the lumber mill better than the mason's yard? Metal can be treated differently.
+- **There is no good reason any more.** The yard got 10% because stone was what everything waited for. Note 9 makes timber and stone need each other, so they should be equals: the same percent and mirrored prices, such as 20 timber and 35 stone for the mill, and 35 timber and 20 stone for the yard. The mill's 10 metal goes. The smelter gets its own number.
+- **To try first:** together with note 14, 10% for each level of both, and 15% for the smelter, while a level costs as much as two old ones. That takes half of the boost away for the same money.
 - **To check it properly:** a bot that places lumberjacks and quarries around its mills, with the owner's run as the measure.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
@@ -114,7 +116,7 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 **Measured with those costs, then put back until the balance round:** the pace stays nearly the same. The good player's first reset is possible after 1h 39m instead of 1h 36m, and all 18 runs still bring something new. The longest wait in the first 30 minutes grows from 87 to 119 seconds, still under the goal of 3 minutes.
 
-**Decided:** the lumber mill should cost mostly stone too. It takes 30 timber, 20 stone and 10 metal now. To try: 18 timber, 32 stone and 10 metal, which hasn't been measured yet. The mason's yard already costs mostly timber.
+**Decided:** the lumber mill should cost mostly stone too. It takes 30 timber, 20 stone and 10 metal now. To try: 20 timber and 35 stone, the mirror of the mason's yard (note 2), which hasn't been measured yet.
 
 ### 12. The castle opens buildings, such as the harbour at level 3 (2026-12-23)
 **The owner:** The core should be called the castle. Buildings can also be locked behind its level, maybe the harbour behind level 3. This ties back to the earlier idea that the first reset needs level 3.
@@ -143,7 +145,7 @@ That is a false promise. The harbour costs 2,000 timber and 1,000 stone, and lev
 |---|---|---|
 | Each level costs | 1.45× the one before | about 2.1× the one before |
 | Each level adds, lumberjack | 0.6 timber/s | 1.2 timber/s |
-| Each level adds, mills | 15% | still 15%, because they are too strong (note 2) |
+| Each level adds, lumber mill and mason's yard | 15% and 10% | 10% for both, because they are too strong (note 2) |
 | Each warehouse level adds | 1.45× as much room as the one before | about 2.1× as much |
 | Food needed from | level 6 | about level 4 |
 
