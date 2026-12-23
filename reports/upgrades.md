@@ -12,7 +12,7 @@ Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each
 | 4 | Lumber mill | 1 | 2 | 18% (8 of 45 min) | 18% (45 of 256 min) | 11% (46 of 412 min) |
 | 4 | Sharper axes | 1 | 1 | 5% (3 of 48 min) | 2% (4 of 260 min) | 0% (2 of 414 min) |
 | 4 | Mountain quarries | 2 | 24 | 0% (0 of 18 min) | 0% (0 of 95 min) | 0% (0 of 139 min) |
-| 4 | Town hall | 3 | 66 | 7% (1 of 15 min) | 23% (18 of 79 min) | 6% (6 of 107 min) |
+| 4 | Town hall | 3 | 66 | 7% (1 of 15 min) | 25% (20 of 79 min) | 28% (30 of 107 min) |
 | 4 | Tree planting | 3 | 66 | 7% (1 of 15 min) | -25% (-20 of 79 min) | -42% (-44 of 107 min) |
 | 5 | Apprentices | 1 | 2 | -0% (-0 of 45 min) | -0% (-1 of 256 min) | -0% (-1 of 412 min) |
 | 5 | Carpenters | 1 | 2 | -2% (-1 of 48 min) | 2% (5 of 260 min) | 0% (0 of 414 min) |
