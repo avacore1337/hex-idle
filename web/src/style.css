@@ -545,6 +545,10 @@ p {
   clip-path: none;
 }
 
+.node.middle:hover:enabled {
+  background: none;
+}
+
 .node.middle > span,
 .node.middle:hover > span,
 .node.middle:focus-visible > span {
