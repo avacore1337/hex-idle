@@ -7,10 +7,11 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue"
+import { FRAME } from "../art/frame.mjs"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
-import { position, spots, type Point } from "./scenery"
+import { middle, position, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
@@ -94,17 +95,20 @@ const regions = computed(() =>
     .filter((region) => region.nodes.length > 0),
 )
 
-const places = spots(shrine.value.layout)
-
-/** Something grows beside each upgrade that you own. */
-const scenery = computed(() =>
-  nodes.value
-    .flatMap(({ id, section, level }) => {
-      const [picture, spot] = [scene(section), places.get(id)]
-      return level > 0 && picture && spot ? [{ id, section, picture, ...spot }] : []
-    })
-    // The nearest last, so that it covers what is behind it.
-    .sort((a, b) => a.y - b.y),
+/** What each section is about: one large, faint picture behind its first
+ * cluster. */
+const symbols = Object.keys(SECTIONS).map((section) => {
+  const { x, y } = middle(shrine.value.layout, section)
+  const width = 3.6
+  const height = (width * (FRAME.top - FRAME.bottom)) / (FRAME.right - FRAME.left)
+  // What it shows stands a bit below the middle of the picture.
+  return { section, href: scene(section), width, height, x: x - width / 2, y: y - height * 0.55 }
+})
+const shownSymbols = computed(() =>
+  symbols.flatMap(({ section, ...symbol }) => {
+    const region = regions.value.find((region) => region.section === section)
+    return region && symbol.href ? [{ section, symbol, opacity: region.opacity }] : []
+  }),
 )
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
@@ -277,10 +281,15 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
                 <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
               </template>
             </template>
-            <template v-for="spot in scenery" :key="spot.id">
-              <circle v-if="spot.section === region.section" :cx="spot.x" :cy="spot.y" r="0.8" />
-            </template>
           </g>
+          <image
+            v-for="{ section, symbol, opacity } in shownSymbols"
+            :key="section"
+            class="symbol"
+            :data-symbol="section"
+            v-bind="symbol"
+            :style="{ opacity }"
+          />
           <template v-for="node in nodes" :key="node.id">
             <line
               v-for="(from, index) in node.from"
@@ -302,14 +311,6 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             />
           </template>
         </svg>
-        <img
-          v-for="spot in scenery"
-          :key="spot.id"
-          class="scenery"
-          :src="spot.picture"
-          alt=""
-          :style="{ '--x': spot.x, '--y': spot.y, '--room': spot.size }"
-        />
         <div
           v-if="flash"
           :key="bought.count"

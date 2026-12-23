@@ -1,5 +1,5 @@
-// Where scenery stands in the shrine. It is worked out once for all upgrades,
-// also those that are still hidden, so that nothing moves when more show up.
+// Where things are in the shrine. Worked out for all upgrades, also those that
+// are still hidden, so that nothing moves when more show up.
 import type { Shrine } from "./types"
 
 export interface Point {
@@ -13,49 +13,17 @@ export function position(at: string): Point {
   return { x: q + r / 2, y: (r * Math.sqrt(3)) / 2 }
 }
 
-/** How far a point is from a line. */
-function distance(point: Point, from: Point, to: Point): number {
-  const [dx, dy] = [to.x - from.x, to.y - from.y]
-  const along = ((point.x - from.x) * dx + (point.y - from.y) * dy) / (dx * dx + dy * dy)
-  const part = Math.min(1, Math.max(0, along))
-  return Math.hypot(from.x + dx * part - point.x, from.y + dy * part - point.y)
-}
+/** Upgrades of a section this close to its first one count as its first cluster. */
+const CLUSTER = 1.8
 
-/** Around an upgrade: its six neighbours, and between them. */
-const AROUND = Array.from({ length: 12 }, (_, index) => {
-  const turn = (index < 6 ? index * 2 : index * 2 - 11) * (Math.PI / 6)
-  return { x: Math.cos(turn), y: Math.sin(turn) }
-})
-
-export interface Spot extends Point {
-  /** 1 where there is enough room. */
-  size: number
-}
-
-/** A place beside each upgrade, by id. */
-export function spots(layout: Shrine["layout"]): Map<string, Spot> {
-  const all = Object.entries(layout).map(([id, { at, requires }]) => ({
-    id,
-    here: position(at),
-    from: requires.flatMap((parent) => layout[parent] ? [position(layout[parent].at)] : []),
-  }))
-  const lines = all.flatMap(({ here, from }) => from.map((start) => [start, here] as const))
-  const found = new Map<string, Spot>()
-  all.forEach(({ id, here }, index) => {
-    let best: Spot = { ...here, size: 0 }
-    // Starts in another direction for each, or it would look like a pattern.
-    for (let turn = 0; turn < 12 && best.size < 1; turn++) {
-      const step = AROUND[turn < 6 ? (index + turn) % 6 : turn]!
-      const spot = { x: here.x + step.x, y: here.y + step.y }
-      const others = [...all.map((other) => other.here), ...found.values()]
-      const room = Math.min(
-        1,
-        ...others.map((other) => Math.hypot(other.x - spot.x, other.y - spot.y) / 0.9),
-        ...lines.map(([start, end]) => distance(spot, start, end) / 0.42),
-      )
-      if (room > best.size) best = { ...spot, size: room }
-    }
-    found.set(id, { ...best, size: Math.max(0.6, best.size) })
-  })
-  return found
+/** The middle of the first cluster of a section, which shows up first. */
+export function middle(layout: Shrine["layout"], section: string): Point {
+  const all = Object.values(layout)
+    .filter((place) => place.section === section)
+    .map(({ at }) => position(at))
+    .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+  const first = all[0] ?? { x: 0, y: 0 }
+  const near = all.filter(({ x, y }) => Math.hypot(x - first.x, y - first.y) < CLUSTER)
+  const sum = near.reduce((sum, { x, y }) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
+  return { x: sum.x / Math.max(1, near.length), y: sum.y / Math.max(1, near.length) }
 }

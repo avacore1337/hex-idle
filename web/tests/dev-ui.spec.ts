@@ -404,8 +404,8 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
 
-  // Something grows beside what you own.
-  await expect(page.locator(".scenery").first()).toBeAttached()
+  // Each section shows what it is about.
+  await expect(page.locator("[data-symbol]")).toHaveCount(7)
   await expect(page.locator('[data-upgrade="blessing"] img')).toHaveAttribute("src", /shrine-2/)
 
   // Being between runs survives a reload.
@@ -436,12 +436,14 @@ test("nothing in the shrine moves when more upgrades show up", async ({ page }) 
   await startPreset(page, "later_run")
   await button(page, "Shrine").click()
   const places = () =>
-    page.locator(".scenery").evaluateAll((all) => all.map((spot) => spot.getAttribute("style")))
+    page
+      .locator("[data-symbol]")
+      .evaluateAll((all) => all.map((symbol) => ["data-symbol", "x", "y"].map((name) => symbol.getAttribute(name))))
   const before = await places()
   expect(before.length).toBeGreaterThan(5)
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Volunteers")
   await button(page, "Set upgrade").click()
-  await expect.poll(async () => (await places()).length).toBe(before.length + 1)
+  await expect(page.locator('[data-upgrade="cheaper_churches"]')).toHaveClass(/owned/)
   expect(await places()).toEqual(expect.arrayContaining(before))
 })
 
