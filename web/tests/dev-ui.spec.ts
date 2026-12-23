@@ -445,7 +445,7 @@ test("nothing in the shrine moves when more upgrades show up", async ({ page }) 
   const places = () =>
     page
       .locator("[data-symbol]")
-      .evaluateAll((all) => all.map((symbol) => ["data-symbol", "x", "y"].map((name) => symbol.getAttribute(name))))
+      .evaluateAll((all) => all.map((symbol) => ["data-symbol", "style"].map((name) => symbol.getAttribute(name))))
   const before = await places()
   expect(before.length).toBeGreaterThan(5)
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Volunteers")

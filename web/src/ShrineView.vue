@@ -102,7 +102,7 @@ const symbols = Object.keys(SECTIONS).map((section) => {
   const width = 2.9
   const height = (width * (FRAME.top - FRAME.bottom)) / (FRAME.right - FRAME.left)
   // What it shows stands a bit below the middle of the picture.
-  return { section, href: scene(section), width, height, x: x - width / 2, y: y - height * 0.55 }
+  return { section, href: scene(section), width, x: x - width / 2, y: y - height * 0.55 }
 })
 const shownSymbols = computed(() => {
   const visible = new Set(nodes.value.map(({ section }) => section))
@@ -275,13 +275,18 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             :fill="tile.colour"
             :style="{ opacity: tile.opacity }"
           />
-          <image
-            v-for="{ section, ...symbol } in shownSymbols"
-            :key="section"
-            class="symbol"
-            :data-symbol="section"
-            v-bind="symbol"
-          />
+        </svg>
+        <!-- Not in the drawing, because Safari can't darken a part of one. -->
+        <img
+          v-for="symbol in shownSymbols"
+          :key="symbol.section"
+          class="symbol"
+          :data-symbol="symbol.section"
+          :src="symbol.href"
+          alt=""
+          :style="{ '--x': symbol.x, '--y': symbol.y, '--width': symbol.width }"
+        />
+        <svg viewBox="-13 -13 26 26" aria-hidden="true">
           <template v-for="node in nodes" :key="node.id">
             <line
               v-for="(from, index) in node.from"
