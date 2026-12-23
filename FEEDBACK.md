@@ -66,19 +66,13 @@ Notes from the owner's playing, collected until there is enough for one balance 
 ### 8. Something new in every run, or every other (2026-12-23)
 **The owner:** The base player looks in about once a minute in the first few runs, and every 30 minutes after that. They should find something new roughly every run or every other run.
 
-**Measured** in `reports/news.md`, with two such players:
-- **Run 1** is full: five buildings, two ruins, the harbour, core level 3.
-- **Run 2 is empty.** Its 6 relics buy percentages, and churches on more land, which are far too expensive then. The first buildings hide one step behind the first upgrades.
-- **Run 4 is flooded.** Run 3 earns 22 relics, which buy 6 unlocks at once. Runs 5 and 6 then bring the lumber mill, town hall and bridge.
-- **Runs 7 to 10 are thin:** the mason's yard in run 7, the first bridge in run 8, nothing in run 9, and one new place to build in run 10. Relics go into higher levels until there are 40 for the Sea chart.
-- **Runs 11 to 13 are good:** a new map, gold, watermill, fishing docks, market.
-- **From run 14** there is little left but percentages.
-- **Run 7 takes 16½ hours,** by far the longest. In the measurement before, that was run 4 with 14½ hours. A small change decides when these players find it worth staying, so don't read much into one run.
-
-**Options, not decided:**
-- Run 2: put one building directly behind the first upgrade, such as the town hall or the mason's yard, so that the first relics always open something.
-- Runs 4 to 9: raise the prices of unlocks step by step, such as town hall 3, lumber mill and smelter as now, bridge 8, watchtower 12, places to build 6 to 15. Then each run of 14 to 39 relics opens one or two.
-- From run 14: needs new content, such as map 3 or the later buildings in `IDEAS.md`.
+**Built (2026-12-23), measured in `reports/news.md`:** the player now makes runs of equal length, 1 hour at first and 6 hours later, because the lengths jumped around before and made the runs hard to compare.
+- **Runs 2 to 12 each bring something new.** Before, runs 4 to 6 opened up to four things at once, and runs 8 to 10 nothing. For the player who spends everything, only run 13 is empty in 3½ days. The one who saves for the Sea chart also has an empty run 14.
+- The mason's yard grows straight from Blessing, so the first relics always buy a building.
+- The watermill now comes behind the windmill, and the market behind the first storage upgrade. They used to hide behind upgrades that nobody buys before run 11.
+- Unlocks cost more step by step: town hall 5, bridge 8, watchtower 14, watermill 25, market 30, and places to build from 3 up to 25 relics.
+- **What it costs:** map 2 opens as late as before with three visits a day, after 4½ days, but later in runs of 6 hours: in run 15 instead of run 12. Runs of 6 hours over two days earn 284 relics instead of 387.
+- **Still open:** from run 19 there is little left but percentages. That needs new content, such as map 3 or the later buildings in `IDEAS.md`.
 
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
@@ -98,6 +92,8 @@ These don't change the balance, so they don't have to wait for it.
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
 - The game starts restrictive, and opens up bit by bit. (2026-12-23)
 - The river is one tile wide. Some movement on the map is fine, such as slowly turning windmill sails. There is no evening or night. (2026-12-23)
+- You can give back land that you don't need, unless that cuts off other land. (2026-12-23)
+- Bots that play too badly are useless. The careless one saves for what it picks, goes for relics every other time, and buys no water that it has no use for. (2026-12-23)
 - The birds are gone, because they were distracting. They come back only if they get much better. All effects and animations get a look of their own later. (2026-12-23)
 - You claim water before you build on it, and there can be several bridges. The price of the claims limits them. (2026-12-23)
 - The map draws 30 pictures per second, to be easy on phones. (2026-12-23)

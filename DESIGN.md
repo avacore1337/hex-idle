@@ -79,7 +79,7 @@ Income and relics are totals for the level, not added to the level before. The i
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
-- The mason's yard, tavern, town hall and watchtower are unlocked at the shrine, for 1, 2, 3 and 2 relics. [decided: the buildings; default: how they work; tune: numbers, which are placeholders until the balance round]
+- The mason's yard, tavern, town hall and watchtower are unlocked at the shrine, for 1, 2, 5 and 14 relics. [decided: the buildings; default: how they work; tune: numbers, which are placeholders until the balance round]
 - **Taverns** eat from the food income, never from the store, so waiting never makes a stock fall. If the income isn't enough for all of them, none does anything, and they eat nothing. [default]
 - **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
 - **Shallow water** can be claimed and built on, other water can't. [default]
@@ -124,10 +124,11 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
 
 - You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. It is also what limits bridges, so they need no limit of their own. [decided for the bridge; default: the harbour follows the same rule]
+- **You can surrender an empty tile**, which makes the next claim cheaper again. You get nothing back for it. [decided: undoing a choice; default: no refund] It must not cut off other land of yours. [decided] The land you start with and claimed ruins stay yours, or else the land on the way to ruins would only be borrowed. [default]
 - Water next to your land is never too far from the core, because the ocean lies beyond what any core reaches. [default]
 - Water that you own leads nowhere. Only from land or a bridge can you claim the next tile. [default]
 - The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. It costs 2,000 timber and 1,000 stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
-- The bridge is unlocked at the shrine for 2 relics, for the second or third run. It costs 4,000 timber, 3,000 stone and 500 metal, and has no levels. Each one costs 15% more than the last, on top of the claims. Where to put them is the choice. [decided: any number; default: price, a placeholder until the balance round]
+- The bridge is unlocked at the shrine for 8 relics. It costs 4,000 timber, 3,000 stone and 500 metal, and has no levels. Each one costs 15% more than the last, on top of the claims. Where to put them is the choice. [decided: any number; default: price, a placeholder until the balance round]
 - A bridge has to lead to land that you can't claim yet, so you can't waste it. Destroying it doesn't take land away. [default]
 - Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save bridges and the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
 - Later upgrades could let you start with a harbour, or give it more to do. [idea]
@@ -337,7 +338,7 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 ### What still misses its target
 
 - Ignoring warehouses is best for somebody who never leaves. That may be fine, because the game is meant for a few visits a day.
-- The careless bot needs far more than 4 times as long. It spends on anything it can buy, so it rarely saves up for the core.
+- The careless bot needs almost 6 times as long, 7 hours and 42 minutes. It saves for what it picks at random, and every other time that is something that gives relics.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before core level 3 a run has almost none. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.
 
@@ -347,7 +348,7 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 
 - A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Production-heavy currently fails.*
 - Neither extreme gets stuck.
-- A careless bot, which buys at random, finishes the first run within 4× the time of the best bot.
+- A careless bot, which picks things at random, finishes the first run within 4× the time of the best bot.
 - **A run lasts hours to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
 - **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
 - **The first map lasts until the player can go to the second one.** A player who looks in three times a day gets there after 3 to 5 days and 8 to 12 runs. [default; tune]
