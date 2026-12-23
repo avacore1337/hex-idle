@@ -166,6 +166,25 @@ Apart from the mills, what you get for your money stays about the same, so the p
 
 **Open:** each level still adds the same amount as the last, so high levels feel weaker: going from level 5 to 6 would give 22% more, against 20% now. If that is still too little, each level could add more than the one before. That changes the whole balance, so doubling comes first.
 
+### 15. Churches are far too expensive (2026-12-23)
+**The owner:** They cost way too much for how little they give, compared to a normal run to level 3 that takes both ruins. Cut the cost at least in half.
+
+**How bad it is:**
+
+| | Timber | Stone | Metal | Food | Relics | Stone per relic |
+|---|---|---|---|---|---|---|
+| Castle level 3 | 10,000 | 8,000 | 2,000 | 1,500 | 3 | 2,700 |
+| Castle level 4 | 60,000 | 48,000 | 15,000 | 12,000 | 4 more | 12,000 |
+| First church now | 120,000 | 180,000 | 60,000 | – | 1, and 1 more from faith after about 83 minutes | 180,000 |
+| At half | 60,000 | 90,000 | 30,000 | – | the same | 90,000 |
+| At a quarter | 30,000 | 45,000 | 15,000 | – | the same | 45,000 |
+
+At the end of the owner's second run, with 57 stone/s, the first church takes about 53 minutes of all stone for 1 relic. The whole run took 31 minutes for 6. It also needs a store far larger than the 30,000 that run had.
+
+**To try:** half and a quarter, and measure both. Half is still more than seven times as dear per relic as castle level 4. A church should pay off for someone who stays longer after the castle and the ruins in reach, because that is what long runs lack now. It must not become the main source of relics in the first few runs, as decided earlier.
+
+**Also possible:** let a church give more instead, such as 2 relics for the first level or faster faith.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
