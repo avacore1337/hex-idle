@@ -14,26 +14,26 @@ The players look in once a minute in the first three runs, and every 30 minutes 
 | 2 | 1h 27m | 1h 51m | 5 | Blessing, **Lumber mill**, Volunteers, **Mason's yard** | **Lumber mill**, **Mason's yard**, **castle level 4** |
 | 3 | 3h 18m | 2h 48m | 10 | **Smelter**, Stronger picks, Pit props, Better chisels, Stonemasons | **Smelter**, **Church**, **ruins 5 tiles away (Home island)** |
 | 4 | 6h 06m | 6h 01m | 19 | **Windmill**, Better ploughs, Farmhands, Taller shelves, Carpenters, Castle cellars, Sharper axes, Apprentices, Supplies, Land rights | **Windmill**, **castle level 5** |
-| 5 | 12h 07m | 6h 00m | 19 | **Wooded slopes**, Toothed saws, Bellows, Wider sails, Block and tackle |  |
+| 5 | 12h 07m | 6h 00m | 20 | **Wooded slopes**, Toothed saws, Bellows, Wider sails, Block and tackle |  |
 | 6 | 18h 07m | 6h 00m | 27 | **Hidden shafts**, Lookouts, Choirs |  |
 | 7 | 1d 00h | 6h 00m | 24 | **Mountain paths**, **Tavern**, Surveyors, **Barns** |  |
-| 8 | 1d 06h | 6h 00m | 22 | **Cleared meadows** |  |
-| 9 | 1d 12h | 6h 00m | 34 | **Open skies** |  |
-| 10 | 1d 18h | 6h 00m | 31 | **Mountain quarries**, Old foundations |  |
-| 11 | 2d 00h | 6h 00m | 35 | Full holds, **Mountain mines** |  |
-| 12 | 2d 06h | 6h 00m | 42 | **Town hall**, **Village churches**, **Woodland sawmills** | **Town hall** |
-| 13 | 2d 12h | 6h 00m | 31 | **Sea chart**, **Rock cellars** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **Tavern** |
-| 14 | 2d 18h | 6h 00m | 30 | **Hillside forges**, Gold pans, Crop rotation, **Terraces**, Miners' lanterns |  |
-| 15 | 3d 00h | 6h 00m | 40 | **Bridge**, Iron wedges, Sorted stacks, Seasoned foresters | **Bridge**, **ruins 6 tiles away (The coast)** |
-| 16 | 3d 06h | 6h 00m | 32 | **Field stones** |  |
-| 17 | 3d 12h | 6h 00m | 50 | **Fishing docks**, Castle vaults | **ruins 5 tiles away (The coast)**, **Fishing docks** |
-| 18 | 3d 18h | not over | – | **Gravel pits** |  |
+| 8 | 1d 06h | 6h 00m | 24 | **Cleared meadows** |  |
+| 9 | 1d 12h | 6h 00m | 28 | **Open skies** |  |
+| 10 | 1d 18h | 6h 00m | 28 | **Mountain quarries** |  |
+| 11 | 2d 00h | 6h 00m | 35 | **Mountain mines**, Old foundations, Full holds |  |
+| 12 | 2d 06h | 6h 00m | 35 | **Town hall**, **Village churches**, **Woodland sawmills** | **Town hall** |
+| 13 | 2d 12h | 6h 00m | 31 | **Rock cellars**, Crop rotation, **Terraces**, Miners' lanterns, Iron wedges |  |
+| 14 | 2d 18h | 6h 00m | 35 | **Hillside forges**, Sorted stacks, Seasoned foresters |  |
+| 15 | 3d 00h | 6h 00m | 54 | **Bridge** | **Bridge**, **ruins 6 tiles away (Home island)** |
+| 16 | 3d 06h | 6h 00m | 50 | **Sea chart**, **Field stones** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **ruins 5 tiles away (The coast)**, **Tavern**, **ruins 6 tiles away (The coast)** |
+| 17 | 3d 12h | 6h 00m | 35 | **Gravel pits**, Gold pans, Castle vaults |  |
+| 18 | 3d 18h | not over | – | **Fishing docks** | **Fishing docks** |
 
 0 of 18 runs have nothing in bold: . At most 0 in a row.
 
 Never bought in this time: Abbeys, Honest scales, Millraces, Cathedrals, Master builders, Deep shafts, Village fairs, Field sawmills, Farmers' guild, Mossy boulders, Forest caches, Grand vaults, Giant saws, Blast furnaces, Tower mills, Master carvers, Hedgerows, Hilltop chapels, Slope sawmills, Hillside stores, Ridge mills, Foresters' guild, Market, Twin saws, Double bellows, Stone cranes, Miners' guild, Pilgrims, Mountain forges, Bell towers, Golden harvest, Rich veins, Deep quarries, Deep cellars, Great forests, Prospectors, Royal charter, Masons' guild, Treasure chambers, Tree planting, Watchtower, Watermill.
 
-The longest time without a new building or upgrade that opens something was 6h 00m, and the most clicks 211.
+The longest time without a new building or upgrade that opens something was 6h 00m, and the most clicks 204.
 
 | Run | Clicks | Claims | New buildings | Upgrades | In the first 10 minutes | Most in one visit | Boosters next to each producer | Boost |
 |---|---|---|---|---|---|---|---|---|
@@ -41,20 +41,20 @@ The longest time without a new building or upgrade that opens something was 6h 0
 | 2 | 183 | 30 | 33 | 118 | 25 | 6 | 0.4 | +24% |
 | 3 | 212 | 34 | 37 | 138 | 24 | 7 | 0.4 | +29% |
 | 4 | 163 | 30 | 33 | 97 | 20 | 26 | 0.7 | +67% |
-| 5 | 157 | 31 | 34 | 89 | 17 | 27 | 0.6 | +74% |
-| 6 | 164 | 31 | 34 | 96 | 18 | 30 | 0.8 | +104% |
-| 7 | 169 | 32 | 35 | 99 | 21 | 32 | 0.7 | +88% |
-| 8 | 165 | 33 | 36 | 93 | 20 | 34 | 0.5 | +96% |
-| 9 | 186 | 34 | 37 | 112 | 24 | 31 | 0.6 | +115% |
-| 10 | 162 | 32 | 35 | 92 | 11 | 36 | 0.5 | +67% |
-| 11 | 161 | 32 | 34 | 92 | 12 | 40 | 0.9 | +172% |
-| 12 | 210 | 37 | 40 | 130 | 13 | 44 | 0.7 | +148% |
-| 13 | 167 | 31 | 34 | 100 | 14 | 39 | 0.9 | +140% |
-| 14 | 135 | 29 | 32 | 72 | 14 | 39 | 0.8 | +144% |
-| 15 | 176 | 34 | 37 | 102 | 14 | 40 | 0.9 | +159% |
-| 16 | 153 | 32 | 35 | 83 | 12 | 34 | 0.5 | +99% |
-| 17 | 164 | 38 | 41 | 81 | 12 | 38 | 0.6 | +137% |
-| 18 | 206 | 39 | 42 | 121 | 12 | 39 | – | – |
+| 5 | 162 | 32 | 35 | 92 | 17 | 27 | 0.6 | +76% |
+| 6 | 166 | 32 | 35 | 96 | 18 | 29 | 0.8 | +95% |
+| 7 | 174 | 33 | 36 | 102 | 21 | 32 | 0.6 | +88% |
+| 8 | 157 | 32 | 35 | 87 | 20 | 34 | 0.5 | +91% |
+| 9 | 183 | 36 | 38 | 106 | 24 | 27 | 0.7 | +136% |
+| 10 | 191 | 35 | 38 | 115 | 27 | 32 | 0.8 | +156% |
+| 11 | 173 | 33 | 35 | 102 | 12 | 39 | 0.8 | +156% |
+| 12 | 183 | 33 | 36 | 111 | 12 | 40 | 0.5 | +90% |
+| 13 | 161 | 32 | 35 | 91 | 13 | 43 | 0.4 | +66% |
+| 14 | 199 | 36 | 38 | 122 | 13 | 39 | 0.5 | +89% |
+| 15 | 200 | 39 | 42 | 115 | 13 | 37 | 0.6 | +153% |
+| 16 | 186 | 37 | 39 | 106 | 12 | 38 | 0.6 | +131% |
+| 17 | 180 | 35 | 37 | 105 | 12 | 41 | 0.2 | +56% |
+| 18 | 154 | 32 | 35 | 84 | 12 | 38 | – | – |
 
 ## Saves for the Sea chart once that is possible
 
@@ -64,26 +64,26 @@ The longest time without a new building or upgrade that opens something was 6h 0
 | 2 | 1h 27m | 1h 51m | 5 | Blessing, **Lumber mill**, Volunteers, **Mason's yard** | **Lumber mill**, **Mason's yard**, **castle level 4** |
 | 3 | 3h 18m | 2h 48m | 10 | **Smelter**, Stronger picks, Pit props, Better chisels, Stonemasons | **Smelter**, **Church**, **ruins 5 tiles away (Home island)** |
 | 4 | 6h 06m | 6h 01m | 19 | **Windmill**, Better ploughs, Farmhands, Taller shelves, Carpenters, Castle cellars, Sharper axes, Apprentices, Supplies, Land rights | **Windmill**, **castle level 5** |
-| 5 | 12h 07m | 6h 00m | 19 | **Wooded slopes**, Toothed saws, Bellows, Wider sails, Block and tackle |  |
+| 5 | 12h 07m | 6h 00m | 20 | **Wooded slopes**, Toothed saws, Bellows, Wider sails, Block and tackle |  |
 | 6 | 18h 07m | 6h 00m | 27 | **Hidden shafts**, Lookouts, Choirs |  |
 | 7 | 1d 00h | 6h 00m | 24 | **Mountain paths**, **Tavern**, Surveyors, **Barns** |  |
-| 8 | 1d 06h | 6h 00m | 22 | **Cleared meadows** |  |
-| 9 | 1d 12h | 6h 00m | 34 | **Open skies** |  |
-| 10 | 1d 18h | 6h 00m | 31 | **Mountain quarries**, Old foundations |  |
-| 11 | 2d 00h | 6h 00m | 38 | Full holds |  |
-| 12 | 2d 06h | 6h 00m | 28 | **Sea chart**, **Mountain mines** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **ruins 5 tiles away (The coast)**, **Tavern** |
-| 13 | 2d 12h | 6h 00m | 35 | **Town hall**, Gold pans, **Village churches** | **Town hall** |
-| 14 | 2d 18h | 6h 00m | 32 | **Woodland sawmills**, **Rock cellars**, Crop rotation, **Terraces**, Miners' lanterns |  |
-| 15 | 3d 00h | 6h 00m | 39 | **Hillside forges**, Iron wedges, Sorted stacks, Seasoned foresters |  |
-| 16 | 3d 06h | 6h 00m | 50 | **Bridge** | **Bridge**, **ruins 6 tiles away (The coast)** |
+| 8 | 1d 06h | 6h 00m | 24 | **Cleared meadows** |  |
+| 9 | 1d 12h | 6h 00m | 28 | **Open skies** |  |
+| 10 | 1d 18h | 6h 00m | 28 | **Mountain quarries** |  |
+| 11 | 2d 00h | 6h 00m | 38 | **Mountain mines**, Old foundations, Full holds |  |
+| 12 | 2d 06h | 6h 00m | 31 | **Sea chart**, **Town hall** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **Town hall** |
+| 13 | 2d 12h | 6h 00m | 35 | **Village churches**, Gold pans | **ruins 5 tiles away (The coast)**, **Tavern** |
+| 14 | 2d 18h | 6h 00m | 34 | **Woodland sawmills**, **Rock cellars**, Crop rotation, **Terraces** |  |
+| 15 | 3d 00h | 6h 00m | 38 | **Hillside forges**, Miners' lanterns, Iron wedges, Sorted stacks, Seasoned foresters |  |
+| 16 | 3d 06h | 6h 00m | 43 | **Bridge** | **Bridge**, **ruins 6 tiles away (The coast)** |
 | 17 | 3d 12h | 6h 00m | 51 | **Field stones**, Castle vaults |  |
 | 18 | 3d 18h | not over | – | **Fishing docks** | **Fishing docks** |
 
-1 of 18 runs have nothing in bold: 11. At most 1 in a row.
+0 of 18 runs have nothing in bold: . At most 0 in a row.
 
 Never bought in this time: Abbeys, Honest scales, Millraces, Cathedrals, Master builders, Deep shafts, Village fairs, Field sawmills, Farmers' guild, Mossy boulders, Forest caches, Grand vaults, Gravel pits, Giant saws, Blast furnaces, Tower mills, Master carvers, Hedgerows, Hilltop chapels, Slope sawmills, Hillside stores, Ridge mills, Foresters' guild, Market, Twin saws, Double bellows, Stone cranes, Miners' guild, Pilgrims, Mountain forges, Bell towers, Golden harvest, Rich veins, Deep quarries, Deep cellars, Great forests, Prospectors, Royal charter, Masons' guild, Treasure chambers, Tree planting, Watchtower, Watermill.
 
-The longest time without a new building or upgrade that opens something was 12h 00m, and the most clicks 341.
+The longest time without a new building or upgrade that opens something was 6h 00m, and the most clicks 197.
 
 | Run | Clicks | Claims | New buildings | Upgrades | In the first 10 minutes | Most in one visit | Boosters next to each producer | Boost |
 |---|---|---|---|---|---|---|---|---|
@@ -91,20 +91,20 @@ The longest time without a new building or upgrade that opens something was 12h 
 | 2 | 183 | 30 | 33 | 118 | 25 | 6 | 0.4 | +24% |
 | 3 | 212 | 34 | 37 | 138 | 24 | 7 | 0.4 | +29% |
 | 4 | 163 | 30 | 33 | 97 | 20 | 26 | 0.7 | +67% |
-| 5 | 157 | 31 | 34 | 89 | 17 | 27 | 0.6 | +74% |
-| 6 | 164 | 31 | 34 | 96 | 18 | 30 | 0.8 | +104% |
-| 7 | 169 | 32 | 35 | 99 | 21 | 32 | 0.7 | +88% |
-| 8 | 165 | 33 | 36 | 93 | 20 | 34 | 0.5 | +96% |
-| 9 | 186 | 34 | 37 | 112 | 24 | 31 | 0.6 | +115% |
-| 10 | 162 | 32 | 35 | 92 | 11 | 36 | 0.5 | +67% |
-| 11 | 170 | 32 | 35 | 100 | 11 | 35 | 0.8 | +139% |
-| 12 | 148 | 30 | 32 | 83 | 13 | 35 | 0.8 | +140% |
-| 13 | 154 | 31 | 33 | 87 | 13 | 35 | 0.7 | +118% |
-| 14 | 165 | 32 | 34 | 96 | 14 | 39 | 0.7 | +140% |
-| 15 | 188 | 36 | 38 | 111 | 14 | 40 | 0.8 | +147% |
-| 16 | 190 | 36 | 38 | 112 | 14 | 40 | 0.7 | +139% |
-| 17 | 184 | 37 | 39 | 104 | 12 | 38 | 0.6 | +160% |
-| 18 | 181 | 36 | 39 | 102 | 12 | 39 | – | – |
+| 5 | 162 | 32 | 35 | 92 | 17 | 27 | 0.6 | +76% |
+| 6 | 166 | 32 | 35 | 96 | 18 | 29 | 0.8 | +95% |
+| 7 | 174 | 33 | 36 | 102 | 21 | 32 | 0.6 | +88% |
+| 8 | 157 | 32 | 35 | 87 | 20 | 34 | 0.5 | +91% |
+| 9 | 183 | 36 | 38 | 106 | 24 | 27 | 0.7 | +136% |
+| 10 | 191 | 35 | 38 | 115 | 27 | 32 | 0.8 | +156% |
+| 11 | 188 | 35 | 38 | 112 | 11 | 35 | 0.8 | +140% |
+| 12 | 167 | 32 | 34 | 99 | 13 | 34 | 0.7 | +135% |
+| 13 | 166 | 32 | 34 | 97 | 13 | 35 | 0.7 | +112% |
+| 14 | 160 | 32 | 34 | 91 | 14 | 39 | 0.8 | +130% |
+| 15 | 183 | 34 | 36 | 110 | 14 | 40 | 0.7 | +140% |
+| 16 | 156 | 33 | 36 | 83 | 14 | 34 | 0.5 | +98% |
+| 17 | 182 | 37 | 39 | 102 | 12 | 38 | 0.7 | +150% |
+| 18 | 163 | 35 | 38 | 86 | 12 | 40 | – | – |
 
 ## Spends all relics, and buys one level at a time
 
@@ -117,23 +117,23 @@ The longest time without a new building or upgrade that opens something was 12h 
 | 5 | 12h 33m | 6h 00m | 26 | **Wooded slopes**, Toothed saws, Bellows, Wider sails, Block and tackle |  |
 | 6 | 18h 33m | 6h 00m | 34 | **Hidden shafts**, Lookouts, Choirs, **Mountain paths**, **Tavern** |  |
 | 7 | 1d 00h | 6h 00m | 34 | **Barns**, Surveyors, **Cleared meadows** | **Tavern** |
-| 8 | 1d 06h | 6h 00m | 38 | **Open skies** |  |
+| 8 | 1d 06h | 6h 00m | 35 | **Open skies** |  |
 | 9 | 1d 12h | 6h 00m | 35 | **Mountain quarries**, Old foundations, Full holds |  |
-| 10 | 1d 18h | 6h 00m | 42 | **Mountain mines** |  |
-| 11 | 2d 00h | 6h 00m | 39 | **Sea chart**, **Town hall** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Town hall**, **Gold mine**, **ruins 5 tiles away (The coast)** |
-| 12 | 2d 06h | 6h 00m | 36 | **Village churches**, Gold pans, **Woodland sawmills**, **Rock cellars**, Crop rotation |  |
-| 13 | 2d 12h | 6h 00m | 42 | **Terraces**, Miners' lanterns, Iron wedges, Sorted stacks, Seasoned foresters |  |
-| 14 | 2d 18h | 6h 00m | 47 | **Hillside forges** |  |
-| 15 | 3d 00h | 6h 00m | 51 | **Bridge**, Castle vaults, **Field stones** | **Bridge**, **ruins 6 tiles away (The coast)** |
+| 10 | 1d 18h | 6h 00m | 36 | **Mountain mines** |  |
+| 11 | 2d 00h | 6h 00m | 42 | **Town hall**, **Village churches**, **Woodland sawmills**, **Rock cellars**, Crop rotation | **Town hall** |
+| 12 | 2d 06h | 6h 00m | 36 | **Sea chart** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **ruins 5 tiles away (The coast)** |
+| 13 | 2d 12h | 6h 00m | 36 | **Terraces**, Gold pans, Miners' lanterns, Iron wedges, Sorted stacks, Seasoned foresters |  |
+| 14 | 2d 18h | 6h 00m | 42 | **Hillside forges** |  |
+| 15 | 3d 00h | 6h 00m | 50 | **Bridge**, Castle vaults, **Field stones** | **Bridge**, **ruins 6 tiles away (The coast)** |
 | 16 | 3d 06h | 6h 00m | 51 | **Fishing docks** | **Fishing docks** |
-| 17 | 3d 12h | 6h 00m | 47 | **Gravel pits** |  |
-| 18 | 3d 18h | not over | – | **Hillside stores**, Master builders, Deep shafts, Stone cranes |  |
+| 17 | 3d 12h | 6h 00m | 59 | **Gravel pits** |  |
+| 18 | 3d 18h | not over | – | **Hillside stores**, Master builders, Deep shafts |  |
 
 0 of 18 runs have nothing in bold: . At most 0 in a row.
 
-Never bought in this time: Abbeys, Honest scales, Millraces, Cathedrals, Village fairs, Field sawmills, Farmers' guild, Mossy boulders, Forest caches, Grand vaults, Giant saws, Blast furnaces, Tower mills, Master carvers, Hedgerows, Hilltop chapels, Slope sawmills, Ridge mills, Foresters' guild, Market, Twin saws, Double bellows, Miners' guild, Pilgrims, Mountain forges, Bell towers, Golden harvest, Rich veins, Deep quarries, Deep cellars, Great forests, Prospectors, Royal charter, Masons' guild, Treasure chambers, Tree planting, Watchtower, Watermill.
+Never bought in this time: Abbeys, Honest scales, Millraces, Cathedrals, Village fairs, Field sawmills, Farmers' guild, Mossy boulders, Forest caches, Grand vaults, Giant saws, Blast furnaces, Tower mills, Master carvers, Hedgerows, Hilltop chapels, Slope sawmills, Ridge mills, Foresters' guild, Market, Twin saws, Double bellows, Stone cranes, Miners' guild, Pilgrims, Mountain forges, Bell towers, Golden harvest, Rich veins, Deep quarries, Deep cellars, Great forests, Prospectors, Royal charter, Masons' guild, Treasure chambers, Tree planting, Watchtower, Watermill.
 
-The longest time without a new building or upgrade that opens something was 6h 00m, and the most clicks 488.
+The longest time without a new building or upgrade that opens something was 6h 00m, and the most clicks 486.
 
 | Run | Clicks | Claims | New buildings | Upgrades | In the first 10 minutes | Most in one visit | Boosters next to each producer | Boost |
 |---|---|---|---|---|---|---|---|---|
@@ -141,20 +141,20 @@ The longest time without a new building or upgrade that opens something was 6h 0
 | 2 | 273 | 32 | 35 | 204 | 28 | 10 | 0.4 | +22% |
 | 3 | 318 | 35 | 38 | 242 | 25 | 15 | 0.4 | +28% |
 | 4 | 365 | 37 | 40 | 285 | 32 | 60 | 0.7 | +65% |
-| 5 | 382 | 37 | 40 | 302 | 28 | 60 | 0.7 | +102% |
+| 5 | 390 | 37 | 40 | 310 | 28 | 60 | 0.8 | +112% |
 | 6 | 387 | 38 | 41 | 305 | 30 | 60 | 0.6 | +85% |
-| 7 | 419 | 40 | 43 | 333 | 30 | 60 | 0.5 | +59% |
-| 8 | 480 | 43 | 46 | 388 | 30 | 60 | 0.7 | +141% |
+| 7 | 417 | 40 | 43 | 331 | 30 | 60 | 0.5 | +59% |
+| 8 | 478 | 43 | 45 | 387 | 30 | 60 | 0.7 | +141% |
 | 9 | 429 | 40 | 43 | 343 | 11 | 60 | 0.6 | +125% |
-| 10 | 436 | 40 | 43 | 350 | 11 | 60 | 0.7 | +151% |
-| 11 | 368 | 39 | 41 | 285 | 13 | 60 | 0.6 | +117% |
+| 10 | 459 | 41 | 44 | 371 | 11 | 60 | 0.7 | +153% |
+| 11 | 452 | 43 | 46 | 360 | 13 | 60 | 0.5 | +104% |
 | 12 | 410 | 42 | 43 | 322 | 14 | 60 | 0.6 | +104% |
-| 13 | 445 | 43 | 45 | 354 | 14 | 60 | 0.6 | +115% |
-| 14 | 427 | 43 | 45 | 336 | 14 | 60 | 0.6 | +144% |
-| 15 | 421 | 44 | 46 | 327 | 12 | 60 | 0.5 | +116% |
-| 16 | 414 | 44 | 47 | 319 | 12 | 60 | 0.4 | +108% |
-| 17 | 434 | 44 | 47 | 340 | 6 | 60 | 0.7 | +136% |
-| 18 | 412 | 42 | 45 | 322 | 6 | 60 | – | – |
+| 13 | 432 | 43 | 44 | 342 | 14 | 60 | 0.6 | +98% |
+| 14 | 448 | 44 | 46 | 355 | 14 | 60 | 0.6 | +119% |
+| 15 | 414 | 44 | 46 | 320 | 12 | 60 | 0.5 | +113% |
+| 16 | 417 | 43 | 46 | 324 | 12 | 60 | 0.4 | +113% |
+| 17 | 430 | 43 | 46 | 338 | 6 | 60 | 0.5 | +114% |
+| 18 | 423 | 43 | 46 | 331 | 6 | 60 | – | – |
 
 ## How long a run is worth playing
 
@@ -166,10 +166,10 @@ The first player again. Each row is one run with the upgrades of that moment, pl
 | 2 | 1h 51m | 4h 33m | 4h 12m to 5h 39m | 18 | 4.0 | 4 | 5 | 19 | 36 | 63 |
 | 3 | 2h 48m | 7h 45m | 7h 22m to 9h 23m | 34 | 4.4 | 4 | 10 | 20 | 37 | 63 |
 | 4 | 4h 31m | 6h 01m | 5h 16m to 7h 27m | 19 | 3.2 | 0 | 4 | 18 | 36 | 54 |
-| 6 | 3h 31m | 6h 31m | 6h 01m to 7h 53m | 34 | 5.2 | 0 | 10 | 24 | 44 | 75 |
-| 8 | 4h 01m | 11h 31m | 10h 01m to 16h 12m | 61 | 5.3 | 0 | 10 | 24 | 61 | 101 |
-| 10 | 4h 01m | 5h 31m | 5h 31m to 6h 40m | 34 | 6.2 | 1 | 11 | 34 | 68 | 116 |
-| 12 | 3h 31m | 10h 01m | 4h 31m to 11h 56m | 72 | 7.2 | 1 | 17 | 39 | 73 | 117 |
-| 14 | 4h 01m | 5h 39m | 4h 31m to 8h 09m | 35 | 6.2 | 1 | 11 | 35 | 65 | 112 |
-| 16 | 3h 01m | 4h 31m | 4h 31m to 5h 26m | 42 | 9.3 | 1 | 17 | 47 | 81 | 125 |
-| 18 | 3h 01m | 5h 01m | 5h 01m to 9h 38m | 49 | 9.8 | 1 | 18 | 51 | 102 | 162 |
+| 6 | 2h 31m | 3h 31m | 3h 31m to 4h 54m | 16 | 4.5 | 0 | 10 | 22 | 44 | 74 |
+| 8 | 2h 31m | 7h 01m | 6h 01m to 8h 29m | 35 | 5.0 | 0 | 10 | 24 | 53 | 95 |
+| 10 | 2h 31m | 7h 01m | 6h 01m to 8h 29m | 35 | 5.0 | 0 | 11 | 24 | 45 | 100 |
+| 12 | 2h 01m | 11h 31m | 8h 31m to 13h 44m | 72 | 6.3 | 1 | 11 | 35 | 72 | 117 |
+| 14 | 2h 01m | 5h 01m | 5h 01m to 6h 25m | 34 | 6.8 | 1 | 15 | 35 | 72 | 117 |
+| 16 | 2h 31m | 8h 02m | 6h 31m to 11h 07m | 68 | 8.5 | 1 | 11 | 38 | 86 | 137 |
+| 18 | 2h 01m | 5h 31m | 4h 31m to 8h 14m | 63 | 11.4 | 1 | 21 | 63 | 102 | 162 |

@@ -14,9 +14,9 @@ Measured with the bots: about an hour or two for each of the first three runs, a
 | 3 | 5 | 9 | castle level 4 and two ruins |
 | 4 | 10 | 19 | the third ruins, and a first church |
 | 5 | 19 | 38 | castle level 5, more churches |
-| 6 to 8 | 19 to 27 each | 108 | mostly churches |
-| 9 to 13 | 22 to 42 each | 272 | mostly churches |
-| 14 and later | 30 to 50 each | 455 before run 18 | churches, and the ruins on the coast |
+| 6 to 8 | 20 to 27 each | 109 | mostly churches |
+| 9 to 13 | 24 to 35 each | 290 | mostly churches |
+| 14 and later | 30 to 55 each | 464 before run 18 | churches, and the ruins on the coast |
 
 ## The rules behind the prices
 

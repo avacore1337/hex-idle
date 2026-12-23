@@ -142,7 +142,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. It needs a harbour, see "Water". Both the harbour and the relics panel have the button for it. [decided]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [decided: 2 more; tune: the rest] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 9. [decided: 2 more; tune: the rest] It is a nudge against tiny runs forever, and must never force long ones. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -330,8 +330,8 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
-- **The way to map 2** takes a player who looks in three times a day almost 8 days and 13 runs, and somebody who never stops playing 1¾ days and 14 runs. The target is 3 to 5 days.
-- **How long to play a run** changes along the way: about 1½ hours, then 4½ to 11½ hours. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
+- **The way to map 2** takes a player who looks in three times a day 5½ days and 16 runs, and somebody who never stops playing 2½ days and 62 short runs. The target is 3 to 5 days.
+- **How long to play a run** changes along the way: about 1½ hours, then 3½ to 11½ hours. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
 - **Best reset time:** about 80 minutes for the first run, with 4 relics: core level 3 and the two nearest ruins.
 - **Production-heavy play** loses nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.
@@ -346,11 +346,12 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 - **Half as many levels, each worth two** (2026-12-23), after the owner's notes in `FEEDBACK.md`.
 - **Relics come from ruins first.** The core gives 1, 2 and 3 at levels 3 to 5 instead of 3, 7 and 14, and its levels 4 and 5 cost a third and half less.
 - **Churches cost a quarter of what they did,** but the next one and each level get dearer faster, and so does faith. With a slower growth, the best plan was a few very long runs full of churches.
-- **The minimum to set sail grows by 2 each time**, not 1. With 1, somebody always there sails about 18 times.
+- **The minimum to set sail grows by 2 each time**, not 1. With 1, somebody always there sails about 18 times. It stops at 9: with 20, players who look in now and then were stuck in runs of a day or more.
 
 ### What still misses its target
 
-- **Three visits a day take almost 8 days to map 2,** not 3 to 5, and 13 runs, not 8 to 12.
+- **Three visits a day take 5½ days to map 2,** not 3 to 5, and 16 runs, not 8 to 12. That waits until the first few runs are right.
+- Somebody who never leaves gets the most from runs of just under an hour, 48 of them in two days. The target is above 1 hour.
 - Ignoring warehouses is best for somebody who never leaves. That may be fine, because the game is meant for a few visits a day.
 - Only two of the first eight claims in run 4 are new compared to run 1, not three.
 - The careless bots need 3 to 6 times as long as the best one, and one of the five 26 times: it stays at core level 3 without enough metal.

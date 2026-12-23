@@ -14,15 +14,14 @@ Notes from the owner's playing, collected until there is enough for one balance 
 |---|---|---|
 | First run | 1h 39m, 6 relics | 1h 27m, 4 relics |
 | Second run | 1h 03m | 1h 51m, 5 relics |
-| Best length from run 3 on | 3 to 5½ hours | 4½ to 11½ hours |
+| Best length from run 3 on | 3 to 5½ hours | 3½ to 11½ hours |
 | Runs with something new, of 18 | 18 | 18 |
 | Clicks in a run | 130 to 250 | 130 to 210 |
-| To map 2 with three visits a day | 5 days, 11 runs | **almost 8 days, 13 runs** |
+| To map 2 with three visits a day | 5 days, 11 runs | 5½ days, 16 runs |
 
-- **The way to map 2 got longer than the target of 3 to 5 days.** Relics for the castle fell from 14 to 3 at level 5, and nothing else makes up for all of it. A cheaper Sea chart would be the simplest fix.
 - **Decided:** the first few runs come first. The way to island 2 and its balance wait until the owner is happy with those, because much about that island is still open.
 - **Boosters are rarer than you expect:** the bots have 0.4 to 0.9 next to each producer. A person plans ahead better than they do, so look at your own.
-- **Runs are worth playing for longer.** Leaving as soon as the ship comes is no longer the best from run 2 on.
+- **Runs are worth playing for longer.** From run 2 on, leaving as soon as the ship comes is no longer the best.
 
 **What "a round" means:** short and deep runs may take turns being the best, so a run isn't a fixed amount of game. [`reports/news.md`](reports/news.md) therefore also shows how long each run is worth playing, and the time and clicks between new things.
 
@@ -201,7 +200,7 @@ Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. Th
 **Also possible:** let a church give more instead, such as 2 relics for the first level or faster faith.
 
 ### 17. Relics from ruins first, and 1 for each castle level (2026-12-23)
-**Built (2026-12-23):** Level 3 gives 1, level 4 gives 2 and level 5 gives 3. The tutorial has a step for two ruins before the harbour, and one for a better mine to pay for them. The bots take the ruins first too. The minimum for a ship still grows to 20, because churches give enough by then.
+**Built (2026-12-23):** Level 3 gives 1, level 4 gives 2 and level 5 gives 3. The tutorial has a step for two ruins before the harbour, and one for a better mine to pay for them. The bots take the ruins first too. The minimum for a ship stops at 9, see note 20.
 
 **The owner:** Count the ruins in what we expect a player to get in the first few runs. That is fine as long as the tutorial tells them to take them. The bots must take the ruins before they go for the harbour, or else the numbers are very wrong. The castle shouldn't give that much, because it makes the ruins pointless: 1 per level.
 
@@ -252,6 +251,40 @@ A booster is a building that helps its neighbours: lumber mill, mason's yard, sm
 **When a booster beats another producer:** next to 3 producers of its own level at 10%, from level 4 on. Before that, one more producer is better. That is a real choice.
 
 **To measure:** how many boosters each producer has, on average, for the bots and in the owner's saves. The prices should assume 2. If good bots stay below 1, or everyone reaches 3, something is wrong.
+
+### 20. Never force long runs (2026-12-24)
+**The owner:** The minimum number of relics is only there so that nobody does super short runs forever. It must not force players into longer runs. Most will try a longer one anyway, if only because they sleep. It is a nudge that micro-resets aren't something to do forever.
+
+**Fixed at once:** the second pass had raised the minimum to 20, and that did force them. The bot that looks in three times a day got stuck in runs of 24 and 42 hours. It stops at 9 again, which castle level 3 and the ruins, or a few churches, give.
+
+**Measured with 9:** from run 4 on, a run can end after 2 to 4½ hours, but staying for 3½ to 11½ hours gives more relics per hour. So the reward does the nudging. Only somebody who never leaves the game does best with runs of just under an hour.
+
+### 21. A clear goal: the way to island 2 (2026-12-24)
+**The owner:**
+- Players should know that island 2 is a goal to work towards.
+- Tell them that they will get gold there to spend at the shrine. Until they see gold, they know to focus on relics.
+- A hint when they have too many relics: maybe it is time to move on.
+- Maybe you must "finish" map 1 before map 2. A later upgrade from map 2 could let you start there directly.
+
+**This changes a decision:** gold is a secret now until you can go there. That was so that new players don't look for something they can't get.
+
+**To try:**
+- **Guidance:** after the second run, a line at the shrine such as "Goal: the coast, where there is gold", with what is still missing.
+- **The hint:** when the relics to spend would pay for the Sea chart, or little is left to buy for relics alone.
+- **Finishing map 1:** something you do on the map and not only buy, which also answers note 4. Such as a lighthouse or a shipyard on the far bank, which needs castle level 5 and a bridge. `DESIGN.md` already wants a landmark on each map as its ending.
+- **What it means for a run:** if you must finish map 1 in every run before you go on, a run spans both islands, and the upgrade to start on map 2 is worth a lot. If once is enough, it is just a goal.
+
+**Open, for the owner:** is map 1 finished once and for all, or again in every run until you have that upgrade?
+
+### 22. Island 2 as a new start with more to do (2026-12-24)
+**The owner:** Maybe scale the costs on island 2, so that it feels a bit like the start of island 1 again, but with more stuff. Maybe move some of the upgrades for more places to build there. Maybe more complex boosts, such as +X to all Y within 2 or 3 tiles, with only one of them on each map.
+
+**What to think about:**
+- **Costs:** if everything there costs 50 times as much, the upgrades from island 1 are what makes it possible, and early choices matter again.
+- **Places to build:** island 1 now opens up something in most runs. If many of those move, it needs fewer runs, or something else that is new.
+- **Boosts with a range:** a different puzzle from the neighbours on island 1, because one spot decides the plan for the whole map. "One for each map" keeps it simple, like the town hall.
+
+**Later:** the first few runs come first.
 
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
