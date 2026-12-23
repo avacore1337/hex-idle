@@ -80,7 +80,7 @@ fn greedy(data: &GameData, mut game: Game, wants: impl Fn(&str) -> bool) -> Game
             loop {
                 let mut possible = possible_actions(&game, data, false);
                 possible.retain(|action| match action {
-                    Action::Destroy { .. } => false,
+                    Action::Destroy { .. } | Action::Surrender { .. } => false,
                     Action::Build { building, .. } => wants(building),
                     _ => true,
                 });

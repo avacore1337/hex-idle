@@ -1180,23 +1180,27 @@ impl Game {
         if run.given.contains(&tile) || run.claimed_ruins.contains(&tile) {
             return Err(Reason::KeptForGood);
         }
-        // What was cut off before, such as by destroying a bridge, may stay so.
-        let before = self.connected(None);
-        let after = self.connected(Some(tile));
-        if before.iter().any(|t| *t != tile && !after.contains(t)) {
-            return Err(Reason::CutsOff);
+        // Also as if there were bridges on all your water. Otherwise, whoever
+        // destroys one could give back the way to what is on the other side.
+        for all_water in [false, true] {
+            let before = self.connected(None, all_water);
+            let after = self.connected(Some(tile), all_water);
+            if before.iter().any(|t| *t != tile && !after.contains(t)) {
+                return Err(Reason::CutsOff);
+            }
         }
         Ok(PerResource::default())
     }
 
     /// Your tiles that you can reach from the core over your own land and
-    /// bridges, as if you didn't own `without`.
-    fn connected(&self, without: Option<Hex>) -> BTreeSet<Hex> {
+    /// bridges, as if you didn't own `without`. With `all_water`, over all water
+    /// of yours.
+    fn connected(&self, without: Option<Hex>, all_water: bool) -> BTreeSet<Hex> {
         let run = &self.state.run;
         let mut found = BTreeSet::from([Hex::CENTRE]);
         let mut edge = vec![Hex::CENTRE];
         while let Some(tile) = edge.pop() {
-            if !self.leads_on(tile) {
+            if !all_water && !self.leads_on(tile) {
                 continue;
             }
             for next in tile.neighbours() {
@@ -2399,6 +2403,12 @@ pub(crate) mod tests {
         assert!(game.view().tiles[&far].owned);
         let next = Hex { q: 2, r: -1 };
         game.dispatch(Action::Claim { tile: next }).unwrap();
+        // The way to it can't be given back, only its end.
+        let surrender = |tile| Action::Surrender { tile };
+        assert_rejected_action(&mut game, surrender(EAST), Reason::CutsOff);
+        for tile in [next, far, EAST] {
+            game.dispatch(surrender(tile)).unwrap();
+        }
     }
 
     /// All on plains, owned and free of charge.
