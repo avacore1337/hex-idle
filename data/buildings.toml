@@ -105,11 +105,12 @@ boosts = { building = ["lumberjack", "quarry", "mine", "farm", "fishing_docks", 
 eats_per_second = "0.2"
 
 # Raises all income, by `percent` per level for each different type of building
-# next to it. One per run.
+# next to it. One per run. The first level is cheap, because the plains near the
+# core fill up early.
 [town_hall]
 name = "Town hall"
 terrain = ["plains"]
-cost = { timber = "200", stone = "200", metal = "60" }
+cost = { timber = "40", stone = "40" }
 town_hall = { percent = 2 }
 
 # Land up to `near` tiles away can be claimed `farther` than the core allows. It
