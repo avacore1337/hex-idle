@@ -189,6 +189,29 @@ Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. Th
 
 **Also possible:** let a church give more instead, such as 2 relics for the first level or faster faith.
 
+### 17. Relics from ruins first, and 1 for each castle level (2026-12-23)
+**The owner:** Count the ruins in what we expect a player to get in the first few runs. That is fine as long as the tutorial tells them to take them. The bots must take the ruins before they go for the harbour, or else the numbers are very wrong. The castle shouldn't give that much, because it makes the ruins pointless: 1 per level.
+
+**How it is read:** each level you buy gives 1 more, so level 1 gives nothing.
+
+| Castle level | Now | New | Ruins in reach, in all | New total | Total now |
+|---|---|---|---|---|---|
+| 2 | 0 | 1 | 1 | 2 | 1 |
+| 3 | 3 | 2 | 3 | 5 | 6 |
+| 4 | 7 | 3 | 7 | 10 | 14 |
+| 5 | 14 | 4 | 7, or 15 with a bridge | 11, or 19 | 21, or 29 |
+
+**It fits the first ships:** they ask for 3, 5 and 7. The first needs level 3 and the nearest ruins, the second needs the next ruins too, and the third needs level 4 and one more.
+
+**To do:**
+- Make the ruins a real step of the tutorial, between castle level 3 and the harbour. Now they are only a hint.
+- Bots take the ruins in reach before they build a harbour or set sail.
+
+**Has to change with it:**
+- **The minimum to set sail:** it grows to 20, but without a bridge the castle and the ruins give at most 11. From the sixth run on, the rest would have to come from churches. So it must stop earlier, maybe at 10, or churches must be cheap enough (note 15).
+- **Fewer relics:** about a third fewer per run at level 4, and half as many at level 5 without a bridge. The prices at the shrine need another look, or everything later takes longer.
+- **What castle level 5 is for:** 1 relic for 240,000 stone is little. It needs other reasons, such as reach, income and buildings it opens (note 12).
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
