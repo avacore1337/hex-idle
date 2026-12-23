@@ -1035,7 +1035,10 @@ impl Game {
             return Err(Reason::Blocked);
         }
         let distance = tile.distance(Hex::CENTRE);
-        if distance > self.core().claim_distance && !self.watched().contains(&tile) {
+        // The ocean is farther away than any core reaches, but a harbour can
+        // stand there. Next to your land, water is never too far.
+        let reached = distance <= self.core().claim_distance || self.is_blocked(tile);
+        if !reached && !self.watched().contains(&tile) {
             let core_level = self.core_level_reaching(distance);
             return Err(Reason::TooFar { core_level });
         }
@@ -2497,6 +2500,21 @@ pub(crate) mod tests {
             Game::load(data, &game.save()).unwrap().state(),
             game.state()
         );
+    }
+
+    #[test]
+    fn water_next_to_your_land_is_never_too_far() {
+        let mut game = by_the_water(units(1000, 1000));
+        Arc::make_mut(&mut game.data).economy.core_levels[0].claim_distance = 1;
+        let south = Hex { q: 0, r: 2 };
+        let shore = Hex { q: 0, r: 1 };
+        game.take(shore);
+        let claim = Action::Claim { tile: south };
+        let too_far = game.check(&claim);
+        assert!(matches!(too_far, Err(Reason::TooFar { .. })));
+        game.state.run.map.insert(south, "water".to_owned());
+        game.dispatch(claim).unwrap();
+        game.dispatch(build(south, "harbour")).unwrap();
     }
 
     #[test]
