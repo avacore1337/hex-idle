@@ -165,6 +165,15 @@ These don't change the balance, so they don't have to wait for it.
 
 **Open:** whether the time until full should always show in the list too, without pointing. It costs room on a phone.
 
+### 13. The tutorial shouldn't demand a level 5 warehouse (2026-12-23)
+**The owner:** The goal is too strict. You could just build more warehouses and easily reach the cap that way.
+
+**True:** one warehouse at level 5 makes the cap about 8,600. Three at level 3 make it about 9,800, and the tutorial would still say you aren't done.
+
+**To do:** make the goal the cap itself, such as "Make room for 8,000 timber and 8,000 stone". That counts any mix of warehouses and levels, and the room in lumberjacks and quarries too. The text says that both ways work, and the step shows how far you are. This needs a new kind of goal in the tutorial data.
+
+**Also:** the step before it about core level 2 says "upgrade your warehouse first". It should say "make room with warehouses" instead.
+
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
