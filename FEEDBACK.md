@@ -224,6 +224,13 @@ These don't change the balance, so they don't have to wait for it.
 ### 13. Dropped: the tutorial's level 5 warehouse (2026-12-23)
 **The owner:** First too strict, because more warehouses work too. Then: never mind, level 5 is cheap. If note 14 is built, the goal becomes level 3, which is the same warehouse.
 
+### 16. The box with this run's relics is unclear (2026-12-23)
+**The owner:** Why does it say +15 this run? It seems to count my old relics too.
+
+**It doesn't.** It was castle level 4 for 7, three ruins for 1 + 2 + 4, and a church for 1, all from this run. But the box only says "Core +7" and "Ruins +7", so you can't see that.
+
+**To try:** say where each number comes from, such as "Castle level 4: +7", "3 ruins: +7" and "1 church: +1", with a line for the total. The castle's upgrade should show how many relics the next level *adds*, not only the new total.
+
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
