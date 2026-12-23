@@ -65,10 +65,12 @@ export type Result<T> = { Ok: T } | { Err: Reason }
 export interface Tile {
   terrain: string
   owned: boolean
-  building: { building: string; level: number; boost: number; upgrade_cost: Cost | null } | null
+  building: { building: string; level: number; boost: number; adds: number; hungry: boolean; upgrade_cost: Cost | null } | null
 }
 
 export interface View {
+  /** Land that is too far for the core, but near a watchtower. */
+  watched: string[]
   /** What the markets do per second, not counted in the income. */
   trade: { sold: Cost; bought: Cost } | null
   tick: number
@@ -118,6 +120,8 @@ export interface Totals {
   /** What setting sail would give, apart from faith. */
   relics: number
   claim_distance: number
+  /** Like `watched` in `View`. */
+  watched: string[]
 }
 
 export interface Preview {
@@ -143,6 +147,11 @@ export interface Choices {
   boosts: Record<string, { buildings: string[]; percent: number }>
   /** What one level sells of the income, and what it gets for it, in percent. */
   trades: Record<string, { percent: number; returns: number }>
+  /** What a level eats per second, by building. */
+  eats: Record<string, string>
+  /** What a level adds to all income for each type of building next to it, in percent. */
+  town_halls: Record<string, number>
+  watchtowers: Record<string, { near: number; farther: number }>
   terrain: Record<string, string>
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>

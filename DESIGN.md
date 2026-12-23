@@ -67,6 +67,10 @@ Income and relics are totals for the level, not added to the level before. The i
 | Smelter | plains, fields, hills | boosts neighbouring mines |
 | Windmill | plains, fields, hills | boosts neighbouring farms |
 | Watermill | shallow water | boosts everything next to it that makes something, but less |
+| Mason's yard | plains, hills | boosts neighbouring quarries, less than the mills do |
+| Tavern | plains, fields | boosts everything next to it that makes something, a little, but eats food |
+| Town hall | plains | raises all income for each different type of building next to it. One per run |
+| Watchtower | hills, bare mountain | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
 | Market | plains, fields | sells what is above its cap for what is below it |
 | Harbour | river, ocean | lets the ship come that ends the run; see "Water" |
 | Church | plains | relics: a base for each level, and more over time |
@@ -75,6 +79,9 @@ Income and relics are totals for the level, not added to the level before. The i
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
+- The mason's yard, tavern, town hall and watchtower are unlocked at the shrine, for 1, 2, 3 and 2 relics. [decided: the buildings; default: how they work; tune: numbers, which are placeholders until the balance round]
+- **Taverns** eat from the food income, never from the store, so waiting never makes a stock fall. If the income isn't enough for all of them, none does anything, and they eat nothing. [default]
+- **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
 - **Shallow water** can be claimed and built on, other water can't. [default]
 - **Markets work by themselves:** they sell a part of the income of everything above its cap. You get half as much for it, split evenly over everything below its cap. If all is full, they do nothing. [default; tune]
 - **Gold** is only on the second map, the coast. Gold mines stand on gold veins. What is in store when you set sail comes home, and pays for the second wave of upgrades, beyond the Sea chart, together with relics. Markets don't trade it, and it isn't mentioned before you can go there. [decided: gold on map 2; default: how]
@@ -271,6 +278,10 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
 | Windmill | 35 timber + 25 stone, +25% per level to each neighbouring farm |
 | Watermill | 80 timber + 60 stone + 30 metal, +15% per level to every neighbour that makes something |
+| Mason's yard | 35 timber + 20 stone, +10% per level to each neighbouring quarry |
+| Tavern | 50 timber + 30 stone + 40 food, +10% per level to every neighbour that makes something. Eats 0.2 food/s per level |
+| Town hall | 40 timber + 40 stone, +2% to all income per level and type of neighbour |
+| Watchtower | 500 timber + 800 stone + 100 metal, ×3 for each one you have |
 | Market | 120 timber + 90 stone + 40 metal + 40 food. Each level sells 10% of the income, for 50% of the amount |
 | Harbour | 2,000 timber + 1,000 stone. No levels |
 | Food for higher levels | lumberjacks and quarries from level 6, starting at 12 food. Mines at 15 |

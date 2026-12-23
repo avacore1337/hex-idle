@@ -8,8 +8,8 @@ These players sail when relics come in more slowly than before, and buy the chea
 
 | Player | Can go to map 2 after | Runs | The first runs |
 |---|---|---|---|
-| always there | 43h 33m | 13 | 1h 42m: 6, 53 min: 6, 9h 24m: 24, 2h 04m: 10, 2h 10m: 14, 1h 57m: 14, 2h 46m: 15, 4h 22m: 23, 3h 59m: 23, 3h 30m: 23, 3h 28m: 25, 3h 29m: 25 |
-| three visits a day | 132h 01m | 11 | 25h 01m: 31, 11h: 14, 5h 01m: 14, 7h 59m: 14, 11h: 15, 5h: 14, 8h 01m: 15, 11h: 27, 12h 59m: 49, 16h: 32, 19h: 47 |
+| always there | 31h 23m | 13 | 1h 42m: 6, 53 min: 6, 9h 32m: 28, 1h 21m: 14, 1h 14m: 14, 1h 21m: 14, 2h 36m: 25, 2h 24m: 22, 2h 11m: 22, 2h 12m: 25, 2h 11m: 25, 1h 53m: 26 |
+| three visits a day | 113h 01m | 9 | 25h 01m: 31, 16h: 29, 8h: 15, 16h: 34, 8h 01m: 27, 10h 59m: 27, 5h 01m: 27, 8h 01m: 27, 15h 58m: 32 |
 
 ## One long run, without sailing
 
@@ -58,15 +58,15 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 3h 06m | 15 | 270 | 4 | 25 |
-| 1h | 3h 06m | 15 | 270 | 4 | 25 |
-| 2h | 3h 10m | 15 | 272 | 6 | 25 |
-| 3h | 3h 26m | 13 | 225 | 6 | 26 |
-| 4h | 4h 02m | 11 | 195 | 6 | 27 |
-| 6h | 6h | 8 | 186 | 6 | 35 |
-| 8h | 8h | 6 | 170 | 14 | 44 |
-| 12h | 12h | 4 | 138 | 16 | 49 |
-| 24h | 24h | 2 | 101 | 36 | 65 |
+| 30 min | 1h 41m | 28 | 536 | 4 | 20 |
+| 1h | 1h 41m | 28 | 536 | 4 | 20 |
+| 2h | 2h 08m | 22 | 526 | 6 | 47 |
+| 3h | 3h 02m | 15 | 392 | 6 | 38 |
+| 4h | 4h | 12 | 438 | 6 | 64 |
+| 6h | 6h | 8 | 294 | 6 | 65 |
+| 8h | 8h | 6 | 245 | 14 | 62 |
+| 12h | 12h | 4 | 205 | 16 | 86 |
+| 24h | 24h | 2 | 125 | 36 | 89 |
 
 ## Targets from `DESIGN.md`
 
@@ -76,14 +76,14 @@ The good player sails again and again, and buys the cheapest upgrades in between
 | Neither extreme gets stuck | neither did | yes |
 | A careless player gets 5 relics within 4× the best time | 11h 29m, against 1h 21m for the best (production-heavy) | **no** |
 | The first reset is possible after 60 to 120 minutes | 1h 29m for the good player | yes |
-| A player who looks in three times a day can go to map 2 after 3 to 5 days | 132h 01m | **no** |
-| That takes 8 to 12 runs | 11 runs | yes |
+| A player who looks in three times a day can go to map 2 after 3 to 5 days | 113h 01m | yes |
+| That takes 8 to 12 runs | 9 runs | yes |
 | The best first reset comes after 60 to 120 minutes and gives 3 to 9 relics | most relics per hour at 1h 30m, with 6 relics | yes |
 | Missing the best reset time by 20% costs less than 10% | 79% when early, 17% when late | **no** |
-| Over many runs, the best reset time stays above 1 hour | runs of 3h 10m on average | yes |
+| Over many runs, the best reset time stays above 1 hour | runs of 1h 41m on average | yes |
 | The longest wait for a purchase is under 3 minutes in the first 30 minutes | 111 s | yes |
 | The first hour is active: never 5 minutes without a purchase | 145 s | yes |
 | A player who looks in three times a day always has something to buy | purchases per visit: 244, 135, 69, 51, 75 | yes |
 | No building type fills more than half the tiles in the best runs | quarry, on 9 of 40 tiles | yes |
 | At least three of the first eight claims in run 4 are not among those in run 1 | 2 are new | **no** |
-| No amount can exceed 1e12 units | the most in store was 210.3M | yes |
+| No amount can exceed 1e12 units | the most in store was 1.1B | yes |

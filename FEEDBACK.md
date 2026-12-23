@@ -20,6 +20,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 **For the balance round:**
 - Each level gives every lumberjack next to it +25%, so one mill at level 4 gives +100%, and two mills reach that at level 2.
 - Smelters and windmills work the same way, so change them together.
+- **Measured on the way (2026-12-23):** stone is what everything waits for. A mason's yard with the same +25% made later runs 2.5 times as short, so it has +10% for now. With that, a run in the long simulation still takes about 1 hour 40 minutes instead of 3 hours.
+- **Second, quick look at the early buildings (2026-12-23):** the town hall cost 200 timber, 200 stone and 60 metal. By then every plain near the core was full, so a player who looks in now and then never built one. For 40 timber and 40 stone it gets built in every run after it is unlocked, and map 2 opens after as many runs as before. The mason's yard and the tavern are used and stay as they are. The bots can't judge the watchtower, so its price is still a guess.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
 ### 3. Buildings can stand in too many places at the start (2026-12-23)

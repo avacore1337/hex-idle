@@ -7,7 +7,7 @@ Loose ideas, not a plan. Nothing here is decided unless it says so. A good idea 
 ## Buildings
 
 ### Best first
-The owner likes these. [decided: these come next; tune: what they do exactly]
+*Built*, with placeholder prices. What they do exactly is in `DESIGN.md`. [decided: the buildings; tune: numbers]
 
 | Building | Stands on | Does | Why it is interesting | Work |
 |---|---|---|---|---|

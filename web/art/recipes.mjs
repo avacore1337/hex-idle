@@ -186,6 +186,10 @@ export const sprites = {
   "building-watermill": [["building_watermill_blue", { scale: 1.05 }]],
   "building-market": [["shadow"], ["building_market_blue", { scale: 1.1 }]],
   "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],
+  "building-masons_yard": [["shadow"], ["building_workshop_blue", { scale: 1.05, at: [-0.1, -0.1] }], ["resources/Stone_Brick", { scale: 0.9, at: [0.55, 0.55], turn: 20 }]],
+  "building-tavern": [["shadow"], ["building_tavern_blue", { scale: 1.1 }]],
+  "building-town_hall": [["shadow"], ["building_townhall_blue", { scale: 1 }]],
+  "building-watchtower": [["shadow"], ["building_watchtower_blue", { scale: 1.05 }]],
   "building-church": [["shadow"], ["building_church_blue", { scale: 1.15, at: [0, -0.05] }]],
 
   // For the panels, not the map.
@@ -222,6 +226,10 @@ export const sprites = {
   "scene-faith": [["tree_single_B", { at: [-0.5, -0.2], scale: 1.2 }], ["building_church_blue", { at: [0.2, 0.1], scale: 1.05 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
+  "upgrade-masons_yard": [["building_workshop_blue", { scale: 1.1 }]],
+  "upgrade-tavern": [["building_tavern_blue", { scale: 1.1 }]],
+  "upgrade-town_hall": [["building_townhall_blue", { scale: 1 }]],
+  "upgrade-watchtower": [["building_watchtower_blue", { scale: 1.1 }]],
   "upgrade-lumber_mill": [["building_lumbermill_blue", { scale: 1.3 }]],
   "upgrade-more_timber": [["tools/axe", { at: [0.3, 0.45], scale: 1.45, lean: 55, roll: 25 }]],
   "upgrade-tree_planting": [

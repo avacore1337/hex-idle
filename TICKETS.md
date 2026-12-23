@@ -117,6 +117,13 @@ An upgrade that unlocks a bridge, one per run, on a river tile next to your land
 An upgrade that needs the bridge. With a harbour you can claim any bank of the river, and small islands off the coast. The price is a placeholder until the balance round.
 - **Checks:** ferries need a harbour, and never reach farther than the core does. `hex-sim -- upgrades` shows what they save compared to a bridge.
 
+### 7g. Early buildings
+*Built.* The mason's yard, tavern, town hall and watchtower from `IDEAS.md`, each unlocked by a cheap upgrade in the first ring of the shrine.
+- The first run stays the same, because they are locked. Later runs get shorter: over many runs, about 1 hour 40 minutes instead of 3 hours, mostly from the mason's yard. The prices are placeholders until the balance round.
+- The bots don't see what a watchtower is good for, so they never build one.
+- **Dev UI:** the preset "town" has all four.
+- **Checks:** a town hall counts each type once. Taverns do nothing without food, and never make a stock fall. A watchtower opens only land near it.
+
 ### 8. Map 1
 Choose the size, mix and seed (127 tiles to start). Fix the inner rings by hand. Add one region behind the pass.
 - **Checks:** every tile is reachable, counting bridges. The pacing report runs on it.

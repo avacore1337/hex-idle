@@ -9,6 +9,7 @@ import {
   describe,
   dispatch,
   freePurchases,
+  hasLevels,
   isWanted,
   planningCore,
   preview,
@@ -102,10 +103,12 @@ const actions = computed((): Option[] => {
     return [{ label: "Claim", action, cost: preview(action)?.cost }]
   }
   if (building) {
+    const destroy: Option = { label: "Destroy", action: { type: "destroy", tile: id } }
+    if (!hasLevels(building)) return [destroy]
     return [
       { label: "Upgrade", action: { type: "upgrade", tile: id }, cost: building.upgrade_cost },
       ...several.value,
-      { label: "Destroy", action: { type: "destroy", tile: id } },
+      destroy,
     ]
   }
   return ruins.value ? [ruins.value] : builds.value
@@ -148,8 +151,10 @@ onUnmounted(stopPlanning)
       {{ selected }}
       <template v-if="tile.building">
         · {{ choices.buildings[tile.building.building] }}
-        <template v-if="tile.owned">level {{ tile.building.level }}</template>
+        <template v-if="hasLevels(tile.building)">{{ ` level ${tile.building.level} ` }}</template>
         <template v-if="tile.building.boost">· +{{ tile.building.boost }}% from neighbours</template>
+        <template v-if="tile.building.adds">· +{{ tile.building.adds }}% to all income</template>
+        <template v-if="tile.building.hungry">· not enough food, so it does nothing</template>
       </template>
     </p>
     <template v-if="water">
