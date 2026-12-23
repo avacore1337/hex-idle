@@ -67,7 +67,7 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 | Warehouse | plains | raises the cap of every resource |
 | Lumber mill | plains | boosts neighbouring lumberjacks |
 | Smelter | plains, fields | boosts neighbouring mines |
-| Windmill | fields | boosts neighbouring farms |
+| Windmill | plains | boosts neighbouring farms |
 | Watermill | shallow water | boosts everything next to it that makes something, but less |
 | Mason's yard | plains, hills | boosts neighbouring quarries, less than the mills do |
 | Tavern | plains, fields | boosts everything next to it that makes something, a little, but eats food |
@@ -189,7 +189,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Wood | **+25% timber**, lumber mill, stronger mills, cheaper lumberjacks, lumberjacks on forested hills and plains, mills in forests | **+40%**, lumberjacks on fields, mills on hills and fields, stronger mills | **+100%**, cheaper lumberjacks, stronger mills |
 | Stone | **+25% stone**, cheaper quarries, quarries on fields, on rich and bare mountains | **+40%**, quarries on plains, in forests | **+100%**, cheaper quarries |
 | Metal | **+25% metal**, smelter, stronger smelters, cheaper mines, mines on forested hills and bare mountains, smelters on hills | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
-| Food | **+25% food**, windmill, stronger windmills, cheaper farms, farms and windmills on plains | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
+| Food | **+25% food**, windmill, stronger windmills, cheaper farms, farms on plains, windmills on fields | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
 | Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on fields, bare mountains and hills | **+60%**, more room in the core, warehouses in forests, market, markets on fields, better prices | **+150%**, much more room in the core |
 | Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
@@ -323,8 +323,8 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
-- **The way to map 2** takes a player who looks in three times a day about 5 days and 11 runs. Somebody who never stops playing needs about 1½ days and 14 runs, so being there all the time makes it a bit more than three times as fast.
-- **How long to play a run** changes along the way: about 1½ hours, then 1 hour, 3 hours, once much longer, and 3 to 8 hours after that. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
+- **The way to map 2** takes a player who looks in three times a day about 5 days and 11 runs. Somebody who never stops playing needs about 1¾ days and 15 runs, so being there all the time makes it about three times as fast.
+- **How long to play a run** changes along the way: about 1½ hours, then 1 hour, and 3 to 5½ hours after that. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
 - **Best reset time:** about 95 minutes for the first run, with 6 relics: core level 3 and the nearest ruins.
 - **Production-heavy play** loses nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.

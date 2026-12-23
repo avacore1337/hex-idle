@@ -6,16 +6,16 @@ Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each
 |---|---|---|---|---|---|---|
 | 0 | Blessing | 1 | 0 | 36% (35 of 97 min) | 29% (88 of 306 min) | 3% (15 of 480 min) |
 | 3 | Mason's yard | 1 | 1 | -5% (-3 of 62 min) | 4% (9 of 218 min) | 14% (66 of 465 min) |
-| 3 | Cleared meadows | 3 | 67 | -35% (-5 of 14 min) | -7% (-5 of 73 min) | -6% (-8 of 126 min) |
+| 3 | Cleared meadows | 3 | 67 | -20% (-3 of 16 min) | -43% (-32 of 76 min) | -28% (-36 of 130 min) |
 | 3 | Woodland sawmills | 6 | 203 | 0% (0 of 15 min) | 13% (8 of 61 min) | -3% (-3 of 102 min) |
 | 4 | Farmhands | 1 | 2 | -1% (-1 of 61 min) | 1% (2 of 214 min) | 2% (8 of 464 min) |
 | 4 | Pit props | 1 | 2 | -4% (-2 of 62 min) | -1% (-3 of 213 min) | 0% (2 of 454 min) |
 | 4 | Land rights | 1 | 2 | 12% (7 of 55 min) | 0% (1 of 216 min) | 2% (9 of 462 min) |
 | 4 | Lumber mill | 1 | 2 | 3% (2 of 59 min) | 7% (15 of 207 min) | 6% (29 of 463 min) |
 | 4 | Sharper axes | 1 | 1 | 5% (3 of 62 min) | 5% (11 of 218 min) | 0% (2 of 465 min) |
-| 4 | Hidden shafts | 2 | 25 | 0% (0 of 27 min) | 0% (0 of 100 min) | 3% (5 of 180 min) |
-| 4 | Barns | 3 | 67 | 0% (0 of 14 min) | 0% (0 of 73 min) | 0% (0 of 126 min) |
-| 4 | Mountain quarries | 4 | 127 | 0% (0 of 12 min) | 0% (0 of 70 min) | 0% (0 of 111 min) |
+| 4 | Hidden shafts | 2 | 25 | 0% (0 of 23 min) | 0% (0 of 109 min) | 3% (6 of 178 min) |
+| 4 | Barns | 3 | 67 | 0% (0 of 16 min) | 0% (0 of 76 min) | 0% (0 of 130 min) |
+| 4 | Mountain quarries | 4 | 127 | 0% (0 of 11 min) | 0% (0 of 66 min) | 0% (0 of 162 min) |
 | 4 | Town hall | 5 | 163 | 0% (0 of 11 min) | 3% (2 of 70 min) | -20% (-21 of 106 min) |
 | 4 | Tree planting | 18 | 683 | 0% (0 of 13 min) | 4% (1 of 24 min) | -53% (-23 of 43 min) |
 | 5 | Apprentices | 1 | 2 | 0% (0 of 59 min) | 1% (2 of 207 min) | 2% (9 of 463 min) |
@@ -27,22 +27,22 @@ Written by `cargo run --release -p hex-sim -- upgrades`; don't edit it. For each
 | 5 | Better chisels | 1 | 1 | 2% (1 of 62 min) | 3% (6 of 218 min) | 4% (18 of 465 min) |
 | 5 | Taller shelves | 1 | 1 | 1% (0 of 62 min) | -1% (-2 of 218 min) | 1% (5 of 465 min) |
 | 5 | Supplies | 1 | 1 | 12% (7 of 62 min) | 1% (1 of 218 min) | 1% (3 of 465 min) |
-| 5 | Windmill | 1 | 2 | 0% (0 of 61 min) | 0% (0 of 214 min) | 0% (1 of 464 min) |
+| 5 | Windmill | 1 | 2 | -10% (-6 of 61 min) | -7% (-14 of 214 min) | -1% (-6 of 464 min) |
 | 5 | Wooded slopes | 1 | 2 | 0% (0 of 59 min) | 0% (0 of 207 min) | 0% (0 of 463 min) |
-| 5 | Toothed saws | 2 | 25 | 25% (7 of 27 min) | 6% (6 of 100 min) | 9% (17 of 180 min) |
-| 5 | Bellows | 2 | 25 | 1% (0 of 27 min) | -3% (-3 of 100 min) | 2% (4 of 180 min) |
-| 5 | Lookouts | 2 | 25 | 0% (0 of 27 min) | -4% (-4 of 100 min) | 0% (0 of 180 min) |
-| 5 | Choirs | 2 | 25 | 0% (0 of 27 min) | 0% (0 of 100 min) | 0% (0 of 180 min) |
-| 5 | Surveyors | 3 | 67 | 1% (0 of 14 min) | 2% (2 of 73 min) | 5% (7 of 126 min) |
-| 5 | Open skies | 4 | 127 | 0% (0 of 12 min) | -6% (-4 of 70 min) | -10% (-11 of 111 min) |
+| 5 | Toothed saws | 2 | 25 | 8% (2 of 23 min) | 3% (3 of 109 min) | 5% (10 of 178 min) |
+| 5 | Bellows | 2 | 25 | -5% (-1 of 23 min) | 4% (4 of 109 min) | 5% (9 of 178 min) |
+| 5 | Lookouts | 2 | 25 | 0% (0 of 23 min) | 0% (0 of 109 min) | 1% (2 of 178 min) |
+| 5 | Choirs | 2 | 25 | 0% (0 of 23 min) | 0% (0 of 109 min) | 0% (0 of 178 min) |
+| 5 | Surveyors | 3 | 67 | 4% (1 of 16 min) | 1% (1 of 76 min) | -4% (-5 of 130 min) |
+| 5 | Open skies | 4 | 127 | -9% (-1 of 11 min) | -13% (-9 of 66 min) | 25% (40 of 162 min) |
 | 5 | Mountain mines | 5 | 163 | 0% (0 of 11 min) | -24% (-17 of 70 min) | -14% (-15 of 106 min) |
 | 5 | Village churches | 6 | 203 | 0% (0 of 15 min) | 0% (0 of 61 min) | 0% (0 of 102 min) |
 | 5 | Field stones | 8 | 283 | 0% (0 of 11 min) | -14% (-6 of 43 min) | 14% (10 of 77 min) |
 | 6 | Stonemasons | 1 | 2 | 2% (1 of 61 min) | 1% (1 of 212 min) | 3% (12 of 447 min) |
 | 6 | Smelter | 1 | 2 | -8% (-5 of 62 min) | 2% (4 of 213 min) | 13% (60 of 454 min) |
-| 6 | Wider sails | 2 | 25 | 0% (0 of 27 min) | 0% (0 of 100 min) | -0% (-1 of 180 min) |
-| 6 | Mountain paths | 2 | 25 | 12% (3 of 27 min) | -8% (-8 of 100 min) | -33% (-60 of 180 min) |
-| 6 | Tavern | 2 | 25 | 21% (6 of 27 min) | 6% (6 of 100 min) | 13% (23 of 180 min) |
+| 6 | Wider sails | 2 | 25 | -3% (-1 of 23 min) | 1% (1 of 109 min) | 5% (8 of 178 min) |
+| 6 | Mountain paths | 2 | 25 | -3% (-1 of 23 min) | 10% (11 of 109 min) | -2% (-4 of 178 min) |
+| 6 | Tavern | 2 | 25 | 0% (0 of 23 min) | -1% (-1 of 109 min) | 1% (2 of 178 min) |
 | 6 | Rock cellars | 6 | 203 | 0% (0 of 15 min) | 0% (0 of 61 min) | 0% (0 of 102 min) |
 | 6 | Hillside forges | 7 | 269 | 0% (0 of 11 min) | 0% (0 of 43 min) | 0% (0 of 88 min) |
 | 6 | Bridge | 8 | 283 | 0% (0 of 11 min) | 0% (0 of 43 min) | 0% (0 of 77 min) |
