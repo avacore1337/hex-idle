@@ -2,7 +2,19 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
-import type { Action, Choices, Cost, Inspection, Preview, Reason, Result, Shrine, Tutorial, View } from "./types"
+import {
+  RESOURCES,
+  type Action,
+  type Choices,
+  type Cost,
+  type Inspection,
+  type Preview,
+  type Reason,
+  type Result,
+  type Shrine,
+  type Tutorial,
+  type View,
+} from "./types"
 
 const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
@@ -67,6 +79,16 @@ export const tutorial = shallowRef(readTutorial())
 export const visiting = ref(false)
 /** Relics that the last run brought, until the shrine has shown them arrive. */
 export const arriving = ref(0)
+
+/** Whether the player has got as far as gold. Until then it isn't mentioned. */
+const knowsGold = computed(() => {
+  const { stock, relics } = view.value
+  const second = Object.keys(shrine.value.maps).length > 1
+  return second || Number(stock.gold) > 0 || Number(relics.gold) > 0
+})
+export const resources = computed(() =>
+  RESOURCES.filter((name) => name !== "gold" || knowsGold.value),
+)
 
 function refresh() {
   view.value = readView()
@@ -213,7 +235,7 @@ const missingText = (missing: Cost) =>
     .map(([resource, value]) => `${amount(value, true)} ${resource}`)
     .join(", ")
 
-const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "too_far" | "core_too_low" | "too_few_relics">, string> = {
+const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "not_enough_gold" | "too_far" | "core_too_low" | "too_few_relics">, string> = {
   hidden: "This tile is hidden.",
   already_owned: "You already own this.",
   not_owned: "You don't own this tile.",
@@ -242,6 +264,8 @@ export function describe(reason: Reason): string {
       return `Needs “${choices.upgrades[reason.upgrade]?.name ?? reason.upgrade}” from the shrine.`
     case "not_enough_relics":
       return `Missing ${reason.missing} relics.`
+    case "not_enough_gold":
+      return `Missing ${amount(reason.missing, true)} gold.`
     case "too_far":
       return `Too far away. Needs core level ${reason.core_level}.`
     case "core_too_low":

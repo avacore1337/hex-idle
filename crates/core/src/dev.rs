@@ -27,6 +27,10 @@ pub enum Cheat {
     SetRelics {
         relics: u32,
     },
+    /// What was brought home, not what is in store.
+    SetGold {
+        gold: Amount,
+    },
     SetFaith {
         faith: Amount,
     },
@@ -78,6 +82,9 @@ pub struct Preset {
     pub stock: Option<PerResource<Amount>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relics: Option<u32>,
+    /// What was brought home.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gold: Option<Amount>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub faith: Option<Amount>,
     /// 1 if left out.
@@ -121,6 +128,7 @@ impl Preset {
             Cheat::SetUpgrade { upgrade, level }
         }));
         cheats.extend(self.relics.map(|relics| Cheat::SetRelics { relics }));
+        cheats.extend(self.gold.map(|gold| Cheat::SetGold { gold }));
         cheats.extend(self.faith.map(|faith| Cheat::SetFaith { faith }));
         cheats.extend(self.core_level.map(|level| Cheat::SetCoreLevel { level }));
         cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
@@ -174,6 +182,7 @@ impl Game {
             claimed_ruins: run.claimed_ruins.iter().copied().collect(),
             stock: Some(run.stock.clone()),
             relics: Some(self.state().meta.relics),
+            gold: Some(self.state().meta.gold),
             faith: Some(run.faith),
             core_level: Some(run.core_level),
             upgrades: self.state().meta.upgrades.clone(),
@@ -255,6 +264,7 @@ impl Game {
             | Cheat::Fill { .. }
             | Cheat::RevealAll
             | Cheat::SetRelics { .. }
+            | Cheat::SetGold { .. }
             | Cheat::SetFaith { .. } => Ok(()),
             Cheat::SetUpgrade { upgrade, level } => {
                 let upgrade = self.data().upgrades.get(upgrade);

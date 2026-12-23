@@ -9,7 +9,7 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 import { computed, onUnmounted, ref, watch } from "vue"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
-import { arriving, dispatch, freePurchases, isWanted, shrine, view, visiting } from "./game"
+import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
 import { position, spots, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
@@ -22,6 +22,7 @@ const SECTIONS: Record<string, string> = {
   storage: "#b98a4e",
   land: "#d6c43c",
   faith: "#a06fd8",
+  sea: "#3fb5b0",
 }
 const MIDDLE = "#ffc46b"
 
@@ -32,7 +33,7 @@ function status({ cost, affordable, needs, needs_core_level }: Upgrade): string 
 }
 
 const canBuy = ({ problem }: Upgrade) =>
-  !problem || (freePurchases.value && problem.type === "not_enough_relics")
+  !problem || (freePurchases.value && problem.type.startsWith("not_enough"))
 
 /** Lines between clusters are thicker. */
 const isTrunk = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) > 1.1
@@ -218,7 +219,12 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         <p>
           <img class="small-icon" :src="icon('relics')" alt="" />
           <strong>{{ relicsShown }}</strong>
-          {{ relicsShown === 1 ? "relic" : "relics" }} to spend.
+          {{ relicsShown === 1 ? "relic" : "relics" }}
+          <template v-if="resources.includes('gold')">
+            and <img class="small-icon" :src="icon('gold')" alt="" />
+            <strong>{{ amount(view.relics.gold) }}</strong> gold
+          </template>
+          to spend.
           <template v-if="!view.ended">You can buy upgrades after setting sail.</template>
         </p>
         <p class="legend">
@@ -349,7 +355,10 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
           <p v-if="shown.needs_core_level !== null">Reach core level {{ shown.needs_core_level }} first.</p>
           <p v-if="shown.hints.length > 0">Opens up more</p>
-          <strong>{{ shown.cost === null ? "Complete" : relics(shown.cost) }}</strong>
+          <strong>
+            {{ shown.cost === null ? "Complete" : relics(shown.cost) }}
+            <template v-if="Number(shown.gold) > 0">and {{ amount(shown.gold, true) }} gold</template>
+          </strong>
         </div>
       </div>
     </div>

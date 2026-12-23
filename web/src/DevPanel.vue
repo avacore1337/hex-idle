@@ -17,7 +17,8 @@ const seed = ref("")
 const newGame = () => game.newGame(map.value, seed.value === "" ? undefined : Number(seed.value))
 
 const cheat = (cheat: Cheat) => dispatch({ type: "cheat", cheat })
-const stock = reactive({ timber: "1000", stone: "1000", metal: "1000", food: "1000" })
+const stock = reactive({ timber: "1000", stone: "1000", metal: "1000", food: "1000", gold: "1000" })
+const broughtGold = ref("1000")
 const building = ref("warehouse")
 const level = ref(1)
 const coreLevel = ref(2)
@@ -129,6 +130,10 @@ async function show(value: string) {
       <div class="row">
         <label>relics <input v-model.number="relics" type="number" min="0" /></label>
         <button @click="cheat({ type: 'set_relics', relics })">Set relics</button>
+      </div>
+      <div class="row">
+        <label>gold at the shrine <input v-model.trim="broughtGold" size="7" /></label>
+        <button @click="cheat({ type: 'set_gold', gold: broughtGold })">Set gold</button>
       </div>
       <div class="row">
         <select v-model="upgrade" aria-label="Upgrade">

@@ -13,6 +13,10 @@ impl Amount {
     /// The largest amount the game allows: 1e12 units.
     pub const MAX: Amount = Amount(1_000_000_000_000 * Amount::UNIT);
 
+    pub(crate) fn is_zero(&self) -> bool {
+        *self == Amount::ZERO
+    }
+
     /// `None` if the value is negative or above [`Amount::MAX`].
     pub fn from_micros(micros: i64) -> Option<Amount> {
         (0..=Amount::MAX.0)

@@ -1,5 +1,5 @@
 // Upgrades in words. The numbers come from the core.
-import { choices } from "./game"
+import { choices, resources } from "./game"
 import type { Effect, Resource, Shrine } from "./types"
 
 const building = (id: string) => choices.buildings[id] ?? id
@@ -13,7 +13,7 @@ export function effectLines(effect: Effect): string[] {
     const terrain = choices.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
     lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)
   }
-  const income = Object.entries(effect.income ?? {})
+  const income = resources.value.map((name) => [name, effect.income?.[name] ?? 0] as const)
   const [first = 0, ...others] = income.map(([, percent]) => percent)
   const same = first > 0 && others.every((percent) => percent === first)
   if (same) lines.push(`+${first}% income of everything`)

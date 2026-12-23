@@ -110,3 +110,12 @@ map = "first"
 stock = { timber = "2030", stone = "1415" }
 relics = 5
 upgrades = { blessing = 1, lumber_mill = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }
+
+[second_island]
+description = "The first run on the coast, with gold to find. Some relics and gold are left to spend after it."
+map = "coast"
+stock = { timber = "12000", stone = "9000", metal = "3000", food = "2000" }
+relics = 60
+gold = "3000"
+core_level = 3
+upgrades = { blessing = 1, supplies = 3, core_start = 1, big_supplies = 1, sea_chart = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, lumber_mill = 1, smelter = 1, windmill = 1, watermill = 1, steady_timber = 2, steady_stone = 2, steady_metal = 2 }

@@ -94,12 +94,13 @@ impl Game {
     /// In hexadecimal, because JavaScript numbers can't hold it.
     pub fn state_hash(&self) -> String {
         // FNV-1a, written out so that no library update can change it.
-        // Without food it is the same as before there was any, so that older
-        // replays still prove that the rules haven't changed.
+        // Without food and gold it is the same as before there were any, so
+        // that older replays still prove that the rules haven't changed.
         // The tutorial only tells the player things, so it doesn't count.
         let hash = self
             .save_without_tutorial()
             .replace(r#","food":"0""#, "")
+            .replace(r#","gold":"0""#, "")
             .bytes()
             .fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
                 (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01B3)

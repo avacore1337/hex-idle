@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import ItemName from "./ItemName.vue"
-import { amount, inspection, view } from "./game"
+import { amount, inspection, resources, view } from "./game"
 import { RESOURCES, type Cost } from "./types"
 
 const rows = computed(() =>
-  RESOURCES.map((name) => {
+  resources.value.map((name) => {
     const full = Number(inspection.value.full_income_per_second[name])
     const income = Number(view.value.income_per_second[name])
     const percent = full > 0 ? Math.round((income / full) * 100) : 100

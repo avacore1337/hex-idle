@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
 import { icon } from "./pictures"
-import { amount, check, describe, dispatch, duration, isWanted, shrine, view, visiting } from "./game"
+import { amount, check, describe, dispatch, duration, isWanted, resources, shrine, view, visiting } from "./game"
 
 const relics = computed(() => view.value.relics)
 const earned = computed(() => {
@@ -30,6 +30,12 @@ const tooEarly = computed(() => {
       <dl>
         <dt>You have</dt>
         <dd>{{ relics.owned }} <img class="small-icon" :src="icon('relics')" alt="" /></dd>
+        <template v-if="resources.includes('gold')">
+          <dt>Gold there</dt>
+          <dd title="Brought to the shrine by earlier runs. What is in your store when you set sail is added.">
+            {{ amount(relics.gold) }}
+          </dd>
+        </template>
         <dt>Core</dt>
         <dd title="From the level of your core">+{{ relics.from_core }}</dd>
         <dt>Churches</dt>

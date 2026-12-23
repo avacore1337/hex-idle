@@ -1,7 +1,7 @@
 // The JSON that the core speaks. Amounts are exact decimals in text.
 
-export type Resource = "timber" | "stone" | "metal" | "food"
-export const RESOURCES: Resource[] = ["timber", "stone", "metal", "food"]
+export type Resource = "timber" | "stone" | "metal" | "food" | "gold"
+export const RESOURCES: Resource[] = ["timber", "stone", "metal", "food", "gold"]
 export type Cost = Record<Resource, string>
 
 export type Action =
@@ -20,6 +20,7 @@ export type Cheat =
   | { type: "fill"; caps: string }
   | { type: "reveal_all" }
   | { type: "set_relics"; relics: number }
+  | { type: "set_gold"; gold: string }
   | { type: "set_upgrade"; upgrade: string; level: number }
   | { type: "set_core_level"; level: number }
   | { type: "jump_in_tutorial"; step: string }
@@ -30,6 +31,7 @@ export type Reason =
   | { type: "cannot_afford"; missing: Cost }
   | { type: "locked"; upgrade: string }
   | { type: "not_enough_relics"; missing: number }
+  | { type: "not_enough_gold"; missing: string }
   | { type: "too_far"; core_level: number }
   | { type: "core_too_low"; core_level: number }
   | { type: "too_few_relics"; needed: number }
@@ -72,8 +74,10 @@ export interface View {
   relics: {
     /** From earlier runs, not spent yet. */
     owned: number
-  /** How many a run must give before it can end. */
-  needed: number
+    /** The same for gold, in the core's notation. */
+    gold: string
+    /** How many a run must give before it can end. */
+    needed: number
     /** What setting sail now would add. */
     from_churches: number
     from_ruins: number
@@ -211,6 +215,8 @@ export interface Upgrade {
   level: number
   max_level: number
   cost: number | null
+  /** Needed on top of `cost`. */
+  gold: string
   affordable: boolean
   problem: Reason | null
 }

@@ -52,6 +52,7 @@ export const sprites = {
   "base-mountain": [rock],
   "base-rich_mountain": [rock],
   "base-ruins": [grass],
+  "base-gold_vein": [soil],
   "base-water": [["hex_water", {}]],
   "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
 
@@ -78,6 +79,16 @@ export const sprites = {
     gold(-0.62, 0.1, 0.62, 0.12),
     gold(0.1, 0.12, 0.92, 0.12),
     gold(0.72, 0.12, 0.55, 0.13),
+  ],
+  "ground-gold_vein": [
+    ["shadow"],
+    ["hills_B", { scale: 1, tint: "#d8b27a" }],
+    gold(-0.5, 0.35, 0.35, 0.2),
+    gold(0.05, 0.6, 0.1, 0.24),
+    gold(0.5, 0.3, 0.45, 0.2),
+    gold(0.0, 0.15, 0.8, 0.17),
+    gold(-0.65, 0.2, -0.2, 0.16),
+    gold(0.65, 0.35, -0.2, 0.17),
   ],
   "ground-ruins": [["shadow"], ["building_destroyed", { scale: 1.25 }]],
   "ground-water": [["shadow"]],
@@ -112,6 +123,13 @@ export const sprites = {
     ["shadow"],
     ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],
     ["hill_single_A", { at: [0.5, -0.5], scale: 0.9, tint: "#e8c890" }],
+  ],
+  "site-gold_vein": [
+    ["shadow"],
+    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#d8b27a" }],
+    gold(-0.65, 0.12, 0.15, 0.15),
+    gold(0.68, 0.12, -0.1, 0.15),
+    gold(0.55, 0.12, 0.6, 0.13),
   ],
   "site-forested_hills": [
     ["shadow"],
@@ -149,6 +167,13 @@ export const sprites = {
     ["rock_single_E", { scale: 1.5, at: [0.55, -0.15] }],
   ],
   "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
+  "building-gold_mine": [
+    ["shadow"],
+    ["building_mine_yellow", { scale: 0.88 }],
+    gold(-0.35, 0.12, 0.78, 0.15),
+    gold(-0.1, 0.1, 0.88, 0.12),
+  ],
+  "building-fishing_docks": [["building_docks_blue", { scale: 1 }], ["boat", { at: [0.55, 0.55], scale: 1.4, turn: 30 }]],
   "building-farm": [
     ["shadow"],
     ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],
@@ -190,6 +215,7 @@ export const sprites = {
     ["sack", { at: [-0.55, 0.6], scale: 2.4 }],
   ],
   "scene-land": [["hills_B", { scale: 0.85, ...green }], ["building_tent_blue", { at: [0, 0.2], y: 0.15, scale: 1 }]],
+  "scene-sea": [["ship", { scale: 0.62 }]],
   "scene-faith": [["tree_single_B", { at: [-0.5, -0.2], scale: 1.2 }], ["building_church_blue", { at: [0.2, 0.1], scale: 1.05 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
@@ -276,6 +302,13 @@ export const sprites = {
   "icon-timber": [["resources/Wood_Log_Stack", { scale: 1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
   "icon-metal": [["resources/Iron_Bars", { scale: 1.3 }]],
+  "upgrade-gold_pans": [["bucket_water", { at: [-0.3, 0.1], scale: 3.4 }], gold(0.4, 0.2, 0.5, 0.24), gold(0.1, 0.15, 0.8, 0.18)],
+  "upgrade-fishing_docks": [["building_docks_blue", { scale: 1.1 }]],
+  "upgrade-cheap_gold_mines": [["building_mine_yellow", { scale: 0.95 }]],
+  "upgrade-royal_charter": [["building_castle_yellow", { scale: 0.72 }]],
+  "upgrade-prospectors": [["mountain_B", { scale: 0.85 }], gold(-0.45, 0.42, 0.42, 0.2), gold(0.32, 0.5, 0.5, 0.22), gold(0.1, 0.12, 0.9, 0.18)],
+  "upgrade-treasure_chambers": [["building_tower_base_yellow", { scale: 1.2, at: [0, -0.1] }], gold(-0.4, 0.15, 0.7, 0.2), gold(0.05, 0.15, 0.85, 0.22), gold(0.45, 0.15, 0.65, 0.18)],
+  "icon-gold": [gold(-0.35, 0.3, 0.2, 0.42), gold(0.4, 0.25, 0.1, 0.36), gold(0.1, 0.2, 0.7, 0.34)],
   "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
   "icon-relics": [["resources/Gem_Large", { scale: 2.6, lean: 40 }]],
 

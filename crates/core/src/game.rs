@@ -36,6 +36,9 @@ pub(crate) struct Meta {
     pub(crate) revealed: BTreeMap<String, BTreeSet<Hex>>,
     /// Not spent yet.
     pub(crate) relics: u32,
+    /// Brought home by earlier runs, and not spent yet.
+    #[serde(default, skip_serializing_if = "Amount::is_zero")]
+    pub(crate) gold: Amount,
     /// Level by upgrade id. Never 0.
     pub(crate) upgrades: BTreeMap<String, u16>,
     /// How often the player has set sail.
@@ -182,6 +185,9 @@ pub enum Reason {
     NotEnoughRelics {
         missing: u32,
     },
+    NotEnoughGold {
+        missing: Amount,
+    },
     CannotAfford {
         missing: PerResource<Amount>,
     },
@@ -240,6 +246,8 @@ pub struct Diff {
 pub struct Relics {
     /// Not spent yet, from earlier runs.
     pub owned: u32,
+    /// Not spent yet, from earlier runs.
+    pub gold: Amount,
     /// How many a run must give before it can end.
     pub needed: u32,
     /// What setting sail now gives for the churches themselves.
@@ -471,6 +479,11 @@ impl Game {
         if missing > 0 {
             return Err(Reason::NotEnoughRelics { missing });
         }
+        let price = self.gold_price(action);
+        if price > self.state.meta.gold {
+            let missing = price.saturating_sub(self.state.meta.gold);
+            return Err(Reason::NotEnoughGold { missing });
+        }
         Ok(cost)
     }
 
@@ -495,7 +508,17 @@ impl Game {
         costs.and_then(|c| c.get(level)).copied().unwrap_or(0)
     }
 
-    /// What an action costs, apart from relics, whether or not that is
+    /// What an action costs in gold that was brought home.
+    fn gold_price(&self, action: &Action) -> Amount {
+        let Action::BuyUpgrade { upgrade } = action else {
+            return Amount::ZERO;
+        };
+        let level = self.upgrade_level(upgrade);
+        let upgrade = self.data.upgrades.get(upgrade);
+        upgrade.map_or(Amount::ZERO, |upgrade| upgrade.gold_cost(level))
+    }
+
+    /// What an action costs, apart from relics and gold, whether or not that is
     /// affordable. Fails if it isn't possible for any other reason.
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
         let between_runs = match action {
@@ -608,12 +631,14 @@ impl Game {
     pub fn dispatch(&mut self, action: Action) -> Result<Diff, Reason> {
         let cost = self.check(&action)?;
         let relics = self.relic_price(&action);
+        let gold = self.gold_price(&action);
         self.state.run.steps.push(Step {
             tick: self.state.run.tick,
             action: action.clone(),
         });
         self.state.run.stock = self.state.run.stock.minus(&cost);
         self.state.meta.relics = self.state.meta.relics.saturating_sub(relics);
+        self.state.meta.gold = self.state.meta.gold.saturating_sub(gold);
         let changed = self.apply(action);
         let done = self.newly_done();
         self.state.meta.tutorial.done.extend(done);
@@ -652,6 +677,8 @@ impl Game {
                 let relics = self.relics();
                 let earned = relics.without_faith().saturating_add(relics.from_faith);
                 self.state.meta.relics = relics.owned.saturating_add(earned);
+                let gold = self.state.run.stock.gold;
+                self.state.meta.gold = self.state.meta.gold.saturating_add(gold);
                 self.state.meta.sailed = self.state.meta.sailed.saturating_add(1);
                 self.state.run.ended = true;
                 Vec::new()
@@ -694,7 +721,12 @@ impl Game {
             }
             Cheat::Fill { caps } => {
                 let fill = |cap| crate::income::times(cap, caps);
-                self.state.run.stock = self.cap().map(fill);
+                let mut stock = self.cap().map(fill);
+                // Gold only exists where it is made.
+                if self.full_income().gold == Amount::ZERO {
+                    stock.gold = self.state.run.stock.gold;
+                }
+                self.state.run.stock = stock;
                 Vec::new()
             }
             Cheat::RevealAll => {
@@ -720,6 +752,10 @@ impl Game {
             }
             Cheat::SetRelics { relics } => {
                 self.state.meta.relics = relics;
+                Vec::new()
+            }
+            Cheat::SetGold { gold } => {
+                self.state.meta.gold = gold;
                 Vec::new()
             }
             Cheat::SetCoreLevel { level } => {
@@ -790,10 +826,6 @@ impl Game {
 
     pub(crate) fn bonuses(&self) -> &Bonuses {
         &self.bonuses
-    }
-
-    pub(crate) fn relics_owned(&self) -> u32 {
-        self.state.meta.relics
     }
 
     pub(crate) fn upgrade_level(&self, upgrade: &str) -> u16 {
@@ -903,6 +935,7 @@ impl Game {
         };
         Relics {
             owned: self.state.meta.relics,
+            gold: self.state.meta.gold,
             needed: self.data.economy.sail.after(self.state.meta.sailed),
             from_churches,
             from_ruins,
@@ -1250,13 +1283,16 @@ fn trade(
     if market.percent == 0 {
         return None;
     }
-    let above = stock.minus(cap);
+    // Gold is only for the shrine, so nobody trades it.
+    let mut above = stock.minus(cap);
+    above.gold = Amount::ZERO;
     let sold = income.zip(&above, |income, above| {
         percent_of(income, market.percent).min(above)
     });
     let sum = sold.each().into_iter();
     let sum = sum.fold(Amount::ZERO, |sum, (_, sold)| sum.saturating_add(*sold));
-    let short = stock.zip(cap, |stock, cap| stock < cap);
+    let mut short = stock.zip(cap, |stock, cap| stock < cap);
+    short.gold = false;
     let buyers = short.each().into_iter().filter(|(_, short)| **short);
     let buyers = i64::try_from(buyers.count()).ok()?;
     let each = percent_of(sum, market.returns)
@@ -1278,6 +1314,7 @@ fn after_soft_cap(
         stone: soft_cap(income.stone, stock.stone, cap.stone),
         metal: soft_cap(income.metal, stock.metal, cap.metal),
         food: soft_cap(income.food, stock.food, cap.food),
+        gold: soft_cap(income.gold, stock.gold, cap.gold),
     }
 }
 
@@ -1504,25 +1541,28 @@ pub(crate) mod tests {
             stone,
             metal,
             food: 0,
+            gold: 0,
         }
         .map_micros()
     }
 
-    /// The cap with a warehouse, which has no room for food in these tests.
+    /// The cap with a warehouse, which has no room for food and gold in these tests.
     fn stored(amount: i64) -> PerResource<Amount> {
         PerResource {
             food: same(100).food,
+            gold: same(100).gold,
             ..same(amount)
         }
     }
 
-    /// Nothing raises the cap for food in these tests.
+    /// Nothing raises the cap for food and gold in these tests.
     fn caps(timber: i64, stone: i64, metal: i64) -> PerResource<Amount> {
         PerResource {
             timber,
             stone,
             metal,
             food: 100_000_000,
+            gold: 100_000_000,
         }
         .map_micros()
     }
@@ -1534,6 +1574,7 @@ pub(crate) mod tests {
                 stone: Amount::from_micros(self.stone).unwrap(),
                 metal: Amount::from_micros(self.metal).unwrap(),
                 food: Amount::from_micros(self.food).unwrap(),
+                gold: Amount::from_micros(self.gold).unwrap(),
             }
         }
     }
@@ -1621,6 +1662,7 @@ pub(crate) mod tests {
             stone: vec![0, 0],
             metal: vec![0, 0],
             food: vec![0, 0],
+            gold: vec![0, 0],
         });
         let diff = game.dispatch(build(EAST, "lumberjack")).unwrap();
         assert_eq!(diff.cap, caps(108_000_000, 100_000_000, 100_000_000));

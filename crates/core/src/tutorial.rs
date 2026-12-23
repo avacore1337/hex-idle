@@ -38,6 +38,7 @@ pub enum Goal {
     Sailed(u32),
     Upgrade(String),
     NewRun(u32),
+    Map(String),
     Full,
 }
 
@@ -119,7 +120,7 @@ impl Goal {
             Goal::Sailed(_) => Some("set_sail"),
             Goal::Upgrade(_) => Some("buy_upgrade"),
             Goal::NewRun(_) => Some("start_run"),
-            Goal::Full => None,
+            Goal::Map(_) | Goal::Full => None,
         }
     }
 
@@ -167,6 +168,9 @@ impl GameData {
             }
             Goal::Upgrade(id) if !self.upgrades.contains_key(id) => {
                 Err(format!("there is no upgrade called `{id}`"))
+            }
+            Goal::Map(id) if !self.maps.contains_key(id) => {
+                Err(format!("there is no map called `{id}`"))
             }
             Goal::CoreLevel(level) if usize::from(*level) > levels => {
                 Err("the core doesn't have that level".to_owned())
@@ -262,6 +266,7 @@ impl Game {
             Goal::Sailed(needed) => (meta.sailed, *needed),
             Goal::Upgrade(id) => (self.upgrade_level(id).min(1).into(), 1),
             Goal::NewRun(needed) => (if run.ended { 0 } else { meta.sailed }, *needed),
+            Goal::Map(id) => ((run.map_id == *id).into(), 1),
             Goal::Full => {
                 let full = run.stock.minus(&self.cap()) != crate::PerResource::default();
                 (full.into(), 1)
@@ -321,7 +326,9 @@ impl Game {
                 tiles.extend(land.filter(|&tile| self.ruins(tile).is_some()));
                 tiles
             }
-            Goal::Sailed(_) | Goal::Upgrade(_) | Goal::NewRun(_) | Goal::Full => Vec::new(),
+            Goal::Sailed(_) | Goal::Upgrade(_) | Goal::NewRun(_) | Goal::Map(_) | Goal::Full => {
+                Vec::new()
+            }
         }
     }
 

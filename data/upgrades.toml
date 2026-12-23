@@ -1,6 +1,7 @@
 # The shrine: permanent upgrades, bought with relics between runs.
 #
 # `costs` has one price in relics per level, so its length is the highest level.
+# `gold` has one price in gold per level, on top of the relics.
 # `requires` is what it grows from: one upgrade, or a list if it needs several.
 # It stays hidden until you have at least one level of one of them.
 # `at` is its place on a hex grid. The central one is at "0,0", and all others
@@ -28,7 +29,7 @@
 name = "Blessing"
 at = "0,0"
 costs = [1]
-effect = { income = { timber = 50, stone = 50, metal = 50, food = 50 } }
+effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 } }
 
 # Wood
 
@@ -612,3 +613,60 @@ at = "-8,-3"
 requires = "cathedrals"
 costs = [80, 120]
 effect = { faith = 200 }
+
+# The second wave: beyond the Sea chart, for relics and gold from the coast.
+# These are starting points, not balanced yet.
+
+[gold_pans]
+name = "Gold pans"
+section = "sea"
+at = "-13,7"
+requires = "sea_chart"
+costs = [5, 8, 12, 18, 25]
+gold = ["200", "1000", "4000", "15000", "50000"]
+effect = { income = { gold = 25 } }
+
+[fishing_docks]
+name = "Fishing docks"
+section = "sea"
+at = "-12,7"
+requires = "gold_pans"
+costs = [10]
+gold = ["300"]
+effect = { unlock = "fishing_docks" }
+
+[cheap_gold_mines]
+name = "Deep shafts"
+section = "sea"
+at = "-13,8"
+requires = "gold_pans"
+costs = [10, 16, 25]
+gold = ["500", "2000", "8000"]
+effect = { discount = { building = "gold_mine", percent = 20 } }
+
+[royal_charter]
+name = "Royal charter"
+section = "sea"
+at = "-14,7"
+requires = "gold_pans"
+costs = [20, 30, 45, 70, 100]
+gold = ["1000", "4000", "15000", "50000", "150000"]
+effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 } }
+
+[prospectors]
+name = "Prospectors"
+section = "sea"
+at = "-14,8"
+requires = ["royal_charter", "cheap_gold_mines"]
+costs = [40]
+gold = ["5000"]
+effect = { terrain = { building = "gold_mine", terrain = "rich_mountain" } }
+
+[treasure_chambers]
+name = "Treasure chambers"
+section = "sea"
+at = "-13,6"
+requires = "gold_pans"
+costs = [25, 40, 60]
+gold = ["2000", "10000", "40000"]
+effect = { storage = 200 }

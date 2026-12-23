@@ -70,6 +70,8 @@ pub struct PerResource<T> {
     pub stone: T,
     pub metal: T,
     pub food: T,
+    /// Not on the first map. What is left at the end of a run is kept.
+    pub gold: T,
 }
 
 impl PerResource<Amount> {
@@ -102,27 +104,30 @@ impl<T: Copy> PerResource<T> {
             stone: f(self.stone, other.stone),
             metal: f(self.metal, other.metal),
             food: f(self.food, other.food),
+            gold: f(self.gold, other.gold),
         }
     }
 }
 
 impl<T> PerResource<T> {
     /// Each with its name, always in the same order.
-    pub fn each(&self) -> [(&'static str, &T); 4] {
+    pub fn each(&self) -> [(&'static str, &T); 5] {
         [
             ("timber", &self.timber),
             ("stone", &self.stone),
             ("metal", &self.metal),
             ("food", &self.food),
+            ("gold", &self.gold),
         ]
     }
 
-    pub fn each_mut(&mut self) -> [(&'static str, &mut T); 4] {
+    pub fn each_mut(&mut self) -> [(&'static str, &mut T); 5] {
         [
             ("timber", &mut self.timber),
             ("stone", &mut self.stone),
             ("metal", &mut self.metal),
             ("food", &mut self.food),
+            ("gold", &mut self.gold),
         ]
     }
 }
@@ -136,6 +141,7 @@ impl PerResource<Vec<i64>> {
             stone: entry(&self.stone)?,
             metal: entry(&self.metal)?,
             food: entry(&self.food)?,
+            gold: entry(&self.gold)?,
         })
     }
 }

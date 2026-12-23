@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { amount, choices, preview, shrine } from "./game"
-import { RESOURCES, type Action } from "./types"
+import { amount, choices, preview, resources, shrine } from "./game"
+import type { Action } from "./types"
 
 // What an action on a tile would change, as "before → after".
 const props = defineProps<{ action: Action }>()
@@ -13,12 +13,12 @@ const changes = computed(() => {
   if (!result) return []
   const { before, after } = result
   const lines = [
-    ...RESOURCES.map((name) => ({
+    ...resources.value.map((name) => ({
       label: `${name}/s`,
       from: before.income_per_second[name],
       to: after.income_per_second[name],
     })),
-    ...RESOURCES.map((name) => ({
+    ...resources.value.map((name) => ({
       label: `${name} cap`,
       from: before.cap[name],
       to: after.cap[name],

@@ -17,6 +17,7 @@
 #   { sailed = 1 }         how often the player has set sail, ever
 #   { upgrade = "blessing" }
 #   { new_run = 1 }        started another run after setting sail this often
+#   { map = "coast" }      playing on this map
 #   "full"                 more of something in store than fits
 
 [[steps]]
@@ -132,3 +133,10 @@ title = "Markets"
 text = "A market sells some of what you have too much of, and buys what you have room for. You get only half as much for it, but otherwise it would be lost."
 when = { upgrade = "market" }
 goal = { build = { building = "market" } }
+
+[[steps]]
+id = "gold"
+title = "Gold"
+text = "This coast has veins of gold. Build a gold mine on one. Whatever gold is in your store when you set sail comes home with you, and the shrine has new upgrades for it, beyond the Sea chart."
+when = { map = "coast" }
+goal = { build = { building = "gold_mine" } }

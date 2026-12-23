@@ -37,11 +37,27 @@ cost = { timber = "20", stone = "8" }
 produces_per_second = { food = "0.36" }
 capacity = { food = "40" }
 
+# Gold is for the shrine: what is in store when you set sail comes home.
+[gold_mine]
+name = "Gold mine"
+terrain = ["gold_vein"]
+cost = { timber = "2000", stone = "1500", metal = "800" }
+produces_per_second = { gold = "0.1" }
+capacity = { gold = "40" }
+later_upgrades = { from_level = 6, cost = { food = "2000" } }
+
+[fishing_docks]
+name = "Fishing docks"
+terrain = ["shallows"]
+cost = { timber = "60", stone = "20" }
+produces_per_second = { food = "0.5" }
+capacity = { food = "40" }
+
 [warehouse]
 name = "Warehouse"
 terrain = ["plains", "fields", "mountain"]
 cost = { timber = "18", stone = "12" }
-capacity = { timber = "400", stone = "400", metal = "400", food = "400" }
+capacity = { timber = "400", stone = "400", metal = "400", food = "400", gold = "400" }
 later_upgrades = { from_level = 3, cost = { metal = "10" } }
 
 # Each level raises the income of every neighbouring building of one type.

@@ -32,6 +32,10 @@ blocked = true
 [shallows]
 name = "Shallow water"
 
+# Only on the second map.
+[gold_vein]
+name = "Gold vein"
+
 [ruins]
 name = "Ruins"
 

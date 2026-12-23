@@ -40,6 +40,9 @@ pub struct Upgrade {
     pub requires: Vec<String>,
     /// The price of each level, in relics.
     pub costs: Vec<u32>,
+    /// What each level costs in gold on top of that. Empty if none does.
+    #[serde(default)]
+    pub gold: Vec<Amount>,
     /// What each level adds.
     pub effect: Effect,
     /// The core must have had this level in some run. 0 if it doesn't matter.
@@ -117,6 +120,14 @@ pub struct Bonuses {
     pub core_start: u16,
     pub relics_per_church: u32,
     pub trade: u32,
+}
+
+impl Upgrade {
+    /// Of the level after this one.
+    pub(crate) fn gold_cost(&self, level: u16) -> Amount {
+        let cost = self.gold.get(usize::from(level));
+        cost.copied().unwrap_or(Amount::ZERO)
+    }
 }
 
 impl Effect {
@@ -254,6 +265,8 @@ pub struct UpgradeView {
     /// In relics. `None` at the highest level.
     pub cost: Option<u32>,
     /// Whether there are enough relics for the next level.
+    /// Needed on top of `cost`.
+    pub gold: Amount,
     pub affordable: bool,
     /// The core level that some run must reach first. `None` once it has.
     pub needs_core_level: Option<u16>,
@@ -278,6 +291,8 @@ impl Game {
             }
             let level = self.upgrade_level(id);
             let cost = upgrade.costs.get(usize::from(level)).copied();
+            let gold = upgrade.gold_cost(level);
+            let wallet = &self.state().meta;
             let action = Action::BuyUpgrade {
                 upgrade: id.clone(),
             };
@@ -303,7 +318,8 @@ impl Game {
                 level,
                 max_level: upgrade.costs.len(),
                 cost,
-                affordable: cost.is_some_and(|cost| cost <= self.relics_owned()),
+                gold,
+                affordable: cost.is_some_and(|cost| cost <= wallet.relics) && gold <= wallet.gold,
                 needs_core_level: self.missing_core_level(upgrade),
                 problem: self.check(&action).err(),
             })
@@ -413,6 +429,9 @@ pub(crate) fn validate(
         if u16::try_from(upgrade.costs.len()).is_err() {
             return err("costs", "has too many levels".into());
         }
+        if !upgrade.gold.is_empty() && upgrade.gold.len() != upgrade.costs.len() {
+            return err("gold", "needs a price for each level, like `costs`".into());
+        }
         if usize::from(upgrade.core_level) > economy.core_levels.len() {
             return err("core_level", "is above the highest level".into());
         }
@@ -516,4 +535,42 @@ pub(crate) fn validate(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::game::tests::test_data;
+    use crate::{Action, Amount, Game, PerResource, Reason};
+
+    #[test]
+    fn gold_comes_home_and_buys_upgrades() {
+        let mut data = test_data();
+        let gold = |text| Amount::parse(text).unwrap();
+        let upgrade = data.upgrades.get_mut("lumber_mill").unwrap();
+        upgrade.gold = vec![gold("50")];
+        let mut game = Game::new(data, "first", 1).unwrap();
+        let state = game.state_mut();
+        state.meta.relics = 100;
+        state.run.stock.gold = gold("49");
+        game.dispatch(Action::SetSail).unwrap();
+        assert_eq!(game.view().relics.gold, gold("49"));
+
+        let buy = Action::BuyUpgrade {
+            upgrade: "lumber_mill".to_owned(),
+        };
+        let missing = gold("1");
+        let refused = Err(Reason::NotEnoughGold { missing });
+        assert_eq!(game.dispatch(buy.clone()), refused);
+        let view = &game.shrine().upgrades["lumber_mill"];
+        assert_eq!((view.gold, view.affordable), (gold("50"), false));
+
+        game.state_mut().meta.gold = gold("51");
+        game.dispatch(buy).unwrap();
+        assert_eq!(game.view().relics.gold, gold("1"));
+        // It is kept, but not as something to build with.
+        let map = "first".to_owned();
+        game.dispatch(Action::StartRun { map }).unwrap();
+        assert_eq!(game.view().relics.gold, gold("1"));
+        assert_eq!(game.stock().gold, PerResource::<Amount>::default().gold);
+    }
 }
