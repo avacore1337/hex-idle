@@ -314,6 +314,10 @@ pub struct Building {
     /// and there can only be one. It has no levels.
     #[serde(default)]
     pub harbour: bool,
+    /// Stands on blocked terrain next to your land, and lets you claim the land
+    /// next to it. There can only be one, and it has no levels.
+    #[serde(default)]
+    pub bridge: bool,
     /// Raises all income. There can only be one.
     pub town_hall: Option<TownHall>,
     /// Lets you claim land that is too far for the core. It has no levels.
@@ -329,11 +333,16 @@ pub struct Building {
 
 impl Building {
     pub(crate) fn is_unique(&self) -> bool {
-        self.harbour || self.town_hall.is_some()
+        self.on_water() || self.town_hall.is_some()
     }
 
     pub(crate) fn has_levels(&self) -> bool {
-        !self.harbour && self.watchtower.is_none()
+        !self.on_water() && self.watchtower.is_none()
+    }
+
+    /// Nobody owns the tile that it stands on.
+    pub(crate) fn on_water(&self) -> bool {
+        self.harbour || self.bridge
     }
 }
 
@@ -619,8 +628,8 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         }
         for wanted in &building.terrain {
             check_terrain(file, &field("terrain"), wanted, terrain)?;
-            if building.harbour && !terrain[wanted].blocked {
-                let problem = format!("`{wanted}` isn't blocked, and a harbour needs water");
+            if building.on_water() && !terrain[wanted].blocked {
+                let problem = format!("`{wanted}` isn't blocked, and this needs water");
                 return Err(DataError::new(file, field("terrain"), problem));
             }
         }
@@ -645,12 +654,13 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
             building.faith_per_second.is_some(),
             building.trades.is_some(),
             building.harbour,
+            building.bridge,
             building.town_hall.is_some(),
             building.watchtower.is_some(),
         ];
         if kinds.into_iter().filter(|&is| is).count() != 1 {
             let problem = "needs either `boosts`, or `faith_per_second`, or `trades`, or \
-                           `harbour`, or `town_hall`, or `watchtower`, or \
+                           `harbour`, or `bridge`, or `town_hall`, or `watchtower`, or \
                            `produces_per_second`, `capacity` or both";
             return Err(DataError::new(file, id, problem));
         }

@@ -182,6 +182,8 @@ pub enum Reason {
     },
     /// Setting sail needs one.
     NoHarbour,
+    /// A bridge there would only lead to land that you can reach anyway.
+    NoOtherSide,
     /// There can only be one of these in a run.
     OnlyOne,
     /// The run has ended, and the next one hasn't started.
@@ -519,8 +521,13 @@ impl Game {
         Ok(())
     }
 
-    fn is_harbour(&self, building: &str) -> bool {
-        self.data.buildings.get(building).is_some_and(|b| b.harbour)
+    fn on_water(&self, building: &str) -> bool {
+        let found = self.data.buildings.get(building);
+        found.is_some_and(crate::Building::on_water)
+    }
+
+    fn is_bridge(&self, building: &str) -> bool {
+        self.data.buildings.get(building).is_some_and(|b| b.bridge)
     }
 
     fn is_unique(&self, building: &str) -> bool {
@@ -530,7 +537,7 @@ impl Game {
 
     fn has_harbour(&self) -> bool {
         let mut placed = self.state.run.buildings.values();
-        placed.any(|placed| self.is_harbour(&placed.building))
+        placed.any(|placed| self.data.buildings[&placed.building].harbour)
     }
 
     /// What an action costs in relics, if it is possible at all.
@@ -695,9 +702,16 @@ impl Game {
         match action {
             Action::Claim { tile } => self.take(tile),
             Action::Build { tile, building } => {
+                // So that you see where it leads.
+                let mut changed = if self.is_bridge(&building) {
+                    self.reveal_around(tile)
+                } else {
+                    Vec::new()
+                };
                 let placed = Placed { building, level: 1 };
                 self.state.run.buildings.insert(tile, placed);
-                self.with_neighbours(tile)
+                changed.extend(self.with_neighbours(tile));
+                changed
             }
             Action::Upgrade { tile: Hex::CENTRE } => {
                 self.set_core_level(self.state.run.core_level + 1);
@@ -831,8 +845,8 @@ impl Game {
                 building,
                 level,
             } => {
-                // Nobody owns the water under a harbour.
-                let mut changed = if self.is_harbour(&building) && self.is_blocked(tile) {
+                // Nobody owns the water under a harbour or bridge.
+                let mut changed = if self.on_water(&building) && self.is_blocked(tile) {
                     self.reveal_around(tile)
                 } else {
                     self.take(tile)
@@ -1035,11 +1049,13 @@ impl Game {
             let core_level = self.core_level_reaching(distance);
             return Err(Reason::TooFar { core_level });
         }
-        if !tile
-            .neighbours()
-            .iter()
-            .any(|n| self.state.run.owned.contains(n))
-        {
+        let run = &self.state.run;
+        let bridge = |n: &Hex| {
+            let placed = run.buildings.get(n);
+            placed.is_some_and(|placed| self.is_bridge(&placed.building))
+        };
+        let near = tile.neighbours();
+        if !near.iter().any(|n| run.owned.contains(n) || bridge(n)) {
             return Err(Reason::NotAdjacent);
         }
         let cost = self.claim_cost();
@@ -1103,8 +1119,7 @@ impl Game {
     }
 
     fn build_price(&self, tile: Hex, building: &str) -> Result<PerResource<Amount>, Reason> {
-        let harbour = self.is_harbour(building);
-        if harbour && self.is_revealed(tile) && self.is_blocked(tile) {
+        if self.on_water(building) && self.is_revealed(tile) && self.is_blocked(tile) {
             // Nobody owns the water, so the land next to it counts.
             if self.state.run.buildings.contains_key(&tile) {
                 return Err(Reason::HasBuilding);
@@ -1121,7 +1136,28 @@ impl Game {
         if self.is_unique(building) && placed.any(|p| p.building == building) {
             return Err(Reason::OnlyOne);
         }
+        if self.is_bridge(building) && !self.leads_somewhere(tile) {
+            return Err(Reason::NoOtherSide);
+        }
         Ok(self.build_cost(building))
+    }
+
+    /// Whether there is land next to this water that can't be reached from
+    /// yours without crossing any.
+    fn leads_somewhere(&self, water: Hex) -> bool {
+        let map = &self.state.run.map;
+        let is_land = |tile: &Hex| map.contains_key(tile) && !self.is_blocked(*tile);
+        let mut reached = self.state.run.owned.clone();
+        let mut edge: Vec<Hex> = reached.iter().copied().collect();
+        while let Some(tile) = edge.pop() {
+            for next in tile.neighbours() {
+                if is_land(&next) && reached.insert(next) {
+                    edge.push(next);
+                }
+            }
+        }
+        let near = water.neighbours();
+        near.iter().any(|n| is_land(n) && !reached.contains(n))
     }
 
     fn upgrade_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
@@ -1137,7 +1173,7 @@ impl Game {
         Ok(PerResource::default())
     }
 
-    /// The building on an owned tile, if any, or a harbour on the water.
+    /// The building on an owned tile, if any, or a harbour or bridge on the water.
     fn placed(&self, tile: Hex) -> Result<Option<&Placed>, Reason> {
         if let Some(placed) = self.state.run.buildings.get(&tile) {
             return Ok(Some(placed));
@@ -2261,6 +2297,52 @@ pub(crate) mod tests {
             game.state.run.map.insert(tile, "water".to_owned());
         }
         game
+    }
+
+    #[test]
+    fn a_bridge_opens_the_other_side() {
+        let mut data = GameData::clone(&by_the_water(same(1_000_000)).data);
+        let mut bridge = data.buildings["harbour"].clone();
+        (bridge.harbour, bridge.bridge) = (false, true);
+        data.buildings.insert("bridge".to_owned(), bridge);
+        let table = data.tables.buildings["harbour"].clone();
+        data.tables.buildings.insert("bridge".to_owned(), table);
+        let mut game = Game::new(data, "test", 1).unwrap();
+        game.state.run.stock = same(1_000_000);
+        // A river through all tiles with q = 1, and a pond in the west.
+        let far = FAR_EAST;
+        let run = &mut game.state.run;
+        let pond = Hex { q: -2, r: 1 };
+        for tile in run.map.keys().copied().collect::<Vec<Hex>>() {
+            let water = tile.q == 1 || tile == pond;
+            let terrain = if water { "water" } else { "plains" };
+            run.map.insert(tile, terrain.to_owned());
+        }
+        let shore = Hex { q: -1, r: 1 };
+        game.take(shore);
+        let claim = Action::Claim { tile: far };
+        assert_rejected_action(&mut game, claim.clone(), Reason::Hidden);
+        assert_rejected_action(&mut game, build(shore, "bridge"), Reason::WrongTerrain);
+        assert_rejected_action(&mut game, build(pond, "bridge"), Reason::NoOtherSide);
+
+        game.dispatch(build(EAST, "bridge")).unwrap();
+        assert!(game.check(&claim).is_ok());
+        game.dispatch(Action::Destroy { tile: EAST }).unwrap();
+        assert_rejected_action(&mut game, claim.clone(), Reason::NotAdjacent);
+
+        game.dispatch(build(EAST, "bridge")).unwrap();
+        assert!(!game.view().tiles[&EAST].owned);
+        assert_rejected_action(&mut game, Action::Upgrade { tile: EAST }, Reason::MaxLevel);
+        assert_rejected_action(&mut game, Action::SetSail, Reason::NoHarbour);
+        let second = Hex { q: 1, r: -1 };
+        assert_rejected_action(&mut game, build(second, "bridge"), Reason::OnlyOne);
+
+        game.dispatch(claim).unwrap();
+        game.dispatch(Action::Destroy { tile: EAST }).unwrap();
+        // The land stays yours, and leads on without the bridge.
+        assert!(game.view().tiles[&far].owned);
+        let next = Hex { q: 2, r: -1 };
+        game.dispatch(Action::Claim { tile: next }).unwrap();
     }
 
     /// All on plains, owned and free of charge.

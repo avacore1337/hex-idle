@@ -70,7 +70,7 @@ const several = computed((): Option[] => {
   return cost ? [{ key: "several", label: `Buy ${to - level} levels`, action, cost }] : []
 })
 
-/** Nobody can own it, but you can build a harbour on it from the shore. */
+/** Nobody can own it, but you can build a harbour or bridge on it from the shore. */
 const water = computed(() => {
   // Every action replaces this, and only actions change the answer.
   void shrine.value
@@ -158,7 +158,10 @@ onUnmounted(stopPlanning)
       </template>
     </p>
     <template v-if="water">
-      <p v-if="tile.building" class="row">
+      <p v-if="tile.building && choices.bridges.includes(tile.building.building)">
+        You can claim the land next to the bridge. What you claimed stays yours without it.
+      </p>
+      <p v-else-if="tile.building" class="row">
         <button :disabled="tooEarly !== ''" @click="asking = true">Set sail</button>
         <span>{{ tooEarly || `The ship is ready, for ${earned} relics.` }}</span>
       </p>

@@ -531,6 +531,14 @@ requires = "longer_sight"
 costs = [2]
 effect = { unlock = "watchtower" }
 
+[bridge]
+name = "Bridge"
+section = "land"
+at = "-6,4"
+requires = "supplies"
+costs = [2]
+effect = { unlock = "bridge" }
+
 [free_claims]
 name = "Land rights"
 section = "land"

@@ -125,6 +125,20 @@ mine = { "2,-1" = 4, "0,-2" = 3 }
 smelter = { "2,-2" = 3, "-1,-1" = 2 }
 warehouse = { "1,0" = 5, "-1,0" = 4 }
 
+[at_the_river]
+description = "Core level 3, land up to the river, and enough to build a bridge."
+map = "first"
+core_level = 3
+fill = "0.9"
+upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, supplies = 1, bridge = 1 }
+
+[at_the_river.buildings]
+lumberjack = { "1,-1" = 6, "-1,1" = 5, "2,0" = 4, "-1,2" = 3 }
+lumber_mill = { "0,1" = 3 }
+quarry = { "0,-1" = 5, "-2,2" = 3 }
+mine = { "2,-1" = 4, "0,-2" = 3 }
+warehouse = { "1,0" = 5, "-1,0" = 5, "2,-2" = 5 }
+
 [later_run]
 description = "The start of a later run, with a few upgrades and relics to spend after it."
 map = "first"

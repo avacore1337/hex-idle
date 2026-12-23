@@ -29,6 +29,18 @@ function border(q: number, r: number): string {
   ).join("")
 }
 
+/** Which of the bridge's three pictures leads from land to land here: 0 goes
+ * east, 1 south-east and 2 south-west. */
+function bridgeSide(q: number, r: number): number {
+  const isLand = (side: number) => {
+    const [dq, dr] = SIDES[side % 6] ?? [0, 0]
+    const terrain = view.value.tiles[`${q + dq},${r + dr}`]?.terrain
+    return terrain !== undefined && terrain !== "river" && terrain !== "ocean"
+  }
+  const banks = [0, 1, 2].map((side) => Number(isLand(side)) + Number(isLand(side + 3)))
+  return banks.indexOf(Math.max(...banks))
+}
+
 /** Whether the core or a tile that it doesn't reach is selected. */
 export const showReach = computed(() => {
   // Every action replaces this, and only actions change the answer.
@@ -108,9 +120,9 @@ export const tiles = computed(() =>
       const core = id === "0,0"
       const name = core ? "Core" : building && choices.buildings[building.building]
       const level = core ? view.value.core.level : hasLevels(building) ? building?.level : undefined
-      const images = showPictures.value
-        ? pictures(tile.terrain, core ? "core" : building?.building)
-        : null
+      const bridge = building && choices.bridges.includes(building.building)
+      const looks = bridge ? `${building.building}-${bridgeSide(q, r)}` : building?.building
+      const images = showPictures.value ? pictures(tile.terrain, core ? "core" : looks) : null
       return {
         id,
         ...tile,

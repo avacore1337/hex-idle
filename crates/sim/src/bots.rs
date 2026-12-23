@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use hex_core::{Action, Amount, Diff, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND};
+use hex_core::{
+    Action, Amount, Diff, Fit, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND, TileView,
+};
 
 use crate::{Random, possible_actions};
 
@@ -569,7 +571,7 @@ impl Options {
                 }
             }
         }
-        options.add_ruins(data, game, view);
+        options.add_ruins(data, game, view, &fits);
         options
     }
 
@@ -627,28 +629,55 @@ impl Options {
         }
     }
 
-    /// The land on the way to the ruins counts towards their price.
-    fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff) {
+    /// The land on the way to the ruins counts towards their price, and so does
+    /// a bridge.
+    fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff, fits: &Fits) {
+        let bridge = bridge(data, view, fits);
+        let is_water = |tile: &Hex| data.terrain[&view.tiles[tile].terrain].blocked;
         for (&tile, info) in &view.tiles {
             if data.terrain[&info.terrain].ruins.is_none() {
                 continue;
             }
             let claim = Action::ClaimRuins { tile };
-            let (Some(preview), Some(path)) = (game.preview(&claim), path(data, view, tile)) else {
+            // Around by land if possible, because a bridge only goes to land
+            // that you can't reach otherwise.
+            let way = path(data, view, tile, false).or_else(|| {
+                bridge.as_ref()?;
+                let way = path(data, view, tile, true);
+                way.filter(|way| way.iter().filter(|t| is_water(t)).count() == 1)
+            });
+            let (Some(preview), Some(path)) = (game.preview(&claim), way) else {
                 continue;
             };
+            let step = |tile: Hex| match &bridge {
+                Some(building) if is_water(&tile) => Action::Build {
+                    tile,
+                    building: building.clone(),
+                },
+                _ => Action::Claim { tile },
+            };
+            let first = path.first().map_or(claim, |&tile| step(tile));
+            if matches!(first, Action::Build { .. })
+                && !matches!(game.check(&first), Ok(_) | Err(Reason::CannotAfford { .. }))
+            {
+                continue;
+            }
             let mut cost = preview.cost;
             let income = &preview.before.income_per_second;
             let mut fullest = fill(&cost, &view.cap);
             if let (false, Some(price)) = (path.is_empty(), &view.claim_cost) {
-                for _ in &path {
-                    cost = cost.plus(price);
+                let price = |tile: &Hex| match &bridge {
+                    Some(building) if is_water(tile) => &view.build_costs[building],
+                    _ => price,
+                };
+                for tile in &path {
+                    cost = cost.plus(price(tile));
                 }
                 // Only the first step has to be paid now.
-                fullest = fullest.max(fill(price, &view.cap));
+                fullest = fullest.max(fill(price(&path[0]), &view.cap));
             }
             self.prizes.push(Choice {
-                action: path.first().map_or(claim, |&tile| Action::Claim { tile }),
+                action: first,
                 seconds: in_seconds(&cost, income),
                 fill: if comes_in(&cost, view, income) {
                     fullest
@@ -662,9 +691,33 @@ impl Options {
     }
 }
 
+/// What fits on each terrain.
+type Fits = BTreeMap<String, Vec<Fit>>;
+
+/// The bridge, if it is unlocked and not built yet.
+fn bridge(data: &GameData, view: &Diff, fits: &Fits) -> Option<String> {
+    let (id, info) = data.buildings.iter().find(|(_, b)| b.bridge)?;
+    let mut placed = view.tiles.values().filter_map(|t| t.building.as_ref());
+    if placed.any(|b| b.building == *id) {
+        return None;
+    }
+    let mut fits = fits.get(&info.terrain[0])?.iter();
+    fits.any(|fit| fit.building == *id && fit.needs.is_none())
+        .then(|| id.clone())
+}
+
 /// The land to claim to own `goal`, nearest to yours first. `None` if there is
-/// no way, as far as the player can see.
-fn path(data: &GameData, view: &Diff, goal: Hex) -> Option<Vec<Hex>> {
+/// no way, as far as the player can see. With `over_water`, that can also be
+/// river, for a bridge.
+fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec<Hex>> {
+    let can_stand = |info: &TileView| {
+        let mut bridges = data.buildings.values().filter(|b| b.bridge);
+        bridges.any(|b| b.terrain.contains(&info.terrain))
+    };
+    let is_bridge = |info: &TileView| {
+        let placed = info.building.as_ref();
+        placed.is_some_and(|b| data.buildings[&b.building].bridge)
+    };
     if view.tiles[&goal].owned {
         return Some(Vec::new());
     }
@@ -681,14 +734,15 @@ fn path(data: &GameData, view: &Diff, goal: Hex) -> Option<Vec<Hex>> {
                 let Some(info) = view.tiles.get(&neighbour) else {
                     continue;
                 };
-                if info.owned {
+                if info.owned || is_bridge(info) {
                     let mut path = vec![tile];
                     while let Some(&step) = came_from.get(path.last()?) {
                         path.push(step);
                     }
                     return Some(path);
                 }
-                if !data.terrain[&info.terrain].blocked && seen.insert(neighbour) {
+                let open = !data.terrain[&info.terrain].blocked || over_water && can_stand(info);
+                if open && seen.insert(neighbour) {
                     came_from.insert(neighbour, tile);
                     next.push(neighbour);
                 }

@@ -177,6 +177,10 @@ export const sprites = {
   ],
   "building-fishing_docks": [["building_docks_blue", { scale: 1 }], ["boat", { at: [0.55, 0.55], scale: 1.4, turn: 30 }]],
   "building-harbour": [["building_shipyard_blue", { scale: 0.95, at: [-0.1, -0.1] }], ["boat", { at: [0.6, 0.55], scale: 1.4, turn: 60 }]],
+  // One for each direction, see `bridgeSide` in mapTiles.ts.
+  "building-bridge-0": [["building_bridge_A", { turn: 60 }]],
+  "building-bridge-1": [["building_bridge_A", {}]],
+  "building-bridge-2": [["building_bridge_A", { turn: -60 }]],
   "building-farm": [
     ["shadow"],
     ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],
@@ -226,6 +230,7 @@ export const sprites = {
   "scene-faith": [["tree_single_B", { at: [-0.5, -0.2], scale: 1.2 }], ["building_church_blue", { at: [0.2, 0.1], scale: 1.05 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
+  "upgrade-bridge": [["hex_water", {}], ["building_bridge_A", { turn: 60 }]],
   "upgrade-masons_yard": [["building_workshop_blue", { scale: 1.1 }]],
   "upgrade-tavern": [["building_tavern_blue", { scale: 1.1 }]],
   "upgrade-town_hall": [["building_townhall_blue", { scale: 1 }]],

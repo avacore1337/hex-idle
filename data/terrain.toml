@@ -24,7 +24,7 @@ name = "Bare mountain"
 [rich_mountain]
 name = "Rich mountain"
 
-# A bridge will cross it.
+# A bridge crosses it.
 [river]
 name = "River"
 blocked = true

@@ -966,6 +966,24 @@ test("a harbour stands on the river, and the ship leaves from there", async ({ p
   await expect(page.locator(".ask")).toContainText("End this run for 3 relics?")
 })
 
+test("a bridge opens the land across the river", async ({ page }) => {
+  await startPreset(page, "at_the_river")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await selectOnly(page, "4,-1")
+  await expect(button(page, "Claim")).toBeDisabled()
+  await tile(page, "3,-1").click()
+  await button(page, "Bridge").click()
+  await expect(panel).toContainText("You can claim the land next to the bridge")
+  // Only a harbour sends you home.
+  await expect(panel.getByRole("button", { name: "Set sail" })).toHaveCount(0)
+  await selectOnly(page, "4,-1")
+  await button(page, "Claim").click()
+  await tile(page, "3,-1").click()
+  await button(page, "Destroy").click()
+  await tile(page, "4,-1").click()
+  await expect(button(page, "Farm")).toBeEnabled()
+})
+
 test("a town hall, a tavern and a watchtower say what they do", async ({ page }) => {
   await startPreset(page, "town")
   const panel = page.getByRole("region", { name: "Selected tile" })

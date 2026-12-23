@@ -311,7 +311,7 @@ impl Game {
                 // Otherwise, land that would do.
                 let fits = |tile| self.fits(self.terrain(tile), building).is_ok();
                 let mut land = possible(&claim);
-                if self.data().buildings[building].harbour {
+                if self.data().buildings[building].on_water() {
                     // Land to build it from, or else to look for water.
                     let seen: BTreeSet<Hex> = self.revealed().collect();
                     let shore = |tile: &Hex| {

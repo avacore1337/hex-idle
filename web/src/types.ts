@@ -51,6 +51,7 @@ export type Reason =
         | "wrong_terrain"
         | "no_ruins"
         | "no_harbour"
+        | "no_other_side"
         | "only_one"
         | "max_level"
         | "run_ended"
@@ -152,6 +153,7 @@ export interface Choices {
   /** What a level adds to all income for each type of building next to it, in percent. */
   town_halls: Record<string, number>
   watchtowers: Record<string, { near: number; farther: number }>
+  bridges: string[]
   terrain: Record<string, string>
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>
