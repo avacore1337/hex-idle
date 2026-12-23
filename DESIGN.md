@@ -76,7 +76,9 @@ Income and relics are totals for the level, not added to the level before. The i
 - The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
 - **Shallow water** can be claimed and built on, other water can't. [default]
 - **Markets work by themselves:** they sell a part of the income of everything above its cap. You get half as much for it, split evenly over everything below its cap. If all is full, they do nothing. [default; tune]
-- Later: gold, on the second map.
+- **Gold** is only on the second map, the coast. Gold mines stand on gold veins. What is in store when you set sail comes home, and pays for the second wave of upgrades, beyond the Sea chart, together with relics. Markets don't trade it, and it isn't mentioned before you can go there. [decided: gold on map 2; default: how]
+- **Fishing docks** make food on shallow water, and are the first thing to unlock with gold. [default]
+- The coast, its buildings and its upgrades are starting points. None of their numbers have been balanced. [tune]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Buying and upgrading are instant. [default]
 
