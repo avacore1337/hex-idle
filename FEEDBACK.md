@@ -46,12 +46,23 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **Second, quick look at the early buildings (2026-12-23):** the town hall cost 200 timber, 200 stone and 60 metal. By then every plain near the core was full, so a player who looks in now and then never built one. For 40 timber and 40 stone it gets built in every run after it is unlocked, and map 2 opens after as many runs as before. The mason's yard and the tavern are used and stay as they are. The bots can't judge the watchtower, so its price is still a guess.
 - **Done in the first pass (2026-12-23):** lumber mills, smelters and windmills give +15% per level instead of +25%, so one mill gets to +100% at level 7 instead of 4.
 - **The owner, after playing the first pass (2026-12-23):** The second run took about 30 minutes for a potential of 6 relics, because the lumber mill and the mason's yard boosted all buildings by more than 100%.
-- **So the first pass wasn't enough, and the bot misses it.** It took 1h 03m for the same 6 relics, because it doesn't plan a layout around a mill. Run lengths from the bot are too long wherever mills matter.
-- **Why it runs away:** a mill multiplies everything around it, and the neighbours' levels multiply that again. Both unlocks are also there from the second run on, for 1 or 2 relics.
+- **Measured from the owner's saved run (2026-12-23):** 6 relics after 31½ minutes, with 173 actions. The upgrades were Blessing, both mills, and one level each of more timber, stone and metal.
+
+| From the same start | 6 relics after |
+|---|---|
+| The owner | 31½ min |
+| The owner's build order, lumber mill at 10% | 32½ min |
+| The owner's build order, mills that do almost nothing (1%) | 40 min |
+| Production-heavy bot | 28 min |
+| Production-heavy bot, mills that do almost nothing | 39 min |
+| Bots that care more about storage | 43 and 52 min |
+
+- **So the mills are only a part of it.** They save about 9 minutes. The same kind of bot needs about 1½ hours for 5 relics in the first run, and 39 minutes here even without useful mills. The rest comes from the other upgrades: Blessing and the three income upgrades, for 4 relics together.
+- **The bot plays well enough.** From the same start it is even a little faster than the owner. The second run in the report takes an hour because that bot had 4 relics and not 6, spent them on other things, and looks in only once a minute.
+- **Also:** the second run has the same goal as the first, castle level 3 and the ruins in reach, but with much more income. A shorter second run may be fine as a reward. If not, a higher minimum to set sail or weaker first income upgrades do more than weaker mills.
 - **The owner:** Why is the lumber mill better than the mason's yard? Metal can be treated differently.
 - **There is no good reason any more.** The yard got 10% because stone was what everything waited for. Note 9 makes timber and stone need each other, so they should be equals: the same percent and mirrored prices, such as 20 timber and 35 stone for the mill, and 35 timber and 20 stone for the yard. The mill's 10 metal goes. The smelter gets its own number.
 - **To try first:** together with note 14, 10% for each level of both, and 15% for the smelter, while a level costs as much as two old ones. For the same money, that takes away half of the boost of the yard and the smelter, and two thirds of the lumber mill's.
-- **To check it properly:** a bot that places lumberjacks and quarries around its mills, with the owner's run as the measure.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
 ### 3. Buildings can stand in too many places at the start (2026-12-23)
