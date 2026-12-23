@@ -29,7 +29,7 @@ goal = { build = { building = "lumberjack" } }
 [[steps]]
 id = "quarry"
 title = "Then stone"
-text = "Build a quarry on the hills. The numbers in the top corner show what you have, how much fits, and what comes in."
+text = "Build a quarry on the hills. The numbers in the corner show what you have and how much fits. Point at one, or tap it, to see what comes in."
 goal = { build = { building = "quarry" } }
 
 [[steps]]

@@ -879,9 +879,18 @@ test("on a phone, what you select is right below the map", async ({ browser }) =
   // A tap opens a box, and a tap elsewhere closes it.
   await stock(page, "timber").tap()
   await expect(page.getByRole("tooltip")).toContainText("25% of normal")
-  await tile(page, "0,-1").tap()
+  await tile(page, "1,0").tap()
   await expect(page.getByRole("tooltip")).toHaveCount(0)
+  await tile(page, "0,-1").tap()
   await expect(page.getByRole("region", { name: "Selected tile" })).toContainText("Quarry level 1")
+
+  // A box covers buttons, and a tap on it only closes it.
+  const relics = page.getByRole("region", { name: "Relics" })
+  await relics.locator(".total").tap()
+  await page.getByRole("tooltip").tap()
+  await expect(page.getByRole("tooltip")).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "Shrine" })).toHaveCount(0)
+  await page.evaluate(() => scrollTo(0, 0))
 
   // Two fingers that move apart zoom in, and select nothing.
   const wide = async () => (await tile(page, "0,0").boundingBox())?.width ?? 0

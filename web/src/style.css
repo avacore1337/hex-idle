@@ -780,7 +780,11 @@ p {
   border: 1px solid #4a535d;
   border-radius: 6px;
   background: #1d2228;
-  /* So that the mouse gets to the line below. */
+}
+
+/* So that the mouse gets to the line below. A finger must not press what the
+   box covers. */
+.info-box.hovered {
   pointer-events: none;
 }
 
@@ -1129,7 +1133,7 @@ dd {
   }
 
   /* Easier to hit with a finger. */
-  button {
+  button:not(.node) {
     min-height: 34px;
   }
 

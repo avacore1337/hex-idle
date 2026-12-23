@@ -6,9 +6,18 @@ import { onMounted, onUnmounted, ref, useTemplateRef } from "vue"
 const open = ref(false)
 const all = useTemplateRef<HTMLElement>("all")
 
-const isMouse = (event: Event) => (event as PointerEvent).pointerType === "mouse"
-const onClick = (event: MouseEvent) => {
-  if (!isMouse(event)) open.value = !open.value
+// A click doesn't say this in every browser.
+const byMouse = ref(false)
+function onEnter(event: PointerEvent) {
+  byMouse.value = event.pointerType === "mouse"
+  if (byMouse.value) open.value = true
+}
+function onLeave() {
+  if (byMouse.value) open.value = false
+}
+function onKey() {
+  byMouse.value = false
+  open.value = !open.value
 }
 const onElsewhere = (event: PointerEvent) => {
   if (!all.value?.contains(event.target as Node)) open.value = false
@@ -22,14 +31,14 @@ onUnmounted(() => document.removeEventListener("pointerdown", onElsewhere))
     ref="all"
     class="info"
     tabindex="0"
-    @pointerenter="isMouse($event) && (open = true)"
-    @pointerleave="isMouse($event) && (open = false)"
-    @click="onClick"
-    @keydown.enter="open = !open"
+    @pointerenter="onEnter"
+    @pointerleave="onLeave"
+    @click="!byMouse && (open = !open)"
+    @keydown.enter="onKey"
     @keydown.esc="open = false"
     @blur="open = false"
   >
     <slot />
-    <div v-if="open" class="info-box" role="tooltip"><slot name="box" /></div>
+    <div v-if="open" class="info-box" :class="{ hovered: byMouse }" role="tooltip"><slot name="box" /></div>
   </div>
 </template>
