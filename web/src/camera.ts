@@ -83,5 +83,5 @@ export function useCamera(
   }
 
   const centre = () => Object.assign(camera, start(size))
-  return { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp }
+  return { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp }
 }

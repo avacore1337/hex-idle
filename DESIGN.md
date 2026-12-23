@@ -80,6 +80,7 @@ Income and relics are totals for the level, not added to the level before. The i
 - **Fishing docks** make food on shallow water, and are the first thing to unlock with gold. [default]
 - The coast, its buildings and its upgrades are starting points. None of their numbers have been balanced. [tune]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
+- Several levels of a building can be bought at once, for the same price as one by one. [decided: multi-buy; default: how]
 - Buying and upgrading are instant. [default]
 
 ### Soft storage cap [decided: smooth softcaps; tune: curve]

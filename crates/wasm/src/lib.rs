@@ -78,6 +78,14 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.preview(&action))?)
     }
 
+    /// The highest level of the building on a tile that you can pay for now, or
+    /// `undefined` without a building.
+    #[wasm_bindgen(js_name = affordableLevel)]
+    pub fn affordable_level(&self, tile: &str) -> Result<Option<u16>, JsError> {
+        let tile = serde_json::from_value(tile.into())?;
+        Ok(self.0.affordable_level(tile))
+    }
+
     /// Returns a diff.
     pub fn advance(&mut self, ticks: u32) -> Result<String, JsError> {
         Ok(serde_json::to_string(&self.0.advance(ticks))?)

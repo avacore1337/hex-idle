@@ -6,6 +6,8 @@ import { mapEffects, noPixi, selected, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
+import { usePlus } from "./plus"
+import PlusPrice from "./PlusPrice.vue"
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -13,6 +15,7 @@ const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = 
 )
 
 const canvas = useTemplateRef<HTMLElement>("canvas")
+const { hoverPlus, leavePlus, clickPlus, price, priceStyle } = usePlus(camera, size, () => canvas.value)
 const map = shallowRef<PixiMap | null>(null)
 const fps = ref(0)
 let gone = false
@@ -72,13 +75,15 @@ function tileAt(event: MouseEvent): string | null {
 }
 
 function select(event: MouseEvent) {
+  if (dragging.value || clickPlus(event)) return
   const tile = tileAt(event)
-  if (tile && !dragging.value) selected.value = tile
+  if (tile) selected.value = tile
 }
 
 const title = ref("")
 function hover(event: PointerEvent) {
   onMove(event)
+  hoverPlus(event)
   const id = tileAt(event)
   title.value = tiles.value.find((tile) => tile.id === id)?.title ?? ""
 }
@@ -95,14 +100,16 @@ function hover(event: PointerEvent) {
       aria-label="Map"
       :data-ready="map !== null"
       @wheel.prevent="onWheel"
-      @pointerdown="onDown"
+      @pointerdown="onDown($event), hoverPlus($event)"
       @pointermove="hover"
+      @pointerleave="leavePlus"
       @pointerup="onUp"
       @pointercancel="onUp"
       @click="select"
     >
       <div ref="canvas" class="canvas"></div>
     </div>
+    <PlusPrice :price="price" :style="priceStyle" />
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>

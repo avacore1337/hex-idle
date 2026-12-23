@@ -6,6 +6,7 @@ export type Cost = Record<Resource, string>
 
 export type Action =
   | { type: "claim" | "claim_ruins" | "upgrade" | "destroy"; tile: string }
+  | { type: "upgrade_to"; tile: string; level: number }
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
   | { type: "buy_upgrade"; upgrade: string }

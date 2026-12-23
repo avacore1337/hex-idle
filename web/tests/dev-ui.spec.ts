@@ -12,6 +12,13 @@ async function startPreset(page: Page, name: string) {
   await page.getByRole("group", { name: "Presets" }).getByRole("button").click()
 }
 
+/** Beside the plus in the middle, which would buy the land. */
+async function selectOnly(page: Page, id: string) {
+  const box = await tile(page, id).locator("polygon").last().boundingBox()
+  if (!box) throw new Error(`there is no tile ${id}`)
+  await page.mouse.click(box.x + box.width * 0.85, box.y + box.height / 2)
+}
+
 /** Far enough to see the whole shrine. */
 async function zoomOut(page: Page) {
   const shrine = page.getByRole("region", { name: "Shrine" })
@@ -52,6 +59,48 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await button(page, "Upgrade").click()
   await expect(tile(page, "-1,1")).toContainText("level 2")
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("no")
+})
+
+test("several levels can be bought at once", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  await tile(page, "1,0").click()
+  const several = page.getByRole("button", { name: /^Buy \d+ levels$/ })
+  await expect(several).toHaveText("Buy 2 levels")
+  await expect(several).toBeDisabled()
+  await button(page, "2× cap").click()
+  await expect(several).toBeEnabled()
+  const levels = Number((await several.textContent())?.match(/\d+/)?.[0])
+  expect(levels).toBeGreaterThan(2)
+  await several.click()
+  await expect(tile(page, "1,0")).toContainText(`level ${1 + levels}`)
+  await expect(button(page, "Upgrade")).toBeDisabled()
+})
+
+test("the plus buys land at once, and the rest of a tile only selects it", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  await button(page, "1× cap").click()
+  const place = await tile(page, "-1,1").locator(".ground").boundingBox()
+  if (!place) throw new Error("the tile isn't there")
+  const middle = { x: place.x + place.width / 2, y: place.y + place.height / 2 }
+  const price = page.locator(".plus-price")
+  await page.mouse.move(middle.x + 30, middle.y)
+  await expect(price).toHaveCount(0)
+  await page.mouse.click(middle.x + 30, middle.y)
+  await expect(button(page, "Claim")).toBeVisible()
+  await page.mouse.move(middle.x + 2, middle.y)
+  await expect(price).toContainText("timber")
+  // The price shows up also when you can afford it while the mouse is still.
+  await page.evaluate(() => {
+    const press = (name: string) =>
+      [...document.querySelectorAll("button")].find((it) => it.textContent?.trim() === name)?.click()
+    press("0× cap")
+    setTimeout(() => press("1× cap"), 500)
+  })
+  await expect(price).toHaveCount(0)
+  await expect(price).toContainText("timber")
+  await page.mouse.click(middle.x + 2, middle.y)
+  await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+  await expect(price).toHaveCount(0)
 })
 
 test("the tutorial leads the way", async ({ page }) => {
@@ -250,7 +299,7 @@ test("the map shows what you own and what you can buy", async ({ page }) => {
   await button(page, "1× cap").click()
   await expect(page.locator(".buy")).toHaveCount(10)
 
-  await tile(page, "-1,0").click()
+  await selectOnly(page, "-1,0")
   await button(page, "Claim").click()
   // One line around all of them, and none between them.
   await expect(page.locator(".border")).toHaveCount(5)
@@ -262,7 +311,7 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   await startPreset(page, "mid_run")
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
-  await tile(page, "-2,0").click()
+  await selectOnly(page, "-2,0")
   await expect(plans).toHaveText([/^Mine.*33\.07/, /^Quarry/])
   // Hills that we own.
   await tile(page, "1,1").click()
@@ -496,7 +545,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const panel = page.getByRole("region", { name: "Selected tile" })
   await button(page, "Reveal map").click()
-  await tile(page, "1,2").click()
+  await selectOnly(page, "1,2")
   await button(page, "Claim").click()
   // A red line shows the limit, but not while looking at land within it.
   const reach = page.locator(".reach:not(.next)")
@@ -532,7 +581,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(tile(page, "0,0")).toContainText("Core level 3")
   // It grows from 7 to 9 tiles across.
   await expect.poll(async () => (await width()) / before).toBeCloseTo(9 / 7, 1)
-  await tile(page, "1,3").click()
+  await selectOnly(page, "1,3")
   await expect(button(page, "Claim")).toBeEnabled()
 
   await page.getByLabel("core level").fill("5")
@@ -545,7 +594,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
 
 test("ruins are claimed for relics and become plains", async ({ page }) => {
   await startPreset(page, "before_sailing")
-  await tile(page, "3,-3").click()
+  await selectOnly(page, "3,-3")
   const panel = page.getByRole("region", { name: "Selected tile" })
   const relics = panel.locator('[data-change="relics"]')
   await expect(page.getByRole("heading", { name: "Ruins" })).toBeVisible()

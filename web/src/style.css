@@ -197,6 +197,18 @@ p {
   stroke-linecap: round;
 }
 
+/* A little away from the mouse, so that it doesn't cover the plus. */
+.plus-price {
+  position: absolute;
+  z-index: 2;
+  width: 130px;
+  padding: 5px 9px;
+  border: 1px solid #ffc46b;
+  border-radius: 6px;
+  background: #15181cf2;
+  pointer-events: none;
+}
+
 .tile image {
   pointer-events: none;
 }
@@ -958,6 +970,13 @@ button.danger {
   border-color: #d9534a;
   background: #a8322b;
   color: #fff;
+}
+
+/* Away from the other buttons, so that a double click on one can't hit it when
+   a line above disappears. */
+.tile-panel button.danger {
+  grid-column: 2;
+  justify-self: end;
 }
 
 button.danger:hover:enabled {
