@@ -29,7 +29,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 10 | One building per tile: production, storage, later boosts and refining | Trial, E2 | Creates the main choice | Fails E2 |
 | 11 | Smooth softcap from 1× to 3× cap, no steps | Trial, E2 | Low storage stays playable, without sudden changes | Fails E2 |
 | 12 | Relics from churches: a base per level, and faith over time where each relic needs more than the last. Replaces a reward from total production | Trial, E2 | Owner's idea; a goal to build towards that competes for land | Fails E2 |
-| 13 | Pixi for the map | Trial, E3 | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
+| 13 | Pixi for the map | Trial, E3. Both maps exist, with a switch in the dev menu | Owner has used Vue; Pixi leaves room for effects | Fails E3 |
 | 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
 | 15 | Maps with fixed inner rings and the rest from terrain mix and seed | Trial, E3 | A reliable start, and easy to test without handmade content | Fails E3 |
 | 16 | Each warehouse level adds cap on top of the levels before | Trial, E2 | Owner's soft choice; upgrading and building new cost the same per unit of cap | Fails E2 |
