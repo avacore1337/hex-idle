@@ -135,6 +135,18 @@ These don't change the balance, so they don't have to wait for it.
 
 **Watch out for:** later in a run, most buildings may show it at once, and then it says little. If so, show it only on the cheapest ones, or make it stronger where you can buy several levels.
 
+### 11. Time until a store is full (2026-12-23)
+**The owner:** Show the time until full for each resource, which is when the soft cap kicks in. Maybe also the time until 2× the cap, if that is easy.
+
+**It is easy, and exact as long as income stays the same.** The curve has a simple formula:
+- **Until full:** what still fits, divided by normal income.
+- **From full to 2×:** 2 × cap ÷ normal income. That is always twice as long as filling an empty store.
+- **Already above the cap:** 4 × cap² ÷ normal income × (1 ÷ cap − 1 ÷ (3 × cap − stock)).
+
+**To try:** both times in the box you get by pointing at a resource or tapping it, such as "Full in 12 min" and "2× in 47 min". Above the cap, only the second one. Buying anything changes them, and a market makes them a little longer.
+
+**Open:** whether the time until full should always show in the list too, without pointing. It costs room on a phone.
+
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
