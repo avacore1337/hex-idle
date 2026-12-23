@@ -109,7 +109,7 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 **Measured with those costs, then put back until the balance round:** the pace stays nearly the same. The good player's first reset is possible after 1h 39m instead of 1h 36m, and all 18 runs still bring something new. The longest wait in the first 30 minutes grows from 87 to 119 seconds, still under the goal of 3 minutes.
 
-**Open:** should the lumber mill cost mostly stone too? It takes 30 timber, 20 stone and 10 metal now. The mason's yard already costs mostly timber.
+**Decided:** the lumber mill should cost mostly stone too. It takes 30 timber, 20 stone and 10 metal now. To try: 18 timber, 32 stone and 10 metal, which hasn't been measured yet. The mason's yard already costs mostly timber.
 
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
@@ -123,6 +123,10 @@ These don't change the balance, so they don't have to wait for it.
 **The owner:** Maybe clicking a plus on the map buys that land at once. Less clicking.
 
 **Built:** the plus buys, and the rest of the tile still only selects it. With the mouse on the plus you see the price. A finger selects with the first tap and buys with the second.
+
+**The owner, after playing (2026-12-23):** It is too easy to buy by accident. Maybe a double click on the plus should buy directly.
+
+**To do:** one click on the plus only selects the tile and shows the price, like the rest of the tile. A double click on the plus buys. A finger works the same way, with a double tap, so that two slow taps no longer buy.
 
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
