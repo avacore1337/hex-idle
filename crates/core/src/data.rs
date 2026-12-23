@@ -133,6 +133,12 @@ impl<T> PerResource<T> {
 }
 
 impl PerResource<Vec<i64>> {
+    /// Like `entry`, but past the end everything costs as much as the last one.
+    /// Only the dev UI gets there, by owning water.
+    pub(crate) fn entry_or_last(&self, index: usize) -> Option<PerResource<Amount>> {
+        self.entry(index.min(self.timber.len().checked_sub(1)?))
+    }
+
     /// Row `index` of a cost table, or `None` past its end.
     pub fn entry(&self, index: usize) -> Option<PerResource<Amount>> {
         let entry = |table: &[i64]| Amount::from_micros(*table.get(index)?);

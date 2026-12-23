@@ -443,7 +443,7 @@ impl Game {
         // Free claims don't make the others more expensive.
         match claims.checked_sub(self.bonuses.free_claims as usize) {
             Some(paid) => {
-                let cost = self.data.tables.claim.entry(paid)?;
+                let cost = self.data.tables.claim.entry_or_last(paid)?;
                 Some(less(&cost, self.bonuses.claim_discount))
             }
             None => Some(PerResource::default()),
@@ -454,11 +454,10 @@ impl Game {
     fn build_cost(&self, building: &str) -> PerResource<Amount> {
         let placed = self.state.run.buildings.values();
         let count = placed.filter(|p| p.building == building).count();
-        let cost = self.data.tables.buildings[building].build.entry(count);
-        self.discounted(
-            building,
-            &cost.expect("the table is as long as the largest map"),
-        )
+        let cost = self.data.tables.buildings[building]
+            .build
+            .entry_or_last(count);
+        self.discounted(building, &cost.expect("the table isn't empty"))
     }
 
     fn discounted(&self, building: &str, cost: &PerResource<Amount>) -> PerResource<Amount> {

@@ -266,10 +266,11 @@ impl Game {
             Cheat::SetStock { .. }
             | Cheat::Fill { .. }
             | Cheat::RevealAll
-            | Cheat::SetSail
             | Cheat::SetRelics { .. }
             | Cheat::SetGold { .. }
             | Cheat::SetFaith { .. } => Ok(()),
+            Cheat::SetSail if self.state().run.ended => Err(Reason::RunEnded),
+            Cheat::SetSail => Ok(()),
             Cheat::SetUpgrade { upgrade, level } => {
                 let upgrade = self.data().upgrades.get(upgrade);
                 let levels = upgrade.ok_or(Reason::UnknownUpgrade)?.costs.len();
@@ -421,6 +422,46 @@ mod tests {
         let diff = cheat(&mut game, Cheat::Free { action }).unwrap();
         assert_eq!(diff.relics.owned, 9);
         assert_eq!(game.shrine().bonuses.unlocked.len(), 1);
+    }
+
+    #[test]
+    fn a_run_ends_only_once() {
+        let mut game = new_game();
+        cheat(&mut game, Cheat::SetSail).unwrap();
+        assert_eq!(cheat(&mut game, Cheat::SetSail), Err(Reason::RunEnded));
+        assert_eq!(game.state().meta.sailed, 1);
+    }
+
+    /// The tables only have a price for as many tiles as there is land.
+    #[test]
+    fn owning_the_water_too_has_a_price() {
+        let mut game = new_game();
+        let tiles: Vec<Hex> = game.state().run.map.keys().copied().collect();
+        let land = game.data().tables.claim.timber.len();
+        let extra = (0..).map(|q| Hex { q: 50 + q, r: 0 });
+        let tiles: Vec<Hex> = tiles.into_iter().chain(extra).take(land + 20).collect();
+        for &tile in &tiles {
+            let map = &mut game.state_mut().run.map;
+            map.entry(tile).or_insert_with(|| "water".to_owned());
+        }
+        let last = Hex { q: 0, r: 4 };
+        for tile in tiles {
+            if tile != Hex::CENTRE && tile != last {
+                let building = "warehouse".to_owned();
+                let level = 1;
+                cheat(
+                    &mut game,
+                    Cheat::Place {
+                        tile,
+                        building,
+                        level,
+                    },
+                )
+                .unwrap();
+            }
+        }
+        assert!(game.view().claim_cost.is_some());
+        assert!(game.check(&Action::Claim { tile: last }).is_err());
     }
 
     #[test]
