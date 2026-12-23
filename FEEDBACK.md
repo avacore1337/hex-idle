@@ -129,6 +129,25 @@ That is a false promise. The harbour costs 2,000 timber and 1,000 stone, and lev
 
 **To discuss:** which other buildings should wait for the castle. A first suggestion is the church at level 4. Only a few, because many buildings already wait for the shrine, and two locks on one building are confusing.
 
+### 14. Fewer levels that each do more (2026-12-23)
+**The owner:** Make upgrades more expensive, but let them give more. Levels should end up about half as high. Now one level isn't impactful enough.
+
+**To try:** each new level is two old ones in one. The first level stays as it is.
+
+| | Now | To try |
+|---|---|---|
+| Each level costs | 1.45× the one before | about 2.1× the one before |
+| Each level adds, lumberjack | 0.6 timber/s | 1.2 timber/s |
+| Each level adds, mills | 15% | 30% |
+| Each warehouse level adds | 1.45× as much room as the one before | about 2.1× as much |
+| Food needed from | level 6 | about level 4 |
+
+What you get for your money stays about the same, so the pace should too, but with about half the clicks for levels. The castle and the church keep their levels: those are already few and big.
+
+**To measure:** the wait between purchases, since each one is twice as big, and whether players who look in now and then get stuck because a level no longer fits in their store.
+
+**Open:** each level still adds the same amount as the last, so high levels feel weaker: going from level 5 to 6 would give 22% more, against 20% now. If that is still too little, each level could add more than the one before. That changes the whole balance, so doubling comes first.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
@@ -165,14 +184,8 @@ These don't change the balance, so they don't have to wait for it.
 
 **Open:** whether the time until full should always show in the list too, without pointing. It costs room on a phone.
 
-### 13. The tutorial shouldn't demand a level 5 warehouse (2026-12-23)
-**The owner:** The goal is too strict. You could just build more warehouses and easily reach the cap that way.
-
-**True:** one warehouse at level 5 makes the cap about 8,600. Three at level 3 make it about 9,800, and the tutorial would still say you aren't done.
-
-**To do:** make the goal the cap itself, such as "Make room for 8,000 timber and 8,000 stone". That counts any mix of warehouses and levels, and the room in lumberjacks and quarries too. The text says that both ways work, and the step shows how far you are. This needs a new kind of goal in the tutorial data.
-
-**Also:** the step before it about core level 2 says "upgrade your warehouse first". It should say "make room with warehouses" instead.
+### 13. Dropped: the tutorial's level 5 warehouse (2026-12-23)
+**The owner:** First too strict, because more warehouses work too. Then: never mind, level 5 is cheap. If note 14 is built, the goal becomes level 3, which is the same warehouse.
 
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
