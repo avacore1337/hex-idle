@@ -333,14 +333,14 @@ pub struct Building {
 
 impl Building {
     pub(crate) fn is_unique(&self) -> bool {
-        self.on_water() || self.town_hall.is_some()
+        self.harbour || self.town_hall.is_some()
     }
 
     pub(crate) fn has_levels(&self) -> bool {
         !self.on_water() && self.watchtower.is_none()
     }
 
-    /// Nobody owns the tile that it stands on.
+    /// Makes its terrain worth claiming, although that is blocked.
     pub(crate) fn on_water(&self) -> bool {
         self.harbour || self.bridge
     }

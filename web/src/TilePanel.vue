@@ -11,6 +11,7 @@ import {
   freePurchases,
   hasLevels,
   isWanted,
+  isWater,
   planningCore,
   preview,
   resources,
@@ -70,13 +71,7 @@ const several = computed((): Option[] => {
   return cost ? [{ key: "several", label: `Buy ${to - level} levels`, action, cost }] : []
 })
 
-/** Nobody can own it, but you can build a harbour or bridge on it from the shore. */
-const water = computed(() => {
-  // Every action replaces this, and only actions change the answer.
-  void shrine.value
-  const result = check({ type: "claim", tile: selected.value })
-  return "Err" in result && result.Err.type === "blocked"
-})
+const water = computed(() => isWater(tile.value?.terrain ?? ""))
 
 const builds = computed((): Option[] =>
   fitting.value.map(({ id: building, name, cost }) => ({
@@ -94,8 +89,6 @@ const actions = computed((): Option[] => {
     return cost ? [{ label: "Upgrade", action: { type: "upgrade", tile: id }, cost }] : []
   }
   const { owned, building } = tile.value
-  if (building && !owned) return [{ label: "Destroy", action: { type: "destroy", tile: id } }]
-  if (water.value) return builds.value
   if (!owned) {
     const action: Action = { type: "claim", tile: id }
     // Every action replaces this, and only actions change the price.
@@ -165,7 +158,9 @@ onUnmounted(stopPlanning)
         <button :disabled="tooEarly !== ''" @click="asking = true">Set sail</button>
         <span>{{ tooEarly || `The ship is ready, for ${earned} relics.` }}</span>
       </p>
-      <p v-else>A harbour lets a ship come for your relics. You need one to set sail.</p>
+      <p v-else>
+        You need a harbour to set sail. Only a bridge lets you claim land from here.
+      </p>
     </template>
     <ul>
       <!-- On the whole line, because a disabled button doesn't notice the mouse. -->
@@ -209,7 +204,7 @@ onUnmounted(stopPlanning)
         </li>
       </ul>
     </template>
-    <template v-else-if="!tile.owned && !water">
+    <template v-else-if="!tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
         <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">

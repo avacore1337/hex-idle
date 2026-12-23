@@ -182,7 +182,7 @@ pub enum Reason {
     },
     /// Setting sail needs one.
     NoHarbour,
-    /// A bridge there would only lead to land that you can reach anyway.
+    /// A bridge there would only lead to land that you can claim anyway.
     NoOtherSide,
     /// There can only be one of these in a run.
     OnlyOne,
@@ -446,7 +446,7 @@ impl Game {
             .map
             .keys()
             .filter(|t| !self.state.run.owned.contains(t));
-        if unowned.all(|&tile| self.is_blocked(tile)) {
+        if unowned.all(|&tile| self.is_closed(tile)) {
             return None;
         }
         // The core and the land you start with weren't claimed.
@@ -519,11 +519,6 @@ impl Game {
             return Err(Reason::NoHarbour);
         }
         Ok(())
-    }
-
-    fn on_water(&self, building: &str) -> bool {
-        let found = self.data.buildings.get(building);
-        found.is_some_and(crate::Building::on_water)
     }
 
     fn is_bridge(&self, building: &str) -> bool {
@@ -605,7 +600,7 @@ impl Game {
         let cost = match action {
             Action::Claim { tile } => {
                 let open =
-                    self.is_revealed(*tile) && !run.owned.contains(tile) && !self.is_blocked(*tile);
+                    self.is_revealed(*tile) && !run.owned.contains(tile) && !self.is_closed(*tile);
                 open.then(|| self.claim_cost())?
             }
             Action::Build { tile, building } => {
@@ -845,12 +840,7 @@ impl Game {
                 building,
                 level,
             } => {
-                // Nobody owns the water under a harbour or bridge.
-                let mut changed = if self.on_water(&building) && self.is_blocked(tile) {
-                    self.reveal_around(tile)
-                } else {
-                    self.take(tile)
-                };
+                let mut changed = self.take(tile);
                 let placed = Placed { building, level };
                 self.state.run.buildings.insert(tile, placed);
                 changed.extend(self.with_neighbours(tile));
@@ -1041,7 +1031,7 @@ impl Game {
         if self.state.run.owned.contains(&tile) {
             return Err(Reason::AlreadyOwned);
         }
-        if self.is_blocked(tile) {
+        if self.is_closed(tile) {
             return Err(Reason::Blocked);
         }
         let distance = tile.distance(Hex::CENTRE);
@@ -1049,17 +1039,23 @@ impl Game {
             let core_level = self.core_level_reaching(distance);
             return Err(Reason::TooFar { core_level });
         }
-        let run = &self.state.run;
-        let bridge = |n: &Hex| {
-            let placed = run.buildings.get(n);
-            placed.is_some_and(|placed| self.is_bridge(&placed.building))
-        };
-        let near = tile.neighbours();
-        if !near.iter().any(|n| run.owned.contains(n) || bridge(n)) {
+        if !self.is_next_to_yours(tile) {
             return Err(Reason::NotAdjacent);
         }
         let cost = self.claim_cost();
         Ok(cost.expect("an unowned tile exists, and the data has a cost for every tile"))
+    }
+
+    /// Whether you can get there from land that you own, or over a bridge. Other
+    /// water leads nowhere, even if it is yours.
+    fn is_next_to_yours(&self, tile: Hex) -> bool {
+        let run = &self.state.run;
+        let near = tile.neighbours();
+        near.iter().any(|n| {
+            let placed = run.buildings.get(n);
+            run.owned.contains(n) && !self.is_blocked(*n)
+                || placed.is_some_and(|placed| self.is_bridge(&placed.building))
+        })
     }
 
     /// The land around watchtowers that is too far for the core alone.
@@ -1119,16 +1115,7 @@ impl Game {
     }
 
     fn build_price(&self, tile: Hex, building: &str) -> Result<PerResource<Amount>, Reason> {
-        if self.on_water(building) && self.is_revealed(tile) && self.is_blocked(tile) {
-            // Nobody owns the water, so the land next to it counts.
-            if self.state.run.buildings.contains_key(&tile) {
-                return Err(Reason::HasBuilding);
-            }
-            let owned = &self.state.run.owned;
-            if !tile.neighbours().iter().any(|next| owned.contains(next)) {
-                return Err(Reason::NotAdjacent);
-            }
-        } else if self.placed(tile)?.is_some() {
+        if self.placed(tile)?.is_some() {
             return Err(Reason::HasBuilding);
         }
         self.fits(self.terrain(tile), building)?;
@@ -1142,22 +1129,14 @@ impl Game {
         Ok(self.build_cost(building))
     }
 
-    /// Whether there is land next to this water that can't be reached from
-    /// yours without crossing any.
+    /// Whether there is land next to this water that you can't claim from
+    /// where you are.
     fn leads_somewhere(&self, water: Hex) -> bool {
-        let map = &self.state.run.map;
-        let is_land = |tile: &Hex| map.contains_key(tile) && !self.is_blocked(*tile);
-        let mut reached = self.state.run.owned.clone();
-        let mut edge: Vec<Hex> = reached.iter().copied().collect();
-        while let Some(tile) = edge.pop() {
-            for next in tile.neighbours() {
-                if is_land(&next) && reached.insert(next) {
-                    edge.push(next);
-                }
-            }
-        }
+        let run = &self.state.run;
+        let is_land = |tile: &Hex| run.map.contains_key(tile) && !self.is_blocked(*tile);
         let near = water.neighbours();
-        near.iter().any(|n| is_land(n) && !reached.contains(n))
+        near.iter()
+            .any(|n| is_land(n) && !run.owned.contains(n) && !self.is_next_to_yours(*n))
     }
 
     fn upgrade_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
@@ -1173,7 +1152,7 @@ impl Game {
         Ok(PerResource::default())
     }
 
-    /// The building on an owned tile, if any, or a harbour or bridge on the water.
+    /// The building on an owned tile, if any.
     fn placed(&self, tile: Hex) -> Result<Option<&Placed>, Reason> {
         if let Some(placed) = self.state.run.buildings.get(&tile) {
             return Ok(Some(placed));
@@ -1375,7 +1354,15 @@ impl Game {
             .collect()
     }
 
-    fn is_blocked(&self, tile: Hex) -> bool {
+    /// Water that nothing can be built on, so there is no point in owning it.
+    fn is_closed(&self, tile: Hex) -> bool {
+        let terrain = &self.state.run.map[&tile];
+        let mut buildings = self.data.buildings.values();
+        self.is_blocked(tile) && !buildings.any(|b| b.on_water() && b.terrain.contains(terrain))
+    }
+
+    /// Not land.
+    pub(crate) fn is_blocked(&self, tile: Hex) -> bool {
         self.data.terrain[&self.state.run.map[&tile]].blocked
     }
 
@@ -2320,22 +2307,35 @@ pub(crate) mod tests {
         }
         let shore = Hex { q: -1, r: 1 };
         game.take(shore);
-        let claim = Action::Claim { tile: far };
+        let own = |tile| Action::Claim { tile };
+        let claim = own(far);
         assert_rejected_action(&mut game, claim.clone(), Reason::Hidden);
         assert_rejected_action(&mut game, build(shore, "bridge"), Reason::WrongTerrain);
+        assert_rejected_action(&mut game, build(EAST, "bridge"), Reason::NotOwned);
+        // All land around the pond is within reach already.
+        for tile in [Hex { q: -2, r: 0 }, Hex { q: -2, r: 2 }] {
+            game.take(tile);
+        }
+        game.dispatch(own(pond)).unwrap();
         assert_rejected_action(&mut game, build(pond, "bridge"), Reason::NoOtherSide);
 
+        // The water alone leads nowhere.
+        game.dispatch(own(EAST)).unwrap();
+        assert_rejected_action(&mut game, claim.clone(), Reason::NotAdjacent);
         game.dispatch(build(EAST, "bridge")).unwrap();
         assert!(game.check(&claim).is_ok());
         game.dispatch(Action::Destroy { tile: EAST }).unwrap();
         assert_rejected_action(&mut game, claim.clone(), Reason::NotAdjacent);
 
         game.dispatch(build(EAST, "bridge")).unwrap();
-        assert!(!game.view().tiles[&EAST].owned);
         assert_rejected_action(&mut game, Action::Upgrade { tile: EAST }, Reason::MaxLevel);
         assert_rejected_action(&mut game, Action::SetSail, Reason::NoHarbour);
-        let second = Hex { q: 1, r: -1 };
-        assert_rejected_action(&mut game, build(second, "bridge"), Reason::OnlyOne);
+        // Another one farther along, where the first doesn't reach.
+        let second = Hex { q: 1, r: -2 };
+        game.take(Hex { q: 0, r: -1 });
+        game.dispatch(own(second)).unwrap();
+        game.dispatch(build(second, "bridge")).unwrap();
+        game.dispatch(Action::Destroy { tile: second }).unwrap();
 
         game.dispatch(claim).unwrap();
         game.dispatch(Action::Destroy { tile: EAST }).unwrap();
@@ -2471,29 +2471,26 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_harbour_stands_on_water_that_nobody_owns() {
+    fn a_harbour_stands_on_water_that_you_claim() {
         let mut game = by_the_water(units(1000, 1000));
         game.dispatch(Action::Claim { tile: SOUTH }).unwrap();
-        let price = game.claim_cost();
         assert_rejected_action(&mut game, build(SOUTH, "harbour"), Reason::WrongTerrain);
+        assert_rejected_action(&mut game, build(EAST, "harbour"), Reason::NotOwned);
         assert_rejected_action(&mut game, build(EAST, "quarry"), Reason::NotOwned);
-        // Water that touches only water.
-        assert_rejected_action(&mut game, build(FAR_EAST, "harbour"), Reason::NotOwned);
-        let map = game.state.meta.revealed.get_mut("test").unwrap();
-        map.insert(FAR_EAST);
-        assert_rejected_action(&mut game, build(FAR_EAST, "harbour"), Reason::NotAdjacent);
-
+        // It costs as much as land, and makes the next claim dearer.
+        let price = game.claim_cost();
+        game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        assert_ne!(game.claim_cost(), price);
+        assert_rejected_action(&mut game, build(EAST, "quarry"), Reason::WrongTerrain);
         game.dispatch(build(EAST, "harbour")).unwrap();
         let view = &game.view().tiles[&EAST];
-        assert!(!view.owned);
         assert_eq!(view.building.as_ref().unwrap().upgrade_cost, None);
-        // Land is as expensive as before, and none can be claimed from it.
-        assert_eq!(game.claim_cost(), price);
+        // Water that touches only water.
+        let far = Action::Claim { tile: FAR_EAST };
+        assert_rejected_action(&mut game, far, Reason::NotAdjacent);
         assert_rejected_action(&mut game, build(EAST, "harbour"), Reason::HasBuilding);
         let upgrade = Action::Upgrade { tile: EAST };
         assert_rejected_action(&mut game, upgrade, Reason::MaxLevel);
-        let claim = Action::Claim { tile: EAST };
-        assert_rejected_action(&mut game, claim, Reason::Blocked);
 
         let data = game.data.clone();
         assert_eq!(
@@ -2507,9 +2504,11 @@ pub(crate) mod tests {
         let mut game = by_the_water(units(1000, 1000));
         game.dispatch(Action::Claim { tile: SOUTH }).unwrap();
         assert_rejected_action(&mut game, Action::SetSail, Reason::NoHarbour);
+        game.take(EAST);
         game.dispatch(build(EAST, "harbour")).unwrap();
         let other = Hex { q: 0, r: 1 };
         game.state.run.map.insert(other, "water".to_owned());
+        game.take(other);
         assert_rejected_action(&mut game, build(other, "harbour"), Reason::OnlyOne);
         // It can move.
         game.dispatch(Action::Destroy { tile: EAST }).unwrap();

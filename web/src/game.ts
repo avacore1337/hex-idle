@@ -244,6 +244,9 @@ export function isWanted(type: Action["type"], what?: string): boolean {
 export const hasLevels = (building: Tile["building"]) =>
   building !== null && (building.level > 1 || building.upgrade_cost !== null)
 
+/** Only a bridge leads to the land beyond it, even when it is yours. */
+export const isWater = (terrain: string) => terrain === "river" || terrain === "ocean"
+
 /** Unowned tiles next to yours: whether you can afford them now. */
 export const claims = computed(() => {
   const found = new Map<string, boolean>()
@@ -289,8 +292,8 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   has_building: "There is already a building.",
   no_building: "There is no building.",
   wrong_terrain: "Wrong terrain.",
-  no_harbour: "The ship needs a harbour. Build one on water next to your land.",
-  no_other_side: "There is no new land on the other side.",
+  no_harbour: "The ship needs a harbour. Claim water next to your land and build one there.",
+  no_other_side: "It wouldn't lead to new land.",
   only_one: "You already have one. Destroy it first to move it.",
   no_ruins: "There are no ruins here.",
   max_level: "That level isn't possible.",

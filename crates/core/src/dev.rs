@@ -52,8 +52,7 @@ pub enum Cheat {
     Own {
         tile: Hex,
     },
-    /// Also owns the tile, unless it is a harbour or bridge on water, and ignores its
-    /// terrain.
+    /// Also owns the tile, and ignores its terrain.
     Place {
         tile: Hex,
         building: String,

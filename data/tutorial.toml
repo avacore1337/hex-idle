@@ -83,7 +83,7 @@ goal = { core_level = 3 }
 [[steps]]
 id = "harbour"
 title = "A harbour"
-text = "The ship that takes your relics home needs a harbour. Select a tile of the river or the ocean next to your land and build one there. If there is none, claim land towards the water first."
+text = "The ship that takes your relics home needs a harbour. Claim a tile of the river or the ocean next to your land and build one there. If there is none, claim land towards the water first."
 goal = { build = { building = "harbour" } }
 
 [[steps]]

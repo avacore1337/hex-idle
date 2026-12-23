@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { check, choices, claims, hasLevels, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
+import { check, choices, claims, hasLevels, isWater, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
 import { pictures } from "./pictures"
 
 export const SIZE = 40
@@ -35,7 +35,7 @@ function bridgeSide(q: number, r: number): number {
   const isLand = (side: number) => {
     const [dq, dr] = SIDES[side % 6] ?? [0, 0]
     const terrain = view.value.tiles[`${q + dq},${r + dr}`]?.terrain
-    return terrain !== undefined && terrain !== "river" && terrain !== "ocean"
+    return terrain !== undefined && !isWater(terrain)
   }
   const banks = [0, 1, 2].map((side) => Number(isLand(side)) + Number(isLand(side + 3)))
   return banks.indexOf(Math.max(...banks))
