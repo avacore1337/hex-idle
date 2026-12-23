@@ -4,7 +4,7 @@ Status: draft 2, 2026-12-22. Working title.
 
 Tags: **[decided]** agreed. **[default]** assumed until someone objects. **[tune]** a starting number that the simulator should change.
 
-`DECISIONS.md` says why each choice was made, when it is evaluated and what would change it. `IDEAS.md` has ideas for buildings and upgrades, and `PLAN_REVIEW.md` says how to balance later and what to question.
+`DECISIONS.md` says why each choice was made, when it is evaluated and what would change it. `IDEAS.md` has ideas for buildings and upgrades, and `PLAN_REVIEW.md` says how to balance later and what to question. `FEEDBACK.md` collects the owner's notes for the next balance round.
 
 ## 1. The game
 
@@ -104,7 +104,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [tune] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [decided: 2 more; tune: the rest] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]

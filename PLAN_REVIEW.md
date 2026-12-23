@@ -6,7 +6,7 @@ Written by Claude on 2026-12-23, after the first map got food, a tutorial, new n
 
 | # | Question | Suggestion |
 |---|---|---|
-| 1 | Should the minimum to set sail grow by 1 or 2 relics each time? The owner said 1, and it is now 2 | 2. With 1, a player who is always there resets about 18 times before map 2, instead of 13 |
+| 1 | Should the minimum to set sail grow by 1 or 2 relics each time? | **Decided: 2** |
 | 2 | Most of the shrine can't be bought before map 2. Is that intended? | Yes, but show it: see 3.1 |
 | 3 | Is it fine that somebody who never leaves doesn't need warehouses? | Yes. Measure storage with the player who looks in three times a day |
 | 4 | Is the careless bot's limit of 4× still right? | Measure the time to the first reset, for a bot that follows the tutorial |
@@ -68,7 +68,7 @@ Its question was whether the economy works. The missed targets are in `DESIGN.md
 
 ## 4. A possible order from here
 
-1. You play a first run, and we fix what bothers you.
+1. You play, and your notes go into `FEEDBACK.md`. Then one balance round uses all of them together.
 2. Close E2, and drop or change the targets named above.
 3. Town hall, Tavern and Watchtower.
 4. Balance the coast: one rule of its own, and a goal that leads to map 3.
