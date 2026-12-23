@@ -580,9 +580,7 @@ impl Game {
             }
             Action::Upgrade { tile: Hex::CENTRE } => self.core_upgrade_cost(),
             Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?),
-            Action::UpgradeTo { tile, level } => {
-                self.cost_up_to(run.buildings.get(tile)?, *level)
-            }
+            Action::UpgradeTo { tile, level } => self.cost_up_to(run.buildings.get(tile)?, *level),
             Action::ClaimRuins { tile } if self.is_revealed(*tile) => {
                 self.ruins(*tile).map(|prize| prize.cost.clone())
             }
