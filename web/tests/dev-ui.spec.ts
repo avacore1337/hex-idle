@@ -399,7 +399,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(upgrade("steady_stone")).toHaveClass(/expensive/)
   await upgrade("steady_stone").click({ force: true })
   await expect(upgrade("steady_stone")).toContainText("0/5")
-  await expect(shrine).toContainText("5 relics to spend")
+  await expect(shrine).toContainText("3 relics to spend")
   const summary = page.getByRole("region", { name: "Your bonuses" })
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
@@ -411,11 +411,11 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   // Being between runs survives a reload.
   await page.reload()
   await expect(page.locator(".flight")).toHaveCount(0)
-  await expect(shrine).toContainText("5 relics to spend")
+  await expect(shrine).toContainText("3 relics to spend")
   await button(page, "Start a new run").click()
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
-  await expect(relics.locator("dd").first()).toHaveText("5")
+  await expect(relics.locator("dd").first()).toHaveText("3")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+125% stone")
 })
@@ -458,12 +458,13 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await sail.click()
   await button(page, "Yes, set sail").click()
 
-  // Only the one in the middle, with a line to each of the seven sections.
+  // Only the one in the middle, with a line to the mason's yard and each of the seven
+  // sections.
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   await expect(page.locator("[data-upgrade]")).toHaveCount(1)
-  await expect(page.locator(".hint")).toHaveCount(7)
+  await expect(page.locator(".hint")).toHaveCount(8)
   await upgrade("blessing").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(8)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(9)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   await upgrade("more_stone").click()
   await expect(page.getByRole("tooltip")).toContainText("Better chisels")
@@ -991,6 +992,27 @@ test("a bridge opens the land across the river", async ({ page }) => {
   await button(page, "Destroy").click()
   await tile(page, "4,-1").click()
   await expect(button(page, "Farm")).toBeEnabled()
+})
+
+test("land can be given back, but not if that cuts off other land", async ({ page }) => {
+  await startPreset(page, "at_the_river")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  const surrender = panel.getByRole("button", { name: "Surrender" })
+  await selectOnly(page, "3,-1")
+  await button(page, "Claim").click()
+  await expect(surrender).toBeEnabled()
+  await surrender.click()
+  await expect(button(page, "Claim")).toBeVisible()
+  // The only way to the river, once it is empty.
+  await selectOnly(page, "2,0")
+  await expect(surrender).toHaveCount(0)
+  await button(page, "Destroy").click()
+  await expect(surrender).toBeEnabled()
+  await selectOnly(page, "3,0")
+  await button(page, "Claim").click()
+  await tile(page, "2,0").click()
+  await expect(surrender).toBeDisabled()
+  await expect(panel).toContainText("Some of your land would be cut off.")
 })
 
 test("a town hall, a tavern and a watchtower say what they do", async ({ page }) => {

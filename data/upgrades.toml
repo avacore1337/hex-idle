@@ -70,7 +70,7 @@ name = "Tree planting"
 section = "wood"
 at = "-1,-3"
 requires = "cheap_lumberjacks"
-costs = [3]
+costs = [18]
 effect = { terrain = { building = "lumberjack", terrain = "plains" } }
 
 [steady_timber]
@@ -86,7 +86,7 @@ name = "Hedgerows"
 section = "wood"
 at = "0,-7"
 requires = "steady_timber"
-costs = [6]
+costs = [15]
 effect = { terrain = { building = "lumberjack", terrain = "fields" } }
 
 [hill_mill]
@@ -94,7 +94,7 @@ name = "Slope sawmills"
 section = "wood"
 at = "2,-8"
 requires = "steady_timber"
-costs = [7]
+costs = [25]
 effect = { terrain = { building = "lumber_mill", terrain = "hills" } }
 
 [master_mills]
@@ -142,8 +142,8 @@ effect = { income = { stone = 25 } }
 [masons_yard]
 name = "Mason's yard"
 section = "stone"
-at = "5,-6"
-requires = "more_stone"
+at = "3,-3"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "masons_yard" }
 
@@ -160,7 +160,7 @@ name = "Field stones"
 section = "stone"
 at = "3,-5"
 requires = "cheap_quarries"
-costs = [3]
+costs = [8]
 effect = { terrain = { building = "quarry", terrain = "fields" } }
 
 [mountain_quarry]
@@ -168,7 +168,7 @@ name = "Mountain quarries"
 section = "stone"
 at = "4,-4"
 requires = "more_stone"
-costs = [2]
+costs = [4]
 effect = { terrain = { building = "quarry", terrain = "mountain" } }
 
 [steady_stone]
@@ -184,7 +184,7 @@ name = "Gravel pits"
 section = "stone"
 at = "7,-6"
 requires = "steady_stone"
-costs = [6]
+costs = [10]
 effect = { terrain = { building = "quarry", terrain = "plains" } }
 
 [forest_quarry]
@@ -192,7 +192,7 @@ name = "Mossy boulders"
 section = "stone"
 at = "8,-7"
 requires = ["steady_stone", "gravel_pits"]
-costs = [7]
+costs = [20]
 effect = { terrain = { building = "quarry", terrain = "forest" } }
 
 [much_more_stone]
@@ -250,7 +250,7 @@ name = "Mountain mines"
 section = "metal"
 at = "5,-1"
 requires = "cheap_mines"
-costs = [3]
+costs = [5]
 effect = { terrain = { building = "mine", terrain = "mountain" } }
 
 [steady_metal]
@@ -266,7 +266,7 @@ name = "Mountain forges"
 section = "metal"
 at = "6,0"
 requires = "steady_metal"
-costs = [7]
+costs = [12]
 effect = { terrain = { building = "smelter", terrain = "mountain" } }
 
 [master_smelters]
@@ -363,8 +363,8 @@ effect = { income = { food = 40 } }
 name = "Watermill"
 section = "food"
 at = "2,7"
-requires = "steady_food"
-costs = [6]
+requires = "windmill"
+costs = [25]
 effect = { unlock = "watermill" }
 
 [better_watermills]
@@ -438,7 +438,7 @@ name = "Hillside stores"
 section = "storage"
 at = "-2,6"
 requires = "cheap_warehouses"
-costs = [3]
+costs = [10]
 effect = { terrain = { building = "warehouse", terrain = "hills" } }
 
 [steady_storage]
@@ -462,7 +462,7 @@ name = "Forest caches"
 section = "storage"
 at = "-6,8"
 requires = "steady_storage"
-costs = [7]
+costs = [18]
 effect = { terrain = { building = "warehouse", terrain = "forest" } }
 
 [much_more_storage]
@@ -485,8 +485,8 @@ effect = { core_storage = "10000" }
 name = "Market"
 section = "storage"
 at = "-4,8"
-requires = "steady_storage"
-costs = [7]
+requires = "more_storage"
+costs = [30]
 effect = { unlock = "market" }
 
 [better_markets]
@@ -520,7 +520,7 @@ name = "Town hall"
 section = "land"
 at = "-4,2"
 requires = "supplies"
-costs = [3]
+costs = [5]
 effect = { unlock = "town_hall" }
 
 [watchtower]
@@ -528,7 +528,7 @@ name = "Watchtower"
 section = "land"
 at = "-6,3"
 requires = "longer_sight"
-costs = [2]
+costs = [14]
 effect = { unlock = "watchtower" }
 
 [bridge]
@@ -536,7 +536,7 @@ name = "Bridge"
 section = "land"
 at = "-6,4"
 requires = "supplies"
-costs = [2]
+costs = [8]
 effect = { unlock = "bridge" }
 
 [free_claims]
@@ -611,7 +611,7 @@ name = "Village churches"
 section = "faith"
 at = "-5,0"
 requires = "cheaper_churches"
-costs = [3]
+costs = [6]
 effect = { terrain = { building = "church", terrain = "fields" } }
 
 [more_relics]
@@ -627,7 +627,7 @@ name = "Hilltop chapels"
 section = "faith"
 at = "-4,-4"
 requires = "more_relics"
-costs = [8]
+costs = [12]
 effect = { terrain = { building = "church", terrain = "hills" } }
 
 [much_more_faith]

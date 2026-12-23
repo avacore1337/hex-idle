@@ -104,7 +104,12 @@ const actions = computed((): Option[] => {
       destroy,
     ]
   }
-  return ruins.value ? [ruins.value] : builds.value
+  const options = ruins.value ? [ruins.value] : builds.value
+  const surrender: Option = { label: "Surrender", action: { type: "surrender", tile: id } }
+  const result = check(surrender.action)
+  // Never offered for land that you can't give back.
+  if ("Err" in result && result.Err.type === "kept_for_good") return options
+  return [...options, surrender]
 })
 
 const options = computed(() => {
@@ -172,7 +177,7 @@ onUnmounted(stopPlanning)
         @pointerleave="planningCore = false"
       >
         <button
-          :class="{ danger: option.action.type === 'destroy', wanted: wanted(option.action) }"
+          :class="{ danger: ['destroy', 'surrender'].includes(option.action.type), wanted: wanted(option.action) }"
           :disabled="!option.ok"
           @click="dispatch(option.action)"
         >
@@ -191,6 +196,9 @@ onUnmounted(stopPlanning)
             Skip until affordable
           </button>
         </template>
+        <span v-if="option.action.type === 'surrender' && !option.problem">
+          Gives this tile back, so the next claim costs less. You get nothing for it.
+        </span>
         <ChangeList :action="option.action" />
       </li>
     </ul>

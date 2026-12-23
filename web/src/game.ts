@@ -294,6 +294,8 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   wrong_terrain: "Wrong terrain.",
   no_harbour: "The ship needs a harbour. Claim water next to your land and build one there.",
   no_other_side: "It wouldn't lead to new land.",
+  cuts_off: "Some of your land would be cut off.",
+  kept_for_good: "This land stays yours.",
   only_one: "You already have one. Destroy it first to move it.",
   no_ruins: "There are no ruins here.",
   max_level: "That level isn't possible.",

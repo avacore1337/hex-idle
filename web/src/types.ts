@@ -5,7 +5,7 @@ export const RESOURCES: Resource[] = ["timber", "stone", "metal", "food", "gold"
 export type Cost = Record<Resource, string>
 
 export type Action =
-  | { type: "claim" | "claim_ruins" | "upgrade" | "destroy"; tile: string }
+  | { type: "claim" | "claim_ruins" | "upgrade" | "destroy" | "surrender"; tile: string }
   | { type: "upgrade_to"; tile: string; level: number }
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
@@ -52,6 +52,8 @@ export type Reason =
         | "no_ruins"
         | "no_harbour"
         | "no_other_side"
+        | "cuts_off"
+        | "kept_for_good"
         | "only_one"
         | "max_level"
         | "run_ended"

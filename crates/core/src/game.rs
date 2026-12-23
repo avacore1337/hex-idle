@@ -116,6 +116,11 @@ pub enum Action {
     Destroy {
         tile: Hex,
     },
+    /// Gives an empty tile back, so that the next claim is cheaper again.
+    /// Nothing is refunded.
+    Surrender {
+        tile: Hex,
+    },
     /// Earns relics and leaves ordinary land. Only on land you own.
     ClaimRuins {
         tile: Hex,
@@ -184,6 +189,10 @@ pub enum Reason {
     NoHarbour,
     /// A bridge there would only lead to land that you can claim anyway.
     NoOtherSide,
+    /// Without this tile, there would be no way to some of your land.
+    CutsOff,
+    /// You started with this tile, or have claimed its ruins.
+    KeptForGood,
     /// There can only be one of these in a run.
     OnlyOne,
     /// The run has ended, and the next one hasn't started.
@@ -579,6 +588,7 @@ impl Game {
                 self.cost_up_to(placed, *level).ok_or(Reason::MaxLevel)
             }
             Action::Destroy { tile } => self.destroy_price(*tile),
+            Action::Surrender { tile } => self.surrender_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
             Action::SetSail => self.check_sail().map(|()| PerResource::default()),
             Action::BuyUpgrade { upgrade } => {
@@ -727,6 +737,10 @@ impl Game {
             Action::Destroy { tile } => {
                 self.state.run.buildings.remove(&tile);
                 self.with_neighbours(tile)
+            }
+            Action::Surrender { tile } => {
+                self.state.run.owned.remove(&tile);
+                vec![tile]
             }
             Action::ClaimRuins { tile } => {
                 self.state.run.claimed_ruins.insert(tile);
@@ -1049,16 +1063,18 @@ impl Game {
         Ok(cost.expect("an unowned tile exists, and the data has a cost for every tile"))
     }
 
-    /// Whether you can get there from land that you own, or over a bridge. Other
-    /// water leads nowhere, even if it is yours.
+    /// Whether you can get there from land that you own, or over a bridge.
     fn is_next_to_yours(&self, tile: Hex) -> bool {
-        let run = &self.state.run;
+        let owned = &self.state.run.owned;
         let near = tile.neighbours();
-        near.iter().any(|n| {
-            let placed = run.buildings.get(n);
-            run.owned.contains(n) && !self.is_blocked(*n)
-                || placed.is_some_and(|placed| self.is_bridge(&placed.building))
-        })
+        near.iter().any(|n| owned.contains(n) && self.leads_on(*n))
+    }
+
+    /// Whether the tiles next to this one of yours can be reached from it. Water
+    /// leads nowhere without a bridge.
+    fn leads_on(&self, tile: Hex) -> bool {
+        let placed = self.state.run.buildings.get(&tile);
+        !self.is_blocked(tile) || placed.is_some_and(|placed| self.is_bridge(&placed.building))
     }
 
     /// The land around watchtowers that is too far for the core alone.
@@ -1153,6 +1169,43 @@ impl Game {
     fn destroy_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
         self.placed(tile)?.ok_or(Reason::NoBuilding)?;
         Ok(PerResource::default())
+    }
+
+    fn surrender_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
+        if self.placed(tile)?.is_some() {
+            return Err(Reason::HasBuilding);
+        }
+        let run = &self.state.run;
+        // Otherwise the land on the way to ruins would only be borrowed.
+        if run.given.contains(&tile) || run.claimed_ruins.contains(&tile) {
+            return Err(Reason::KeptForGood);
+        }
+        // What was cut off before, such as by destroying a bridge, may stay so.
+        let before = self.connected(None);
+        let after = self.connected(Some(tile));
+        if before.iter().any(|t| *t != tile && !after.contains(t)) {
+            return Err(Reason::CutsOff);
+        }
+        Ok(PerResource::default())
+    }
+
+    /// Your tiles that you can reach from the core over your own land and
+    /// bridges, as if you didn't own `without`.
+    fn connected(&self, without: Option<Hex>) -> BTreeSet<Hex> {
+        let run = &self.state.run;
+        let mut found = BTreeSet::from([Hex::CENTRE]);
+        let mut edge = vec![Hex::CENTRE];
+        while let Some(tile) = edge.pop() {
+            if !self.leads_on(tile) {
+                continue;
+            }
+            for next in tile.neighbours() {
+                if run.owned.contains(&next) && Some(next) != without && found.insert(next) {
+                    edge.push(next);
+                }
+            }
+        }
+        found
     }
 
     /// The building on an owned tile, if any.
@@ -2471,6 +2524,36 @@ pub(crate) mod tests {
         assert!(game.view().watched.is_empty());
         // The land stays yours.
         assert!(game.view().tiles[&FAR_EAST].owned);
+    }
+
+    #[test]
+    fn land_can_be_surrendered_unless_that_cuts_off_other_land() {
+        let mut game = game(units(1000, 1000));
+        let surrender = |tile| Action::Surrender { tile };
+        assert_rejected_action(&mut game, surrender(EAST), Reason::NotOwned);
+        assert_rejected_action(&mut game, surrender(Hex::CENTRE), Reason::IsCore);
+        let price = game.claim_cost();
+        for tile in [EAST, FAR_EAST] {
+            game.dispatch(Action::Claim { tile }).unwrap();
+        }
+        assert_rejected_action(&mut game, surrender(EAST), Reason::CutsOff);
+        game.state.run.claimed_ruins.insert(FAR_EAST);
+        assert_rejected_action(&mut game, surrender(FAR_EAST), Reason::KeptForGood);
+        game.state.run.claimed_ruins.clear();
+        let placed = Placed {
+            building: "quarry".to_owned(),
+            level: 1,
+        };
+        game.state.run.buildings.insert(FAR_EAST, placed);
+        assert_rejected_action(&mut game, surrender(FAR_EAST), Reason::HasBuilding);
+        game.dispatch(Action::Destroy { tile: FAR_EAST }).unwrap();
+
+        let stock = game.stock().clone();
+        let diff = game.dispatch(surrender(FAR_EAST)).unwrap();
+        assert!(!diff.tiles[&FAR_EAST].owned);
+        assert_eq!(*game.stock(), stock);
+        game.dispatch(surrender(EAST)).unwrap();
+        assert_eq!(game.claim_cost(), price);
     }
 
     #[test]
