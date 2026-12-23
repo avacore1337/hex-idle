@@ -310,6 +310,8 @@ pub struct Totals {
     /// What setting sail would give, apart from faith.
     pub relics: u32,
     pub claim_distance: u32,
+    /// Like `Diff::watched`.
+    pub watched: BTreeSet<Hex>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -603,7 +605,10 @@ impl Game {
                 let free = self.is_revealed(*tile)
                     && *tile != Hex::CENTRE
                     && !run.buildings.contains_key(tile);
-                (free && self.data.buildings.contains_key(building))
+                // A second one would do nothing, because it can't be built.
+                let unique = self.is_unique(building);
+                let second = unique && run.buildings.values().any(|p| p.building == *building);
+                (free && !second && self.data.buildings.contains_key(building))
                     .then(|| self.build_cost(building))
             }
             Action::Upgrade { tile: Hex::CENTRE } => self.core_upgrade_cost(),
@@ -662,6 +667,7 @@ impl Game {
             faith_per_second: relics.faith_per_second,
             relics: relics.without_faith(),
             claim_distance: self.core().claim_distance,
+            watched: self.watched(),
         }
     }
 
@@ -2305,6 +2311,8 @@ pub(crate) mod tests {
         let free = Hex { q: 0, r: -1 };
         game.take(free);
         assert_rejected_action(&mut game, build(free, "special"), Reason::OnlyOne);
+        // Otherwise the bots would wait for it forever.
+        assert_eq!(game.preview(&build(free, "special")), None);
         game.dispatch(Action::Destroy { tile: FAR_EAST }).unwrap();
         assert_eq!(adds(&game), 10);
         game.dispatch(Action::Destroy { tile: EAST }).unwrap();
@@ -2353,11 +2361,21 @@ pub(crate) mod tests {
         };
         let mut game = built(tower, &[(EAST, "special", 1), (SOUTH, "quarry", 1)]);
         let data = Arc::make_mut(&mut game.data);
+        let mut next = data.economy.core_levels[0].clone();
+        next.claim_distance = 2;
         data.economy.core_levels[0].claim_distance = 1;
+        data.economy.core_levels.push(next);
         for tile in [FAR_EAST, Hex { q: 1, r: 1 }] {
             assert!(game.view().watched.contains(&tile));
             game.dispatch(Action::Claim { tile }).unwrap();
         }
+        // A higher core moves what the tower adds, and previews say so.
+        let core = Action::Upgrade { tile: Hex::CENTRE };
+        let next = game.preview(&core).unwrap().after.watched;
+        assert_ne!(next, game.view().watched);
+        game.state.run.core_level += 1;
+        assert_eq!(next, game.view().watched);
+        game.state.run.core_level -= 1;
         // Not next to the tower.
         let other = Hex { q: -1, r: 2 };
         let result = game.check(&Action::Claim { tile: other });

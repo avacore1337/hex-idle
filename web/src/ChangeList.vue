@@ -43,7 +43,12 @@ const boost = computed(() => {
   const { action } = props
   const found = action.type === "build" && choices.boosts[action.building]
   if (!found) return ""
-  const names = found.buildings.map((id) => (choices.buildings[id] ?? id).toLowerCase())
+  // Gold isn't mentioned before you can go there.
+  const secret = resources.value.includes("gold")
+    ? []
+    : Object.values(shrine.value.fits).flat().filter((fit) => fit.makes_gold)
+  const known = found.buildings.filter((id) => !secret.some((fit) => fit.building === id))
+  const names = known.map((id) => (choices.buildings[id] ?? id).toLowerCase())
   const target = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]
   const more = shrine.value.bonuses.boost[action.building] ?? 0
   return `+${found.percent + more}% per level for each neighbouring ${target}`

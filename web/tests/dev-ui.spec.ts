@@ -986,6 +986,9 @@ test("a town hall, a tavern and a watchtower say what they do", async ({ page })
   // Without the farm there is nothing to eat.
   await tile(page, "0,1").click()
   await button(page, "Destroy").click()
+  // The empty field offers a tavern, but gold comes much later.
+  await expect(panel).toContainText("for each neighbouring lumberjack, quarry, mine, farm")
+  await expect(panel).not.toContainText("gold")
   await tile(page, "1,0").click()
   await expect(panel).toContainText("not enough food")
 })

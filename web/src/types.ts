@@ -120,6 +120,8 @@ export interface Totals {
   /** What setting sail would give, apart from faith. */
   relics: number
   claim_distance: number
+  /** Like `watched` in `View`. */
+  watched: string[]
 }
 
 export interface Preview {

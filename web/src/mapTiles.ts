@@ -43,25 +43,25 @@ export const reach = computed(() =>
 )
 
 /** What the next level of the core would reach, while the player considers it. */
-const nextDistance = computed(() => {
+const next = computed(() => {
   void shrine.value
   if (!planningCore.value || selected.value !== "0,0") return null
-  return preview({ type: "upgrade", tile: "0,0" })?.after.claim_distance ?? null
+  return preview({ type: "upgrade", tile: "0,0" })?.after ?? null
 })
 export const nextReach = computed(() =>
-  nextDistance.value === null ? null : around(nextDistance.value),
+  next.value && around(next.value.claim_distance, new Set(next.value.watched)),
 )
 
 /** The land that the next level would open up. */
 const opening = computed(() => {
   const found = new Set<string>()
-  if (nextDistance.value === null) return found
-  const next = view.value.core.level + 1
+  if (next.value === null) return found
+  const level = view.value.core.level + 1
+  const watched = new Set(next.value.watched)
   for (const tile of Object.keys(view.value.tiles)) {
     const result = check({ type: "claim", tile })
-    if ("Err" in result && result.Err.type === "too_far" && result.Err.core_level <= next) {
-      found.add(tile)
-    }
+    if (!("Err" in result) || result.Err.type !== "too_far") continue
+    if (result.Err.core_level <= level || watched.has(tile)) found.add(tile)
   }
   return found
 })
