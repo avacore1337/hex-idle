@@ -56,6 +56,9 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let cheat = r#"{"type":"cheat","cheat":{"type":"set_core_level","level":3}}"#;
     if cfg!(feature = "dev") {
         game.dispatch(cheat)?;
+        assert!(game.dispatch(sail)?.contains(r#""type":"no_harbour""#));
+        let place = r#"{"type":"place","tile":"3,-1","building":"harbour","level":1}"#;
+        game.dispatch(&format!(r#"{{"type":"cheat","cheat":{place}}}"#))?;
         assert!(game.dispatch(sail)?.contains(r#""ended":true"#));
         assert!(game.shrine()?.contains(r#""affordable":true"#));
         assert!(game.dispatch(start)?.starts_with(r#"{"Ok":{"tick":0"#));

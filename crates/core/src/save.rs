@@ -223,7 +223,8 @@ fn check_layout(data: &GameData, layout: &Map) -> Result<(), LoadError> {
     let known = |terrain| data.terrain.contains_key(terrain);
     check(layout.values().all(known), "unknown terrain")?;
     let limit = data.tables.claim.timber.len();
-    check(layout.len() <= limit, "the map is too large")
+    let land = layout.values().filter(|id| !data.terrain[*id].blocked);
+    check(land.count() <= limit, "the map is too large")
 }
 
 fn check_given(given: &BTreeSet<Hex>, layout: &Map) -> Result<(), LoadError> {
@@ -273,8 +274,13 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
         )?;
     }
     for (tile, placed) in &run.buildings {
+        let harbour = data
+            .buildings
+            .get(&placed.building)
+            .is_some_and(|b| b.harbour);
         check(
-            run.owned.contains(tile) && *tile != Hex::CENTRE,
+            (run.owned.contains(tile) || harbour && revealed.contains(tile))
+                && *tile != Hex::CENTRE,
             "building on the wrong tile",
         )?;
         let table = data.tables.buildings.get(&placed.building);

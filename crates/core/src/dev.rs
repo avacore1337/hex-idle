@@ -16,6 +16,8 @@ pub enum Cheat {
     Free {
         action: Box<Action>,
     },
+    /// Ends the run whether or not a ship can come.
+    SetSail,
     SetStock {
         stock: PerResource<Amount>,
     },
@@ -50,7 +52,8 @@ pub enum Cheat {
     Own {
         tile: Hex,
     },
-    /// Also owns the tile, and ignores its terrain.
+    /// Also owns the tile, unless it is a harbour on water, and ignores its
+    /// terrain.
     Place {
         tile: Hex,
         building: String,
@@ -263,6 +266,7 @@ impl Game {
             Cheat::SetStock { .. }
             | Cheat::Fill { .. }
             | Cheat::RevealAll
+            | Cheat::SetSail
             | Cheat::SetRelics { .. }
             | Cheat::SetGold { .. }
             | Cheat::SetFaith { .. } => Ok(()),
@@ -303,7 +307,13 @@ impl Game {
                 }
                 let table = self.data().tables.buildings.get(building);
                 let table = table.ok_or(Reason::UnknownBuilding)?;
-                if (1..=table.upgrade.timber.len()).contains(&usize::from(*level)) {
+                let harbour = self.data().buildings[building].harbour;
+                let levels = if harbour {
+                    1
+                } else {
+                    table.upgrade.timber.len()
+                };
+                if (1..=levels).contains(&usize::from(*level)) {
                     Ok(())
                 } else {
                     Err(Reason::MaxLevel)

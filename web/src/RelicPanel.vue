@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, nextTick, useTemplateRef, watch } from "vue"
 import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
 import { icon } from "./pictures"
-import { amount, check, describe, dispatch, duration, isWanted, resources, shrine, view, visiting } from "./game"
+import { amount, dispatch, duration, isWanted, resources, view, visiting } from "./game"
+import { asking, earned, tooEarly } from "./sailing"
 
 const relics = computed(() => view.value.relics)
-const earned = computed(() => {
-  const { from_core, from_churches, from_ruins, from_faith } = relics.value
-  return from_core + from_churches + from_ruins + from_faith
-})
 
-const asking = ref(false)
-
-/** Why this run can't end yet. */
-const tooEarly = computed(() => {
-  void [earned.value, shrine.value]
-  const result = check({ type: "set_sail" })
-  return "Err" in result ? describe(result.Err) : ""
+// The harbour may ask while this is out of sight.
+const question = useTemplateRef("question")
+watch(asking, async (now) => {
+  await nextTick()
+  if (now) question.value?.scrollIntoView({ block: "nearest" })
 })
 </script>
 
@@ -59,7 +54,7 @@ const tooEarly = computed(() => {
         </dd>
       </dl>
     </div>
-    <p v-if="asking" class="ask">
+    <p v-if="asking" ref="question" class="ask">
       End this run for {{ earned }} {{ earned === 1 ? "relic" : "relics" }}? You lose your land,
       buildings and resources.
       <template v-if="Number(view.stock.gold) > 0">

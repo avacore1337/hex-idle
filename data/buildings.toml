@@ -1,6 +1,6 @@
 # `terrain` lists where it can stand.
-# A building either `boosts`, or `trades`, or has `faith_per_second`, or has
-# `produces_per_second`, `capacity` or both.
+# A building either `boosts`, or `trades`, or has `faith_per_second`, or is a
+# `harbour`, or has `produces_per_second`, `capacity` or both.
 # `cost` is for the first one at level 1; costs.toml says how it grows, unless
 # the building has its own `growth`.
 # Resources that aren't mentioned are 0.
@@ -93,6 +93,14 @@ name = "Market"
 terrain = ["plains", "fields"]
 cost = { timber = "120", stone = "90", metal = "40", food = "40" }
 trades = { percent = 10, returns = 50 }
+
+# Where the ship comes that ends the run. It stands on water next to your land,
+# without claiming it. One per run, and it has no levels.
+[harbour]
+name = "Harbour"
+terrain = ["river", "ocean"]
+cost = { timber = "2000", stone = "1000" }
+harbour = true
 
 # Ruins should give most relics in the first runs, so a church costs far more
 # than anything else, and gets more expensive faster.

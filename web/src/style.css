@@ -320,8 +320,12 @@ p {
   fill: #8a857a;
 }
 
-.water {
-  fill: #2c5f93;
+.river {
+  fill: #2c6f9f;
+}
+
+.ocean {
+  fill: #1f4a7c;
 }
 
 /* Shrine */

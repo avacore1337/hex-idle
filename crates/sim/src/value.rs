@@ -130,11 +130,12 @@ fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
     let mut act = |action| {
         game.dispatch(action).expect(possible);
     };
-    // Which makes the run worth enough to end it.
+    // Which counts for the upgrades that need a high core.
     let level = u16::try_from(data.economy.core_levels.len()).unwrap_or(u16::MAX);
     let cheat = Cheat::SetCoreLevel { level };
     act(Action::Cheat { cheat });
-    act(Action::SetSail);
+    let cheat = Cheat::SetSail;
+    act(Action::Cheat { cheat });
     for (upgrade, &level) in levels {
         let upgrade = upgrade.clone();
         let cheat = Cheat::SetUpgrade { upgrade, level };

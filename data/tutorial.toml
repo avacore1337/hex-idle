@@ -81,9 +81,15 @@ text = "Upgrade the core to level 3. From then on, this run is worth relics. The
 goal = { core_level = 3 }
 
 [[steps]]
+id = "harbour"
+title = "A harbour"
+text = "The ship that takes your relics home needs a harbour. Select a tile of the river or the ocean next to your land and build one there. If there is none, claim land towards the water first."
+goal = { build = { building = "harbour" } }
+
+[[steps]]
 id = "sail"
 title = "Set sail"
-text = "A ship is ready. Setting sail ends this run: you lose your land and buildings, but the relics buy upgrades that last forever. You can also stay for more relics first, such as those in ruins."
+text = "Your ship is in the harbour. Setting sail ends this run: you lose your land and buildings, but the relics buy upgrades that last forever. You can also stay for more relics first, such as those in ruins."
 goal = { sailed = 1 }
 
 [[steps]]

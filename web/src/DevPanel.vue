@@ -112,6 +112,7 @@ async function show(value: string) {
       <div class="row">
         <button @click="cheat({ type: 'reveal_all' })">Reveal map</button>
         <button @click="cheat({ type: 'own', tile: selected })">Own {{ selected }}</button>
+        <button @click="cheat({ type: 'set_sail' })">End run</button>
       </div>
       <div class="row">
         <select v-model="building" aria-label="Building">

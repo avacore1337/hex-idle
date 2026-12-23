@@ -359,6 +359,54 @@ fn rejects_ruins_that_make_no_sense() {
 }
 
 #[test]
+fn rejects_impossible_rivers() {
+    let file = DataFiles::MAPS;
+    for (river, field, problem) in [
+        (
+            "terrain = \"plains\", distance = 3",
+            "first.river.terrain",
+            "blocked",
+        ),
+        (
+            "terrain = \"lava\", distance = 3",
+            "first.river.terrain",
+            "lava",
+        ),
+        // Farther away than the coast.
+        (
+            "terrain = \"water\", distance = 9",
+            "first.river",
+            "coast to coast",
+        ),
+        // Through the fixed rings.
+        (
+            "terrain = \"water\", distance = 0",
+            "first.river",
+            "coast to coast",
+        ),
+    ] {
+        let to = format!(
+            "[first]\nriver = {{ {river}, beyond = \"4,0\", shallows = \"plains\", shallow_banks = 1 }}"
+        );
+        assert_error(file, "[first]", &to, field, problem);
+    }
+    assert_error(
+        file,
+        "[first]",
+        "[first]\nsea = \"lava\"",
+        "first.sea",
+        "lava",
+    );
+}
+
+#[test]
+fn a_harbour_needs_water() {
+    let file = DataFiles::BUILDINGS;
+    let harbour = "[pier]\nname = \"Pier\"\nterrain = [\"plains\"]\ncost = { timber = \"1\" }\nharbour = true\n\n[lumberjack]";
+    assert_error(file, "[lumberjack]", harbour, "pier.terrain", "needs water");
+}
+
+#[test]
 fn rejects_impossible_starting_land() {
     let file = DataFiles::MAPS;
     // Too far away, the core itself, and water.
