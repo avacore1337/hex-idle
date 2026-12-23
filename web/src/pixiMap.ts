@@ -168,7 +168,6 @@ export class PixiMap {
   private drawn = 0
   private nextPuff = 0
   private nextSparkle = 0
-  private nextBirds = 6
   private changed = true
   private animated = false
   /** Off while something else covers the map. */
@@ -522,31 +521,6 @@ export class PixiMap {
     })
   }
 
-  private birds() {
-    const edge = Math.max(...this.tiles.map((tile) => Math.abs(tile.x)), 200) + 80
-    const height = (Math.random() - 0.5) * edge
-    const flock = new Container()
-    const birds = [[0, 0], [-12, -7], [-13, 8], [-25, -13]].map(([x = 0, y = 0]) => {
-      const bird = new Graphics()
-      bird.moveTo(-5, -3).quadraticCurveTo(-2, -4, 0, 0).quadraticCurveTo(2, -4, 5, -3)
-      bird.stroke({ width: 1.4, color: 0xf2f5f7, cap: "round" })
-      bird.position.set(x, y)
-      return bird
-    })
-    flock.addChild(...birds)
-    this.effects.addChild(flock)
-    this.start((age) => {
-      const x = -edge + age * 38
-      if (x > edge) {
-        flock.destroy({ children: true })
-        return false
-      }
-      flock.position.set(x, height - x * 0.25)
-      birds.forEach((bird, index) => (bird.scale.y = Math.sin(age * 9 + index * 1.7)))
-      return true
-    })
-  }
-
   private drift() {
     const far = Math.max(...this.tiles.map((tile) => Math.abs(tile.x)), 200) + 320
     this.clouds.children.forEach((cloud, index) => {
@@ -570,10 +544,6 @@ export class PixiMap {
       if (this.time > this.nextSparkle) {
         this.sparkle()
         this.nextSparkle = this.time + 0.35
-      }
-      if (this.time > this.nextBirds) {
-        this.birds()
-        this.nextBirds = this.time + 30
       }
       this.moving = this.moving.filter(({ from, step }) => step(this.time - from))
       for (const node of this.nodes.values()) {
