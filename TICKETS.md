@@ -93,6 +93,7 @@ Comes after E2, because its steps depend on the numbers. One step at a time, eac
 - **Left for later:** a tooltip for prices that don't fit in the store (ticket 10), and hints for the second map.
 
 ### 7c. Compact panels
+*Built.* Also: on a phone the resources stay on top, what you select shows up right below the map, and two fingers zoom.
 Relics in one line, "5, +11 this run", with the rest on mouseover. Resources show only what you have and what fits. Mouseover shows income per second, the normal income and why it has fallen.
 - A small arrow stays visible while income is slowed, because that is easy to miss.
 - A phone has no mouse, so a tap opens the same box.
