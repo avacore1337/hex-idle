@@ -441,7 +441,10 @@ test("relics arrive also when the shrine is already open", async ({ page }) => {
 
 test("nothing in the shrine moves when more upgrades show up", async ({ page }) => {
   await startPreset(page, "later_run")
+  await expect(tile(page, "0,0")).toBeVisible()
   await button(page, "Shrine").click()
+  // The map would only distract.
+  await expect(tile(page, "0,0")).toBeHidden()
   const places = () =>
     page
       .locator("[data-symbol]")
