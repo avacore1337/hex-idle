@@ -301,7 +301,7 @@ These don't change the balance, so they don't have to wait for it.
 | Farmhands, 3 levels | 60% off | 49% off |
 | With both levels of the guild | 80% off, 5× as much for your money | 59% off, 2.4× as much |
 
-- Every level is then worth the same, 1.25× as much for your money, and nothing can ever become free.
+- Every level of an upgrade is then worth the same (1.25× as much for your money at 20%, 1.11× at 10%), and nothing can ever become free.
 - The same for all other discounts: churches, land and castle levels. Churches could reach 80% off too.
 - The text says "20% less than now" for a next level, and the list of bonuses shows the real total.
 - Income upgrades still add up: +25% and +40% give +65%.
