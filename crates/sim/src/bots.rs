@@ -3,7 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hex_core::{
-    Action, Amount, Diff, Fit, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND, TileView,
+    Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND,
+    TileView,
 };
 
 use crate::{Random, possible_actions};
@@ -42,6 +43,11 @@ pub enum Presence {
     Always,
     /// Plays the first hour, then looks in three times a day for a while.
     ThreeVisits,
+    /// Looks in once a minute in the first runs, and then every 30 minutes, for
+    /// two minutes.
+    CheckIns {
+        eager_runs: u32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +63,13 @@ pub enum Sailing {
     /// Once relics come in more slowly than before, unless the next level of
     /// the core is near. Stops for good once this upgrade is bought.
     Towards(&'static str),
+    /// The same, but plays on after that, on the map that it leads to. What
+    /// unlocks something is bought before what is cheap.
+    Onwards {
+        goal: &'static str,
+        /// Otherwise it buys the goal only if it can right after a run.
+        saves: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -197,6 +210,9 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         (Style::Careless { .. }, _) => bot.play_carelessly(),
         (Style::Planner { storage }, Presence::Always) => bot.play_until(storage, plan.ticks),
         (Style::Planner { storage }, Presence::ThreeVisits) => bot.look_in(storage),
+        (Style::Planner { storage }, Presence::CheckIns { eager_runs }) => {
+            bot.check_in(storage, eager_runs);
+        }
     }
     let tiles = bot.game.tiles();
     bot.log.tiles = tiles.values().filter(|t| t.owned).count();
@@ -253,6 +269,25 @@ impl Bot<'_> {
             self.here = true;
             self.play_until(storage, self.now() + VISIT);
             self.log.visits.push(self.log.events.len() - before);
+        }
+    }
+
+    fn check_in(&mut self, storage: f64, eager_runs: u32) {
+        while !self.is_over() {
+            self.here = true;
+            if self.run <= eager_runs {
+                while self.goal(storage).is_some_and(|action| self.buy(&action)) {
+                    self.wait(CLICK);
+                }
+                self.wait(MINUTE);
+                continue;
+            }
+            self.play_until(storage, self.now() + 2 * MINUTE);
+            self.here = false;
+            let next = self.now() + 28 * MINUTE;
+            while self.now() < next && !self.is_over() {
+                self.wait(next - self.now());
+            }
         }
     }
 
@@ -371,7 +406,9 @@ impl Bot<'_> {
         match self.plan.sailing {
             Sailing::Never | Sailing::Until { .. } => false,
             Sailing::Every(length) => tick >= length,
-            Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
+            Sailing::Towards(_) | Sailing::Onwards { .. } => {
+                rate < SLOWING * self.best_rate && !self.core_is_near()
+            }
         }
     }
 
@@ -425,7 +462,7 @@ impl Bot<'_> {
                 return;
             }
         }
-        let map = self.game.map_id().to_owned();
+        let map = self.next_map();
         self.game
             .dispatch(Action::StartRun { map })
             .expect(possible);
@@ -438,9 +475,10 @@ impl Bot<'_> {
     /// one, or any if the player is careless.
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
-        if let Sailing::Towards(goal) = self.plan.sailing
+        if let Sailing::Towards(goal) | Sailing::Onwards { goal, .. } = self.plan.sailing
             && let Some(upgrade) = shrine.upgrades.get(goal)
             && upgrade.needs_core_level.is_none()
+            && upgrade.level == 0
         {
             // First what it still requires, then the goal itself. Nothing else
             // may use up the relics.
@@ -451,7 +489,10 @@ impl Bot<'_> {
                 .map_or(goal, String::as_str);
             let next_one = &shrine.upgrades[next];
             let possible = next_one.affordable && next_one.problem.is_none();
-            return possible.then(|| next.to_owned());
+            let saves = !matches!(self.plan.sailing, Sailing::Onwards { saves: false, .. });
+            if possible || saves {
+                return possible.then(|| next.to_owned());
+            }
         }
         let mut options: Vec<(u32, String)> = Vec::new();
         for (id, upgrade) in shrine.upgrades {
@@ -459,7 +500,15 @@ impl Bot<'_> {
                 options.push((cost, id));
             }
         }
-        options.sort();
+        if let Sailing::Onwards { .. } = self.plan.sailing {
+            options.sort_by_key(|(cost, id)| {
+                let effect = &self.data.upgrades[id].effect;
+                let opens = matches!(effect, Effect::Unlock(_) | Effect::Terrain(_));
+                (!opens, *cost, id.clone())
+            });
+        } else {
+            options.sort();
+        }
         let index = match self.plan.style {
             Style::Planner { .. } => 0,
             Style::Careless { .. } if options.is_empty() => 0,
@@ -468,6 +517,24 @@ impl Bot<'_> {
             }
         };
         options.into_iter().nth(index).map(|(_, id)| id)
+    }
+
+    /// The same again, unless a new one is open.
+    fn next_map(&self) -> String {
+        let here = self.game.map_id().to_owned();
+        if !matches!(self.plan.sailing, Sailing::Onwards { .. }) {
+            return here;
+        }
+        let open = |map: &&String| {
+            let map = (*map).clone();
+            self.game.check(&Action::StartRun { map }).is_ok()
+        };
+        let upgrades = self.data.upgrades.values();
+        let new = upgrades.filter_map(|upgrade| match &upgrade.effect {
+            Effect::Map(map) => Some(map),
+            _ => None,
+        });
+        new.filter(open).next_back().cloned().unwrap_or(here)
     }
 
     fn note_stuck(&mut self) {
