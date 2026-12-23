@@ -11,7 +11,7 @@ import { FRAME } from "../art/frame.mjs"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
-import { middle, position, type Point } from "./scenery"
+import { HEXAGON, middle, mix, position, surroundings, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
 
@@ -77,39 +77,37 @@ const nodes = computed(() => {
   })
 })
 
-/** The coloured ground behind each section, as far as it is visible. */
-const regions = computed(() =>
-  Object.entries(SECTIONS)
-    .map(([section, colour]) => ({
-      section,
-      colour,
-      nodes: nodes.value.filter((node) => node.section === section),
-    }))
-    // Brighter the more of it you own.
-    .map((region) => {
-      const owned = region.nodes.filter(({ level }) => level > 0).length
-      const all = Object.values(shrine.value.layout)
-      const total = all.filter(({ section }) => section === region.section).length
-      return { ...region, opacity: 0.2 + 0.25 * (owned / total) }
-    })
-    .filter((region) => region.nodes.length > 0),
+// For the tiles of upgrades, the first ring around them, and the second.
+const DARK = [0.42, 0.32, 0.13]
+const LIT = [0.8, 0.56, 0.2]
+/** Coloured tiles under the upgrades and around them. The empty ones take the
+ * colours of the upgrades nearby, mixed where sections meet. What you own
+ * lights up the tiles around it. */
+const ground = computed(() =>
+  surroundings(
+    nodes.value.filter(({ isMiddle }) => !isMiddle).map(({ at, colour, level }) => ({ at, colour, lit: level > 0 })),
+    LIT.length - 1,
+  ).map(({ at, ring, colours, lit }) => ({
+    at,
+    ...position(at),
+    colour: mix(colours),
+    opacity: (lit ? LIT : DARK)[ring],
+  })),
 )
 
-/** What each section is about: one large, faint picture behind its first
- * cluster. */
+/** What each section is about: one large picture behind its first cluster. It is
+ * dark and not see-through, so that the ground doesn't colour it. */
 const symbols = Object.keys(SECTIONS).map((section) => {
   const { x, y } = middle(shrine.value.layout, section)
-  const width = 3.6
+  const width = 2.9
   const height = (width * (FRAME.top - FRAME.bottom)) / (FRAME.right - FRAME.left)
   // What it shows stands a bit below the middle of the picture.
   return { section, href: scene(section), width, height, x: x - width / 2, y: y - height * 0.55 }
 })
-const shownSymbols = computed(() =>
-  symbols.flatMap(({ section, ...symbol }) => {
-    const region = regions.value.find((region) => region.section === section)
-    return region && symbol.href ? [{ section, symbol, opacity: region.opacity }] : []
-  }),
-)
+const shownSymbols = computed(() => {
+  const visible = new Set(nodes.value.map(({ section }) => section))
+  return symbols.filter(({ section, href }) => href && visible.has(section))
+})
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   // So that the first cluster of each section fits.
@@ -268,27 +266,21 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         :style="{ '--step': `${camera.zoom}px`, '--camera-x': camera.x, '--camera-y': camera.y }"
       >
         <svg viewBox="-13 -13 26 26" aria-hidden="true">
-          <g
-            v-for="region in regions"
-            :key="region.section"
-            class="region"
-            :data-section="region.section"
-            :style="{ '--arm': region.colour, opacity: region.opacity }"
-          >
-            <template v-for="node in region.nodes" :key="node.id">
-              <circle :cx="node.x" :cy="node.y" r="0.95" />
-              <template v-for="(from, index) in node.from" :key="index">
-                <line v-if="from.inside" :x1="from.x" :y1="from.y" :x2="node.x" :y2="node.y" />
-              </template>
-            </template>
-          </g>
+          <polygon
+            v-for="tile in ground"
+            :key="tile.at"
+            class="ground-tile"
+            :points="HEXAGON"
+            :transform="`translate(${tile.x} ${tile.y})`"
+            :fill="tile.colour"
+            :style="{ opacity: tile.opacity }"
+          />
           <image
-            v-for="{ section, symbol, opacity } in shownSymbols"
+            v-for="{ section, ...symbol } in shownSymbols"
             :key="section"
             class="symbol"
             :data-symbol="section"
             v-bind="symbol"
-            :style="{ opacity }"
           />
           <template v-for="node in nodes" :key="node.id">
             <line

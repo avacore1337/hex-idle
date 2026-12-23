@@ -410,6 +410,9 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
 
   // Each section shows what it is about.
   await expect(page.locator("[data-symbol]")).toHaveCount(7)
+  // The ground covers the empty tiles too.
+  const tiles = await page.locator(".ground-tile").count()
+  expect(tiles).toBeGreaterThan(3 * (await page.locator("[data-upgrade]").count()))
   await expect(page.locator('[data-upgrade="blessing"] img')).toHaveAttribute("src", /shrine-2/)
 
   // Being between runs survives a reload.

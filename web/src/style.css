@@ -415,16 +415,8 @@ p {
   translate: -50% -50%;
 }
 
-/* The parts overlap, so only the whole can be see-through. */
-.region {
-  fill: var(--arm);
-  transition: opacity 0.8s;
-  filter: blur(0.12px);
-}
-
-.region line {
-  stroke: var(--arm);
-  stroke-width: 1.1;
+.ground-tile {
+  transition: fill 0.8s, opacity 0.8s;
 }
 
 .link {
@@ -536,7 +528,7 @@ p {
 
 .node.expensive img,
 .node.blocked img {
-  filter: brightness(0.6) saturate(0.7);
+  filter: brightness(0.8) saturate(0.85);
 }
 
 /* The shrine itself, on an island that grows. */
@@ -571,9 +563,8 @@ p {
 }
 
 .symbol {
-  transition: opacity 0.8s;
+  filter: brightness(0.52) saturate(0.9);
 }
-
 
 /* A ship brings the relics of the last run. */
 .flight {
