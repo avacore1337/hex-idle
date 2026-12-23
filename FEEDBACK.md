@@ -6,12 +6,34 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 ## For the next balance round
 
+**A first pass is done (2026-12-23), on the owner's word.** Notes 1, 2, 3 and 8 say what changed. The owner plays it next and gives a larger round of feedback.
+
+**What "a round" means:** short and deep runs may take turns being the best, so a run isn't a fixed amount of game. [`reports/news.md`](reports/news.md) therefore also shows how long each run is worth playing, and the time and clicks between new things.
+
+| Run | Best length | Still good between |
+|---|---|---|
+| 1 | 1h 37m | 1h 37m and 1h 54m |
+| 2 | 1h 02m | 1h 02m and 1h 12m |
+| 3 | 3h 18m | 3h 18m and 3h 52m |
+| 4 | 17h | 4 and 24 hours |
+| 6 | 3h | 3 and 12 hours |
+| 8 | 5½h | 5 and 17 hours |
+| 10 | 8½h | 5½ and 17 hours |
+| 12 to 18 | 3½ to 4h | 3½ and 5½ to 14 hours |
+
+- "Still good" is at least 85% of the most relics per hour. The first three runs are for a player who looks in every minute, and the others every 30 minutes.
+- **Run 4 stands out:** it is worth playing very long, but ending it after 4 hours costs little.
+- **Still too narrow:** runs 1 and 2 have only one good moment to end, just after the ship can come.
+
 ### 1. Too many clicks in the first minutes (2026-12-23)
 **The owner:** Maybe upgrades should start more expensive, so that the player focuses more on buying new areas. Multi-buy, or at least "buy max", would also mean less clicking.
 
 **For the balance round:**
 - The bots buy about 230 things in the first hour. Count those for claims, buildings and upgrades separately, and set a target.
 - Making the first upgrades more expensive favours a new building over a higher level, which also makes land matter more. It slows the start, so income or the price of land has to make up for it.
+- **Done in the first pass (2026-12-23):** every level after the first costs 1.5 times as much, and a warehouse holds 75% more. The first run takes about 150 clicks in 97 minutes, of which 18 are in the first 10 minutes. Later runs take 130 to 250.
+- **Buying many levels at once costs nothing:** a player who always does it gets as many relics (474 against 466 in 4 days) with 40% of the clicks.
+- **Still a lot:** the first visit after a reset takes up to 54 clicks, because the whole island has to be built again. Repeating the last run's buildings with one button could be an upgrade.
 - **Built already:** "Buy 5 levels" below Upgrade buys as many levels of a building as you can pay for, and shows the total price and what you get. It spends everything, also what you were saving for a claim.
 
 ### 2. The lumber mill is too strong early (2026-12-23)
@@ -22,12 +44,15 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - Smelters and windmills work the same way, so change them together.
 - **Measured on the way (2026-12-23):** stone is what everything waits for. A mason's yard with the same +25% made later runs 2.5 times as short, so it has +10% for now. With that, a run in the long simulation still takes about 1 hour 40 minutes instead of 3 hours.
 - **Second, quick look at the early buildings (2026-12-23):** the town hall cost 200 timber, 200 stone and 60 metal. By then every plain near the core was full, so a player who looks in now and then never built one. For 40 timber and 40 stone it gets built in every run after it is unlocked, and map 2 opens after as many runs as before. The mason's yard and the tavern are used and stay as they are. The bots can't judge the watchtower, so its price is still a guess.
+- **Done in the first pass (2026-12-23):** lumber mills, smelters and windmills give +15% per level instead of +25%, so one mill gets to +100% at level 7 instead of 4.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
 ### 3. Buildings can stand in too many places at the start (2026-12-23)
 **The owner:** Warehouses shouldn't be able to go everywhere from the start. Add that as upgrades to buy. More places to build is a good kind of upgrade, but then the game should start more restrictive and open up bit by bit.
 
-**For the balance round:** a possible start, where everything in the last column becomes an upgrade, on top of those that exist:
+**Done in the first pass (2026-12-23):** the table below, with three differences. Quarries keep forested hills, so that this land is never useless. Smelters keep fields. Windmills start on fields. There are 11 new upgrades for the other places, from 1 to 20 relics.
+
+**The plan was:** a possible start, where everything in the last column becomes an upgrade, on top of those that exist:
 
 | Building | Now | Start with | Moves to the shrine |
 |---|---|---|---|
@@ -67,7 +92,8 @@ Notes from the owner's playing, collected until there is enough for one balance 
 **The owner:** The base player looks in about once a minute in the first few runs, and every 30 minutes after that. They should find something new roughly every run or every other run.
 
 **Built (2026-12-23), measured in `reports/news.md`:** the player now makes runs of equal length, 1 hour at first and 6 hours later, because the lengths jumped around before and made the runs hard to compare.
-- **Runs 2 to 12 each bring something new.** Before, runs 4 to 6 opened up to four things at once, and runs 8 to 10 nothing. For the player who spends everything, only run 13 is empty in 3½ days. The one who saves for the Sea chart also has an empty run 14.
+- **After the first balance pass (2026-12-23), all 19 runs in 4 days bring something new,** and never more than 6 hours or 253 clicks pass without a new building or an upgrade that opens something. The bot now buys one thing that is new and then what is cheapest, like most people would. It used to spend everything on new things.
+- **Before that pass, runs 2 to 12 each brought something new.** Earlier, runs 4 to 6 opened up to four things at once, and runs 8 to 10 nothing. For the player who spends everything, only run 13 is empty in 3½ days. The one who saves for the Sea chart also has an empty run 14.
 - The mason's yard grows straight from Blessing, so the first relics always buy a building.
 - The watermill now comes behind the windmill, and the market behind the first storage upgrade. They used to hide behind upgrades that nobody buys before run 11.
 - Unlocks cost more step by step: town hall 5, bridge 8, watchtower 14, watermill 25, market 30, and places to build from 3 up to 25 relics.

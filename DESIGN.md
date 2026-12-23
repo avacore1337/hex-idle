@@ -48,7 +48,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 | 1 | - | 2 | - | 0 |
 | 2 | 1,000 timber, 700 stone | 3 | +10% | 0 |
 | 3 | 10,000 timber, 8,000 stone, 2,000 metal, 1,500 food | 4 | +20% | 3 |
-| 4 | 90,000 timber, 70,000 stone, 22,000 metal, 18,000 food | 5 | +35% | 7 |
+| 4 | 60,000 timber, 48,000 stone, 15,000 metal, 12,000 food | 5 | +35% | 7 |
 | 5 | 320,000 timber, 240,000 stone, 80,000 metal, 64,000 food | 6 | +50% | 14 |
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
@@ -56,22 +56,24 @@ Income and relics are totals for the level, not added to the level before. The i
 ### Buildings
 - Four resources: timber, stone, metal and food. [decided] Food is needed for core level 3 and up, and for higher levels of lumberjacks, quarries and mines. [default; tune: from level 6]
 
-| Building | Stands on | Does |
+A building starts with one or two kinds of land, and cheap upgrades at the shrine open up more, one by one. [decided]
+
+| Building | Stands on at first | Does |
 |---|---|---|
-| Lumberjack | forest, forested hills | timber, and a little room for it |
-| Quarry | hills, forested hills, rich mountain | stone, and a little room for it |
-| Mine | hills, forested hills, rich mountain | metal, and a little room for it |
+| Lumberjack | forest | timber, and a little room for it |
+| Quarry | hills, forested hills | stone, and a little room for it |
+| Mine | hills, rich mountain | metal, and a little room for it |
 | Farm | fields | food, and a little room for it |
-| Warehouse | plains, fields, bare mountain | raises the cap of every resource |
-| Lumber mill | plains, fields, forest | boosts neighbouring lumberjacks |
-| Smelter | plains, fields, hills | boosts neighbouring mines |
-| Windmill | plains, fields, hills | boosts neighbouring farms |
+| Warehouse | plains | raises the cap of every resource |
+| Lumber mill | plains | boosts neighbouring lumberjacks |
+| Smelter | plains, fields | boosts neighbouring mines |
+| Windmill | fields | boosts neighbouring farms |
 | Watermill | shallow water | boosts everything next to it that makes something, but less |
 | Mason's yard | plains, hills | boosts neighbouring quarries, less than the mills do |
 | Tavern | plains, fields | boosts everything next to it that makes something, a little, but eats food |
 | Town hall | plains | raises all income for each different type of building next to it. One per run |
 | Watchtower | hills, bare mountain | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
-| Market | plains, fields | sells what is above its cap for what is below it |
+| Market | plains | sells what is above its cap for what is below it |
 | Harbour | river, ocean | lets the ship come that ends the run; see "Water" |
 | Church | plains | relics: a base for each level, and more over time |
 
@@ -184,11 +186,11 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 | Section | First cluster, 1 to 5 relics | Second, from about 5 | Third, from about 25 [all tune] |
 |---|---|---|---|
-| Wood | **+25% timber**, lumber mill, stronger mills, cheaper lumberjacks, lumberjacks on plains | **+40%**, lumberjacks on fields, mills on hills, stronger mills | **+100%**, cheaper lumberjacks, stronger mills |
-| Stone | **+25% stone**, cheaper quarries, quarries on fields, on bare mountains | **+40%**, quarries on plains, in forests | **+100%**, cheaper quarries |
-| Metal | **+25% metal**, smelter, stronger smelters, cheaper mines, mines on bare mountains | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
-| Food | **+25% food**, windmill, stronger windmills, cheaper farms, farms on plains | **+40%**, watermill, stronger watermills, farms on hills | **+100%**, cheaper farms, stronger windmills |
-| Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on hills | **+60%**, more room in the core, warehouses in forests, market, better prices | **+150%**, much more room in the core |
+| Wood | **+25% timber**, lumber mill, stronger mills, cheaper lumberjacks, lumberjacks on forested hills and plains, mills in forests | **+40%**, lumberjacks on fields, mills on hills and fields, stronger mills | **+100%**, cheaper lumberjacks, stronger mills |
+| Stone | **+25% stone**, cheaper quarries, quarries on fields, on rich and bare mountains | **+40%**, quarries on plains, in forests | **+100%**, cheaper quarries |
+| Metal | **+25% metal**, smelter, stronger smelters, cheaper mines, mines on forested hills and bare mountains, smelters on hills | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
+| Food | **+25% food**, windmill, stronger windmills, cheaper farms, farms and windmills on plains | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
+| Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on fields, bare mountains and hills | **+60%**, more room in the core, warehouses in forests, market, markets on fields, better prices | **+150%**, much more room in the core |
 | Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
 
@@ -278,9 +280,9 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Mine | 25 timber + 20 stone, +0.24/s per level |
 | Farm | 20 timber + 8 stone, +0.36/s per level |
 | Warehouse | 18 timber + 12 stone. Upgrades from level 3 on also cost metal, starting at 10 |
-| Lumber mill | 30 timber + 20 stone + 10 metal, +25% per level to each neighbouring lumberjack |
-| Smelter | 30 timber + 35 stone, +25% per level to each neighbouring mine |
-| Windmill | 35 timber + 25 stone, +25% per level to each neighbouring farm |
+| Lumber mill | 30 timber + 20 stone + 10 metal, +15% per level to each neighbouring lumberjack |
+| Smelter | 30 timber + 35 stone, +15% per level to each neighbouring mine |
+| Windmill | 35 timber + 25 stone, +15% per level to each neighbouring farm |
 | Watermill | 80 timber + 60 stone + 30 metal, +15% per level to every neighbour that makes something |
 | Mason's yard | 35 timber + 20 stone, +10% per level to each neighbouring quarry |
 | Tavern | 50 timber + 30 stone + 40 food, +10% per level to every neighbour that makes something. Eats 0.2 food/s per level |
@@ -290,8 +292,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Harbour | 2,000 timber + 1,000 stone. No levels |
 | Food for higher levels | lumberjacks and quarries from level 6, starting at 12 food. Mines at 15 |
 | Next building of the same type | ×1.15 for each one you have |
-| Upgrade cost | ×1.45 per level |
-| Cap, per resource | 200 + warehouses + production buildings. Warehouses: level 1 adds 400, each further level adds ×1.45 more than the one before (level 2 adds 580, for 980 in total). A lumberjack, quarry or mine adds a tenth of that, for its own resource only |
+| Upgrade cost | The price of building it ×1.45 per level, and all of that ×1.5, so that new land comes before more levels. Not for churches |
+| Cap, per resource | 200 + warehouses + production buildings. Warehouses: level 1 adds 700, each further level adds ×1.45 more than the one before (level 2 adds 1,015, for 1,715 in total). A lumberjack, quarry or mine adds 40 at level 1, growing the same way, for its own resource only |
 | Church | 120,000 timber + 180,000 stone + 60,000 metal, ×2 for each further church and ×2 per level. 0.012 faith/s per level |
 | Faith per relic | 60 for the first in a run, ×1.25 for each further one |
 | Upgrade prices | in `data/upgrades.toml` |
@@ -321,7 +323,8 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
-- **The way to map 2** takes a player who looks in three times a day about 4 days and 9 runs. Somebody who never stops playing needs about 2 days and 13 runs, so being there all the time helps, but not much more than twice.
+- **The way to map 2** takes a player who looks in three times a day about 5 days and 11 runs. Somebody who never stops playing needs about 1½ days and 14 runs, so being there all the time makes it a bit more than three times as fast.
+- **How long to play a run** changes along the way: about 1½ hours, then 1 hour, 3 hours, once much longer, and 3 to 8 hours after that. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
 - **Best reset time:** about 95 minutes for the first run, with 6 relics: core level 3 and the nearest ruins.
 - **Production-heavy play** loses nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.
@@ -331,6 +334,7 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 - **All income is 40% lower.** The first reset was possible after about 40 minutes, and now it is after about 90.
 - **Warehouses hold five times as much**, and so do the other buildings. Before, everything was full minutes after closing the game.
 - **The far ruins give about half as much and cost more.** Together they gave more than three times as much as the highest core level.
+- **The game starts with fewer places to build, weaker mills and dearer levels** (2026-12-23). Warehouses hold 75% more and core level 4 costs a third less, so that players who look in now and then don't get stuck in runs 4 to 8.
 - **Core levels 4 and 5 are much cheaper and give more relics** (7 and 14), so that they are the goal of a run and not of a week.
 - **Churches cost three times as much and make 40% less faith.** Otherwise the best plan was a few very long runs full of churches.
 - **The minimum to set sail grows by 2 each time**, not 1. With 1, somebody always there sails about 18 times.
@@ -338,7 +342,9 @@ A throwaway greedy bot played one 75-minute first run with the numbers of that t
 ### What still misses its target
 
 - Ignoring warehouses is best for somebody who never leaves. That may be fine, because the game is meant for a few visits a day.
-- The careless bot needs almost 6 times as long, 7 hours and 42 minutes. It saves for what it picks at random, and every other time that is something that gives relics.
+- Three visits a day take an hour longer than 5 days to map 2.
+- Only two of the first eight claims in run 4 are new compared to run 1, not three.
+- The careless bot needs almost 5 times as long, 7 hours. It saves for what it picks at random, and every other time that is something that gives relics.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before core level 3 a run has almost none. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.
 
