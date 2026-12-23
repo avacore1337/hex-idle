@@ -181,6 +181,10 @@ Apart from the mills, what you get for your money stays about the same, so the p
 
 At the end of the owner's second run, with 57 stone/s, the first church takes about 53 minutes of all stone for 1 relic. The whole run took 31 minutes for 6. It also needs a store far larger than the 30,000 that run had.
 
+**The owner, after buying one:** "I went for one church and then the ruin, and the ruin is so much better": 4 relics, against realistically 1 or 2 from the church.
+
+Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. The church takes more metal than that (60,000), and 120,000 timber and 180,000 stone on top. For each relic that is 12,500 metal against 60,000, or 30,000 if faith gives a second one. At a quarter of the price, a church takes 15,000 metal for its first relic. Then it comes after the ruins in reach, but not hopelessly far behind.
+
 **To try:** half and a quarter, and measure both. Half is still more than seven times as dear per relic as castle level 4. A church should pay off for someone who stays longer after the castle and the ruins in reach, because that is what long runs lack now. It must not become the main source of relics in the first few runs, as decided earlier.
 
 **Also possible:** let a church give more instead, such as 2 relics for the first level or faster faith.
