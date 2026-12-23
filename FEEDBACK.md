@@ -63,6 +63,23 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - Slower price rises get stronger the longer a run lasts, so take small steps, with few levels, and measure them in long runs.
 - Both kinds of runs should pay about as much per hour. Measure that with one bot that sails as soon as it can and one that pushes on.
 
+### 8. Something new in every run, or every other (2026-12-23)
+**The owner:** The base player looks in about once a minute in the first few runs, and every 30 minutes after that. They should find something new roughly every run or every other run.
+
+**Measured** in `reports/news.md`, with two such players:
+- **Run 1** is full: five buildings, two ruins, the harbour, core level 3.
+- **Run 2 is empty.** Its 6 relics buy percentages, and churches on more land, which are far too expensive then. The first buildings hide one step behind the first upgrades.
+- **Runs 4 and 5 are flooded.** Runs 3 and 4 earn 23 and 48 relics, which buy 12 unlocks in two visits to the shrine. The town hall, bridge, watchtower and lumber mill all arrive together.
+- **Runs 6 to 10 are thin:** only the bridge in run 7, and one new place to build in run 10. Relics go into higher levels until there are 40 for the Sea chart.
+- **Runs 11 to 13 are good:** a new map, gold, watermill, fishing docks, market.
+- **From run 14** there is little left but percentages.
+- **Run 4 takes 14½ hours,** by far the longest, because it is the first one played every 30 minutes.
+
+**Options, not decided:**
+- Run 2: put one building directly behind the first upgrade, such as the town hall or the mason's yard, so that the first relics always open something.
+- Runs 4 to 9: raise the prices of unlocks step by step, such as town hall 3, lumber mill and smelter as now, bridge 8, watchtower 12, places to build 6 to 15. Then each run of 14 to 39 relics opens one or two.
+- From run 14: needs new content, such as map 3 or the later buildings in `IDEAS.md`.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 

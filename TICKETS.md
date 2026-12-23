@@ -111,7 +111,7 @@ A river from ocean to ocean that cuts one side off, ocean around the whole islan
 
 ### 7e. Bridge
 *Built.* An upgrade that unlocks a bridge, one per run, on a river tile next to your land. The price is a placeholder until the balance round.
-- The far side opens in time for map 2: a player who looks in three times a day needs 4½ days again instead of 5½, inside the target of 3 to 5. The first reset stays the same.
+- It is worth having: with it, a player who looks in three times a day earns more from each later run (35 relics instead of 27), and gets to map 2 in 4½ days. The first reset stays the same.
 - **Dev UI:** the preset "at_the_river" can build one straight away.
 - **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away. It can't be built where it leads nowhere new.
 
