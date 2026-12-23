@@ -9,6 +9,11 @@ const files = import.meta.glob<string>("./art/*.webp", {
 
 const file = (name: string) => files[`./art/${name}.webp`]
 
+/** What Pixi loads before it draws the map. */
+export const allPictures = Object.entries(files)
+  .filter(([name]) => /\/(base|ground|site|building)-/.test(name))
+  .map(([, url]) => url)
+
 export interface Pictures {
   base: string
   /** What stands on it, from back to front. */

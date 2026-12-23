@@ -837,3 +837,35 @@ test("gold isn't mentioned before the second map", async ({ page }) => {
   await expect(page.locator('[data-resource="timber"]')).toBeVisible()
   await expect(page.locator('[data-resource="gold"]')).toHaveCount(0)
 })
+
+test("the map can be drawn with Pixi", async ({ page }) => {
+  const problems: string[] = []
+  page.on("pageerror", (error) => problems.push(error.message))
+  page.on("console", (line) => line.type() === "error" && problems.push(line.text()))
+  // Without a graphics card, a large picture takes long.
+  await page.setViewportSize({ width: 1150, height: 420 })
+  await startPreset(page, "second_island")
+  await page.getByLabel("Draw the map with Pixi").check()
+  const map = page.locator('.canvas[data-ready="true"]')
+  await expect(map.locator("canvas")).toBeVisible()
+  await expect(page.locator("[data-tile]")).toHaveCount(0)
+
+  // The tile to the right of the core, which is in the middle.
+  const box = await map.boundingBox()
+  if (!box) throw new Error("the map has no size")
+  const wide = Math.sqrt(3) * 40 * 1.25
+  const middle = { x: box.width / 2, y: box.height / 2 }
+  await map.click({ position: { x: middle.x + wide, y: middle.y } })
+  await expect(page.locator(".side")).toContainText("1,0")
+  await map.click({ position: { x: middle.x + wide / 2, y: middle.y - 61 } })
+  await expect(page.locator(".side")).toContainText("1,-1")
+
+  // The choice stays, and the effects can be turned off.
+  await page.getByLabel("Effects").uncheck()
+  await page.reload()
+  await expect(map).toBeVisible()
+  await expect(page.getByLabel("Effects")).not.toBeChecked()
+  await page.getByLabel("Draw the map with Pixi").uncheck()
+  await expect(page.locator('[data-tile="0,0"]')).toBeVisible()
+  expect(problems).toEqual([])
+})

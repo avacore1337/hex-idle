@@ -1,0 +1,561 @@
+// The map drawn with Pixi, for the trial in ticket 10. It gets the same tiles
+// as HexMap.vue, and adds effects that are hard to do without a graphics card.
+import {
+  Application,
+  Assets,
+  Container,
+  Filter,
+  Graphics,
+  GraphicsPath,
+  Sprite,
+  Text,
+  Texture,
+  UniformGroup,
+  defaultFilterVert,
+} from "pixi.js"
+import { BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
+import { FRAME_ON_TILE } from "./pictures"
+
+const WATER = new Set(["water", "shallows"])
+const SPARKLING = new Set(["gold_vein", "ruins"])
+/** Where smoke leaves the building, from the middle of the tile. */
+const CHIMNEYS: Record<string, [number, number]> = {
+  smelter: [6, -34],
+  lumber_mill: [-7, -26],
+  core: [0, -46],
+}
+
+// The mask says where there is water: red is how bright the tile is, and green
+// how close the shore is.
+const WATER_SHADER = `precision highp float;
+in vec2 vTextureCoord;
+out vec4 finalColor;
+uniform sampler2D uTexture;
+uniform vec4 uInputSize;
+uniform vec4 uOutputFrame;
+uniform float uTime;
+uniform vec2 uOrigin;
+uniform float uZoom;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(cell), hash(cell + vec2(1, 0)), f.x),
+             mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), f.x), f.y);
+}
+void main() {
+  vec4 mask = texture(uTexture, vTextureCoord);
+  if (mask.a < 0.01) { finalColor = vec4(0.0); return; }
+  vec2 at = (vTextureCoord * uInputSize.xy + uOutputFrame.xy - uOrigin) / uZoom;
+  at.y *= 1.6;
+  vec2 drift = vec2(uTime * 0.12, uTime * 0.05);
+  float bend = noise(at * 0.035 - drift);
+  float a = noise(at * 0.075 + drift + bend * 1.5);
+  float b = noise(at * 0.075 - drift.yx * 1.4 - bend + 7.0);
+  float swell = noise(at * 0.02 + drift * 0.5);
+  float crest = smoothstep(0.95, 1.0, 1.0 - abs(a - b)) * smoothstep(0.35, 0.65, bend);
+  float wash = 0.5 + 0.5 * sin(uTime * 1.1 - mask.g * 9.0 + bend * 5.0);
+  float foam = smoothstep(0.8, 1.05, mask.g + 0.22 * wash * mask.g + 0.5 * (a - 0.5));
+  vec3 color = mix(vec3(0.05, 0.20, 0.42), vec3(0.32, 0.68, 0.82), swell);
+  float strength = 0.38;
+  float light = max(crest * 0.6, foam * 0.7);
+  color = mix(color, vec3(0.93, 0.98, 1.0), light);
+  strength = max(strength, light);
+  finalColor = vec4(color * mask.r, 1.0) * strength * mask.a;
+}`
+
+const TINTS: Record<string, number> = {
+  owned: 1,
+  claimable: 0.68,
+  reachable: 0.6,
+  far: 0.45,
+}
+
+function brightness(tile: MapTile, selected: boolean): number {
+  const light = tile.opening ? 0.95 : (TINTS[tile.state] ?? 1)
+  return Math.min(1, selected ? light + 0.15 : light)
+}
+
+// Slightly blue, because dark land also has less colour.
+const tint = (light: number) => {
+  const red = Math.round(255 * light * (light < 0.9 ? 0.96 : 1))
+  const blue = Math.min(255, Math.round(255 * light * (light < 0.9 ? 1.08 : 1)))
+  return (red << 16) | (red << 8) | blue
+}
+
+/** A soft round spot, for smoke, sparkles and the shadows of clouds. */
+function spot(): Texture {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 64
+  const context = canvas.getContext("2d")
+  if (context) {
+    const fade = context.createRadialGradient(32, 32, 0, 32, 32, 32)
+    fade.addColorStop(0, "#ffffff")
+    fade.addColorStop(0.4, "#ffffff99")
+    fade.addColorStop(1, "#ffffff00")
+    context.fillStyle = fade
+    context.fillRect(0, 0, 64, 64)
+  }
+  return Texture.from(canvas)
+}
+
+interface Node {
+  key: string
+  building: string
+  base: Container
+  things: Container
+  overlay: Container
+  /** What stands on the tile, which jumps when it is built or upgraded. */
+  top: Container | null
+}
+
+/** Something that moves for a while. It gets its age in seconds, and returns
+ * whether it goes on. */
+type Moving = (age: number) => boolean
+
+export interface MapLines {
+  selected: string
+  reach: string | null
+  nextReach: string | null
+  outline: string
+  shape: string
+  squash: number
+}
+
+export class PixiMap {
+  private readonly app = new Application()
+  private readonly world = new Container()
+  private readonly bases = new Container({ sortableChildren: true })
+  private readonly water = new Container()
+  private readonly things = new Container({ sortableChildren: true })
+  private readonly lines = new Container()
+  private readonly effects = new Container()
+  private readonly overlay = new Container()
+  private readonly clouds = new Container()
+  private readonly spot = spot()
+  private readonly nodes = new Map<string, Node>()
+  private readonly uniforms = new UniformGroup({
+    uTime: { value: 0, type: "f32" },
+    uOrigin: { value: new Float32Array([0, 0]), type: "vec2<f32>" },
+    uZoom: { value: 1, type: "f32" },
+  })
+  private moving: { from: number; step: Moving }[] = []
+  private tiles: MapTile[] = []
+  private waterKey = ""
+  private linesKey = ""
+  private time = 0
+  private nextPuff = 0
+  private nextSparkle = 0
+  private nextBirds = 6
+  private changed = true
+  private animated = false
+  /** Off while something else covers the map. */
+  visible = true
+
+  static async create(parent: HTMLElement, urls: string[]): Promise<PixiMap> {
+    const map = new PixiMap()
+    const { app } = map
+    await app.init({
+      preference: "webgl",
+      resizeTo: parent,
+      backgroundAlpha: 0,
+      antialias: true,
+      autoDensity: true,
+      autoStart: false,
+      resolution: Math.min(window.devicePixelRatio, 2),
+    })
+    try {
+      // The pictures are drawn at a third of their size, which flickers
+      // without smaller copies.
+      await Assets.load(urls.map((src) => ({ src, data: { autoGenerateMipmaps: true } })))
+    } catch (error) {
+      map.destroy()
+      throw error
+    }
+    parent.append(app.canvas)
+    map.build()
+    return map
+  }
+
+  private build() {
+    const filter = Filter.from({
+      gl: { vertex: defaultFilterVert, fragment: WATER_SHADER },
+      resources: { waterUniforms: this.uniforms },
+      resolution: "inherit",
+      antialias: "inherit",
+    })
+    this.water.filters = [filter]
+    this.world.addChild(this.bases, this.water, this.lines, this.things, this.clouds)
+    this.world.addChild(this.effects, this.overlay)
+    this.app.stage.addChild(this.world)
+    for (let index = 0; index < 5; index++) {
+      const cloud = new Container()
+      for (const [x, y, size] of [[0, 0, 5], [90, 20, 4], [-80, 25, 3.5], [30, -30, 3.5]] as const) {
+        const part = new Sprite({ texture: this.spot, tint: 0x081018, alpha: 0.14, anchor: 0.5 })
+        part.position.set(x, y)
+        part.scale.set(size, size * 0.6)
+        cloud.addChild(part)
+      }
+      this.clouds.addChild(cloud)
+    }
+    this.app.ticker.maxFPS = 60
+    this.app.ticker.add(() => this.tick())
+    this.app.ticker.start()
+    this.app.renderer.on("resize", () => (this.changed = true))
+  }
+
+  destroy() {
+    this.app.destroy({ removeView: true }, { children: true })
+    this.spot.destroy(true)
+  }
+
+  /** How many pictures per second the page can show. */
+  get fps() {
+    return this.app.ticker.FPS
+  }
+
+  animate(on: boolean) {
+    this.animated = on
+    this.changed = true
+    this.water.visible = this.clouds.visible = on
+    if (!on) {
+      this.finish()
+    }
+  }
+
+  /** Ends everything that moves. */
+  private finish() {
+    this.moving = []
+    for (const child of this.effects.removeChildren()) child.destroy()
+    for (const node of this.nodes.values()) node.top?.scale.set(BUILDING_SIZE)
+  }
+
+  look(x: number, y: number, zoom: number, width: number, height: number) {
+    this.world.scale.set(zoom)
+    this.world.position.set(width / 2 - x * zoom, height / 2 - y * zoom)
+    this.uniforms.uniforms.uOrigin = new Float32Array([this.world.x, this.world.y])
+    this.uniforms.uniforms.uZoom = zoom
+    this.changed = true
+  }
+
+  show(tiles: MapTile[], lines: MapLines) {
+    this.tiles = tiles
+    const left = new Set(this.nodes.keys())
+    const news: string[] = []
+    for (const tile of tiles) {
+      left.delete(tile.id)
+      const before = this.nodes.get(tile.id)
+      const chosen = tile.id === lines.selected
+      const { state, opening, wanted, border, images, building } = tile
+      const key = JSON.stringify([state, opening, wanted, border, images, tile.lines, chosen, lines.squash])
+      if (before?.key === key) continue
+      const about = tile.id === "0,0" ? `core ${tile.lines[0]}` : building ? `${building.building} ${building.level}` : ""
+      if (before) this.remove(tile.id, before)
+      this.add(tile, key, about, chosen, lines)
+      if (before && about && before.building !== about) news.push(tile.id)
+      this.changed = true
+    }
+    for (const id of left) {
+      const node = this.nodes.get(id)
+      if (node) this.remove(id, node)
+      this.changed = true
+    }
+    // Many at once is another game, and not something that was built.
+    if (this.animated && news.length <= 3) news.forEach((id) => this.celebrate(id))
+    this.showWater(tiles, lines)
+    this.showReach(lines)
+  }
+
+  private remove(id: string, node: Node) {
+    for (const part of [node.base, node.things, node.overlay]) part.destroy({ children: true })
+    this.nodes.delete(id)
+  }
+
+  private add(tile: MapTile, key: string, about: string, chosen: boolean, lines: MapLines) {
+    const part = (layer: Container) => {
+      const found = new Container({ x: tile.x, y: tile.y, zIndex: tile.r * 10_000 + tile.x })
+      layer.addChild(found)
+      return found
+    }
+    const [base, things, overlay] = [part(this.bases), part(this.things), part(this.overlay)]
+    const color = tint(brightness(tile, chosen))
+    const picture = (url: string) => {
+      const sprite = new Sprite({ texture: Texture.from(url), tint: color })
+      sprite.setSize(FRAME_ON_TILE.width, FRAME_ON_TILE.height)
+      sprite.position.set(FRAME_ON_TILE.x, FRAME_ON_TILE.y)
+      return sprite
+    }
+    const flat = (path: string, width: number, stroke: number) => {
+      const line = new Graphics().path(new GraphicsPath(path))
+      line.stroke({ width, color: stroke, cap: "round", join: "round" })
+      line.scale.y = lines.squash
+      return line
+    }
+    let top: Container | null = null
+    if (tile.images) {
+      base.addChild(picture(tile.images.base))
+      tile.images.things.forEach((url, layer) => {
+        if (layer === 0) return things.addChild(picture(url))
+        top = new Container({ scale: BUILDING_SIZE })
+        top.addChild(picture(url))
+        return things.addChild(top)
+      })
+    } else {
+      const ground = new Graphics().poly(numbers(lines.shape)).fill(color)
+      ground.scale.y = lines.squash
+      base.addChild(ground)
+    }
+    if (tile.border) things.addChildAt(flat(tile.border, 3.5, 0x6cc4ff), 0)
+    if (chosen) things.addChildAt(flat(closed(lines.outline), 3, 0xffe3a8), 0)
+    if (tile.wanted) {
+      const mark = flat(closed(lines.outline), 2.5, 0xffc46b)
+      mark.label = "wanted"
+      overlay.addChild(mark)
+    }
+    if (tile.state === "claimable") {
+      const plus = new Graphics().circle(0, 0, 7).fill({ color: 0x15181c, alpha: 0.8 })
+      plus.stroke({ width: 1.2, color: 0xffc46b })
+      plus.moveTo(-3.5, 0).lineTo(3.5, 0).moveTo(0, -3.5).lineTo(0, 3.5)
+      plus.stroke({ width: 1.8, color: 0xffc46b, cap: "round" })
+      overlay.addChild(plus)
+    }
+    tile.lines.forEach((line, index) => {
+      const text = new Text({
+        text: `${line}`,
+        // Sharp up to a zoom of about 3.
+        resolution: 4,
+        anchor: { x: 0.5, y: 0.8 },
+        style: {
+          fill: "#ffffff",
+          fontFamily: "system-ui, sans-serif",
+          fontSize: 10.5,
+          stroke: { color: "#000000", alpha: 0.6, width: 3, join: "round" },
+        },
+      })
+      text.y = (tile.images ? 14 : -5) + 12 * index
+      overlay.addChild(text)
+    })
+    this.nodes.set(tile.id, { key, building: about, base, things, overlay, top })
+  }
+
+  private showWater(tiles: MapTile[], lines: MapLines) {
+    const light = (tile: MapTile) => brightness(tile, tile.id === lines.selected)
+    const wet = tiles.filter((tile) => tile.images && WATER.has(tile.terrain))
+    const key = JSON.stringify([wet.map((tile) => [tile.id, light(tile)]), tiles.length])
+    if (key === this.waterKey) return
+    this.waterKey = key
+    for (const child of this.water.removeChildren()) child.destroy()
+    const at = new Map(tiles.map((tile) => [tile.id, tile]))
+    const corners = pairs(numbers(lines.shape))
+    for (const tile of wet) {
+      const red = Math.round(255 * light(tile)) << 16
+      const hex = new Graphics().poly(numbers(lines.shape)).fill(red)
+      // Land next to it, in rings that get narrower and stronger.
+      const [q = 0, r = 0] = tile.id.split(",").map(Number)
+      const shores = NEIGHBOURS.flatMap(([dq, dr], side) => {
+        const other = at.get(`${q + dq},${r + dr}`)
+        return other && !WATER.has(other.terrain) ? [side] : []
+      })
+      const mask = new Graphics().poly(numbers(lines.shape)).fill(0xffffff)
+      const shore = new Container()
+      for (let ring = 1; ring <= 10 && shores.length > 0; ring++) {
+        const line = new Graphics()
+        for (const side of shores) {
+          const [from, to] = [corners[side], corners[(side + 1) % 6]]
+          if (from && to) line.moveTo(...from).lineTo(...to)
+        }
+        const green = Math.round(25.5 * ring) << 8
+        line.stroke({ width: 40 - 3.6 * ring, color: red | green, cap: "round" })
+        shore.addChild(line)
+      }
+      const part = new Container({ x: tile.x, y: tile.y })
+      part.scale.y = lines.squash
+      part.addChild(hex)
+      if (shores.length > 0) {
+        shore.mask = mask
+        part.addChild(mask, shore)
+      }
+      this.water.addChild(part)
+    }
+    this.changed = true
+  }
+
+  private showReach({ reach, nextReach, squash }: MapLines) {
+    const key = `${reach}|${nextReach}|${squash}`
+    if (key === this.linesKey) return
+    this.linesKey = key
+    // They go on top of all pictures.
+    for (const child of this.overlay.children.filter((child) => child.label === "reach")) {
+      child.destroy()
+    }
+    for (const [path, color] of [[nextReach, 0x7ddc6a], [reach, 0xff5c50]] as const) {
+      if (path === null) continue
+      const line = new Graphics({ label: "reach" }).path(new GraphicsPath(path))
+      line.stroke({ width: 3, color, cap: "round" })
+      line.scale.y = squash
+      this.overlay.addChildAt(line, 0)
+    }
+    this.changed = true
+  }
+
+  private start(step: Moving) {
+    this.moving.push({ from: this.time, step })
+  }
+
+  /** Something was built or upgraded here. */
+  private celebrate(id: string) {
+    const node = this.nodes.get(id)
+    const tile = this.tiles.find((tile) => tile.id === id)
+    if (!node || !tile) return
+    const { top } = node
+    this.start((age) => {
+      if (!top || top.destroyed) return false
+      const left = Math.max(0, 1 - age / 0.5)
+      top.scale.set(BUILDING_SIZE * (1 + 0.18 * left * Math.sin(age * 16)))
+      return left > 0
+    })
+    const big = id === "0,0"
+    const ring = new Graphics().circle(0, 0, SIZE)
+    ring.stroke({ width: big ? 5 : 3, color: big ? 0xffe3a8 : 0xffffff })
+    ring.position.set(tile.x, tile.y)
+    this.effects.addChild(ring)
+    const time = big ? 1.4 : 0.6
+    this.start((age) => {
+      const done = age / time
+      const size = (big ? 7 : 1.3) * Math.sqrt(done)
+      ring.scale.set(size, size * 0.8)
+      ring.alpha = 0.7 * (1 - done)
+      if (done < 1) return true
+      ring.destroy()
+      return false
+    })
+    for (let index = 0; index < (big ? 24 : 10); index++) {
+      const angle = Math.random() * 2 * Math.PI
+      this.puff(tile.x, tile.y, Math.cos(angle) * 30, Math.sin(angle) * 20, 0.8, 0xe8dcc0, 0.5)
+    }
+  }
+
+  private puff(x: number, y: number, dx: number, dy: number, time: number, color: number, alpha: number) {
+    const sprite = new Sprite({ texture: this.spot, tint: color, anchor: 0.5, alpha: 0 })
+    this.effects.addChild(sprite)
+    this.start((age) => {
+      const done = age / time
+      if (done >= 1) {
+        sprite.destroy()
+        return false
+      }
+      sprite.position.set(x + dx * age, y + dy * age)
+      sprite.scale.set(0.12 + 0.3 * done)
+      sprite.alpha = alpha * Math.min(1, done * 6) * (1 - done)
+      return true
+    })
+  }
+
+  private smoke() {
+    for (const tile of this.tiles) {
+      const from = CHIMNEYS[tile.id === "0,0" ? "core" : (tile.building?.building ?? "")]
+      if (!from || !tile.images) continue
+      const [x, y] = [tile.x + from[0] + Math.random() * 3, tile.y + from[1]]
+      this.puff(x, y, 5 + Math.random() * 4, -11 - Math.random() * 4, 3.2, 0xd9dde2, 0.5)
+    }
+  }
+
+  private sparkle() {
+    const places = this.tiles.filter((tile) => tile.images && SPARKLING.has(tile.terrain) && !tile.building)
+    const tile = places[Math.floor(Math.random() * places.length)]
+    if (!tile) return
+    const color = tile.terrain === "ruins" ? 0x9fe8ff : 0xffe08a
+    const star = new Graphics()
+    star.star(0, 0, 4, 6, 1.2).fill(color)
+    star.blendMode = "add"
+    star.position.set(tile.x + (Math.random() - 0.5) * 36, tile.y - 6 + (Math.random() - 0.5) * 22)
+    this.effects.addChild(star)
+    this.start((age) => {
+      if (age >= 1) {
+        star.destroy()
+        return false
+      }
+      star.scale.set(Math.sin(age * Math.PI))
+      star.rotation = age
+      return true
+    })
+  }
+
+  private birds() {
+    const edge = Math.max(...this.tiles.map((tile) => Math.abs(tile.x)), 200) + 80
+    const height = (Math.random() - 0.5) * edge
+    const flock = new Container()
+    const birds = [[0, 0], [-12, -7], [-13, 8], [-25, -13]].map(([x = 0, y = 0]) => {
+      const bird = new Graphics()
+      bird.moveTo(-5, -3).quadraticCurveTo(-2, -4, 0, 0).quadraticCurveTo(2, -4, 5, -3)
+      bird.stroke({ width: 1.4, color: 0xf2f5f7, cap: "round" })
+      bird.position.set(x, y)
+      return bird
+    })
+    flock.addChild(...birds)
+    this.effects.addChild(flock)
+    this.start((age) => {
+      const x = -edge + age * 38
+      if (x > edge) {
+        flock.destroy({ children: true })
+        return false
+      }
+      flock.position.set(x, height - x * 0.25)
+      birds.forEach((bird, index) => (bird.scale.y = Math.sin(age * 9 + index * 1.7)))
+      return true
+    })
+  }
+
+  private drift() {
+    const far = Math.max(...this.tiles.map((tile) => Math.abs(tile.x)), 200) + 320
+    this.clouds.children.forEach((cloud, index) => {
+      const from = index * 0.37 * 2 * far + this.time * (7 + index)
+      cloud.x = (from % (2 * far)) - far
+      cloud.y = Math.sin(index * 2.4) * far * 0.45 + cloud.x * 0.15
+    })
+  }
+
+  private tick() {
+    if (!this.visible) return
+    if (this.animated) {
+      // A tab that was in the background doesn't catch up.
+      this.time += Math.min(this.app.ticker.deltaMS, 100) / 1000
+      this.uniforms.uniforms.uTime = this.time
+      this.drift()
+      if (this.time > this.nextPuff) {
+        this.smoke()
+        this.nextPuff = this.time + 0.45
+      }
+      if (this.time > this.nextSparkle) {
+        this.sparkle()
+        this.nextSparkle = this.time + 0.35
+      }
+      if (this.time > this.nextBirds) {
+        this.birds()
+        this.nextBirds = this.time + 30
+      }
+      this.moving = this.moving.filter(({ from, step }) => step(this.time - from))
+      for (const node of this.nodes.values()) {
+        const mark = node.overlay.getChildByLabel("wanted")
+        if (mark) mark.alpha = 0.65 + 0.35 * Math.sin(this.time * 4)
+      }
+    } else if (!this.changed) {
+      return
+    }
+    this.changed = false
+    this.app.render()
+  }
+}
+
+// In the order of the sides of a tile, as in mapTiles.ts.
+const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const
+const numbers = (points: string) => points.split(/[ ,]/).map(Number)
+const pairs = (list: number[]) =>
+  Array.from({ length: list.length / 2 }, (_, i): [number, number] => [list[2 * i] ?? 0, list[2 * i + 1] ?? 0])
+const closed = (points: string) => `M${points.split(" ").join("L")}Z`

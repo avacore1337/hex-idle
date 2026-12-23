@@ -111,6 +111,34 @@ p {
   cursor: grabbing;
 }
 
+.canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.canvas.over-tile,
+.over-tile .canvas {
+  cursor: pointer;
+}
+
+.canvas.dragging,
+.dragging .canvas {
+  cursor: grabbing;
+}
+
+.canvas canvas {
+  display: block;
+}
+
+.fps {
+  align-self: center;
+  color: #8b949e;
+  font-size: 12px;
+}
+
 .camera {
   position: absolute;
   left: 12px;

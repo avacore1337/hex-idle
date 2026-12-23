@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { defineAsyncComponent, ref, watch } from "vue"
 import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
 import HexMap from "./HexMap.vue"
@@ -8,7 +8,10 @@ import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
-import { dispatch, elsewhere, message, tutorial, view, visiting } from "./game"
+import { dispatch, drawWithPixi, elsewhere, message, tutorial, view, visiting } from "./game"
+
+// Only loaded when it is used, because Pixi is large.
+const PixiMap = defineAsyncComponent(() => import("./PixiMap.vue"))
 
 const reload = () => location.reload()
 
@@ -25,7 +28,8 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
   </section>
   <main v-else :class="{ 'without-dev': !showDev }">
     <div class="stage">
-      <HexMap />
+      <PixiMap v-if="drawWithPixi" />
+      <HexMap v-else />
       <ShrineView v-if="view.ended || visiting" />
       <TutorialCard />
     </div>

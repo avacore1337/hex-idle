@@ -1,6 +1,6 @@
 // The running game and its clock. All rules live in the core; this only turns
 // real time into ticks and passes actions on.
-import { computed, ref, shallowRef } from "vue"
+import { computed, ref, shallowRef, watch } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
 import {
   RESOURCES,
@@ -28,6 +28,19 @@ export const speeds = [0, 1, 10, 100, 1000]
 export const speed = ref(1)
 export const freePurchases = ref(false)
 export const showPictures = ref(true)
+/** A choice that stays after a reload. */
+function remembered(key: string, start: boolean) {
+  const stored = localStorage.getItem(key)
+  const choice = ref(stored === null ? start : stored === "yes")
+  watch(choice, (value) => localStorage.setItem(key, value ? "yes" : "no"))
+  return choice
+}
+/** The trial with Pixi. */
+export const drawWithPixi = remembered("hex-idle-pixi", false)
+export const mapEffects = remembered(
+  "hex-idle-map-effects",
+  !matchMedia("(prefers-reduced-motion: reduce)").matches,
+)
 export const selected = ref("0,0")
 export const message = ref("")
 /** Whether the mouse is on the core's upgrade, so the map shows what it opens up. */
