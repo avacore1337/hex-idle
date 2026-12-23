@@ -120,6 +120,8 @@ pub struct EndedRun {
 pub struct Log {
     pub events: Vec<Event>,
     pub samples: Vec<Sample>,
+    /// The map of each run.
+    pub maps: Vec<String>,
     /// Runs that ended by setting sail. The last run may not be among them.
     pub sailed: Vec<EndedRun>,
     /// Purchases at each visit of a player who isn't always there.
@@ -205,6 +207,7 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         done: false,
         log: Log::default(),
     };
+    bot.log.maps.push(bot.game.map_id().to_owned());
     bot.sample();
     match (plan.style, plan.presence) {
         (Style::Careless { .. }, _) => bot.play_carelessly(),
@@ -463,6 +466,7 @@ impl Bot<'_> {
             }
         }
         let map = self.next_map();
+        self.log.maps.push(map.clone());
         self.game
             .dispatch(Action::StartRun { map })
             .expect(possible);
@@ -530,11 +534,11 @@ impl Bot<'_> {
             self.game.check(&Action::StartRun { map }).is_ok()
         };
         let upgrades = self.data.upgrades.values();
-        let new = upgrades.filter_map(|upgrade| match &upgrade.effect {
+        let mut new = upgrades.filter_map(|upgrade| match &upgrade.effect {
             Effect::Map(map) => Some(map),
             _ => None,
         });
-        new.filter(open).next_back().cloned().unwrap_or(here)
+        new.rfind(open).cloned().unwrap_or(here)
     }
 
     fn note_stuck(&mut self) {
@@ -710,8 +714,7 @@ impl Options {
             // that you can't reach otherwise.
             let way = path(data, view, tile, false).or_else(|| {
                 bridge.as_ref()?;
-                let way = path(data, view, tile, true);
-                way.filter(|way| way.iter().filter(|t| is_water(t)).count() == 1)
+                path(data, view, tile, true)
             });
             let (Some(preview), Some(path)) = (game.preview(&claim), way) else {
                 continue;
@@ -774,12 +777,13 @@ fn bridge(data: &GameData, view: &Diff, fits: &Fits) -> Option<String> {
 }
 
 /// The land to claim to own `goal`, nearest to yours first. `None` if there is
-/// no way, as far as the player can see. With `over_water`, that can also be
-/// river, for a bridge.
+/// no way, as far as the player can see. With `over_water`, one of them
+/// can be river, for a bridge.
 fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec<Hex>> {
     let can_stand = |info: &TileView| {
         let mut bridges = data.buildings.values().filter(|b| b.bridge);
-        bridges.any(|b| b.terrain.contains(&info.terrain))
+        // A harbour may be in the way.
+        info.building.is_none() && bridges.any(|b| b.terrain.contains(&info.terrain))
     };
     let is_bridge = |info: &TileView| {
         let placed = info.building.as_ref();
@@ -788,12 +792,16 @@ fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec
     if view.tiles[&goal].owned {
         return Some(Vec::new());
     }
-    let mut came_from: BTreeMap<Hex, Hex> = BTreeMap::new();
-    let mut seen = BTreeSet::from([goal]);
-    let mut edge = vec![goal];
+    // Each place is a tile, and whether the way from there to the goal already
+    // uses the bridge.
+    let start = (goal, false);
+    let mut came_from: BTreeMap<(Hex, bool), (Hex, bool)> = BTreeMap::new();
+    let mut seen = BTreeSet::from([start]);
+    let mut edge = vec![start];
     while !edge.is_empty() {
         let mut next = Vec::new();
-        for tile in edge {
+        for place in edge {
+            let (tile, crossed) = place;
             if tile.distance(Hex::CENTRE) > view.core.claim_distance {
                 continue;
             }
@@ -803,15 +811,19 @@ fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec
                 };
                 if info.owned || is_bridge(info) {
                     let mut path = vec![tile];
-                    while let Some(&step) = came_from.get(path.last()?) {
-                        path.push(step);
+                    let mut place = place;
+                    while let Some(&step) = came_from.get(&place) {
+                        path.push(step.0);
+                        place = step;
                     }
                     return Some(path);
                 }
-                let open = !data.terrain[&info.terrain].blocked || over_water && can_stand(info);
-                if open && seen.insert(neighbour) {
-                    came_from.insert(neighbour, tile);
-                    next.push(neighbour);
+                let water = data.terrain[&info.terrain].blocked;
+                let open = !water || over_water && !crossed && can_stand(info);
+                let other = (neighbour, crossed || water);
+                if open && seen.insert(other) {
+                    came_from.insert(other, place);
+                    next.push(other);
                 }
             }
         }

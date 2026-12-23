@@ -10,17 +10,17 @@ The players look in once a minute in the first three runs, and every 30 minutes 
 
 | Run | Starts after | Takes | Relics | New at the shrine before it | New during it |
 |---|---|---|---|---|---|
-| 1 | 0h 00m | 1h 44m | 6 |  | **Quarry**, **Lumberjack**, **Farm**, **Warehouse**, **Mine**, **ruins 3 tiles away**, **Harbour**, **ruins 4 tiles away**, **core level 3** |
+| 1 | 0h 00m | 1h 44m | 6 |  | **Quarry**, **Lumberjack**, **Farm**, **Warehouse**, **Mine**, **ruins 3 tiles away (Home island)**, **Harbour**, **ruins 4 tiles away (Home island)**, **core level 3** |
 | 2 | 1h 44m | 0h 55m | 6 | Blessing, Volunteers, **Village churches**, Better ploughs |  |
-| 3 | 2h 39m | 4h 47m | 23 | **Windmill**, **Tavern**, Farmhands, Stronger picks | **Windmill**, **Tavern**, **ruins 5 tiles away**, **Church**, **core level 5** |
+| 3 | 2h 39m | 4h 47m | 23 | **Windmill**, **Tavern**, Farmhands, Stronger picks | **Windmill**, **Tavern**, **ruins 5 tiles away (Home island)**, **Church**, **core level 5** |
 | 4 | 7h 26m | 14h 31m | 48 | **Smelter**, **Cleared meadows**, Pit props, **Mountain mines**, Better chisels, **Mason's yard**, **Mountain quarries**, Stonemasons, **Field stones**, Taller shelves, Carpenters, **Hillside stores** | **Smelter**, **Mason's yard** |
 | 5 | 21h 57m | 3h 00m | 14 | Castle cellars, Sharper axes, **Lumber mill**, Apprentices, **Tree planting**, Supplies, **Bridge**, **Town hall**, Land rights, Toothed saws, Bellows, Wider sails, Lookouts, **Watchtower**, Choirs | **Town hall**, **Lumber mill** |
 | 6 | 1d 00h | 3h 00m | 14 |  |  |
-| 7 | 1d 03h | 7h 00m | 39 | Surveyors | **Bridge**, **ruins 6 tiles away** |
+| 7 | 1d 03h | 7h 00m | 39 | Surveyors | **Bridge**, **ruins 6 tiles away (Home island)** |
 | 8 | 1d 10h | 5h 00m | 38 |  |  |
 | 9 | 1d 15h | 5h 30m | 39 |  |  |
 | 10 | 1d 21h | 6h 30m | 49 | Old foundations, Full holds, Crop rotation, **Terraces** |  |
-| 11 | 2d 03h | 6h 30m | 39 | **Sea chart**, **Watermill** | **Gold mine**, **Watermill** |
+| 11 | 2d 03h | 6h 30m | 39 | **Sea chart**, **Watermill** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **ruins 5 tiles away (The coast)**, **Watermill**, **ruins 6 tiles away (The coast)** |
 | 12 | 2d 10h | 6h 30m | 49 | Gold pans, **Fishing docks**, Miners' lanterns, **Mountain forges**, Iron wedges, **Gravel pits** |  |
 | 13 | 2d 16h | 7h 30m | 56 | **Mossy boulders**, Sorted stacks, **Forest caches**, **Market**, Seasoned foresters, **Hedgerows**, **Slope sawmills** | **Fishing docks** |
 | 14 | 3d 00h | 12h 00m | 94 | Honest scales, Castle vaults |  |
@@ -35,17 +35,17 @@ Never bought in this time: Abbeys, Cathedrals, Farmers' guild, Grand vaults, Gia
 
 | Run | Starts after | Takes | Relics | New at the shrine before it | New during it |
 |---|---|---|---|---|---|
-| 1 | 0h 00m | 1h 44m | 6 |  | **Quarry**, **Lumberjack**, **Farm**, **Warehouse**, **Mine**, **ruins 3 tiles away**, **Harbour**, **ruins 4 tiles away**, **core level 3** |
+| 1 | 0h 00m | 1h 44m | 6 |  | **Quarry**, **Lumberjack**, **Farm**, **Warehouse**, **Mine**, **ruins 3 tiles away (Home island)**, **Harbour**, **ruins 4 tiles away (Home island)**, **core level 3** |
 | 2 | 1h 44m | 0h 55m | 6 | Blessing, Volunteers, **Village churches**, Better ploughs |  |
-| 3 | 2h 39m | 4h 47m | 23 | **Windmill**, **Tavern**, Farmhands, Stronger picks | **Windmill**, **Tavern**, **ruins 5 tiles away**, **Church**, **core level 5** |
+| 3 | 2h 39m | 4h 47m | 23 | **Windmill**, **Tavern**, Farmhands, Stronger picks | **Windmill**, **Tavern**, **ruins 5 tiles away (Home island)**, **Church**, **core level 5** |
 | 4 | 7h 26m | 14h 31m | 48 | **Smelter**, **Cleared meadows**, Pit props, **Mountain mines**, Better chisels, **Mason's yard**, **Mountain quarries**, Stonemasons, **Field stones**, Taller shelves, Carpenters, **Hillside stores** | **Smelter**, **Mason's yard** |
 | 5 | 21h 57m | 3h 00m | 14 | Castle cellars, Sharper axes, **Lumber mill**, Apprentices, **Tree planting**, Supplies, **Bridge**, **Town hall**, Land rights, Toothed saws, Bellows, Wider sails, Lookouts, **Watchtower**, Choirs | **Town hall**, **Lumber mill** |
 | 6 | 1d 00h | 3h 00m | 14 |  |  |
-| 7 | 1d 03h | 7h 00m | 39 | Surveyors | **Bridge**, **ruins 6 tiles away** |
+| 7 | 1d 03h | 7h 00m | 39 | Surveyors | **Bridge**, **ruins 6 tiles away (Home island)** |
 | 8 | 1d 10h | 5h 00m | 38 |  |  |
 | 9 | 1d 15h | 5h 30m | 39 |  |  |
 | 10 | 1d 21h | 6h 00m | 39 | Old foundations, Full holds |  |
-| 11 | 2d 03h | 6h 30m | 40 | **Sea chart**, Crop rotation, **Terraces** | **Gold mine** |
+| 11 | 2d 03h | 6h 30m | 40 | **Sea chart**, Crop rotation, **Terraces** | **ruins 3 tiles away (The coast)**, **ruins 4 tiles away (The coast)**, **Gold mine**, **ruins 5 tiles away (The coast)**, **ruins 6 tiles away (The coast)** |
 | 12 | 2d 09h | 6h 00m | 39 | **Watermill**, Gold pans, **Fishing docks**, Miners' lanterns, **Mountain forges**, Iron wedges | **Fishing docks** |
 | 13 | 2d 15h | 7h 30m | 56 | **Gravel pits**, **Mossy boulders**, Sorted stacks, **Forest caches**, **Market**, Seasoned foresters |  |
 | 14 | 2d 23h | 15h 00m | 116 | **Hedgerows**, **Slope sawmills**, Honest scales, Castle vaults | **Watermill** |

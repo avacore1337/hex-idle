@@ -92,7 +92,7 @@ fn player(data: &GameData, log: &Log, out: &mut String) {
     let _ = writeln!(out, "\nNever bought in this time: {}.", never.join(", "));
 }
 
-fn events<'a>(log: &'a Log, run: u32) -> impl Iterator<Item = &'a Event> {
+fn events(log: &Log, run: u32) -> impl Iterator<Item = &Event> {
     log.events.iter().filter(move |event| event.run == run)
 }
 
@@ -125,7 +125,10 @@ fn during(
         let name = match event.action {
             "build" => data.buildings[&event.what].name.clone(),
             "claim_ruins" => {
-                format!("ruins {} tiles away", distance(&event.tile))
+                let map = &log.maps[run as usize - 1];
+                let place = data.maps[map].name.as_ref().unwrap_or(map);
+                let far = distance(&event.tile);
+                format!("ruins {far} tiles away ({place})")
             }
             _ => continue,
         };
