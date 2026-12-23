@@ -30,7 +30,7 @@ onMounted(async () => {
     drawWithPixi.value = false
   }
 })
-const counter = setInterval(() => (fps.value = Math.round(map.value?.fps ?? 0)), 1000)
+const counter = setInterval(() => (fps.value = map.value?.countDrawn() ?? 0), 1000)
 onUnmounted(() => {
   gone = true
   clearInterval(counter)

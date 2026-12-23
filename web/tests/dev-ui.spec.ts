@@ -860,8 +860,18 @@ test("the map can be drawn with Pixi", async ({ page }) => {
   await map.click({ position: { x: middle.x + wide / 2, y: middle.y - 61 } })
   await expect(page.locator(".side")).toContainText("1,-1")
 
-  // The choice stays, and the effects can be turned off.
+  // It fills the space that hiding the menu leaves.
+  const width = () => map.locator("canvas").evaluate((canvas) => canvas.clientWidth)
+  const before = await width()
+  await button(page, "Hide dev menu").click()
+  await expect.poll(width).toBeGreaterThan(before)
+  await button(page, "Show dev menu").click()
+  await expect.poll(width).toBe(before)
+
+  // Without effects it only draws when something changes.
+  await button(page, "Pause").click()
   await page.getByLabel("Effects").uncheck()
+  await expect(page.locator(".fps")).toHaveText("0 fps")
   await page.reload()
   await expect(map).toBeVisible()
   await expect(page.getByLabel("Effects")).not.toBeChecked()

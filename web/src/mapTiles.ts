@@ -111,6 +111,7 @@ export const tiles = computed(() =>
         y: 1.5 * SIZE * r * squash.value,
         state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
+        level,
         opening: opening.value.has(id),
         wanted: wanted.value.has(id),
         border: tile.owned ? border(q, r) : "",

@@ -89,6 +89,20 @@ const tint = (light: number) => {
   return (red << 16) | (red << 8) | blue
 }
 
+const colors = new Map<string, string>()
+/** From style.css, so that both maps use the same. */
+function terrainColor(terrain: string): string {
+  const known = colors.get(terrain)
+  if (known) return known
+  const probe = document.createElementNS("http://www.w3.org/2000/svg", "polygon")
+  probe.setAttribute("class", `ground ${terrain}`)
+  document.body.append(probe)
+  const color = getComputedStyle(probe).fill
+  probe.remove()
+  colors.set(terrain, color)
+  return color
+}
+
 /** A soft round spot, for smoke, sparkles and the shadows of clouds. */
 function spot(): Texture {
   const canvas = document.createElement("canvas")
@@ -107,7 +121,8 @@ function spot(): Texture {
 
 interface Node {
   key: string
-  building: string
+  /** Of what was built here. */
+  level: number
   base: Container
   things: Container
   overlay: Container
@@ -150,6 +165,7 @@ export class PixiMap {
   private waterKey = ""
   private linesKey = ""
   private time = 0
+  private drawn = 0
   private nextPuff = 0
   private nextSparkle = 0
   private nextBirds = 6
@@ -162,8 +178,10 @@ export class PixiMap {
     const map = new PixiMap()
     const { app } = map
     await app.init({
-      preference: "webgl",
-      resizeTo: parent,
+      // Nothing else, because the water needs it.
+      preference: ["webgl"],
+      width: Math.max(1, parent.clientWidth),
+      height: Math.max(1, parent.clientHeight),
       backgroundAlpha: 0,
       antialias: true,
       autoDensity: true,
@@ -204,10 +222,11 @@ export class PixiMap {
       }
       this.clouds.addChild(cloud)
     }
+    // Pixi would draw every time. Here `tick` decides.
+    this.app.ticker.remove(this.app.render, this.app)
     this.app.ticker.maxFPS = 60
     this.app.ticker.add(() => this.tick())
     this.app.ticker.start()
-    this.app.renderer.on("resize", () => (this.changed = true))
   }
 
   destroy() {
@@ -215,9 +234,11 @@ export class PixiMap {
     this.spot.destroy(true)
   }
 
-  /** How many pictures per second the page can show. */
-  get fps() {
-    return this.app.ticker.FPS
+  /** How many pictures were drawn since the last time this was asked. */
+  countDrawn(): number {
+    const { drawn } = this
+    this.drawn = 0
+    return drawn
   }
 
   animate(on: boolean) {
@@ -237,29 +258,39 @@ export class PixiMap {
   }
 
   look(x: number, y: number, zoom: number, width: number, height: number) {
+    const { screen } = this.app
+    const resized = width > 1 && (screen.width !== width || screen.height !== height)
+    if (resized) this.app.renderer.resize(width, height)
     this.world.scale.set(zoom)
     this.world.position.set(width / 2 - x * zoom, height / 2 - y * zoom)
     this.uniforms.uniforms.uOrigin = new Float32Array([this.world.x, this.world.y])
     this.uniforms.uniforms.uZoom = zoom
     this.changed = true
+    // A new size empties the picture, so don't wait.
+    if (resized && this.visible) this.draw()
   }
 
   show(tiles: MapTile[], lines: MapLines) {
     this.tiles = tiles
     const left = new Set(this.nodes.keys())
     const news: string[] = []
+    let lost = false
     for (const tile of tiles) {
       left.delete(tile.id)
       const before = this.nodes.get(tile.id)
       const chosen = tile.id === lines.selected
-      const { state, opening, wanted, border, images, building } = tile
+      const { state, opening, wanted, border, images } = tile
       const key = JSON.stringify([state, opening, wanted, border, images, tile.lines, chosen, lines.squash])
       if (before?.key === key) continue
-      const about = tile.id === "0,0" ? `core ${tile.lines[0]}` : building ? `${building.building} ${building.level}` : ""
+      const level = tile.level ?? 0
       if (before) this.remove(tile.id, before)
-      this.add(tile, key, about, chosen, lines)
-      if (before && about && before.building !== about) news.push(tile.id)
+      this.add(tile, key, chosen, lines)
       this.changed = true
+      const node = this.nodes.get(tile.id)
+      if (node) Object.assign(node, { level })
+      if (!before) continue
+      if (level < before.level) lost = true
+      else if (level > before.level) news.push(tile.id)
     }
     for (const id of left) {
       const node = this.nodes.get(id)
@@ -267,7 +298,7 @@ export class PixiMap {
       this.changed = true
     }
     // Many at once is another game, and not something that was built.
-    if (this.animated && news.length <= 3) news.forEach((id) => this.celebrate(id))
+    if (this.animated && !lost && news.length <= 3) news.forEach((id) => this.celebrate(id))
     this.showWater(tiles, lines)
     this.showReach(lines)
   }
@@ -277,7 +308,7 @@ export class PixiMap {
     this.nodes.delete(id)
   }
 
-  private add(tile: MapTile, key: string, about: string, chosen: boolean, lines: MapLines) {
+  private add(tile: MapTile, key: string, chosen: boolean, lines: MapLines) {
     const part = (layer: Container) => {
       const found = new Container({ x: tile.x, y: tile.y, zIndex: tile.r * 10_000 + tile.x })
       layer.addChild(found)
@@ -307,7 +338,9 @@ export class PixiMap {
         return things.addChild(top)
       })
     } else {
-      const ground = new Graphics().poly(numbers(lines.shape)).fill(color)
+      const ground = new Graphics().poly(numbers(lines.shape)).fill(terrainColor(tile.terrain))
+      ground.stroke({ width: 1, color: 0x000000, alpha: 0.3 })
+      ground.tint = color
       ground.scale.y = lines.squash
       base.addChild(ground)
     }
@@ -341,7 +374,7 @@ export class PixiMap {
       text.y = (tile.images ? 14 : -5) + 12 * index
       overlay.addChild(text)
     })
-    this.nodes.set(tile.id, { key, building: about, base, things, overlay, top })
+    this.nodes.set(tile.id, { key, level: 0, base, things, overlay, top })
   }
 
   private showWater(tiles: MapTile[], lines: MapLines) {
@@ -548,7 +581,12 @@ export class PixiMap {
     } else if (!this.changed) {
       return
     }
+    this.draw()
+  }
+
+  private draw() {
     this.changed = false
+    this.drawn++
     this.app.render()
   }
 }
