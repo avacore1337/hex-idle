@@ -89,6 +89,15 @@ test("the plus buys land at once, and the rest of a tile only selects it", async
   await expect(button(page, "Claim")).toBeVisible()
   await page.mouse.move(middle.x + 2, middle.y)
   await expect(price).toContainText("timber")
+  // The price shows up also when you can afford it while the mouse is still.
+  await page.evaluate(() => {
+    const press = (name: string) =>
+      [...document.querySelectorAll("button")].find((it) => it.textContent?.trim() === name)?.click()
+    press("0× cap")
+    setTimeout(() => press("1× cap"), 500)
+  })
+  await expect(price).toHaveCount(0)
+  await expect(price).toContainText("timber")
   await page.mouse.click(middle.x + 2, middle.y)
   await expect(tile(page, "-1,1")).toHaveClass(/owned/)
   await expect(price).toHaveCount(0)

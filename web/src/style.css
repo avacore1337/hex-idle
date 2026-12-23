@@ -206,7 +206,6 @@ p {
   border: 1px solid #ffc46b;
   border-radius: 6px;
   background: #15181cf2;
-  translate: 14px 14px;
   pointer-events: none;
 }
 
@@ -971,6 +970,13 @@ button.danger {
   border-color: #d9534a;
   background: #a8322b;
   color: #fff;
+}
+
+/* Away from the other buttons, so that a double click on one can't hit it when
+   a line above disappears. */
+.tile-panel button.danger {
+  grid-column: 2;
+  justify-self: end;
 }
 
 button.danger:hover:enabled {

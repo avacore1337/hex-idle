@@ -7,47 +7,67 @@ import type { Camera } from "./camera"
 // A bit more than the circle, in the units of the map.
 const NEAR = 11
 
-export function usePlus(camera: Camera, area: () => Element | null | undefined) {
-  const under = ref<string | null>(null)
+export function usePlus(
+  camera: Camera,
+  size: { width: number; height: number },
+  area: () => Element | null | undefined,
+) {
   const mouse = reactive({ x: 0, y: 0 })
   // A click doesn't say this in every browser.
   let isMouse = true
+  const hovering = ref(false)
 
-  function find(event: MouseEvent): string | null {
-    const box = area()?.getBoundingClientRect()
-    if (!box) return null
-    Object.assign(mouse, { x: event.clientX - box.left, y: event.clientY - box.top })
-    const x = (mouse.x - box.width / 2) / camera.zoom + camera.x
-    const y = (mouse.y - box.height / 2) / camera.zoom + camera.y
+  /** The plus at the mouse or finger. It also changes while the mouse is
+   * still, when you can suddenly afford the land under it. */
+  const under = computed(() => {
+    const x = (mouse.x - size.width / 2) / camera.zoom + camera.x
+    const y = (mouse.y - size.height / 2) / camera.zoom + camera.y
     const near = tiles.value.find(
       (tile) => tile.state === "claimable" && Math.hypot(tile.x - x, tile.y - y) < NEAR,
     )
     return near?.id ?? null
+  })
+
+  function moveTo(event: MouseEvent) {
+    const box = area()?.getBoundingClientRect()
+    if (box) Object.assign(mouse, { x: event.clientX - box.left, y: event.clientY - box.top })
   }
 
   /** Also for a finger that comes down, which never hovers. */
   function hoverPlus(event: PointerEvent) {
     isMouse = event.pointerType === "mouse"
-    under.value = isMouse ? find(event) : null
+    hovering.value = isMouse
+    moveTo(event)
   }
-  const leavePlus = () => (under.value = null)
+  const leavePlus = () => (hovering.value = false)
 
   /** Whether the click was on a plus. A finger can't see the price first, so
    * it selects, and only buys what is already selected. */
   function clickPlus(event: MouseEvent): boolean {
-    const tile = find(event)
+    moveTo(event)
+    const tile = under.value
     if (!tile || (!isMouse && tile !== selected.value)) return false
     selected.value = tile
     dispatch({ type: "claim", tile })
-    under.value = null
     return true
   }
 
   const price = computed(() => {
     // Every action replaces this, and only actions change the price.
     void shrine.value
-    const claimable = tiles.value.some(({ id, state }) => id === under.value && state === "claimable")
-    return under.value && claimable ? (preview({ type: "claim", tile: under.value })?.cost ?? null) : null
+    return hovering.value && under.value
+      ? (preview({ type: "claim", tile: under.value })?.cost ?? null)
+      : null
   })
-  return { hoverPlus, leavePlus, clickPlus, mouse, price }
+
+  /** Beside the mouse, on the side where there is room. */
+  const priceStyle = computed(() => {
+    const [left, up] = [mouse.x > size.width - 160, mouse.y > size.height - 130]
+    return {
+      left: `${mouse.x}px`,
+      top: `${mouse.y}px`,
+      translate: `${left ? "calc(-100% - 14px)" : "14px"} ${up ? "calc(-100% - 14px)" : "14px"}`,
+    }
+  })
+  return { hoverPlus, leavePlus, clickPlus, price, priceStyle }
 }

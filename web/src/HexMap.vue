@@ -12,7 +12,7 @@ const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onU
   [0.3, 4],
 )
 
-const { hoverPlus, leavePlus, clickPlus, mouse, price } = usePlus(camera, () => area.value)
+const { hoverPlus, leavePlus, clickPlus, price, priceStyle } = usePlus(camera, size, () => area.value)
 
 function onHover(event: PointerEvent) {
   onMove(event)
@@ -118,7 +118,7 @@ function select(event: MouseEvent, tile: string) {
         </text>
       </g>
     </svg>
-    <PlusPrice :price="price" :mouse="mouse" />
+    <PlusPrice :price="price" :style="priceStyle" />
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>

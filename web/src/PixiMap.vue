@@ -15,7 +15,7 @@ const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = 
 )
 
 const canvas = useTemplateRef<HTMLElement>("canvas")
-const { hoverPlus, leavePlus, clickPlus, mouse, price } = usePlus(camera, () => canvas.value)
+const { hoverPlus, leavePlus, clickPlus, price, priceStyle } = usePlus(camera, size, () => canvas.value)
 const map = shallowRef<PixiMap | null>(null)
 const fps = ref(0)
 let gone = false
@@ -109,7 +109,7 @@ function hover(event: PointerEvent) {
     >
       <div ref="canvas" class="canvas"></div>
     </div>
-    <PlusPrice :price="price" :mouse="mouse" />
+    <PlusPrice :price="price" :style="priceStyle" />
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>

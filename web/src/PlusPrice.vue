@@ -3,11 +3,11 @@ import AmountList from "./AmountList.vue"
 import type { Cost } from "./types"
 
 // What a click on the plus costs, beside the mouse.
-defineProps<{ price: Cost | null; mouse: { x: number; y: number } }>()
+defineProps<{ price: Cost | null }>()
 </script>
 
 <template>
-  <div v-if="price" class="plus-price" :style="{ left: `${mouse.x}px`, top: `${mouse.y}px` }">
+  <div v-if="price" class="plus-price">
     <strong>Claim</strong>
     <AmountList :amounts="price" />
   </div>
