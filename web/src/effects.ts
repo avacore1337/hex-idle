@@ -31,7 +31,7 @@ export function effectLines(effect: Effect): string[] {
   if (sight) lines.push(`See ${sight} ${sight === 1 ? "tile" : "tiles"} further`)
   if (effect.discount) {
     const { building: id, percent } = effect.discount
-    lines.push(`${building(id)}: costs ${percent}% less`)
+    lines.push(`${building(id)}: building and upgrading costs ${percent}% less`)
   }
   if (effect.boost) {
     const { building: id, percent } = effect.boost
@@ -39,8 +39,8 @@ export function effectLines(effect: Effect): string[] {
   }
   if (Number(effect.core_storage ?? 0) > 0) lines.push(`+${Number(effect.core_storage)} room for everything`)
   if (effect.claim_discount) lines.push(`Land costs ${effect.claim_discount}% less`)
-  if (effect.core_discount) lines.push(`Core levels cost ${effect.core_discount}% less`)
-  if (effect.core_start) lines.push(`Start with the core at level ${effect.core_start + 1}`)
+  if (effect.core_discount) lines.push(`Castle levels cost ${effect.core_discount}% less`)
+  if (effect.core_start) lines.push(`Start with the castle at level ${effect.core_start + 1}`)
   if (effect.faith) lines.push(`+${effect.faith}% faith`)
   const relics = effect.relics_per_church
   if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)

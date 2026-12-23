@@ -49,13 +49,13 @@ fill = "2.9"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1 }
 
 [stuck.buildings]
-lumberjack = { "1,-1" = 13, "-1,1" = 13, "1,-2" = 13, "2,0" = 13, "-2,2" = 13, "-1,2" = 13, "0,-3" = 13, "-2,-1" = 13, "-3,2" = 13, "-2,3" = 13, "0,-4" = 13 }
-mine = { "0,-1" = 10, "2,-1" = 10, "0,-2" = 10 }
-lumber_mill = { "1,0" = 10, "0,1" = 10 }
-smelter = { "-1,0" = 8, "1,1" = 8 }
+lumberjack = { "1,-1" = 7, "-1,1" = 7, "1,-2" = 7, "2,0" = 7, "-2,2" = 7, "-1,2" = 7, "0,-3" = 7, "-2,-1" = 7, "-3,2" = 7, "-2,3" = 7, "0,-4" = 7 }
+mine = { "0,-1" = 5, "2,-1" = 5, "0,-2" = 5 }
+lumber_mill = { "1,0" = 5, "0,1" = 5 }
+smelter = { "-1,0" = 4, "1,1" = 4 }
 
 [mid_run]
-description = "Most of the land near the core, with some of every building."
+description = "Most of the land near the castle, with some of every building."
 map = "first"
 core_level = 2
 fill = "0.5"
@@ -63,12 +63,12 @@ upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, sme
 empty_tiles = ["1,1", "1,-2"]
 
 [mid_run.buildings]
-lumberjack = { "1,-1" = 6, "-1,1" = 5, "2,0" = 4, "-1,2" = 3 }
-lumber_mill = { "0,1" = 3 }
-quarry = { "0,-1" = 5, "-2,2" = 3 }
-mine = { "2,-1" = 4, "0,-2" = 3 }
-smelter = { "2,-2" = 3, "-1,-1" = 2 }
-warehouse = { "1,0" = 5, "-1,0" = 4 }
+lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }
+lumber_mill = { "0,1" = 2 }
+quarry = { "0,-1" = 3, "-2,2" = 2 }
+mine = { "2,-1" = 2, "0,-2" = 2 }
+smelter = { "2,-2" = 2, "-1,-1" = 1 }
+warehouse = { "1,0" = 3, "-1,0" = 2 }
 
 [town]
 description = "A town hall with five different neighbours, a tavern, a mason's yard, and a watchtower that reaches one step farther."
@@ -78,15 +78,15 @@ fill = "0.8"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1, more_stone = 1, masons_yard = 1, more_food = 1, tavern = 1, supplies = 1, longer_sight = 1, town_hall = 1, watchtower = 1 }
 
 [town.buildings]
-town_hall = { "-1,0" = 3 }
-tavern = { "1,0" = 2 }
-masons_yard = { "-2,1" = 3 }
+town_hall = { "-1,0" = 2 }
+tavern = { "1,0" = 1 }
+masons_yard = { "-2,1" = 2 }
 watchtower = { "-3,1" = 1 }
-farm = { "0,1" = 4 }
-lumberjack = { "1,-1" = 5, "-1,1" = 4, "2,0" = 4 }
-quarry = { "0,-1" = 5, "-2,2" = 4, "1,1" = 3 }
-mine = { "-2,0" = 4, "0,-2" = 4 }
-warehouse = { "-1,-1" = 5, "0,2" = 4 }
+farm = { "0,1" = 2 }
+lumberjack = { "1,-1" = 3, "-1,1" = 2, "2,0" = 2 }
+quarry = { "0,-1" = 3, "-2,2" = 2, "1,1" = 2 }
+mine = { "-2,0" = 2, "0,-2" = 2 }
+warehouse = { "-1,-1" = 3, "0,2" = 2 }
 
 [everything_built]
 description = "Every piece of land has a level 10 building, and there is a harbour. Only upgrades are left."
@@ -113,38 +113,38 @@ map = "first"
 core_level = 2
 fill = "0.8"
 faith = "200"
-upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1 }
+upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, masons_yard = 1, more_metal = 1, smelter = 1 }
 
 [before_sailing.buildings]
 church = { "0,2" = 3, "-2,1" = 2 }
 harbour = { "3,-1" = 1 }
-lumberjack = { "1,-1" = 6, "-1,1" = 5, "2,0" = 4, "-1,2" = 3 }
-lumber_mill = { "0,1" = 3 }
-quarry = { "0,-1" = 5, "-2,2" = 3 }
-mine = { "2,-1" = 4, "0,-2" = 3 }
-smelter = { "2,-2" = 3, "-1,-1" = 2 }
-warehouse = { "1,0" = 5, "-1,0" = 4 }
+lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }
+lumber_mill = { "0,1" = 2 }
+quarry = { "0,-1" = 3, "-2,2" = 2 }
+mine = { "2,-1" = 2, "0,-2" = 2 }
+smelter = { "2,-2" = 2, "-1,-1" = 1 }
+warehouse = { "1,0" = 3, "-1,0" = 2 }
 
 [at_the_river]
-description = "Core level 3, land up to the river, and enough to build a bridge."
+description = "Castle level 3, land up to the river, and enough to build a bridge."
 map = "first"
 core_level = 3
 fill = "0.9"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, supplies = 1, bridge = 1 }
 
 [at_the_river.buildings]
-lumberjack = { "1,-1" = 6, "-1,1" = 5, "2,0" = 4, "-1,2" = 3 }
-lumber_mill = { "0,1" = 3 }
-quarry = { "0,-1" = 5, "-2,2" = 3 }
-mine = { "2,-1" = 4, "0,-2" = 3 }
-warehouse = { "1,0" = 5, "-1,0" = 5, "2,-2" = 5 }
+lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }
+lumber_mill = { "0,1" = 2 }
+quarry = { "0,-1" = 3, "-2,2" = 2 }
+mine = { "2,-1" = 2, "0,-2" = 2 }
+warehouse = { "1,0" = 3, "-1,0" = 3, "2,-2" = 3 }
 
 [later_run]
 description = "The start of a later run, with a few upgrades and relics to spend after it."
 map = "first"
 stock = { timber = "2030", stone = "1415" }
 relics = 5
-upgrades = { blessing = 1, lumber_mill = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, supplies = 2, free_claims = 1 }
 
 [second_island]
 description = "The first run on the coast, with gold to find. Some relics and gold are left to spend after it."
@@ -153,4 +153,4 @@ stock = { timber = "12000", stone = "9000", metal = "3000", food = "2000" }
 relics = 60
 gold = "3000"
 core_level = 3
-upgrades = { blessing = 1, supplies = 3, core_start = 1, big_supplies = 1, sea_chart = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, lumber_mill = 1, smelter = 1, windmill = 1, watermill = 1, steady_timber = 2, steady_stone = 2, steady_metal = 2 }
+upgrades = { blessing = 1, supplies = 3, core_start = 1, big_supplies = 1, sea_chart = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, watermill = 1, steady_timber = 2, steady_stone = 2, steady_metal = 2 }

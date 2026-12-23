@@ -165,6 +165,14 @@ pub struct Economy {
     pub core_levels: Vec<CoreLevel>,
     #[serde(default)]
     pub sail: SailMinimum,
+    /// Each level of a building after the first makes this many times as much
+    /// as the first one.
+    #[serde(default = "same")]
+    pub later_levels: u16,
+}
+
+fn same() -> u16 {
+    1
 }
 
 /// How many relics a run must be worth before it can end.
@@ -325,6 +333,9 @@ pub struct Building {
     /// Taken from the food income, for each level. When there isn't enough for
     /// all buildings that eat, none of them do anything.
     pub eats_per_second: Option<Amount>,
+    /// The core needs this level in the same run before it can be built.
+    #[serde(default)]
+    pub core_level: u16,
     /// Instead of the growth of `copies` and `upgrade` in `Costs`.
     pub growth: Option<CostGrowth>,
     /// Added to the upgrade costs from some level on.
@@ -410,7 +421,7 @@ pub struct Costs {
     pub claim: Claim,
     pub copies: Growth,
     pub upgrade: Levels,
-    pub capacity: Growth,
+    pub capacity: Levels,
     pub faith: Faith,
 }
 
@@ -442,7 +453,8 @@ pub struct Growth {
 #[serde(deny_unknown_fields)]
 pub struct Levels {
     pub growth: Amount,
-    /// Makes all levels after the first this many times more expensive.
+    /// Makes all levels after the first this many times more expensive, or
+    /// larger.
     #[serde(default = "one")]
     pub first: Amount,
 }
@@ -519,6 +531,14 @@ impl SourceData {
             &data.economy,
             &data.maps,
         )?;
+        let levels = data.economy.core_levels.len();
+        for (id, building) in &data.buildings {
+            if usize::from(building.core_level) > levels {
+                let field = format!("{id}.core_level");
+                let problem = "is above the highest level";
+                return Err(DataError::new(DataFiles::BUILDINGS, field, problem));
+            }
+        }
         data.costs.validate()?;
         validate_maps(&data)?;
         Ok(data)
@@ -566,6 +586,9 @@ impl Economy {
         if self.sight == 0 {
             // Then nothing could ever be claimed.
             return Err(err("sight", "must be at least 1"));
+        }
+        if self.later_levels == 0 {
+            return Err(err("later_levels", "must be at least 1"));
         }
         if self.sail.most < self.sail.first {
             return Err(err("sail.most", "must be at least `first`"));

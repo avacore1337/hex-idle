@@ -7,6 +7,7 @@ import { amount, dispatch, duration, isWanted, resources, view, visiting } from 
 import { asking, earned, tooEarly } from "./sailing"
 
 const relics = computed(() => view.value.relics)
+const count = (number: number, one: string, more: string) => `${number} ${number === 1 ? one : more}`
 
 // The harbour may ask while this is out of sight.
 const question = useTemplateRef("question")
@@ -31,14 +32,16 @@ watch(asking, async (now) => {
             <dt>Gold there</dt>
             <dd>{{ amount(relics.gold) }}, and more when you set sail</dd>
           </template>
-          <dt>Core</dt>
+          <dt>Castle level {{ view.core.level }}</dt>
           <dd>+{{ relics.from_core }}</dd>
-          <dt>Churches</dt>
+          <dt>{{ count(relics.churches, "church", "churches") }}</dt>
           <dd>+{{ relics.from_churches }}</dd>
-          <dt>Ruins</dt>
+          <dt>{{ count(relics.ruins, "ruin", "ruins") }}</dt>
           <dd>+{{ relics.from_ruins }}</dd>
           <dt>Faith</dt>
           <dd>+{{ relics.from_faith }} for {{ amount(relics.faith) }}</dd>
+          <dt>This run</dt>
+          <dd><strong>+{{ earned }}</strong></dd>
           <dt>Per second</dt>
           <dd>{{ amount(relics.faith_per_second) }} faith</dd>
           <dt>Next one</dt>

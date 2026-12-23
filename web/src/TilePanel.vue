@@ -36,6 +36,12 @@ interface Option {
 
 const tile = computed(() => view.value.tiles[selected.value])
 
+/** What a building still needs from the castle, if anything. */
+function castle(building: string): string {
+  const core_level = choices.core_levels[building] ?? 0
+  return view.value.core.level < core_level ? describe({ type: "core_too_low", core_level }) : ""
+}
+
 /**
  * What this terrain accepts, and after that what it could accept with an
  * upgrade. Buildings that never fit aren't mentioned.
@@ -47,7 +53,7 @@ const fitting = computed(() =>
       id: building,
       name: choices.buildings[building] ?? building,
       cost: view.value.build_costs[building] ?? NOTHING,
-      problem: needs ? describe({ type: "locked", upgrade: needs }) : "",
+      problem: needs ? describe({ type: "locked", upgrade: needs }) : castle(building),
     }))
     .sort((a, b) => Number(a.problem !== "") - Number(b.problem !== "")),
 )
@@ -140,7 +146,7 @@ onUnmounted(stopPlanning)
 
 <template>
   <section v-if="tile" class="tile-panel" aria-label="Selected tile">
-    <h2>{{ selected === "0,0" ? "Core" : choices.terrain[tile.terrain] }}</h2>
+    <h2>{{ selected === "0,0" ? "Castle" : choices.terrain[tile.terrain] }}</h2>
     <p v-if="selected === '0,0'">
       Level {{ view.core.level }} of {{ view.core.max_level }} · you can claim land up to
       {{ view.core.claim_distance }} tiles away

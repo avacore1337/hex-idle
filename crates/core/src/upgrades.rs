@@ -130,9 +130,17 @@ impl Upgrade {
     }
 }
 
+/// Discounts work on what is left of the price, so they never reach 100%.
+/// Rounded to whole percent.
+fn off_the_rest(discount: u32, more: u32) -> u32 {
+    let left = 100_u32.saturating_sub(discount) * 100_u32.saturating_sub(more);
+    100 - (left + 50) / 100
+}
+
 impl Effect {
     fn times(&self, levels: u16) -> Effect {
         let times = |value: u32| value.saturating_mul(levels.into());
+        let off = |percent: u32| (0..levels).fold(0, |all, _| off_the_rest(all, percent));
         match self {
             Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) => self.clone(),
             Effect::Income(percent) => Effect::Income(percent.zip(percent, |p, _| times(p))),
@@ -146,10 +154,10 @@ impl Effect {
             Effect::Sight(steps) => Effect::Sight(times(*steps)),
             Effect::Discount(discount) => Effect::Discount(ForBuilding {
                 building: discount.building.clone(),
-                percent: times(discount.percent),
+                percent: off(discount.percent),
             }),
-            Effect::ClaimDiscount(percent) => Effect::ClaimDiscount(times(*percent)),
-            Effect::CoreDiscount(percent) => Effect::CoreDiscount(times(*percent)),
+            Effect::ClaimDiscount(percent) => Effect::ClaimDiscount(off(*percent)),
+            Effect::CoreDiscount(percent) => Effect::CoreDiscount(off(*percent)),
             Effect::Boost(boost) => Effect::Boost(ForBuilding {
                 building: boost.building.clone(),
                 percent: times(boost.percent),
@@ -180,6 +188,7 @@ impl Bonuses {
 
     fn add(&mut self, effect: &Effect) {
         let add = |total: &mut u32, more: &u32| *total = total.saturating_add(*more);
+        let discount = |total: &mut u32, more: &u32| *total = off_the_rest(*total, *more);
         match effect {
             Effect::Unlock(building) => {
                 self.unlocked.insert(building.clone());
@@ -196,15 +205,12 @@ impl Bonuses {
             Effect::StartingStock(stock) => self.starting_stock = self.starting_stock.plus(stock),
             Effect::FreeClaims(claims) => add(&mut self.free_claims, claims),
             Effect::Sight(steps) => add(&mut self.sight, steps),
-            Effect::Discount(discount) => {
-                let building = discount.building.clone();
-                add(
-                    self.discount.entry(building).or_default(),
-                    &discount.percent,
-                );
+            Effect::Discount(cheaper) => {
+                let building = cheaper.building.clone();
+                discount(self.discount.entry(building).or_default(), &cheaper.percent);
             }
-            Effect::ClaimDiscount(percent) => add(&mut self.claim_discount, percent),
-            Effect::CoreDiscount(percent) => add(&mut self.core_discount, percent),
+            Effect::ClaimDiscount(percent) => discount(&mut self.claim_discount, percent),
+            Effect::CoreDiscount(percent) => discount(&mut self.core_discount, percent),
             Effect::Boost(boost) => {
                 let building = boost.building.clone();
                 add(self.boost.entry(building).or_default(), &boost.percent);

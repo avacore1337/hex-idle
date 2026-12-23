@@ -5,24 +5,25 @@
 # `capacity` or both. One that boosts can also need `eats_per_second`.
 # `cost` is for the first one at level 1; costs.toml says how it grows, unless
 # the building has its own `growth`.
+# `core_level` is the level the castle needs before you can build it.
 # Resources that aren't mentioned are 0.
 # After changing costs or capacity, run `cargo xtask tables`.
 
 [lumberjack]
 name = "Lumberjack"
 terrain = ["forest"]
-cost = { timber = "15", stone = "5" }
+cost = { timber = "7", stone = "13" }
 produces_per_second = { timber = "0.6" }
 capacity = { timber = "40" }
-later_upgrades = { from_level = 6, cost = { food = "12" } }
+later_upgrades = { from_level = 4, cost = { food = "30" } }
 
 [quarry]
 name = "Quarry"
 terrain = ["hills", "forested_hills"]
-cost = { timber = "10", stone = "12" }
+cost = { timber = "14", stone = "8" }
 produces_per_second = { stone = "0.42" }
 capacity = { stone = "40" }
-later_upgrades = { from_level = 6, cost = { food = "12" } }
+later_upgrades = { from_level = 4, cost = { food = "30" } }
 
 [mine]
 name = "Mine"
@@ -30,7 +31,7 @@ terrain = ["hills", "rich_mountain"]
 cost = { timber = "25", stone = "20" }
 produces_per_second = { metal = "0.24" }
 capacity = { metal = "40" }
-later_upgrades = { from_level = 6, cost = { food = "15" } }
+later_upgrades = { from_level = 4, cost = { food = "37" } }
 
 [farm]
 name = "Farm"
@@ -46,7 +47,7 @@ terrain = ["gold_vein"]
 cost = { timber = "2000", stone = "1500", metal = "800" }
 produces_per_second = { gold = "0.1" }
 capacity = { gold = "40" }
-later_upgrades = { from_level = 6, cost = { food = "2000" } }
+later_upgrades = { from_level = 4, cost = { food = "5000" } }
 
 [fishing_docks]
 name = "Fishing docks"
@@ -60,14 +61,14 @@ name = "Warehouse"
 terrain = ["plains"]
 cost = { timber = "18", stone = "12" }
 capacity = { timber = "700", stone = "700", metal = "700", food = "700", gold = "700" }
-later_upgrades = { from_level = 3, cost = { metal = "10" } }
+later_upgrades = { from_level = 3, cost = { metal = "35" } }
 
 # Each level raises the income of every neighbouring building of one type.
 [lumber_mill]
 name = "Lumber mill"
 terrain = ["plains"]
-cost = { timber = "30", stone = "20", metal = "10" }
-boosts = { building = "lumberjack", percent = 15 }
+cost = { timber = "20", stone = "35" }
+boosts = { building = "lumberjack", percent = 10 }
 
 [smelter]
 name = "Smelter"
@@ -75,8 +76,7 @@ terrain = ["plains", "fields"]
 cost = { timber = "30", stone = "35" }
 boosts = { building = "mine", percent = 15 }
 
-# Weaker than the mills, because stone is what everything waits for. See note 2
-# in FEEDBACK.md.
+# The equal of the lumber mill, with the price the other way around.
 [masons_yard]
 name = "Mason's yard"
 terrain = ["plains", "hills"]
@@ -94,7 +94,7 @@ boosts = { building = "farm", percent = 15 }
 name = "Watermill"
 terrain = ["shallows"]
 cost = { timber = "80", stone = "60", metal = "30" }
-boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 15 }
+boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 12 }
 
 # Helps everyone next to it a little, but takes some of the food income. Without
 # enough food, no tavern does anything.
@@ -102,7 +102,7 @@ boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 15 }
 name = "Tavern"
 terrain = ["plains", "fields"]
 cost = { timber = "50", stone = "30", food = "40" }
-boosts = { building = ["lumberjack", "quarry", "mine", "farm", "fishing_docks", "gold_mine"], percent = 10 }
+boosts = { building = ["lumberjack", "quarry", "mine", "farm", "fishing_docks", "gold_mine"], percent = 6 }
 eats_per_second = "0.2"
 
 # Raises all income, by `percent` per level for each different type of building
@@ -137,6 +137,7 @@ name = "Harbour"
 terrain = ["river", "ocean"]
 cost = { timber = "2000", stone = "1000" }
 harbour = true
+core_level = 3
 
 # Lets you claim the land next to it, also on the other side of the river. It has
 # no levels. The other side is 4 tiles away, which takes core level 3.
@@ -153,6 +154,6 @@ bridge = true
 [church]
 name = "Church"
 terrain = ["plains"]
-cost = { timber = "120000", stone = "180000", metal = "60000" }
-growth = { copies = "2", upgrade = "2" }
+cost = { timber = "30000", stone = "45000", metal = "15000" }
+growth = { copies = "2.5", upgrade = "3" }
 faith_per_second = "0.012"

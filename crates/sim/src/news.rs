@@ -6,7 +6,9 @@ use std::thread;
 
 use hex_core::{Effect, Game, GameData, Hex};
 
-use crate::bots::{self, DAY, Event, HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style};
+use crate::bots::{
+    self, Boosters, DAY, Event, HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style,
+};
 use crate::value;
 
 /// Plays, and describes what is new in each run.
@@ -217,15 +219,20 @@ fn player(data: &GameData, log: &Log, out: &mut String) {
 
 /// How much there is to click, run by run.
 fn clicks(log: &Log, out: &mut String) {
-    out.push_str("\n| Run | Clicks | Claims | New buildings | Upgrades | In the first 10 minutes | Most in one visit |\n|---|---|---|---|---|---|---|\n");
+    out.push_str("\n| Run | Clicks | Claims | New buildings | Upgrades | In the first 10 minutes | Most in one visit | Boosters next to each producer | Boost |\n|---|---|---|---|---|---|---|---|---|\n");
     let last = log.samples.last().map_or(1, |sample| sample.run);
     for run in 1..=last {
         let ticks: Vec<u64> = on_map(log, run).map(|event| event.tick).collect();
         let count = |action| on_map(log, run).filter(|e| e.action == action).count();
+        let ended = log.sailed.get(run as usize - 1);
+        let boosters = ended.map_or("– | –".to_owned(), |ended| {
+            let Boosters { near, percent } = ended.boosters;
+            format!("{near:.1} | +{percent:.0}%")
+        });
         let visits = ticks.chunk_by(|a, b| b - a < MINUTE / 2);
         let _ = writeln!(
             out,
-            "| {run} | {} | {} | {} | {} | {} | {} |",
+            "| {run} | {} | {} | {} | {} | {} | {} | {boosters} |",
             ticks.len(),
             count("claim"),
             count("build"),
@@ -288,7 +295,7 @@ fn during(
     let level = levels.map(|sample| sample.core_level).max().unwrap_or(1);
     if level > *best_core {
         *best_core = level;
-        found.push(mark(&format!("core level {level}"), true));
+        found.push(mark(&format!("castle level {level}"), true));
     }
     found
 }

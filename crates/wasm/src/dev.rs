@@ -27,6 +27,8 @@ struct Choices {
     eats: BTreeMap<String, Amount>,
     /// By building id, what a level adds to all income for each type of
     /// building next to it, in percent.
+    /// The castle level that a building needs.
+    core_levels: BTreeMap<String, u16>,
     town_halls: BTreeMap<String, u16>,
     /// By building id.
     watchtowers: BTreeMap<String, TowerChoice>,
@@ -87,6 +89,7 @@ impl WasmGame {
         let buildings = data.buildings.clone();
         let choices = Choices {
             eats: each(&buildings, |b| b.eats_per_second),
+            core_levels: each(&buildings, |b| (b.core_level > 0).then_some(b.core_level)),
             town_halls: each(&buildings, |b| Some(b.town_hall.as_ref()?.percent)),
             bridges: each(&buildings, |b| b.bridge.then_some(()))
                 .into_keys()

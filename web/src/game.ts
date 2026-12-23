@@ -10,6 +10,7 @@ import {
   type Inspection,
   type Preview,
   type Reason,
+  type Resource,
   type Result,
   type Shrine,
   type Tile,
@@ -17,7 +18,7 @@ import {
   type View,
 } from "./types"
 
-const TICKS_PER_SECOND = 10
+export const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
 // from sleep at 1000× would freeze the page.
 const MAX_TICKS_AT_ONCE = 30 * 24 * 60 * 60 * TICKS_PER_SECOND
@@ -247,6 +248,15 @@ export const hasLevels = (building: Tile["building"]) =>
 /** Only a bridge leads to the land beyond it, even when it is yours. */
 export const isWater = (terrain: string) => terrain === "river" || terrain === "ocean"
 
+/** Your buildings, and the castle, whose next level you can pay for now. */
+export const upgradable = computed(() => {
+  const { stock, tiles, core } = view.value
+  const enough = (cost: Cost | null | undefined) =>
+    cost && (freePurchases.value || Object.entries(cost).every(([name, value]) => Number(stock[name as Resource]) >= Number(value)))
+  const found = Object.keys(tiles).filter((id) => enough(tiles[id]?.building?.upgrade_cost))
+  return new Set(enough(core.upgrade_cost) ? [...found, "0,0"] : found)
+})
+
 /** Unowned tiles next to yours: whether you can afford them now. */
 export const claims = computed(() => {
   const found = new Map<string, boolean>()
@@ -287,7 +297,7 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   not_owned: "You don't own this tile.",
   not_adjacent: "It isn't next to your land.",
   blocked: "Water can't be claimed.",
-  is_core: "The core can only be upgraded.",
+  is_core: "The castle can only be upgraded.",
   unknown_building: "There is no such building.",
   has_building: "There is already a building.",
   no_building: "There is no building.",
@@ -318,9 +328,9 @@ export function describe(reason: Reason): string {
     case "not_enough_gold":
       return `Missing ${amount(reason.missing, true)} gold.`
     case "too_far":
-      return `Too far away. Needs core level ${reason.core_level}.`
+      return `Too far away. Needs castle level ${reason.core_level}.`
     case "core_too_low":
-      return `Reach core level ${reason.core_level} first.`
+      return `Needs castle level ${reason.core_level}.`
     case "too_few_relics":
       return `A ship comes once this run is worth ${reason.needed} relics.`
     default:

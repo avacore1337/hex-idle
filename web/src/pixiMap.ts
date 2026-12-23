@@ -13,7 +13,7 @@ import {
   UniformGroup,
   defaultFilterVert,
 } from "pixi.js"
-import { BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
 import { FRAME_ON_TILE } from "./pictures"
 
 const WATER = new Set(["river", "ocean", "shallows"])
@@ -291,8 +291,8 @@ export class PixiMap {
       left.delete(tile.id)
       const before = this.nodes.get(tile.id)
       const chosen = tile.id === lines.selected
-      const { state, opening, wanted, border, images } = tile
-      const key = JSON.stringify([state, opening, wanted, border, images, tile.lines, chosen, lines.squash])
+      const { state, opening, upgradable, wanted, border, images } = tile
+      const key = JSON.stringify([state, opening, upgradable, wanted, border, images, tile.lines, chosen, lines.squash])
       if (before?.key === key) continue
       const level = tile.level ?? 0
       if (before) this.remove(tile.id, before)
@@ -369,6 +369,11 @@ export class PixiMap {
       plus.moveTo(-3.5, 0).lineTo(3.5, 0).moveTo(0, -3.5).lineTo(0, 3.5)
       plus.stroke({ width: 1.8, color: 0xffc46b, cap: "round" })
       overlay.addChild(plus)
+    }
+    if (tile.upgradable) {
+      const arrow = new Graphics({ x: ARROW.x, y: ARROW.y }).circle(0, 0, 6).fill({ color: 0x15181c, alpha: 0.75 })
+      arrow.path(new GraphicsPath(ARROW.path)).stroke({ width: 2, color: 0x7ddc6a, cap: "round", join: "round" })
+      overlay.addChild(arrow)
     }
     tile.lines.forEach((line, index) => {
       const text = new Text({

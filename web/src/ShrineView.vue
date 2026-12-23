@@ -351,7 +351,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
           </template>
           <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
-          <p v-if="shown.needs_core_level !== null">Reach core level {{ shown.needs_core_level }} first.</p>
+          <p v-if="shown.needs_core_level !== null">Reach castle level {{ shown.needs_core_level }} first.</p>
           <p v-if="shown.hints.length > 0">Opens up more</p>
           <strong>
             {{ shown.cost === null ? "Complete" : relics(shown.cost) }}

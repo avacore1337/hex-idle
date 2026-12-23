@@ -1,4 +1,5 @@
-// Clicking the plus on land buys it at once. The rest of the tile only selects.
+// Double clicking the plus on land buys it. One click only selects, like on the
+// rest of the tile.
 import { computed, reactive, ref } from "vue"
 import { dispatch, preview, selected, shrine } from "./game"
 import { tiles } from "./mapTiles"
@@ -6,6 +7,8 @@ import type { Camera } from "./camera"
 
 // A bit more than the circle, in the units of the map.
 const NEAR = 11
+// Two slow clicks shouldn't buy anything.
+const DOUBLE_CLICK_MS = 500
 
 export function usePlus(
   camera: Camera,
@@ -13,8 +16,7 @@ export function usePlus(
   area: () => Element | null | undefined,
 ) {
   const mouse = reactive({ x: 0, y: 0 })
-  // A click doesn't say this in every browser.
-  let isMouse = true
+  let last = { tile: "", at: 0 }
   const hovering = ref(false)
 
   /** The plus at the mouse or finger. It also changes while the mouse is
@@ -35,18 +37,18 @@ export function usePlus(
 
   /** Also for a finger that comes down, which never hovers. */
   function hoverPlus(event: PointerEvent) {
-    isMouse = event.pointerType === "mouse"
-    hovering.value = isMouse
+    hovering.value = event.pointerType === "mouse"
     moveTo(event)
   }
   const leavePlus = () => (hovering.value = false)
 
-  /** Whether the click was on a plus. A finger can't see the price first, so
-   * it selects, and only buys what is already selected. */
+  /** Whether the click bought the land, as the second one on the same plus. */
   function clickPlus(event: MouseEvent): boolean {
     moveTo(event)
     const tile = under.value
-    if (!tile || (!isMouse && tile !== selected.value)) return false
+    const again = tile === last.tile && event.timeStamp - last.at < DOUBLE_CLICK_MS
+    last = { tile: again || !tile ? "" : tile, at: event.timeStamp }
+    if (!tile || !again) return false
     selected.value = tile
     dispatch({ type: "claim", tile })
     return true

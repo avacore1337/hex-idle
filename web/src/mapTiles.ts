@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { check, choices, claims, hasLevels, isWater, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
+import { check, choices, claims, hasLevels, isWater, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
 import { pictures } from "./pictures"
 
 export const SIZE = 40
@@ -102,6 +102,9 @@ function around(limit: number, watched = new Set<string>()): string {
   return path
 }
 
+/** Where the arrow is on a building that you can upgrade, and its shape. */
+export const ARROW = { x: 21, y: -13, path: "M-3.6 1.6L0 -2.2L3.6 1.6" }
+
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87
 
@@ -118,7 +121,7 @@ export const tiles = computed(() =>
       const claim = claims.value.get(id)
       const { building } = tile
       const core = id === "0,0"
-      const name = core ? "Core" : building && choices.buildings[building.building]
+      const name = core ? "Castle" : building && choices.buildings[building.building]
       const level = core ? view.value.core.level : hasLevels(building) ? building?.level : undefined
       const bridge = building && choices.bridges.includes(building.building)
       const looks = bridge ? `${building.building}-${bridgeSide(q, r)}` : building?.building
@@ -132,6 +135,7 @@ export const tiles = computed(() =>
         state: tile.owned || building ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
         level,
+        upgradable: upgradable.value.has(id),
         opening: opening.value.has(id),
         wanted: wanted.value.has(id),
         border: tile.owned ? border(q, r) : "",

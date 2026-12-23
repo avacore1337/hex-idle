@@ -503,7 +503,7 @@ fn rejects_upgrades_that_make_no_sense() {
         ),
         (
             "percent = 10",
-            "percent = 20",
+            "percent = 100",
             "cheaper_churches.effect",
             "free",
         ),

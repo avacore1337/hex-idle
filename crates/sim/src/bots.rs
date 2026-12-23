@@ -123,6 +123,46 @@ pub struct Sample {
 pub struct EndedRun {
     pub ticks: u64,
     pub relics: u32,
+    pub boosters: Boosters,
+}
+
+/// How well the buildings that make something are placed, on average.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Boosters {
+    /// How many buildings next to each of them boost it.
+    pub near: f64,
+    /// By how much, in percent.
+    pub percent: f64,
+}
+
+impl Boosters {
+    pub fn of(data: &GameData, tiles: &BTreeMap<Hex, TileView>) -> Boosters {
+        let (mut count, mut near, mut percent) = (0, 0, 0);
+        for (tile, placed) in tiles {
+            let Some(placed) = &placed.building else {
+                continue;
+            };
+            if data.buildings[&placed.building]
+                .produces_per_second
+                .is_none()
+            {
+                continue;
+            }
+            count += 1;
+            percent += placed.boost;
+            let boosts = |hex: &Hex| {
+                let other = tiles.get(hex)?.building.as_ref()?;
+                let boost = data.buildings[&other.building].boosts.as_ref()?;
+                boost.buildings.contains(&placed.building).then_some(())
+            };
+            near += tile.neighbours().iter().filter_map(boosts).count();
+        }
+        let all = f64::from(count.max(1));
+        Boosters {
+            near: near as f64 / all,
+            percent: f64::from(percent) / all,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -331,6 +371,8 @@ impl Bot<'_> {
                 Action::Claim { tile } => self.data.terrain[&tiles[tile].terrain].ruins.is_some(),
                 action => *action == core,
             });
+            // The tutorial shows them the way to the ruins.
+            prizes.extend(self.way_to_ruins(f64::INFINITY));
             if !prizes.is_empty() && self.random.below(2) == 0 {
                 actions = prizes;
             }
@@ -389,6 +431,9 @@ impl Bot<'_> {
                 .get(tile)
                 .is_some_and(|t| info.terrain.contains(&t.terrain))
         };
+        if self.game.view().core.level < info.core_level {
+            return None;
+        }
         let mut builds = tiles.keys().map(|&tile| Action::Build {
             tile,
             building: building.clone(),
@@ -471,15 +516,51 @@ impl Bot<'_> {
         if relics == 0 || self.game.check(&Action::SetSail).is_err() {
             return false;
         }
-        match self.plan.sailing {
+        let wants = match self.plan.sailing {
             Sailing::Never | Sailing::Until { .. } => false,
             Sailing::Every(length) => tick >= length,
             Sailing::Onwards { length, .. } => {
                 let eager = matches!(self.plan.presence, Presence::CheckIns { eager_runs } if self.run <= eager_runs);
                 tick >= if eager { HOUR } else { length }
             }
-            Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
-        }
+            Sailing::Towards(goal) => {
+                // Churches can keep the rate up for days, but nobody wants to see
+                // the shrine that rarely.
+                self.gets(goal, relics)
+                    || tick >= DAY
+                    || rate < SLOWING * self.best_rate && !self.core_is_near()
+            }
+        };
+        wants && !self.aims_higher(relics) && self.ruins().is_none()
+    }
+
+    /// Whether the relics of this run are enough to buy the goal.
+    fn gets(&self, goal: &str, relics: u32) -> bool {
+        let view = self.game.view();
+        let shrine = self.game.shrine();
+        shrine.upgrades.get(goal).is_some_and(|upgrade| {
+            let wanted = upgrade.needs_core_level.unwrap_or(0);
+            let cost = upgrade.cost.unwrap_or(u32::MAX);
+            upgrade.needs.is_empty()
+                && view.core.level >= wanted
+                && view.relics.owned + relics >= cost
+        })
+    }
+
+    /// Whether only the level of the core is still in the way of the goal. Then
+    /// this run goes on until it gets there.
+    fn aims_higher(&self, relics: u32) -> bool {
+        let (Sailing::Towards(goal) | Sailing::Onwards { goal, .. }) = self.plan.sailing else {
+            return false;
+        };
+        let shrine = self.game.shrine();
+        let Some(upgrade) = shrine.upgrades.get(goal) else {
+            return false;
+        };
+        let view = self.game.view();
+        let has_most = upgrade.cost.unwrap_or(0) <= 2 * (view.relics.owned + relics);
+        let wanted = upgrade.needs_core_level.unwrap_or(0);
+        upgrade.needs.is_empty() && has_most && view.core.level < wanted
     }
 
     /// Whether the next core level fits in the store, is worth the wait, and
@@ -530,7 +611,12 @@ impl Bot<'_> {
         let ticks = self.game.tick();
         self.best_core = self.best_core.max(self.game.view().core.level);
         self.game.dispatch(Action::SetSail).expect(possible);
-        self.log.sailed.push(EndedRun { ticks, relics });
+        let boosters = Boosters::of(self.data, &self.game.tiles());
+        self.log.sailed.push(EndedRun {
+            ticks,
+            relics,
+            boosters,
+        });
         self.before += ticks;
         while let Some(upgrade) = self.next_upgrade() {
             let is_goal = matches!(self.plan.sailing, Sailing::Towards(goal) if goal == upgrade);
@@ -636,17 +722,44 @@ impl Bot<'_> {
         ((seconds * TICKS_PER_SECOND as f64) as u64).clamp(TICKS_PER_SECOND as u64, MINUTE)
     }
 
+    /// How long it saves for something that gives relics, in seconds.
+    fn patience(&self) -> f64 {
+        let elapsed = self.game.tick() as f64 / TICKS_PER_SECOND as f64;
+        (elapsed * PATIENCE).max(LEAST_PATIENCE)
+    }
+
+    /// The next step to ruins that are within reach. Nobody who sees them builds
+    /// a harbour or leaves before taking them.
+    fn ruins(&self) -> Option<Action> {
+        self.way_to_ruins(self.patience())
+    }
+
+    /// The next step to the ruins that take the least time, in seconds, if that is
+    /// at most `patience`.
+    fn way_to_ruins(&self, patience: f64) -> Option<Action> {
+        let view = self.game.view();
+        let fits = self.game.shrine().fits;
+        let mut options = Options {
+            prizes: Vec::new(),
+            growth: Vec::new(),
+        };
+        options.add_ruins(self.data, &self.game, &view, &fits);
+        let near = options.prizes.into_iter();
+        near.filter(|prize| prize.fill <= REACH && prize.seconds <= patience)
+            .min_by(|a, b| a.seconds.total_cmp(&b.seconds))
+            .map(|prize| prize.action)
+    }
+
     /// What to buy next, even if that means waiting.
     fn goal(&self, storage: f64) -> Option<Action> {
-        if let Some(action) = self.harbour() {
-            return Some(action);
+        if let Some(harbour) = self.harbour() {
+            return Some(self.ruins().unwrap_or(harbour));
         }
         let view = self.game.view();
         let options = Options::new(self.data, &self.game, &view);
         let allowed = |option: &&Choice| option.fill <= REACH;
 
-        let elapsed = self.game.tick() as f64 / TICKS_PER_SECOND as f64;
-        let patience = (elapsed * PATIENCE).max(LEAST_PATIENCE);
+        let patience = self.patience();
         let mut prizes: Vec<&Choice> = options.prizes.iter().collect();
         prizes.retain(|prize| prize.seconds <= patience);
         let per_relic = |prize: &Choice| prize.seconds / prize.value;
@@ -655,8 +768,19 @@ impl Bot<'_> {
             return Some(prize.action.clone());
         }
 
+        let aims_higher = self.aims_higher(worth(&view));
+        let core = Action::Upgrade { tile: Hex::CENTRE };
+        if aims_higher && let Some(preview) = self.game.preview(&core) {
+            let fits = fill(&preview.cost, &view.cap) <= REACH;
+            let seconds = longest(&preview.cost, &view.income_per_second);
+            // An hour is worth it for a new map.
+            if fits && seconds <= patience.max(3600.0) {
+                return Some(core);
+            }
+        }
+
         // A prize that doesn't fit in the store is a reason for more room.
-        let storage = if prizes.is_empty() {
+        let storage = if prizes.is_empty() && !aims_higher {
             storage
         } else {
             storage * 3.0
@@ -704,6 +828,101 @@ struct Choice {
     room: f64,
 }
 
+/// A new building is judged by what it is worth at the best of these levels,
+/// because the land has to pay off too.
+const GROWS_TO: u16 = 8;
+
+/// What a new building gives and costs, at the level with the most for its price.
+/// `value` and `cost` are for level 1.
+fn grown_up(
+    data: &GameData,
+    game: &Game,
+    view: &Diff,
+    building: &str,
+    value: f64,
+    cost: f64,
+) -> (f64, f64) {
+    let info = &data.buildings[building];
+    if value <= 0.0 || info.harbour || info.bridge || info.watchtower.is_some() {
+        return (value, cost);
+    }
+    let later = if info.produces_per_second.is_some() {
+        f64::from(data.economy.later_levels)
+    } else {
+        1.0
+    };
+    let bonuses = game.bonuses();
+    let discount = bonuses.discount.get(building).copied().unwrap_or(0);
+    let left = f64::from(100 - discount.min(100)) / 100.0;
+    let income = &view.income_per_second;
+    let mut best = (value, cost);
+    let mut total = cost;
+    for level in 1..GROWS_TO {
+        let Some(price) = data.tables.buildings[building].upgrade.entry(level.into()) else {
+            break;
+        };
+        total += in_seconds(&price, income) * left;
+        let worth = value * (1.0 + f64::from(level) * later);
+        if worth / total > best.0 / best.1 {
+            best = (worth, total);
+        }
+    }
+    best
+}
+
+/// Most that a good place for boosters is worth, compared to how it looks now.
+const FORESIGHT: f64 = 0.6;
+
+/// How much better a place is than it looks, because of what can still be built
+/// around it. A producer wants to share boosters with others of its type, and a
+/// booster wants room for more producers.
+fn outlook(data: &GameData, view: &Diff, fits: &Fits, tile: Hex, building: &str) -> f64 {
+    let boosts = |id: &str, target: &str| {
+        let boost = data.buildings[id].boosts.as_ref();
+        boost.is_some_and(|boost| boost.buildings.iter().any(|b| b == target))
+    };
+    let fit = |(tile, place): (Hex, &TileView), wanted: &dyn Fn(&str) -> bool| {
+        let near = place.owned || tile.distance(Hex::CENTRE) <= view.core.claim_distance;
+        let mut fits = fits.get(&place.terrain).into_iter().flatten();
+        near && place.building.is_none()
+            && fits.any(|fit| fit.needs.is_none() && wanted(&fit.building))
+    };
+    let around = |tile: Hex| {
+        let places = tile.neighbours().into_iter();
+        places
+            .filter(|t| *t != Hex::CENTRE)
+            .filter_map(|t| Some((t, view.tiles.get(&t)?)))
+    };
+    let share = if data.buildings[building].produces_per_second.is_some() {
+        // The best place next to it for a booster, by how many it would serve.
+        let serves = |spot: Hex| {
+            let same = |info: &TileView| {
+                info.building
+                    .as_ref()
+                    .is_some_and(|b| b.building == building)
+            };
+            around(spot)
+                .filter(|(t, info)| *t != tile && same(info))
+                .count()
+        };
+        let spots = around(tile).filter(|&(at, info)| {
+            let standing = info
+                .building
+                .as_ref()
+                .is_some_and(|b| boosts(&b.building, building));
+            standing || fit((at, info), &|id| boosts(id, building))
+        });
+        spots.map(|(spot, _)| 1 + serves(spot)).max().unwrap_or(0)
+    } else if data.buildings[building].boosts.is_some() {
+        around(tile)
+            .filter(|&place| fit(place, &|id| boosts(building, id)))
+            .count()
+    } else {
+        0
+    };
+    1.0 + FORESIGHT * share.min(3) as f64 / 3.0
+}
+
 struct Options {
     /// What gives relics.
     prizes: Vec<Choice>,
@@ -719,7 +938,7 @@ impl Options {
         let fits = game.shrine().fits;
         for (&tile, info) in &view.tiles {
             if info.building.is_some() || tile == Hex::CENTRE {
-                options.add(game, view, Action::Upgrade { tile }, None);
+                options.add(data, game, view, &fits, Action::Upgrade { tile }, None);
                 continue;
             }
             let claim = (!info.owned).then_some(Action::Claim { tile });
@@ -731,7 +950,14 @@ impl Options {
             for fit in fits.get(&info.terrain).into_iter().flatten() {
                 if fit.needs.is_none() {
                     let building = fit.building.clone();
-                    options.add(game, view, Action::Build { tile, building }, claim.clone());
+                    options.add(
+                        data,
+                        game,
+                        view,
+                        &fits,
+                        Action::Build { tile, building },
+                        claim.clone(),
+                    );
                 }
             }
         }
@@ -740,7 +966,19 @@ impl Options {
     }
 
     /// `first` has to be bought before `action`, and becomes the next step.
-    fn add(&mut self, game: &Game, view: &Diff, action: Action, first: Option<Action>) {
+    fn add(
+        &mut self,
+        data: &GameData,
+        game: &Game,
+        view: &Diff,
+        fits: &Fits,
+        action: Action,
+        first: Option<Action>,
+    ) {
+        let building = match &action {
+            Action::Build { building, tile } => Some((building.clone(), *tile)),
+            _ => None,
+        };
         let Some(preview) = game.preview(&action) else {
             return;
         };
@@ -761,6 +999,18 @@ impl Options {
         };
         let relics = f64::from(after.relics.saturating_sub(before.relics));
         let seconds = in_seconds(&cost, &before.income_per_second);
+        let value = grown(
+            &before.income_per_second,
+            &after.income_per_second,
+            LOWEST_INCOME,
+        );
+        let (value, seconds) = match &building {
+            Some((building, tile)) => {
+                let value = value * outlook(data, view, fits, *tile, building);
+                grown_up(data, game, view, building, value, seconds)
+            }
+            None => (value, seconds),
+        };
         let choice = Choice {
             action: step,
             seconds,
@@ -769,11 +1019,7 @@ impl Options {
             } else {
                 f64::INFINITY
             },
-            value: grown(
-                &before.income_per_second,
-                &after.income_per_second,
-                LOWEST_INCOME,
-            ),
+            value,
             room: {
                 // Room for gold is worth nothing where there is none.
                 let mut cap = after.cap.clone();
@@ -786,9 +1032,13 @@ impl Options {
         if relics > 0.0 {
             self.prizes.push(Choice {
                 value: relics,
+                room: 0.0,
+                action: choice.action.clone(),
                 ..choice
             });
-        } else {
+        }
+        // A core level gives both.
+        if relics == 0.0 || choice.value > 0.0 {
             self.growth.push(choice);
         }
     }

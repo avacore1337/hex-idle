@@ -177,7 +177,8 @@ pub enum Reason {
     Locked {
         upgrade: String,
     },
-    /// Some upgrades need a core that has once had this level.
+    /// Some upgrades need a core that has once had this level, and some
+    /// buildings one that has it in this run.
     CoreTooLow {
         core_level: u16,
     },
@@ -243,6 +244,8 @@ pub struct CoreView {
     pub claim_distance: u32,
     /// `None` at the highest level.
     pub upgrade_cost: Option<PerResource<Amount>>,
+    /// Ids of the buildings that the next level allows.
+    pub opens: Vec<String>,
 }
 
 /// New values for whatever may have changed.
@@ -283,6 +286,9 @@ pub struct Relics {
     pub from_ruins: u32,
     /// What setting sail now gives for the level of the core.
     pub from_core: u32,
+    /// How many of each those are.
+    pub churches: usize,
+    pub ruins: usize,
     /// What setting sail now gives for the faith churches have made.
     pub from_faith: u32,
     /// All faith made in this run.
@@ -898,7 +904,8 @@ impl Game {
         &self.data
     }
 
-    pub(crate) fn bonuses(&self) -> &Bonuses {
+    /// What the upgrades from the shrine give together.
+    pub fn bonuses(&self) -> &Bonuses {
         &self.bonuses
     }
 
@@ -1014,6 +1021,8 @@ impl Game {
             from_churches,
             from_ruins,
             from_core: self.core().relics,
+            churches: self.churches(),
+            ruins: self.state.run.claimed_ruins.len(),
             from_faith,
             faith: self.state.run.faith,
             faith_per_second: per_second(rate),
@@ -1021,6 +1030,13 @@ impl Game {
             next_needs: next.and_then(Amount::from_micros),
             next_in_ticks: waits.map(ticks),
         }
+    }
+
+    fn churches(&self) -> usize {
+        let placed = self.state.run.buildings.values();
+        placed
+            .filter(|p| self.data.buildings[&p.building].faith_per_second.is_some())
+            .count()
     }
 
     fn faith_per_tick(&self) -> Amount {
@@ -1138,6 +1154,10 @@ impl Game {
             return Err(Reason::HasBuilding);
         }
         self.fits(self.terrain(tile), building)?;
+        let core_level = self.data.buildings[building].core_level;
+        if self.state.run.core_level < core_level {
+            return Err(Reason::CoreTooLow { core_level });
+        }
         let mut placed = self.state.run.buildings.values();
         if self.is_unique(building) && placed.any(|p| p.building == building) {
             return Err(Reason::OnlyOne);
@@ -1262,7 +1282,7 @@ impl Game {
     }
 
     /// What the core does at its current level.
-    fn core(&self) -> &CoreLevel {
+    pub(crate) fn core(&self) -> &CoreLevel {
         &self.data.economy.core_levels[usize::from(self.state.run.core_level) - 1]
     }
 
@@ -1271,6 +1291,13 @@ impl Game {
         let levels = &self.data.economy.core_levels;
         let next = levels.get(usize::from(self.state.run.core_level))?;
         Some(less(&next.cost, self.bonuses.core_discount))
+    }
+
+    /// The buildings that need exactly this level of the core.
+    fn opened_by(&self, core_level: u16) -> Vec<String> {
+        let buildings = self.data.buildings.iter();
+        let opened = buildings.filter(|(_, building)| building.core_level == core_level);
+        opened.map(|(id, _)| id.clone()).collect()
     }
 
     /// The lowest level at which land this far away can be claimed. A run on an
@@ -1330,7 +1357,8 @@ impl Game {
         for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
                 let boost = self.boost(tile, &placed.building, fed);
-                income = income.plus(&rates.map(|rate| per_tick(rate, placed.level, boost)));
+                let level = self.worth_of(placed.level);
+                income = income.plus(&rates.map(|rate| per_tick(rate, level, boost)));
             }
         }
         let halls = self.state.run.buildings.iter();
@@ -1341,6 +1369,15 @@ impl Game {
         income.zip(&self.bonuses.income, |amount, bonus| {
             percent_of(amount, bonus.saturating_add(all))
         })
+    }
+
+    /// How many times as much a building makes at this level as at the first.
+    fn worth_of(&self, level: u16) -> u16 {
+        let more = self.data.economy.later_levels;
+        level
+            .saturating_sub(1)
+            .saturating_mul(more)
+            .saturating_add(1)
     }
 
     /// What this building adds to all income, in percent. 0 unless it is a town
@@ -1434,6 +1471,10 @@ impl Game {
             .is_some_and(|tiles| tiles.contains(&tile))
     }
 
+    pub(crate) fn sight(&self) -> u32 {
+        self.data.economy.sight.saturating_add(self.bonuses.sight)
+    }
+
     /// Owns a tile and reveals the tiles around it. Returns every tile that changed.
     fn take(&mut self, tile: Hex) -> Vec<Hex> {
         self.state.run.owned.insert(tile);
@@ -1444,6 +1485,7 @@ impl Game {
 
     /// Returns the tiles that weren't visible before.
     fn reveal_around(&mut self, tile: Hex) -> Vec<Hex> {
+        let sight = self.sight();
         let revealed = self
             .state
             .meta
@@ -1451,7 +1493,6 @@ impl Game {
             .entry(self.state.run.map_id.clone())
             .or_default();
         let mut changed = Vec::new();
-        let sight = self.data.economy.sight.saturating_add(self.bonuses.sight);
         let near = self.state.run.map.keys();
         for &next in near.filter(|next| tile.distance(**next) <= sight) {
             if revealed.insert(next) {
@@ -1481,6 +1522,7 @@ impl Game {
                 max_level: self.data.economy.core_levels.len(),
                 claim_distance: self.core().claim_distance,
                 upgrade_cost: self.core_upgrade_cost(),
+                opens: self.opened_by(self.state.run.core_level.saturating_add(1)),
             },
             ended: self.state.run.ended,
             claim_cost: self.claim_cost(),
@@ -2432,6 +2474,44 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn later_levels_can_make_more_than_the_first() {
+        let mut game = small_core();
+        let mut data = GameData::clone(&game.data);
+        data.economy.later_levels = 2;
+        game.data = data.into();
+        game.take(EAST);
+        let before = game.full_income();
+        for (level, times) in [(1, 1), (2, 3), (4, 7)] {
+            let building = "lumberjack".to_owned();
+            let placed = Placed { building, level };
+            game.state.run.buildings.insert(EAST, placed);
+            let made = game.full_income().minus(&before).timber.micros();
+            assert_eq!(made, times * 100_000, "at level {level}");
+        }
+    }
+
+    #[test]
+    fn a_building_can_need_a_core_level() {
+        let mut game = small_core();
+        let mut data = GameData::clone(&game.data);
+        data.buildings.get_mut("warehouse").unwrap().core_level = 2;
+        game.data = data.into();
+        game.take(EAST);
+        assert_eq!(game.view().core.opens, ["warehouse"]);
+        let action = build(EAST, "warehouse");
+        assert_refused(
+            &mut game,
+            action.clone(),
+            Reason::CoreTooLow { core_level: 2 },
+        );
+        assert!(game.preview(&action).is_some());
+        game.dispatch(Action::Upgrade { tile: Hex::CENTRE })
+            .unwrap();
+        assert!(game.view().core.opens.is_empty());
+        game.dispatch(action).unwrap();
+    }
+
+    #[test]
     fn a_town_hall_counts_different_neighbours() {
         let hall = |building: &mut crate::Building| {
             building.boosts = None;
@@ -2928,7 +3008,8 @@ pub(crate) mod tests {
         game.set_upgrade("cheaper_churches".to_owned(), 3);
         let after = game.view().build_costs;
         assert_eq!(before["church"].timber.micros(), 150_000_000);
-        assert_eq!(after["church"].timber.micros(), 105_000_000);
+        // Each level takes 10% off the rest: 90%, 81% and 73% are left.
+        assert_eq!(after["church"].timber.micros(), 109_500_000);
         assert_eq!(after["quarry"], before["quarry"]);
         game.dispatch(build(SOUTH, "church")).unwrap();
         game.set_upgrade("more_relics".to_owned(), 2);

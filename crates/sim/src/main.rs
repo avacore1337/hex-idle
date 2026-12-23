@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use hex_core::{Action, Game, GameData, Hex, Map, Replay, generate, unpack};
+use hex_sim::bots::Boosters;
 use hex_sim::{bots, play_runs};
 
 const USAGE: &str = "usage: hex-sim <command>, from the project folder
@@ -97,7 +98,10 @@ fn record(
 fn replay(file: &str, dir: &str) -> Result<(), String> {
     let text = fs::read_to_string(file).map_err(|e| format!("error: {file}: {e}"))?;
     let data = load(dir)?;
-    let replay = if text.trim_start().starts_with('{') {
+    let is_json = text.trim_start().starts_with('{');
+    let replay = if is_json && text.contains("\"meta\"") {
+        Game::load(data.clone(), &text).map(|game| game.replay())
+    } else if is_json {
         Replay::from_json(&text)
     } else {
         unpack(&text)
@@ -105,6 +109,7 @@ fn replay(file: &str, dir: &str) -> Result<(), String> {
             .map(|game| game.replay())
     }
     .map_err(|e| format!("error: {e}"))?;
+    let source = data.clone();
     let game = replay.play(data).map_err(|e| format!("error: {e}"))?;
     if !replay.matches(&game) {
         println!("warning: it ends differently now, so the rules or numbers have changed");
@@ -114,6 +119,11 @@ fn replay(file: &str, dir: &str) -> Result<(), String> {
     for ((name, stock), (_, cap)) in run.stock.each().into_iter().zip(run.cap.each()) {
         println!("{name} {stock} of {cap}");
     }
+    let boosters = Boosters::of(&source, &run.tiles);
+    println!(
+        "{:.1} boosters next to each producer, +{:.0}%",
+        boosters.near, boosters.percent
+    );
     for (tile, view) in run.tiles {
         if let Some(b) = view.building {
             println!("  {tile}: {} level {}", b.building, b.level);

@@ -1,7 +1,7 @@
 # How costs grow. After changing anything here, run `cargo xtask tables`.
 
 # Also the length of each building's table.
-max_level = 40
+max_level = 25
 
 [claim]
 max_claims = 130
@@ -13,19 +13,21 @@ growth = "1.26"
 [copies]
 growth = "1.15"
 
-# Upgrading a building starts from `first` times the price of building it, so that
-# more land is worth it before more levels.
+# The price of a level: the one before times `growth`. `first` makes them all
+# dearer, so that more land is worth it before more levels. A level is a big
+# step: see `later_levels` in economy.toml for what it gives.
 [upgrade]
-growth = "1.45"
-first = "1.5"
+growth = "2.1"
+first = "2.5"
 
 # Each level of a building adds this many times more cap than the level before.
 # Keep it close to upgrade.growth (DESIGN.md section 5).
 [capacity]
-growth = "1.45"
+growth = "2.1"
+first = "1.7"
 
 # How much faith one more relic needs. A new run starts from the first again.
 [faith]
 max_relics = 100
 first_relic = "60"
-growth = "1.25"
+growth = "1.35"

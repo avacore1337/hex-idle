@@ -125,9 +125,9 @@ async function show(value: string) {
       </div>
       <div class="row">
         <label>
-          core level <input v-model.number="coreLevel" type="number" min="1" />
+          castle level <input v-model.number="coreLevel" type="number" min="1" />
         </label>
-        <button @click="cheat({ type: 'set_core_level', level: coreLevel })">Set core level</button>
+        <button @click="cheat({ type: 'set_core_level', level: coreLevel })">Set castle level</button>
       </div>
       <div class="row">
         <label>relics <input v-model.number="relics" type="number" min="0" /></label>

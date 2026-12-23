@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { useCamera } from "./camera"
 import { selected } from "./game"
-import { BUILDING_SIZE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { FRAME_ON_TILE } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
@@ -108,6 +108,10 @@ function select(event: MouseEvent, tile: string) {
         <g v-if="tile.state === 'claimable'" class="buy">
           <circle r="7" />
           <path d="M-3.5 0H3.5M0 -3.5V3.5" />
+        </g>
+        <g v-if="tile.upgradable" class="upgradable" :transform="`translate(${ARROW.x} ${ARROW.y})`">
+          <circle r="6" />
+          <path :d="ARROW.path" />
         </g>
         <text
           v-for="(line, index) in tile.lines"

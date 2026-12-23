@@ -197,6 +197,19 @@ p {
   stroke-linecap: round;
 }
 
+/* On buildings that you can upgrade now. */
+.upgradable circle {
+  fill: #15181cbf;
+}
+
+.upgradable path {
+  fill: none;
+  stroke: #7ddc6a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* A little away from the mouse, so that it doesn't cover the plus. */
 .plus-price {
   position: absolute;
@@ -786,6 +799,10 @@ p {
    box covers. */
 .info-box.hovered {
   pointer-events: none;
+}
+
+.info-box dt {
+  white-space: nowrap;
 }
 
 .info-box h3 {

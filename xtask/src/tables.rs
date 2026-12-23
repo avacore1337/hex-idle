@@ -4,7 +4,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use hex_core::{Amount, Building, DataFiles, PerResource, SourceData};
+use hex_core::{Amount, Building, DataFiles, Levels, PerResource, SourceData};
 
 use crate::{Result, root};
 
@@ -91,8 +91,14 @@ fn render(source: &SourceData) -> Result<String> {
         push_cost(&mut out, "build.", &building.cost, copy_growth, copies);
         push_upgrades(&mut out, building, upgrade_growth, first, costs.max_level);
         if let Some(first) = &building.capacity {
-            let growth = costs.capacity.growth;
-            push_cost(&mut out, "capacity.", first, growth, costs.max_level);
+            let Levels {
+                growth,
+                first: more,
+            } = costs.capacity;
+            for (name, first) in first.each() {
+                let entries = levels(*first, growth, more, costs.max_level);
+                push_entries(&mut out, &format!("capacity.{name}"), &entries);
+            }
         }
     }
     Ok(out)
@@ -126,17 +132,23 @@ fn push_upgrades(
     };
     for ((name, base), (_, extra)) in base.each().into_iter().zip(extra.each()) {
         let key = format!("upgrade.{name}");
-        // The first entry is the building itself, which doesn't get dearer.
-        let mut entries = series(*base, growth, levels);
-        for entry in entries.iter_mut().skip(1) {
-            *entry = times(*entry, first);
-        }
+        let mut entries = self::levels(*base, growth, first, levels);
         let extra = series(*extra, growth, levels - skip);
         for (entry, extra) in entries.iter_mut().skip(skip.into()).zip(extra) {
             *entry = (*entry + extra).min(Amount::MAX.micros());
         }
         push_entries(out, &key, &entries);
     }
+}
+
+/// Like `series`, with all but the first entry, which is the building itself,
+/// `first` times as high.
+fn levels(base: Amount, growth: Amount, first: Amount, len: u16) -> Vec<i64> {
+    let mut entries = series(base, growth, len);
+    for entry in entries.iter_mut().skip(1) {
+        *entry = times(*entry, first);
+    }
+    entries
 }
 
 fn push_series(out: &mut String, key: &str, first: Amount, growth: Amount, len: u16) {

@@ -344,7 +344,44 @@ impl Game {
                 let mut tiles = possible(&|tile| Action::ClaimRuins { tile });
                 let land = possible(&claim).into_iter();
                 tiles.extend(land.filter(|&tile| self.ruins(tile).is_some()));
-                tiles
+                if !tiles.is_empty() {
+                    return tiles;
+                }
+                // Otherwise, land on the way to the nearest ones within reach.
+                let reach = self.core().claim_distance;
+                let ruins: Vec<Hex> = self
+                    .revealed()
+                    .filter(|tile| tile.distance(Hex::CENTRE) <= reach)
+                    .filter(|&tile| self.ruins(tile).is_some())
+                    .collect();
+                let mut land = possible(&claim);
+                land.retain(|&tile| !self.is_blocked(tile));
+                if ruins.is_empty() {
+                    // The land that uncovers the most of what is within reach.
+                    let seen: BTreeSet<Hex> = self.revealed().collect();
+                    let hidden: Vec<Hex> = self
+                        .state()
+                        .run
+                        .map
+                        .keys()
+                        .copied()
+                        .filter(|tile| tile.distance(Hex::CENTRE) <= reach && !seen.contains(tile))
+                        .collect();
+                    let sight = self.sight();
+                    let uncovers = |tile: Hex| {
+                        hidden
+                            .iter()
+                            .filter(|to| tile.distance(**to) <= sight)
+                            .count()
+                    };
+                    let most = land.iter().map(|&tile| uncovers(tile)).max();
+                    land.retain(|&tile| Some(uncovers(tile)) == most);
+                    return land;
+                }
+                let left = |tile: Hex| ruins.iter().map(|&to| tile.distance(to)).min();
+                let least = land.iter().map(|&tile| left(tile)).min();
+                land.retain(|&tile| Some(left(tile)) == least);
+                land
             }
             Goal::Sailed(_) | Goal::Upgrade(_) | Goal::NewRun(_) | Goal::Map(_) | Goal::Full => {
                 Vec::new()

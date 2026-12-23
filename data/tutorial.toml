@@ -23,7 +23,7 @@
 [[steps]]
 id = "lumberjack"
 title = "Timber first"
-text = "Select the forest next to your core and build a lumberjack. You need timber for almost everything."
+text = "Select the forest next to your castle and build a lumberjack. You need timber for almost everything."
 goal = { build = { building = "lumberjack" } }
 
 [[steps]]
@@ -47,38 +47,50 @@ goal = { land = 2 }
 [[steps]]
 id = "level_3"
 title = "Better buildings"
-text = "Select a building to upgrade it. A new building needs land, but an upgrade doesn't. Bring one to level 3."
-goal = { any_building = 3 }
+text = "Select a building to upgrade it. An upgrade costs far more than a new building, but it needs no land and gives twice as much. A small green arrow shows what you can upgrade now. Bring one to level 2."
+goal = { any_building = 2 }
 
 [[steps]]
 id = "core_2"
-title = "The core"
-text = "Select the core in the middle. Its level decides how far away you can claim land, and it raises all income. Upgrade it to level 2. If the price is more than you can store, upgrade your warehouse first."
+title = "The castle"
+text = "Select the castle in the middle. Its level decides how far away you can claim land, and it raises all income. Upgrade it to level 2. If the price is more than you can store, make room with warehouses."
 goal = { core_level = 2 }
 
 [[steps]]
 id = "mine"
 title = "Metal"
-text = "Build a mine on hills. Larger warehouses and the next level of the core need metal."
+text = "Build a mine on hills. Larger warehouses and the next level of the castle need metal."
 goal = { build = { building = "mine" } }
 
 [[steps]]
 id = "farm"
 title = "Food"
-text = "Build a farm on fields. The core needs food, and so do lumberjacks, quarries and mines from level 6 on."
+text = "Build a farm on fields. The castle needs food, and so do lumberjacks, quarries and mines from level 4 on."
 goal = { build = { building = "farm" } }
 
 [[steps]]
 id = "big_warehouse"
 title = "Save up"
-text = "The next level of the core costs far more than you can store. Upgrade your warehouse to level 5. Until then, keep making your other buildings better too."
-goal = { build = { building = "warehouse", level = 5 } }
+text = "The next level of the castle costs far more than you can store. Upgrade your warehouse to level 3. Until then, keep making your other buildings better too."
+goal = { build = { building = "warehouse", level = 3 } }
+
+[[steps]]
+id = "big_mine"
+title = "More metal"
+text = "The castle costs a lot of metal, and so will the ruins that you see farther out. Upgrade your mine to level 3."
+goal = { build = { building = "mine", level = 3 } }
 
 [[steps]]
 id = "core_3"
 title = "The first relics"
-text = "Upgrade the core to level 3. From then on, this run is worth relics. They are the only thing that you keep."
+text = "Upgrade the castle to level 3. It gives your first relic, reaches farther, and allows a harbour. Relics are the only thing that you keep."
 goal = { core_level = 3 }
+
+[[steps]]
+id = "ruins"
+title = "Ruins"
+text = "Most relics are in ruins. Two of them are within reach now. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
+goal = { ruins = 2 }
 
 [[steps]]
 id = "harbour"
@@ -111,13 +123,6 @@ id = "full"
 title = "Your store is full"
 text = "What is red is more than fits. The more there is, the less comes in, and at three times what fits nothing does. Spend some, or make room with a warehouse."
 when = "full"
-
-[[steps]]
-id = "ruins"
-title = "Ruins"
-text = "There are ruins on this island. Claim the land first and then the ruins themselves, for metal. They give relics when you set sail, and those farther away give more."
-when = { core_level = 2 }
-goal = { ruins = 1 }
 
 [[steps]]
 id = "neighbours"

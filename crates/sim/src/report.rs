@@ -10,7 +10,7 @@ use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style, pla
 use crate::parquet::{self, Column};
 
 /// A first run is worth ending at this many relics.
-const ENOUGH: u32 = 5;
+const ENOUGH: u32 = 4;
 /// What the best first run should give, for a player in a hurry and for one
 /// who also claims the near ruins.
 const FIRST_RELICS: std::ops::RangeInclusive<u32> = 3..=9;
@@ -318,7 +318,7 @@ impl Page<'_> {
             self.extremes(),
             self.stuck(),
             (
-                "A careless player gets 5 relics within 4× the best time",
+                "A careless player gets 4 relics within 4× the best time",
                 format!(
                     "{}, against {} for the best ({best_name})",
                     maybe(self.careless_time()),

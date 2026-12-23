@@ -91,6 +91,9 @@ export interface View {
     from_churches: number
     from_ruins: number
     from_core: number
+    /** How many of each those are. */
+    churches: number
+    ruins: number
     from_faith: number
     /** Everything made in this run. */
     faith: string
@@ -107,6 +110,8 @@ export interface View {
     /** How many tiles away from the core land can be claimed. */
     claim_distance: number
     upgrade_cost: Cost | null
+    /** The buildings that the next level allows. */
+    opens: string[]
   }
   /** Between runs, at the shrine. */
   ended: boolean
@@ -154,6 +159,8 @@ export interface Choices {
   eats: Record<string, string>
   /** What a level adds to all income for each type of building next to it, in percent. */
   town_halls: Record<string, number>
+  /** The castle level that a building needs. */
+  core_levels: Record<string, number>
   watchtowers: Record<string, { near: number; farther: number }>
   bridges: string[]
   terrain: Record<string, string>

@@ -36,23 +36,23 @@ effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 
 [more_timber]
 name = "Sharper axes"
 section = "wood"
-at = "0,-4"
-requires = "blessing"
-costs = [1, 1, 2, 3, 4]
+at = "0,-5"
+requires = "lumber_mill"
+costs = [1, 2, 3, 5, 8]
 effect = { income = { timber = 25 } }
 
 [lumber_mill]
 name = "Lumber mill"
 section = "wood"
-at = "1,-4"
-requires = "more_timber"
+at = "0,-4"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "lumber_mill" }
 
 [wooded_slopes]
 name = "Wooded slopes"
 section = "wood"
-at = "0,-5"
+at = "-1,-5"
 requires = "more_timber"
 costs = [1]
 effect = { terrain = { building = "lumberjack", terrain = "forested_hills" } }
@@ -62,13 +62,13 @@ name = "Toothed saws"
 section = "wood"
 at = "1,-5"
 requires = "lumber_mill"
-costs = [2, 3, 5]
-effect = { boost = { building = "lumber_mill", percent = 10 } }
+costs = [2, 4, 8]
+effect = { boost = { building = "lumber_mill", percent = 5 } }
 
 [forest_mill]
 name = "Woodland sawmills"
 section = "wood"
-at = "1,-3"
+at = "1,-4"
 requires = "lumber_mill"
 costs = [6]
 effect = { terrain = { building = "lumber_mill", terrain = "forest" } }
@@ -78,7 +78,7 @@ name = "Apprentices"
 section = "wood"
 at = "-1,-4"
 requires = "more_timber"
-costs = [1, 2, 3]
+costs = [1, 2, 4]
 effect = { discount = { building = "lumberjack", percent = 20 } }
 
 [tree_planting]
@@ -126,8 +126,8 @@ name = "Twin saws"
 section = "wood"
 at = "2,-7"
 requires = ["steady_timber", "hill_mill"]
-costs = [10, 16, 25]
-effect = { boost = { building = "lumber_mill", percent = 15 } }
+costs = [10, 20, 40]
+effect = { boost = { building = "lumber_mill", percent = 5 } }
 
 [much_more_timber]
 name = "Great forests"
@@ -150,8 +150,8 @@ name = "Giant saws"
 section = "wood"
 at = "2,-11"
 requires = "much_more_timber"
-costs = [30, 50, 80]
-effect = { boost = { building = "lumber_mill", percent = 20 } }
+costs = [40, 80, 160]
+effect = { boost = { building = "lumber_mill", percent = 5 } }
 
 # Stone
 
@@ -159,24 +159,32 @@ effect = { boost = { building = "lumber_mill", percent = 20 } }
 name = "Better chisels"
 section = "stone"
 at = "4,-5"
-requires = "blessing"
-costs = [1, 1, 2, 3, 4]
+requires = "masons_yard"
+costs = [1, 2, 3, 5, 8]
 effect = { income = { stone = 25 } }
 
 [masons_yard]
 name = "Mason's yard"
 section = "stone"
-at = "3,-3"
+at = "3,-4"
 requires = "blessing"
 costs = [1]
 effect = { unlock = "masons_yard" }
+
+[better_yards]
+name = "Block and tackle"
+section = "stone"
+at = "3,-3"
+requires = "masons_yard"
+costs = [2, 4, 8]
+effect = { boost = { building = "masons_yard", percent = 5 } }
 
 [cheap_quarries]
 name = "Stonemasons"
 section = "stone"
 at = "4,-6"
 requires = "more_stone"
-costs = [1, 2, 3]
+costs = [1, 2, 4]
 effect = { discount = { building = "quarry", percent = 20 } }
 
 [rich_quarry]
@@ -211,6 +219,14 @@ requires = "more_stone"
 costs = [6, 9, 13, 18, 24]
 effect = { income = { stone = 40 } }
 
+[master_yards]
+name = "Stone cranes"
+section = "stone"
+at = "7,-8"
+requires = "steady_stone"
+costs = [10, 20, 40]
+effect = { boost = { building = "masons_yard", percent = 5 } }
+
 [gravel_pits]
 name = "Gravel pits"
 section = "stone"
@@ -235,6 +251,14 @@ requires = "steady_stone"
 costs = [20, 30, 45, 70, 100]
 effect = { income = { stone = 100 } }
 
+[great_yards]
+name = "Master carvers"
+section = "stone"
+at = "9,-10"
+requires = "much_more_stone"
+costs = [40, 80, 160]
+effect = { boost = { building = "masons_yard", percent = 5 } }
+
 [stone_guild]
 name = "Masons' guild"
 section = "stone"
@@ -248,23 +272,23 @@ effect = { discount = { building = "quarry", percent = 10 } }
 [more_metal]
 name = "Stronger picks"
 section = "metal"
-at = "5,-2"
-requires = "blessing"
-costs = [1, 1, 2, 3, 4]
+at = "5,-1"
+requires = "smelter"
+costs = [1, 2, 3, 5, 8]
 effect = { income = { metal = 25 } }
 
 [smelter]
 name = "Smelter"
 section = "metal"
-at = "6,-3"
-requires = "more_metal"
+at = "5,-2"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "smelter" }
 
 [hill_smelter]
 name = "Hillside forges"
 section = "metal"
-at = "6,-4"
+at = "6,-3"
 requires = "smelter"
 costs = [7]
 effect = { terrain = { building = "smelter", terrain = "hills" } }
@@ -274,13 +298,13 @@ name = "Bellows"
 section = "metal"
 at = "5,-3"
 requires = "smelter"
-costs = [2, 3, 5]
-effect = { boost = { building = "smelter", percent = 10 } }
+costs = [2, 4, 8]
+effect = { boost = { building = "smelter", percent = 5 } }
 
 [forest_mine]
 name = "Hidden shafts"
 section = "metal"
-at = "4,-2"
+at = "4,-1"
 requires = "more_metal"
 costs = [2]
 effect = { terrain = { building = "mine", terrain = "forested_hills" } }
@@ -288,15 +312,15 @@ effect = { terrain = { building = "mine", terrain = "forested_hills" } }
 [cheap_mines]
 name = "Pit props"
 section = "metal"
-at = "4,-1"
+at = "5,0"
 requires = "more_metal"
-costs = [1, 2, 3]
+costs = [1, 2, 4]
 effect = { discount = { building = "mine", percent = 20 } }
 
 [mountain_mine]
 name = "Mountain mines"
 section = "metal"
-at = "5,-1"
+at = "5,1"
 requires = "cheap_mines"
 costs = [5]
 effect = { terrain = { building = "mine", terrain = "mountain" } }
@@ -322,8 +346,8 @@ name = "Double bellows"
 section = "metal"
 at = "7,0"
 requires = ["steady_metal", "mountain_smelter"]
-costs = [10, 16, 25]
-effect = { boost = { building = "smelter", percent = 15 } }
+costs = [10, 20, 40]
+effect = { boost = { building = "smelter", percent = 5 } }
 
 [much_more_metal]
 name = "Rich veins"
@@ -346,8 +370,8 @@ name = "Blast furnaces"
 section = "metal"
 at = "10,-2"
 requires = "much_more_metal"
-costs = [30, 50, 80]
-effect = { boost = { building = "smelter", percent = 20 } }
+costs = [40, 80, 160]
+effect = { boost = { building = "smelter", percent = 5 } }
 
 # Food
 
@@ -355,8 +379,8 @@ effect = { boost = { building = "smelter", percent = 20 } }
 name = "Better ploughs"
 section = "food"
 at = "2,3"
-requires = "blessing"
-costs = [1, 1, 2, 3, 4]
+requires = "windmill"
+costs = [1, 2, 3, 5, 8]
 effect = { income = { food = 25 } }
 
 [tavern]
@@ -370,15 +394,15 @@ effect = { unlock = "tavern" }
 [windmill]
 name = "Windmill"
 section = "food"
-at = "3,2"
-requires = "more_food"
+at = "2,2"
+requires = "blessing"
 costs = [1]
 effect = { unlock = "windmill" }
 
 [field_windmill]
 name = "Open skies"
 section = "food"
-at = "4,1"
+at = "3,1"
 requires = "windmill"
 costs = [4]
 effect = { terrain = { building = "windmill", terrain = "fields" } }
@@ -386,17 +410,17 @@ effect = { terrain = { building = "windmill", terrain = "fields" } }
 [better_windmills]
 name = "Wider sails"
 section = "food"
-at = "4,2"
+at = "3,2"
 requires = "windmill"
-costs = [2, 3, 5]
-effect = { boost = { building = "windmill", percent = 10 } }
+costs = [2, 4, 8]
+effect = { boost = { building = "windmill", percent = 5 } }
 
 [cheap_farms]
 name = "Farmhands"
 section = "food"
 at = "1,3"
 requires = "more_food"
-costs = [1, 2, 3]
+costs = [1, 2, 4]
 effect = { discount = { building = "farm", percent = 20 } }
 
 [plains_farm]
@@ -419,7 +443,7 @@ effect = { income = { food = 40 } }
 name = "Watermill"
 section = "food"
 at = "2,7"
-requires = "windmill"
+requires = "steady_food"
 costs = [25]
 effect = { unlock = "watermill" }
 
@@ -428,7 +452,7 @@ name = "Millraces"
 section = "food"
 at = "3,7"
 requires = ["steady_food", "watermill"]
-costs = [10, 16, 25]
+costs = [10, 20, 40]
 effect = { boost = { building = "watermill", percent = 5 } }
 
 [hill_farm]
@@ -460,8 +484,8 @@ name = "Tower mills"
 section = "food"
 at = "9,2"
 requires = "much_more_food"
-costs = [30, 50, 80]
-effect = { boost = { building = "windmill", percent = 20 } }
+costs = [40, 80, 160]
+effect = { boost = { building = "windmill", percent = 5 } }
 
 [food_guild]
 name = "Farmers' guild"
@@ -478,7 +502,7 @@ name = "Taller shelves"
 section = "storage"
 at = "-2,5"
 requires = "blessing"
-costs = [1, 1, 2, 3, 4]
+costs = [1, 2, 3, 5, 8]
 effect = { storage = 40 }
 
 [field_warehouse]
@@ -502,7 +526,7 @@ name = "Carpenters"
 section = "storage"
 at = "-1,5"
 requires = "more_storage"
-costs = [1, 2, 3]
+costs = [1, 2, 4]
 effect = { discount = { building = "warehouse", percent = 20 } }
 
 [mountain_warehouse]
