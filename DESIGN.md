@@ -163,7 +163,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
 - It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
-- **The shrine comes alive as you buy.** [decided; default: how] In the middle is an island that grows from a single shrine into a small town. Every upgrade you own puts some scenery beside it, such as trees or rocks, and the coloured ground of a section gets brighter. After setting sail, a ship brings the relics, and they fly to the counter.
+- **The shrine comes alive as you buy.** [decided; default: how] In the middle is an island that grows from a single shrine into a small town. Behind each section is one large, faint picture of what it is about, such as planks or a metal bar. The picture and the coloured ground of a section get brighter the more of it you own. After setting sail, a ship brings the relics, and they fly to the counter.
 - **Each section has clusters.** The first one is near the middle, and one or two more are farther out, each clearly more expensive. In most of them, everything grows from one upgrade, such as +25%, +40% and +100% stone. Thick lines join the clusters. [decided]
 - An upgrade can need several others, and can grow sideways. [decided]
 - Dashed lines show where something hidden grows from an upgrade, so you know which ones are the last. [decided]

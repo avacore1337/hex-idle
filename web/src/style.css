@@ -570,15 +570,10 @@ p {
   filter: drop-shadow(0 0 6px var(--status)) brightness(1.15);
 }
 
-.scenery {
-  position: absolute;
-  left: calc(var(--x) * var(--step));
-  top: calc(var(--y) * var(--step));
-  width: calc(var(--step) * 0.8 * var(--room));
-  translate: -50% -57%;
-  pointer-events: none;
-  animation: appear 0.6s;
+.symbol {
+  transition: opacity 0.8s;
 }
+
 
 /* A ship brings the relics of the last run. */
 .flight {
@@ -695,7 +690,6 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .node,
   .node.middle img,
-  .scenery,
   .flash,
   .grid line {
     animation: none;
