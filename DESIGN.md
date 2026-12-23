@@ -4,7 +4,7 @@ Status: draft 2, 2026-12-22. Working title.
 
 Tags: **[decided]** agreed. **[default]** assumed until someone objects. **[tune]** a starting number that the simulator should change.
 
-`DECISIONS.md` says why each choice was made, when it is evaluated and what would change it.
+`DECISIONS.md` says why each choice was made, when it is evaluated and what would change it. `IDEAS.md` has ideas for buildings and upgrades, and `PLAN_REVIEW.md` says how to balance later and what to question.
 
 ## 1. The game
 
