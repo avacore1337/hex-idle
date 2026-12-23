@@ -4,19 +4,28 @@ import { useCamera } from "./camera"
 import { selected } from "./game"
 import { BUILDING_SIZE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { FRAME_ON_TILE } from "./pictures"
+import { usePlus } from "./plus"
+import PlusPrice from "./PlusPrice.vue"
 
-const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
+const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
   [0.3, 4],
 )
+
+const { hoverPlus, leavePlus, clickPlus, mouse, price } = usePlus(camera, () => area.value)
+
+function onHover(event: PointerEvent) {
+  onMove(event)
+  hoverPlus(event)
+}
 
 const box = computed(() => {
   const [width, height] = [size.width / camera.zoom, size.height / camera.zoom]
   return `${camera.x - width / 2} ${camera.y - height / 2} ${width} ${height}`
 })
 
-function select(tile: string) {
-  if (!dragging.value) selected.value = tile
+function select(event: MouseEvent, tile: string) {
+  if (!dragging.value && !clickPlus(event)) selected.value = tile
 }
 </script>
 
@@ -28,8 +37,9 @@ function select(tile: string) {
       :class="{ dragging }"
       aria-label="Map"
       @wheel.prevent="onWheel"
-      @pointerdown="onDown"
-      @pointermove="onMove"
+      @pointerdown="onDown($event), hoverPlus($event)"
+      @pointermove="onHover"
+      @pointerleave="leavePlus"
       @pointerup="onUp"
       @pointercancel="onUp"
     >
@@ -39,7 +49,7 @@ function select(tile: string) {
         :transform="`translate(${tile.x} ${tile.y})`"
         :class="['tile', tile.state, { selected: tile.id === selected, opening: tile.opening }]"
         :data-tile="tile.id"
-        @click="select(tile.id)"
+        @click="select($event, tile.id)"
       >
         <title>{{ tile.title }}</title>
         <image v-if="tile.images" :href="tile.images.base" v-bind="FRAME_ON_TILE" />
@@ -108,6 +118,7 @@ function select(tile: string) {
         </text>
       </g>
     </svg>
+    <PlusPrice :price="price" :mouse="mouse" />
     <div class="camera">
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>

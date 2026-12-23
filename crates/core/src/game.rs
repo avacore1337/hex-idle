@@ -107,6 +107,11 @@ pub enum Action {
     Upgrade {
         tile: Hex,
     },
+    /// Several levels of a building at once, for the same price as one by one.
+    UpgradeTo {
+        tile: Hex,
+        level: u16,
+    },
     /// Leaves the tile empty. Free, but nothing is refunded.
     Destroy {
         tile: Hex,
@@ -537,6 +542,10 @@ impl Game {
             Action::Claim { tile } => self.claim_price(*tile),
             Action::Build { tile, building } => self.build_price(*tile, building),
             Action::Upgrade { tile } => self.upgrade_price(*tile),
+            Action::UpgradeTo { tile, level } => {
+                let placed = self.placed(*tile)?.ok_or(Reason::NoBuilding)?;
+                self.cost_up_to(placed, *level).ok_or(Reason::MaxLevel)
+            }
             Action::Destroy { tile } => self.destroy_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
             Action::SetSail => self.check_sail().map(|()| PerResource::default()),
@@ -571,6 +580,9 @@ impl Game {
             }
             Action::Upgrade { tile: Hex::CENTRE } => self.core_upgrade_cost(),
             Action::Upgrade { tile } => self.upgrade_cost(run.buildings.get(tile)?),
+            Action::UpgradeTo { tile, level } => {
+                self.cost_up_to(run.buildings.get(tile)?, *level)
+            }
             Action::ClaimRuins { tile } if self.is_revealed(*tile) => {
                 self.ruins(*tile).map(|prize| prize.cost.clone())
             }
@@ -662,6 +674,12 @@ impl Game {
             Action::Upgrade { tile } => {
                 if let Some(placed) = self.state.run.buildings.get_mut(&tile) {
                     placed.level += 1;
+                }
+                self.with_neighbours(tile)
+            }
+            Action::UpgradeTo { tile, level } => {
+                if let Some(placed) = self.state.run.buildings.get_mut(&tile) {
+                    placed.level = level;
                 }
                 self.with_neighbours(tile)
             }
@@ -1060,6 +1078,31 @@ impl Game {
         let table = &self.data.tables.buildings[&placed.building].upgrade;
         let cost = table.entry(placed.level.into())?;
         Some(self.discounted(&placed.building, &cost))
+    }
+
+    /// Of all levels up to this one together. `None` if there are none, or no
+    /// such level.
+    fn cost_up_to(&self, placed: &Placed, level: u16) -> Option<PerResource<Amount>> {
+        let steps = (placed.level..level).map(|level| {
+            let building = placed.building.clone();
+            self.upgrade_cost(&Placed { building, level })
+        });
+        steps.reduce(|sum, next| Some(sum?.plus(&next?)))?
+    }
+
+    /// The highest level of a building that you can pay for now, which is the
+    /// one it has if you can't pay for any.
+    pub fn affordable_level(&self, tile: Hex) -> Option<u16> {
+        let placed = self.state.run.buildings.get(&tile)?;
+        let mut left = self.state.run.stock.clone();
+        let mut placed = placed.clone();
+        while let Some(cost) = self.upgrade_cost(&placed)
+            && left.missing(&cost).is_none()
+        {
+            left = left.minus(&cost);
+            placed.level += 1;
+        }
+        Some(placed.level)
     }
 
     /// What the core does at its current level.
@@ -1873,6 +1916,38 @@ pub(crate) mod tests {
         assert_eq!(relics.next_needs, Some(units(75, 0).timber));
         assert_eq!(relics.faith_per_second.to_string(), "0.02");
         assert_eq!(game.advance(100).relics.from_faith, 2);
+    }
+
+    #[test]
+    fn several_levels_at_once_cost_the_same_as_one_by_one() {
+        let mut game = Game::new(test_data(), "first", 1).unwrap();
+        let tile = EAST;
+        let to = |level| Action::UpgradeTo { tile, level };
+        game.take(tile);
+        assert_refused(&mut game, to(2), Reason::NoBuilding);
+        assert_eq!(game.affordable_level(tile), None);
+        let building = "warehouse".to_owned();
+        let placed = Placed { building, level: 1 };
+        game.state.run.buildings.insert(tile, placed);
+        let amount = Amount::parse("500").unwrap();
+        game.state.run.stock = PerResource::default().map(|_: Amount| amount);
+
+        let mut slow = game.clone();
+        while slow.dispatch(Action::Upgrade { tile }).is_ok() {}
+        let level = slow.state.run.buildings[&tile].level;
+        assert!(level > 3);
+        assert_eq!(game.affordable_level(tile), Some(level));
+        let preview = game.preview(&to(level)).unwrap();
+        let too_far = game.check(&to(level + 1));
+        assert!(matches!(too_far, Err(Reason::CannotAfford { .. })));
+        for impossible in [0, 1, 41, u16::MAX] {
+            assert_refused(&mut game, to(impossible), Reason::MaxLevel);
+        }
+        let diff = game.dispatch(to(level)).unwrap();
+        assert_eq!(diff.cap, preview.after.cap);
+        assert_eq!(game.state.run.stock, slow.state.run.stock);
+        assert_eq!(game.state.run.buildings, slow.state.run.buildings);
+        assert_eq!(game.affordable_level(tile), Some(level));
     }
 
     #[test]

@@ -3,6 +3,7 @@ import { computed, onUnmounted, watch } from "vue"
 import AmountList from "./AmountList.vue"
 import ChangeList from "./ChangeList.vue"
 import {
+  affordableLevel,
   check,
   choices,
   describe,
@@ -23,6 +24,8 @@ import type { Action, Cost } from "./types"
 const NOTHING: Cost = { timber: "0", stone: "0", metal: "0", food: "0", gold: "0" }
 
 interface Option {
+  /** Stays the same while the label changes. */
+  key?: string
   label: string
   action: Action
   cost?: Cost | null
@@ -54,6 +57,17 @@ const ruins = computed((): Option | null => {
   return cost ? { label: "Claim ruins", action, cost } : null
 })
 
+/** As many levels as you can pay for, but at least two, so that it is always
+ * there and its price says what is missing. */
+const several = computed((): Option[] => {
+  const level = tile.value?.building?.level
+  if (!level) return []
+  const to = Math.max(affordableLevel(selected.value), level + 2)
+  const action: Action = { type: "upgrade_to", tile: selected.value, level: to }
+  const cost = preview(action)?.cost
+  return cost ? [{ key: "several", label: `Buy ${to - level} levels`, action, cost }] : []
+})
+
 const actions = computed((): Option[] => {
   const id = selected.value
   if (!tile.value) return []
@@ -71,6 +85,7 @@ const actions = computed((): Option[] => {
   if (building) {
     return [
       { label: "Upgrade", action: { type: "upgrade", tile: id }, cost: building.upgrade_cost },
+      ...several.value,
       { label: "Destroy", action: { type: "destroy", tile: id } },
     ]
   }
@@ -126,7 +141,7 @@ onUnmounted(stopPlanning)
       <!-- On the whole line, because a disabled button doesn't notice the mouse. -->
       <li
         v-for="option in options"
-        :key="option.label"
+        :key="option.key ?? option.label"
         :class="{ locked: option.problem }"
         @pointerenter="planningCore = selected === '0,0'"
         @pointerleave="planningCore = false"
@@ -143,7 +158,7 @@ onUnmounted(stopPlanning)
           <AmountList :amounts="option.cost" :missing="option.missing" />
           <!-- Always there, so that nothing moves when you can afford it. -->
           <button
-            v-if="option.cost !== NOTHING"
+            v-if="option.cost !== NOTHING && !option.key"
             class="small"
             :disabled="option.ok"
             @click="waitFor(option.action)"

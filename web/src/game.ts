@@ -179,6 +179,13 @@ export function preview(action: Action): Preview | null {
   return JSON.parse(game.preview(JSON.stringify(action)))
 }
 
+/** The highest level of a building that the stock pays for now. */
+export function affordableLevel(tile: string): number {
+  // The stock and every action replace this.
+  void view.value
+  return game.affordableLevel(tile) ?? 0
+}
+
 export function dispatch(action: Action) {
   const relicsBefore = view.value.relics.owned
   let result: Result<View>

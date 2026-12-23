@@ -197,6 +197,19 @@ p {
   stroke-linecap: round;
 }
 
+/* A little away from the mouse, so that it doesn't cover the plus. */
+.plus-price {
+  position: absolute;
+  z-index: 2;
+  width: 130px;
+  padding: 5px 9px;
+  border: 1px solid #ffc46b;
+  border-radius: 6px;
+  background: #15181cf2;
+  translate: 14px 14px;
+  pointer-events: none;
+}
+
 .tile image {
   pointer-events: none;
 }

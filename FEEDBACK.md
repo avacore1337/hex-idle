@@ -12,7 +12,7 @@ Notes from the owner's playing, collected until there is enough for one balance 
 **For the balance round:**
 - The bots buy about 230 things in the first hour. Count those for claims, buildings and upgrades separately, and set a target.
 - Making the first upgrades more expensive favours a new building over a higher level, which also makes land matter more. It slows the start, so income or the price of land has to make up for it.
-- The buttons don't change the balance, so they can come earlier. "Buy max" should show the total price and what you get. It would spend everything, also what you were saving for a claim.
+- **Built already:** "Buy 5 levels" below Upgrade buys as many levels of a building as you can pay for, and shows the total price and what you get. It spends everything, also what you were saving for a claim.
 
 ### 2. The lumber mill is too strong early (2026-12-23)
 **The owner:** It gets past 100% too early in the game, which makes it not tactical enough.
@@ -72,7 +72,7 @@ These don't change the balance, so they don't have to wait for it.
 ### 7. The plus buys the land straight away (2026-12-23)
 **The owner:** Maybe clicking a plus on the map buys that land at once. Less clicking.
 
-**Idea:** the plus buys, and the rest of the tile still only selects it. The price has to be visible before the click, for example with the mouse on the plus. On a phone there is no mouse, so there a tap on the plus may need to select first.
+**Built:** the plus buys, and the rest of the tile still only selects it. With the mouse on the plus you see the price. A finger selects with the first tap and buys with the second.
 
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)

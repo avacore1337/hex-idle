@@ -54,6 +54,39 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("no")
 })
 
+test("several levels can be bought at once", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  await tile(page, "1,0").click()
+  const several = page.getByRole("button", { name: /^Buy \d+ levels$/ })
+  await expect(several).toHaveText("Buy 2 levels")
+  await expect(several).toBeDisabled()
+  await button(page, "2× cap").click()
+  await expect(several).toBeEnabled()
+  const levels = Number((await several.textContent())?.match(/\d+/)?.[0])
+  expect(levels).toBeGreaterThan(2)
+  await several.click()
+  await expect(tile(page, "1,0")).toContainText(`level ${1 + levels}`)
+  await expect(button(page, "Upgrade")).toBeDisabled()
+})
+
+test("the plus buys land at once, and the rest of a tile only selects it", async ({ page }) => {
+  await startPreset(page, "first_warehouse")
+  await button(page, "1× cap").click()
+  const place = await tile(page, "-1,1").locator(".ground").boundingBox()
+  if (!place) throw new Error("the tile isn't there")
+  const middle = { x: place.x + place.width / 2, y: place.y + place.height / 2 }
+  const price = page.locator(".plus-price")
+  await page.mouse.move(middle.x + 30, middle.y)
+  await expect(price).toHaveCount(0)
+  await page.mouse.click(middle.x + 30, middle.y)
+  await expect(button(page, "Claim")).toBeVisible()
+  await page.mouse.move(middle.x + 2, middle.y)
+  await expect(price).toContainText("timber")
+  await page.mouse.click(middle.x + 2, middle.y)
+  await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+  await expect(price).toHaveCount(0)
+})
+
 test("the tutorial leads the way", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const card = page.getByRole("region", { name: "Tutorial" })
