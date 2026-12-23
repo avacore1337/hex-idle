@@ -259,7 +259,7 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await tile(page, "-2,0").click()
-  await expect(plans).toHaveText([/^Mine.*33\.07/, /^Quarry/, /^Gold mine/])
+  await expect(plans).toHaveText([/^Mine.*33\.07/, /^Quarry/])
   // Hills that we own.
   await tile(page, "1,1").click()
   await expect(plans).toHaveCount(0)
@@ -821,13 +821,15 @@ test("the shrine can be dragged and zoomed without buying anything", async ({ pa
 test("gold comes home and buys upgrades", async ({ page }) => {
   await startPreset(page, "second_island")
   await expect(page.locator('[data-resource="gold"]')).toBeVisible()
+  await button(page, "Set").click()
   await page.getByRole("button", { name: /^Set sail/ }).click()
+  await expect(page.locator(".ask")).toContainText("gold in your store comes home")
   await button(page, "Yes, set sail").click()
   const shrine = page.getByRole("region", { name: "Shrine" })
-  await expect(shrine).toContainText("3.000K gold")
+  await expect(shrine).toContainText("4.000K gold")
   await zoomOut(page)
   await page.locator('[data-upgrade="gold_pans"]').click()
-  await expect(shrine).toContainText("2.800K gold")
+  await expect(shrine).toContainText("3.800K gold")
 })
 
 test("gold isn't mentioned before the second map", async ({ page }) => {

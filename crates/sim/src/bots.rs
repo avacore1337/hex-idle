@@ -574,7 +574,14 @@ impl Options {
                 &after.income_per_second,
                 LOWEST_INCOME,
             ),
-            room: grown(&before.cap, &after.cap, 1.0) / 4.0,
+            room: {
+                // Room for gold is worth nothing where there is none.
+                let mut cap = after.cap.clone();
+                if after.income_per_second.gold == Amount::ZERO {
+                    cap.gold = before.cap.gold;
+                }
+                grown(&before.cap, &cap, 1.0) / 4.0
+            },
         };
         if relics > 0.0 {
             self.prizes.push(Choice {

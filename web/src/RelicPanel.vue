@@ -62,6 +62,9 @@ const tooEarly = computed(() => {
     <p v-if="asking" class="ask">
       End this run for {{ earned }} {{ earned === 1 ? "relic" : "relics" }}? You lose your land,
       buildings and resources.
+      <template v-if="Number(view.stock.gold) > 0">
+        The {{ amount(view.stock.gold) }} gold in your store comes home with you.
+      </template>
       <span class="row">
         <button @click="dispatch({ type: 'set_sail' })">Yes, set sail</button>
         <button @click="asking = false">Not yet</button>

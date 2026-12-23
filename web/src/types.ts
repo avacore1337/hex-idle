@@ -239,5 +239,5 @@ export interface Shrine {
   /** Names of the maps that can be chosen, by id. */
   maps: Record<string, string>
   /** By terrain. `needs` is the upgrade that must be bought first. */
-  fits: Record<string, { building: string; needs: string | null }[]>
+  fits: Record<string, { building: string; needs: string | null; makes_gold: boolean }[]>
 }

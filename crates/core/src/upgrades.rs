@@ -124,7 +124,7 @@ pub struct Bonuses {
 
 impl Upgrade {
     /// Of the level after this one.
-    pub(crate) fn gold_cost(&self, level: u16) -> Amount {
+    pub fn gold_cost(&self, level: u16) -> Amount {
         let cost = self.gold.get(usize::from(level));
         cost.copied().unwrap_or(Amount::ZERO)
     }
@@ -279,6 +279,8 @@ pub struct Fit {
     pub building: String,
     /// The upgrade that must be bought first.
     pub needs: Option<String>,
+    /// The page doesn't mention gold before the player has got that far.
+    pub makes_gold: bool,
 }
 
 impl Game {
@@ -335,8 +337,12 @@ impl Game {
             buildings
                 .filter_map(|building| {
                     let needs = fit(building)?;
-                    let building = building.clone();
-                    Some(Fit { building, needs })
+                    let makes = self.data().buildings[building].produces_per_second.as_ref();
+                    Some(Fit {
+                        building: building.clone(),
+                        needs,
+                        makes_gold: makes.is_some_and(|income| income.gold > Amount::ZERO),
+                    })
                 })
                 .collect()
         };

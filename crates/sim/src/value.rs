@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
-use hex_core::{Action, Cheat, Game, GameData, Hex};
+use hex_core::{Action, Amount, Cheat, Game, GameData, Hex, Upgrade};
 
 use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sailing, Style, play_from};
 
@@ -60,9 +60,13 @@ pub fn write(data: &GameData, map: &str, ticks: u64) -> String {
         let (before, after) = (times[2 * index], times[2 * index + 1]);
         let _ = write!(
             out,
-            "| {} | {} | {cost} | {} |",
+            "| {} | {} | {cost}{} | {} |",
             steps(id),
             data.upgrades[*id].name,
+            match data.upgrades[*id].gold_cost(0) {
+                Amount::ZERO => String::new(),
+                gold => format!(" and {gold} gold"),
+            },
             spent(data, &cases[2 * index])
         );
         for (before, after) in before.iter().zip(after) {
@@ -87,6 +91,9 @@ fn saved(before: f64, after: f64, limit: f64) -> String {
 
 /// Everything that costs less, and what it grows from.
 fn bought_before(data: &GameData, id: &str, cost: u32) -> Levels {
+    // Nobody has gold before the second map.
+    let costs_gold = |upgrade: &Upgrade| upgrade.gold_cost(0) > Amount::ZERO;
+    let with_gold = costs_gold(&data.upgrades[id]);
     let mut levels = Levels::new();
     let mut next: Vec<&String> = data.upgrades[id].requires.iter().collect();
     while let Some(required) = next.pop() {
@@ -98,7 +105,8 @@ fn bought_before(data: &GameData, id: &str, cost: u32) -> Levels {
         let cheaper = data.upgrades.iter().find(|(other, upgrade)| {
             let price = upgrade.costs.get(usize::from(level(&levels, other)));
             let open = upgrade.requires.iter().all(|r| level(&levels, r) > 0);
-            *other != id && open && price.is_some_and(|&price| price < cost)
+            let payable = with_gold || !costs_gold(upgrade);
+            *other != id && open && payable && price.is_some_and(|&price| price < cost)
         });
         let Some((other, _)) = cheaper else {
             return levels;

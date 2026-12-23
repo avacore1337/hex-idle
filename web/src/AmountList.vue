@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import ItemName from "./ItemName.vue"
-import { amount, view } from "./game"
+import { amount, resources, view } from "./game"
 import type { Cost, Resource } from "./types"
 
 // One line per resource. With `missing`, each line says how much you have of
@@ -10,8 +10,8 @@ import type { Cost, Resource } from "./types"
 const props = defineProps<{ amounts: Cost; missing?: Cost; total?: boolean }>()
 
 const rows = computed(() =>
-  (Object.keys(props.amounts) as Resource[]).filter(
-    (name) => props.total || Number(props.amounts[name]) > 0,
+  (Object.keys(props.amounts) as Resource[]).filter((name) =>
+    props.total ? resources.value.includes(name) : Number(props.amounts[name]) > 0,
   ),
 )
 </script>

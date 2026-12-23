@@ -11,6 +11,7 @@ import {
   isWanted,
   planningCore,
   preview,
+  resources,
   selected,
   shrine,
   tutorial,
@@ -35,6 +36,7 @@ const tile = computed(() => view.value.tiles[selected.value])
  */
 const fitting = computed(() =>
   (shrine.value.fits[tile.value?.terrain ?? ""] ?? [])
+    .filter((fit) => !fit.makes_gold || resources.value.includes("gold"))
     .map(({ building, needs }) => ({
       id: building,
       name: choices.buildings[building] ?? building,
