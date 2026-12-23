@@ -291,7 +291,20 @@ These don't change the balance, so they don't have to wait for it.
 
 **To do:** "Building and upgrading farms costs 20% less", and the same for all buildings. Those without levels keep the short text.
 
-**For the balance round:** the levels add up, so each one is worth more than the last: 20%, 40% and 60% off, for 1, 2 and 3 relics. With the guild's two levels it becomes 80% off, which is five times as much for your money. The prices should double here too (note 18), or each level should take less off.
+**The problem now:** the levels add up, so each one is worth more than the last: 20%, 40% and 60% off, for 1, 2 and 3 relics. With the guild's two levels it becomes 80% off, which is five times as much for your money.
+
+**The owner:** Make discounts such as the Farmers' guild multiply instead of adding up. [decided]
+
+| | Now | Multiplied |
+|---|---|---|
+| Farmhands, 1 level | 20% off | 20% off |
+| Farmhands, 3 levels | 60% off | 49% off |
+| With both levels of the guild | 80% off, 5× as much for your money | 59% off, 2.4× as much |
+
+- Every level is then worth the same, 1.25× as much for your money, and nothing can ever become free.
+- The same for all other discounts: churches, land and castle levels. Churches could reach 80% off too.
+- The text says "20% less than now" for a next level, and the list of bonuses shows the real total.
+- Income upgrades still add up: +25% and +40% give +65%.
 
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
