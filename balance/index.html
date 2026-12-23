@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hex idle: balance</title>
+    <link rel="icon" href="data:," />
+    <script>
+      // Its own saved game, apart from the main page.
+      for (const f of ["getItem", "setItem", "removeItem"]) {
+        const real = Storage.prototype[f]
+        Storage.prototype[f] = function (key, ...rest) { return real.call(this, "balance:" + key, ...rest) }
+      }
+    </script>
+    <script type="module" crossorigin src="/hex-idle/balance/assets/index-vJ4Uh5Uw.js"></script>
+    <link rel="modulepreload" crossorigin href="/hex-idle/balance/assets/preload-helper-C5-rEzLG.js">
+    <link rel="stylesheet" crossorigin href="/hex-idle/balance/assets/index-EPv7cbSx.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
