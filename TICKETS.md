@@ -110,10 +110,10 @@ A river from ocean to ocean that cuts one side off, ocean around the whole islan
 - Needs a new game.
 
 ### 7e. Bridge
-*Built.* An upgrade that unlocks a bridge, one per run, on a river tile next to your land. The price is a placeholder until the balance round.
+*Built.* An upgrade that unlocks bridges, on river tiles that you claim first. There can be several. The price is a placeholder until the balance round.
 - It is worth having: with it, a player who looks in three times a day earns more from each later run (35 relics instead of 27), and gets to map 2 in 4½ days. The first reset stays the same.
 - **Dev UI:** the preset "at_the_river" can build one straight away.
-- **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away. It can't be built where it leads nowhere new.
+- **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away. Water alone leads nowhere, even when you own it. A bridge can't be built where it leads to no new land.
 
 ### 7f. Ferries
 An upgrade that needs the bridge. With a harbour you can claim any bank of the river, and small islands off the coast. The price is a placeholder until the balance round.
@@ -161,7 +161,7 @@ These don't block E1. Answer each with a simulation or by playing the slice.
 | D7 | What rule makes maps 2 and 3 different? | After slice | Map 2: scarce stone. Map 3: stock slowly decays |
 | D8 | When do new maps unlock? | After slice | Resets 3 and 5 |
 | D9 | Is there automation, such as auto-upgrade? | After slice | A late permanent upgrade, run inside `core` |
-| D10 | How do you cross water? | 7e | Answered: one bridge per run, unlocked at the shrine, and later ferries along the whole river |
+| D10 | How do you cross water? | 7e | Answered: bridges on claimed river tiles, unlocked at the shrine, and later ferries along the whole river |
 | D11 | What are fields for? | After slice | The same as plains for now. Later probably farms that make food |
 | D12 | How much harder and more rewarding is each next map? | After slice | Simulate so that quick runs and deep runs pay about the same per hour |
 | D13 | What would food and gold be for, and does each add a real choice? | After slice | Owner's ideas. Add one at a time |

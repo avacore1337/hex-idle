@@ -8,7 +8,7 @@ These players sail when relics come in more slowly than before, and buy the chea
 
 | Player | Can go to map 2 after | Runs | The first runs |
 |---|---|---|---|
-| always there | 31h 25m | 13 | 1h 42m: 6, 53 min: 6, 9h 32m: 28, 1h 20m: 10, 1h 21m: 14, 1h 13m: 14, 2h 39m: 25, 2h 28m: 25, 2h 11m: 22, 2h 12m: 25, 2h 06m: 25, 1h 55m: 26 |
+| always there | 31h 41m | 13 | 1h 43m: 6, 53 min: 6, 9h 37m: 28, 1h 21m: 14, 1h 18m: 14, 1h 22m: 14, 2h 37m: 25, 2h 24m: 22, 2h 12m: 22, 2h 12m: 25, 2h 12m: 25, 1h 56m: 26 |
 | three visits a day | 108h 01m | 9 | 25h 01m: 31, 16h: 29, 8h: 15, 11h: 14, 5h 01m: 14, 8h 01m: 35, 10h 58m: 35, 5h 01m: 35, 18h 59m: 53 |
 
 ## One long run, without sailing
@@ -19,11 +19,11 @@ These players sail when relics come in more slowly than before, and buy the chea
 | good player | 1h 30m | 1 | 6 | 16 | 59 | 40 | 5 | 203 |
 | storage-heavy | 2h 57m | 0 | 6 | 14 | 46 | 32 | 5 | 81 |
 | casual | 12h 01m | 1 | 1 | 1 | 54 | 38 | 5 | 203 |
-| careless 1 | 31h 17m | 0 | 0 | 3 | 10 | 43 | 4 | 154 |
-| careless 2 | 22h 52m | 0 | 0 | 4 | 10 | 41 | 4 | 159 |
-| careless 3 | 6h 22m | 1 | 4 | 6 | 10 | 42 | 4 | 167 |
-| careless 4 | 11h 29m | 0 | 0 | 5 | 6 | 40 | 3 | 149 |
-| careless 5 | 10h 23m | 0 | 0 | 5 | 13 | 43 | 4 | 167 |
+| careless 1 | 7h 08m | 0 | 1 | 6 | 10 | 43 | 4 | 154 |
+| careless 2 | never | 0 | 0 | 4 | 4 | 39 | 3 | 148 |
+| careless 3 | 19h 57m | 1 | 4 | 4 | 8 | 44 | 4 | 167 |
+| careless 4 | 41h 13m | 0 | 0 | 3 | 7 | 41 | 4 | 149 |
+| careless 5 | 22h 37m | 1 | 4 | 4 | 8 | 43 | 4 | 167 |
 
 The good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one plays for an hour, then looks in three times a day. The careless ones build the tutorial's warehouse and then buy at random.
 
@@ -58,15 +58,15 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 1h 45m | 27 | 512 | 4 | 21 |
-| 1h | 1h 46m | 27 | 512 | 4 | 21 |
-| 2h | 2h 08m | 22 | 625 | 6 | 55 |
-| 3h | 3h 02m | 15 | 488 | 6 | 58 |
-| 4h | 4h | 12 | 539 | 6 | 83 |
-| 6h | 6h | 8 | 388 | 6 | 102 |
+| 30 min | 1h 46m | 27 | 513 | 4 | 21 |
+| 1h | 1h 48m | 26 | 492 | 4 | 20 |
+| 2h | 2h 08m | 22 | 590 | 6 | 47 |
+| 3h | 3h 03m | 15 | 490 | 6 | 58 |
+| 4h | 4h | 12 | 460 | 6 | 72 |
+| 6h | 6h | 8 | 387 | 6 | 102 |
 | 8h | 8h | 6 | 286 | 14 | 87 |
-| 12h | 12h | 4 | 219 | 16 | 89 |
-| 24h | 24h | 2 | 131 | 36 | 95 |
+| 12h | 12h | 4 | 215 | 16 | 89 |
+| 24h | 24h | 2 | 140 | 35 | 105 |
 
 ## Targets from `DESIGN.md`
 
@@ -74,7 +74,7 @@ The good player sails again and again, and buys the cheapest upgrades in between
 |---|---|---|
 | Mixed play is at least 15% faster than production-heavy and storage-heavy play | production-heavy takes -10% time, storage-heavy takes +97% time | **no** |
 | Neither extreme gets stuck | neither did | yes |
-| A careless player gets 5 relics within 4× the best time | 11h 29m, against 1h 21m for the best (production-heavy) | **no** |
+| A careless player gets 5 relics within 4× the best time | 22h 37m, against 1h 21m for the best (production-heavy) | **no** |
 | The first reset is possible after 60 to 120 minutes | 1h 29m for the good player | yes |
 | A player who looks in three times a day can go to map 2 after 3 to 5 days | 108h 01m | yes |
 | That takes 8 to 12 runs | 9 runs | yes |

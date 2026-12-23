@@ -69,11 +69,11 @@ Notes from the owner's playing, collected until there is enough for one balance 
 **Measured** in `reports/news.md`, with two such players:
 - **Run 1** is full: five buildings, two ruins, the harbour, core level 3.
 - **Run 2 is empty.** Its 6 relics buy percentages, and churches on more land, which are far too expensive then. The first buildings hide one step behind the first upgrades.
-- **Runs 4 and 5 are flooded.** Runs 3 and 4 earn 23 and 48 relics, which buy 12 unlocks in two visits to the shrine. The town hall, bridge, watchtower and lumber mill all arrive together.
-- **Runs 6 to 10 are thin:** only the bridge in run 7, and one new place to build in run 10. Relics go into higher levels until there are 40 for the Sea chart.
+- **Run 4 is flooded.** Run 3 earns 22 relics, which buy 6 unlocks at once. Runs 5 and 6 then bring the lumber mill, town hall and bridge.
+- **Runs 7 to 10 are thin:** the mason's yard in run 7, the first bridge in run 8, nothing in run 9, and one new place to build in run 10. Relics go into higher levels until there are 40 for the Sea chart.
 - **Runs 11 to 13 are good:** a new map, gold, watermill, fishing docks, market.
 - **From run 14** there is little left but percentages.
-- **Run 4 takes 14½ hours,** by far the longest, because it is the first one played every 30 minutes.
+- **Run 7 takes 16½ hours,** by far the longest. In the measurement before, that was run 4 with 14½ hours. A small change decides when these players find it worth staying, so don't read much into one run.
 
 **Options, not decided:**
 - Run 2: put one building directly behind the first upgrade, such as the town hall or the mason's yard, so that the first relics always open something.
@@ -98,4 +98,6 @@ These don't change the balance, so they don't have to wait for it.
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
 - The game starts restrictive, and opens up bit by bit. (2026-12-23)
 - The river is one tile wide. Some movement on the map is fine, such as slowly turning windmill sails. There is no evening or night. (2026-12-23)
+- The birds are gone, because they were distracting. They come back only if they get much better. All effects and animations get a look of their own later. (2026-12-23)
+- You claim water before you build on it, and there can be several bridges. The price of the claims limits them. (2026-12-23)
 - The map draws 30 pictures per second, to be easy on phones. (2026-12-23)
