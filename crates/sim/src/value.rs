@@ -122,8 +122,8 @@ fn spent(data: &GameData, levels: &Levels) -> u32 {
     levels.iter().map(price).sum()
 }
 
-/// A new run with these upgrades.
-pub(crate) fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
+/// A new run with these upgrades, after setting sail this often.
+pub(crate) fn start(data: &GameData, map: &str, levels: &Levels, sails: u32) -> Game {
     let possible = "cheats and new runs are always possible";
     let seed = data.maps[map].seed;
     let mut game = Game::new(data.clone(), map, seed).expect("the map exists");
@@ -136,6 +136,12 @@ pub(crate) fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
     act(Action::Cheat { cheat });
     let cheat = Cheat::SetSail;
     act(Action::Cheat { cheat });
+    for _ in 1..sails {
+        let map = map.to_owned();
+        act(Action::StartRun { map });
+        let cheat = Cheat::SetSail;
+        act(Action::Cheat { cheat });
+    }
     for (upgrade, &level) in levels {
         let upgrade = upgrade.clone();
         let cheat = Cheat::SetUpgrade { upgrade, level };
@@ -158,7 +164,7 @@ fn measure(data: &GameData, map: &str, cases: &[Levels], ticks: u64) -> Vec<Time
         for _ in 0..workers {
             scope.spawn(|| {
                 while let Some(&levels) = different.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let times = average(data, &start(data, map, levels), ticks);
+                    let times = average(data, &start(data, map, levels, 1), ticks);
                     let mut found = found.lock().expect("no worker failed");
                     found.insert(levels, times);
                 }

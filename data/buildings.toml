@@ -85,7 +85,7 @@ boosts = { building = "quarry", percent = 10 }
 
 [windmill]
 name = "Windmill"
-terrain = ["fields"]
+terrain = ["plains"]
 cost = { timber = "35", stone = "25" }
 boosts = { building = "farm", percent = 15 }
 

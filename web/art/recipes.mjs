@@ -223,7 +223,7 @@ export const sprites = {
   "upgrade-rich_quarry": [["mountain_C", { scale: 0.8, at: [0, -0.2] }], ["rock_single_E", { scale: 2.6, at: [0.35, 0.6] }]],
   "upgrade-forest_mine": [["trees_B_medium", { scale: 0.75, at: [-0.3, -0.3] }], ["building_mine_blue", { scale: 0.75, at: [0.1, 0.25] }]],
   "upgrade-hill_smelter": [["hills_A", { scale: 0.8, at: [0, -0.2] }], ["building_blacksmith_blue", { scale: 0.9, at: [0.05, 0.25] }]],
-  "upgrade-plains_windmill": [["hex_grass", { scale: 0.62 }], ["building_windmill_blue", { scale: 0.8, at: [0.1, 0.15] }]],
+  "upgrade-field_windmill": [["building_grain", { scale: 0.75 }], ["building_windmill_blue", { scale: 0.8, at: [0.1, 0.15] }]],
   "upgrade-hill_windmill": [["hills_B", { scale: 0.8, at: [0, -0.1] }], ["building_windmill_blue", { scale: 0.8, at: [0.1, 0.15] }]],
   "upgrade-field_warehouse": [["building_grain", { scale: 0.75 }], ["crate_A_big", { scale: 2, at: [0.35, 0.55] }]],
   "upgrade-mountain_warehouse": [["mountain_A", { scale: 0.75, at: [0, -0.2] }], ["crate_A_big", { scale: 2, at: [0.35, 0.65] }]],

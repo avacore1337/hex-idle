@@ -375,13 +375,13 @@ requires = "more_food"
 costs = [1]
 effect = { unlock = "windmill" }
 
-[plains_windmill]
+[field_windmill]
 name = "Open skies"
 section = "food"
 at = "4,1"
 requires = "windmill"
 costs = [4]
-effect = { terrain = { building = "windmill", terrain = "plains" } }
+effect = { terrain = { building = "windmill", terrain = "fields" } }
 
 [better_windmills]
 name = "Wider sails"

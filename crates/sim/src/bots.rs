@@ -109,6 +109,7 @@ pub struct Sample {
     pub tick: u64,
     /// What setting sail would give now.
     pub relics: u32,
+    pub can_sail: bool,
     pub from_core: u32,
     pub from_ruins: u32,
     pub income: PerResource<Amount>,
@@ -495,7 +496,9 @@ impl Bot<'_> {
                 let fits = fill(&preview.cost, &self.game.view().cap) <= REACH;
                 let wait = seconds * TICKS_PER_SECOND as f64;
                 let now = self.game.tick() as f64;
-                let rate = f64::from(preview.after.relics) / (now + wait);
+                // The preview leaves out what faith gave.
+                let faith = self.game.view().relics.from_faith;
+                let rate = f64::from(preview.after.relics + faith) / (now + wait);
                 fits && wait <= now * share && rate >= SLOWING * self.best_rate
             })
     }
@@ -510,6 +513,7 @@ impl Bot<'_> {
             run: self.run,
             tick: view.tick,
             relics,
+            can_sail: self.game.check(&Action::SetSail).is_ok(),
             from_core: view.relics.from_core,
             from_ruins: view.relics.from_ruins,
             income: view.income_per_second,

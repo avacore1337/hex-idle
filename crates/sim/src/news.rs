@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::thread;
 
-use hex_core::{Effect, GameData, Hex};
+use hex_core::{Effect, Game, GameData, Hex};
 
 use crate::bots::{self, DAY, Event, HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style};
 use crate::value;
@@ -99,7 +99,7 @@ fn stretch(data: &GameData, log: &Log, out: &mut String) {
 
 /// How long each run is worth playing, with the upgrades the player had then.
 fn lengths(data: &GameData, map: &str, log: &Log, out: &mut String) {
-    out.push_str("\n## How long a run is worth playing\n\nThe first player again. Each row is one run with the upgrades of that moment, played on for 24 hours on the first map without setting sail. The best length gives the most relics per hour, and between the two times in the next column a run gives at least 85% of that. Short and long runs may take turns, but a run should never have only one good moment to end.\n\n| Run | Can sail after | Best length | Good between | Relics then | Relics per hour at the best | 1h | 3h | 6h | 12h | 24h |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
+    out.push_str("\n## How long a run is worth playing\n\nThe first player again. Each row is one run with the upgrades of that moment, played on for 24 hours on the first map without setting sail. The best length gives the most relics per hour, and anywhere between the two times in the next column a run gives at least 85% of that. Short and long runs may take turns, but a run should never have only one good moment to end.\n\n| Run | Can sail after | Best length | Good between | Relics then | Relics per hour at the best | 1h | 3h | 6h | 12h | 24h |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
     let last = log.samples.last().map_or(1, |sample| sample.run);
     let runs: Vec<u32> = (1..=last).filter(|run| *run <= 4 || run % 2 == 0).collect();
     let rows: Vec<String> = thread::scope(|scope| {
@@ -124,33 +124,35 @@ fn length(data: &GameData, map: &str, log: &Log, run: u32) -> String {
         style: Style::Planner { storage: 0.5 },
         buys_levels: true,
         presence: Presence::CheckIns { eager_runs },
-        sailing: Sailing::Never,
+        // Never, but it does build a harbour.
+        sailing: Sailing::Every(u64::MAX),
         ticks: DAY,
     };
-    let game = value::start(data, map, &levels);
+    let game = if run == 1 {
+        Game::new(data.clone(), map, data.maps[map].seed).expect("the map exists")
+    } else {
+        value::start(data, map, &levels, run - 1)
+    };
     let samples = bots::play_from(data, game, plan).samples;
     let rate = |sample: &Sample| f64::from(sample.relics) / sample.tick.max(1) as f64;
-    let sail = &data.economy.sail;
-    let needed = (sail.first + sail.more * (run - 1)).min(sail.most);
-    let mut allowed = samples.iter().filter(|sample| sample.relics >= needed);
-    let first = allowed.next();
-    let Some(best) = (samples.iter())
-        .filter(|sample| sample.relics >= needed)
-        .max_by(|a, b| rate(a).total_cmp(&rate(b)))
+    let first = samples.iter().find(|sample| sample.can_sail);
+    let Some((place, best)) = (samples.iter().enumerate())
+        .filter(|(_, sample)| sample.can_sail)
+        .max_by(|(_, a), (_, b)| rate(a).total_cmp(&rate(b)))
     else {
         return format!("| {run} | never |\n");
     };
-    let mut good = samples
-        .iter()
-        .filter(|sample| sample.relics >= needed && rate(sample) >= 0.85 * rate(best));
-    let from = good.next().map_or(0, |sample| sample.tick);
-    let until = good.next_back().map_or(from, |sample| sample.tick);
+    // Without a break, as relics come in lumps and the rate falls in between.
+    let good = |sample: &&Sample| sample.can_sail && rate(sample) >= 0.85 * rate(best);
+    let from = samples[..=place].iter().rev().take_while(good).last();
+    let until = samples[place..].iter().take_while(good).last();
+    let tick = |sample: Option<&Sample>| sample.map_or(0, |sample| sample.tick);
     let mut row = format!(
         "| {run} | {} | {} | {} to {} | {} | {:.1} |",
-        time(first.map_or(0, |sample| sample.tick)),
+        time(tick(first)),
         time(best.tick),
-        time(from),
-        time(until),
+        time(tick(from)),
+        time(tick(until)),
         best.relics,
         rate(best) * HOUR as f64,
     );
