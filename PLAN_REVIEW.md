@@ -61,13 +61,10 @@ The plan says that each map has one rule of its own. The coast now has gold and 
 Map 1 has its size, fixed rings, ruins and seed. What is left is "a region behind the pass". Suggestion: make that the bridge (D10), and close the rest.
 
 ### 3.9 Is Pixi still needed?
-There is a trial now: "Draw the map with Pixi" in the dev menu, and "Effects" beside it. Both maps show the same things and follow the same rules (`web/src/mapTiles.ts`).
+**Decided:** Pixi draws the map by default, because it looks better. The old map stays as "performance mode": plain, static, and easier on phones and batteries. A browser that can't run Pixi switches to it by itself.
 
-- **What it adds:** moving water with foam along the shore, smoke from the core, smelters and lumber mills, shadows of clouds, birds, sparkles on gold and ruins, and a small jump with dust when something is built or upgraded. The core sends a ring over the map.
-- **What it costs:** about 150 kB more to download, a second way to draw everything, and tests that can't click on tiles by name. Land you don't own has a bit more colour than in the normal map.
-- **Not known yet:** speed and battery use, on a real computer and on a phone. The number beside the zoom buttons shows the pictures per second. With effects it should stay near 60. Without them it only draws when something changes, so it is often 0.
-
-**To decide after trying it:** keep only Pixi, keep only the normal map, or use Pixi for effects only. Keeping both for long means drawing every new thing twice.
+- Both maps follow the same rules (`web/src/mapTiles.ts`), but everything new has to be drawn twice. In performance mode that may be as simple as possible: no effects and no movement.
+- **Not known yet:** speed and battery use on a phone. The number beside the zoom buttons shows the pictures per second.
 
 ### 3.10 Evaluation E2 should be closed
 Its question was whether the economy works. The missed targets are in `DESIGN.md`, section 6. Suggestion: call it passed after you have played one full run, and write the result in `DECISIONS.md`.
