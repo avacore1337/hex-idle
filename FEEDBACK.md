@@ -116,12 +116,16 @@ Notes from the owner's playing, collected until there is enough for one balance 
 
 **Why it fits:** level 3 gives 3 relics, which is exactly what the first run needs to end, so most first runs go there anyway. Now the harbour can be built as soon as the river is in reach at level 2, before it is of any use. With this, the castle leads the way: level 3, then the harbour, then set sail.
 
+**The owner, on why it feels wrong now:** The harbour is much cheaper than level 3, so after claiming the first ruins you really want to reset.
+
+That is a false promise. The harbour costs 2,000 timber and 1,000 stone, and level 3 costs 10,000 timber, 8,000 stone, 2,000 metal and 1,500 food. You then have a harbour and 1 relic, but the ship only comes for 3. With the lock, a harbour you can build is one you can nearly use.
+
 **To do:**
 - Rename the core to castle everywhere the player sees it.
 - Let a building need a castle level, as a number in the data. It counts in every run, unlike an unlock at the shrine, which is for good.
 - Show the harbour greyed out with "Needs castle level 3", and show at the castle's upgrade what the next level opens.
 
-**To measure:** the harbour then comes after the big payment for level 3 and not before it, so the first reset may move a little later. Short runs that get their relics from ruins alone are no longer possible.
+**To measure:** the harbour then comes after the big payment for level 3 and not before it, so the first reset may move a little later. It takes nothing away from short runs: at castle level 2 only the nearest ruins are in reach, and their 1 relic is never enough to end a run.
 
 **To discuss:** which other buildings should wait for the castle. A first suggestion is the church at level 4. Only a few, because many buildings already wait for the shrine, and two locks on one building are confusing.
 
