@@ -284,6 +284,15 @@ These don't change the balance, so they don't have to wait for it.
 
 **To try:** say where each number comes from, such as "Castle level 4: +7", "3 ruins: +7" and "1 church: +1", with a line for the total. The castle's upgrade should show how many relics the next level *adds*, not only the new total.
 
+### 19. "Costs 20% less" should mention upgrades (2026-12-23)
+**The owner:** Is "Farm: costs 20% less" also for upgrading farms? Most of the cost is there. It should be, and the description should say so.
+
+**It already is:** the discount counts for building and for every level, with the food that higher levels need. Only the text doesn't say it.
+
+**To do:** "Building and upgrading farms costs 20% less", and the same for all buildings. Those without levels keep the short text.
+
+**For the balance round:** the levels add up, so each one is worth more than the last: 20%, 40% and 60% off, for 1, 2 and 3 relics. With the guild's two levels it becomes 80% off, which is five times as much for your money. The prices should double here too (note 18), or each level should take less off.
+
 ## Decided
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
