@@ -1,6 +1,6 @@
 # Map pictures
 
-The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 370 kB in total).
+The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 1 MB in total, of which the map uses 300 kB).
 
 **Sources**, all by Kay Lousberg and all CC0, so free for any use, also commercial, without credit:
 
@@ -23,6 +23,7 @@ The owner bought the Extra and Source versions of all three. The gold nuggets ar
 - `site-<terrain>`: the same, but with room for a building
 - `building-<id>`: goes on top of a site
 - `upgrade-<id>`: an upgrade at the shrine
+- `scene-<section>`: the large, faint picture behind a section of the shrine
 - `icon-<name>`: a resource, relics and other things in the panels
 
 Models from the other two packs are named with their pack, such as `tools/axe`.
