@@ -45,6 +45,11 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **Measured on the way (2026-12-23):** stone is what everything waits for. A mason's yard with the same +25% made later runs 2.5 times as short, so it has +10% for now. With that, a run in the long simulation still takes about 1 hour 40 minutes instead of 3 hours.
 - **Second, quick look at the early buildings (2026-12-23):** the town hall cost 200 timber, 200 stone and 60 metal. By then every plain near the core was full, so a player who looks in now and then never built one. For 40 timber and 40 stone it gets built in every run after it is unlocked, and map 2 opens after as many runs as before. The mason's yard and the tavern are used and stay as they are. The bots can't judge the watchtower, so its price is still a guess.
 - **Done in the first pass (2026-12-23):** lumber mills, smelters and windmills give +15% per level instead of +25%, so one mill gets to +100% at level 7 instead of 4.
+- **The owner, after playing the first pass (2026-12-23):** The second run took about 30 minutes for a potential of 6 relics, because the lumber mill and the mason's yard boosted all buildings by more than 100%.
+- **So the first pass wasn't enough, and the bot misses it.** It took 1h 03m for the same 6 relics, because it doesn't plan a layout around a mill. Run lengths from the bot are too long wherever mills matter.
+- **Why it runs away:** a mill multiplies everything around it, and the neighbours' levels multiply that again. Both unlocks are also there from the second run on, for 1 or 2 relics.
+- **To try first:** together with note 14, keep mills at the same percent for each level (15%, and 10% for the mason's yard) while a level costs as much as two old ones. That takes half of the boost away for the same money.
+- **To check it properly:** a bot that places lumberjacks and quarries around its mills, with the owner's run as the measure.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
 ### 3. Buildings can stand in too many places at the start (2026-12-23)
@@ -138,11 +143,11 @@ That is a false promise. The harbour costs 2,000 timber and 1,000 stone, and lev
 |---|---|---|
 | Each level costs | 1.45× the one before | about 2.1× the one before |
 | Each level adds, lumberjack | 0.6 timber/s | 1.2 timber/s |
-| Each level adds, mills | 15% | 30% |
+| Each level adds, mills | 15% | still 15%, because they are too strong (note 2) |
 | Each warehouse level adds | 1.45× as much room as the one before | about 2.1× as much |
 | Food needed from | level 6 | about level 4 |
 
-What you get for your money stays about the same, so the pace should too, but with about half the clicks for levels. The castle and the church keep their levels: those are already few and big.
+Apart from the mills, what you get for your money stays about the same, so the pace should too, but with about half the clicks for levels. The castle and the church keep their levels: those are already few and big.
 
 **To measure:** the wait between purchases, since each one is twice as big, and whether players who look in now and then get stuck because a level no longer fits in their store.
 
