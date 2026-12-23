@@ -141,7 +141,7 @@ onUnmounted(stopPlanning)
 </script>
 
 <template>
-  <section v-if="tile" aria-label="Selected tile">
+  <section v-if="tile" class="tile-panel" aria-label="Selected tile">
     <h2>{{ selected === "0,0" ? "Core" : choices.terrain[tile.terrain] }}</h2>
     <p v-if="selected === '0,0'">
       Level {{ view.core.level }} of {{ view.core.max_level }} · you can claim land up to

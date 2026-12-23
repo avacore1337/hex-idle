@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test"
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile="${id}"]`)
-const stock = (page: Page, name: string) => page.locator(`[data-resource="${name}"] td`).first()
-const income = (page: Page, name: string) => page.locator(`[data-resource="${name}"] td`).last()
+const stock = (page: Page, name: string) => page.locator(`[data-resource="${name}"] .stock`)
+const slowed = (page: Page, name: string) => page.locator(`[data-resource="${name}"] .slowed`)
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 const hash = (page: Page) => page.locator("dt:text-is('Hash') + dd")
 
@@ -208,8 +208,9 @@ test("soft cap presets show the promised income", async ({ page }) => {
   ] as const) {
     await startPreset(page, preset)
     for (const name of ["timber", "stone"]) {
-      await expect(income(page, name)).toHaveAttribute("title", new RegExp(`^${expected} of`))
-      await expect(income(page, name)).toHaveClass(preset === "at_cap" ? "" : "over")
+      await stock(page, name).hover()
+      await expect(page.getByRole("tooltip")).toContainText(`${expected} of normal`)
+      await expect(slowed(page, name)).toBeVisible({ visible: preset !== "at_cap" })
     }
   }
 })
@@ -354,10 +355,13 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const relics = page.getByRole("region", { name: "Relics" })
   const shrine = page.getByRole("region", { name: "Shrine" })
+  await expect(relics.locator(".total")).toHaveText(/0 relics\s*\+11 this run/)
+  await expect(relics.locator("dl")).toHaveCount(0)
+  await relics.locator(".total").hover()
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   // Levels 3 and 2: 6 + 3. And 200 faith is worth 60 + 75.
   await expect(relics.locator("dd")).toContainText([
-    "0",
+    "+0",
     "+9",
     "+0",
     "+2 for 200.0",
@@ -415,7 +419,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await button(page, "Start a new run").click()
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
-  await expect(relics.locator("dd").first()).toHaveText("5")
+  await expect(relics.locator(".total strong")).toHaveText("5")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+125% stone")
 })
@@ -538,19 +542,16 @@ test.describe("on a small touch screen", () => {
 
 test("every resource has an icon next to its name", async ({ page }) => {
   await startPreset(page, "before_sailing")
-  const rows = page.locator("tr", { has: page.locator(".item") })
+  const rows = page.locator(".resource")
   await expect(rows).toHaveCount(4)
   for (const row of await rows.all()) {
     await expect(row.locator(".item img")).toBeVisible()
     const name = await row.locator(".item").boundingBox()
-    const cell = await row.locator("th").boundingBox()
-    expect(name!.x + name!.width).toBeLessThanOrEqual(cell!.x + cell!.width)
+    const numbers = await row.locator(".stock").boundingBox()
+    expect(name!.x + name!.width).toBeLessThanOrEqual(numbers!.x)
     // One line, so the icon isn't above the name.
     expect((await row.boundingBox())?.height).toBeLessThan(32)
-    // Nothing is wider than its column.
-    for (const part of await row.locator("td").all()) {
-      expect(await part.evaluate((td) => td.scrollWidth - td.clientWidth)).toBeLessThanOrEqual(0)
-    }
+    expect(await row.evaluate((all) => all.scrollWidth - all.clientWidth)).toBeLessThanOrEqual(0)
   }
 })
 
@@ -858,6 +859,47 @@ test("a narrow window has room for everything", async ({ page }) => {
   await button(page, "Hide dev menu").click()
   const side = await page.locator(".side").boundingBox()
   expect(side?.width).toBeGreaterThan(900)
+})
+
+test("on a phone, what you select is right below the map", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true })
+  const page = await phone.newPage()
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto("/")
+  await startPreset(page, "at_2x_cap")
+  await button(page, "Hide dev menu").click()
+  await page.evaluate(() => scrollTo(0, 0))
+  const box = async (name: string) => (await page.getByRole("region", { name }).boundingBox()) ?? { y: -1, height: 0 }
+  const map = await page.locator(".stage").boundingBox()
+  if (!map) throw new Error("there is no map")
+  expect((await box("Resources")).y).toBe(0)
+  expect((await box("Selected tile")).y).toBeCloseTo(map.y + map.height, 0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(400)
+
+  // A tap opens a box, and a tap elsewhere closes it.
+  await stock(page, "timber").tap()
+  await expect(page.getByRole("tooltip")).toContainText("25% of normal")
+  await tile(page, "0,-1").tap()
+  await expect(page.getByRole("tooltip")).toHaveCount(0)
+  await expect(page.getByRole("region", { name: "Selected tile" })).toContainText("Quarry level 1")
+
+  // Two fingers that move apart zoom in, and select nothing.
+  const wide = async () => (await tile(page, "0,0").boundingBox())?.width ?? 0
+  const before = await wide()
+  const touch = await phone.newCDPSession(page)
+  const middle = { x: map.x + map.width / 2, y: map.y + map.height / 2 }
+  const fingers = (type: string, apart: number) =>
+    touch.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart",
+      touchPoints: type === "touchEnd" ? [] : [-apart, apart].map((x, id) => ({ x: middle.x + x, y: middle.y, id })),
+    })
+  await fingers("touchStart", 40)
+  await fingers("touchMove", 60)
+  await fingers("touchMove", 80)
+  await fingers("touchEnd", 0)
+  await expect.poll(async () => (await wide()) / before).toBeCloseTo(2, 1)
+  await expect(page.getByRole("region", { name: "Selected tile" })).toContainText("Quarry level 1")
+  await phone.close()
 })
 
 test("an old tab that wakes from sleep changes nothing", async ({ page, context }) => {

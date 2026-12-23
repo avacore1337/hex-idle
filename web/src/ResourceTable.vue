@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import InfoBox from "./InfoBox.vue"
 import ItemName from "./ItemName.vue"
 import { amount, inspection, resources, view } from "./game"
 import { RESOURCES, type Cost } from "./types"
@@ -8,7 +9,6 @@ const rows = computed(() =>
   resources.value.map((name) => {
     const full = Number(inspection.value.full_income_per_second[name])
     const income = Number(view.value.income_per_second[name])
-    const percent = full > 0 ? Math.round((income / full) * 100) : 100
     return {
       name,
       stock: amount(view.value.stock[name]),
@@ -17,7 +17,7 @@ const rows = computed(() =>
       income: amount(view.value.income_per_second[name]),
       full: amount(inspection.value.full_income_per_second[name]),
       slowed: income < full,
-      why: `${percent}% of the normal income. It falls when the stock is above the cap, and stops at three times the cap.`,
+      percent: full > 0 ? Math.round((income / full) * 100) : 100,
     }
   }),
 )
@@ -29,25 +29,27 @@ const perSecond = (amounts: Cost) =>
 </script>
 
 <template>
-  <section aria-label="Resources">
-    <table>
-      <thead>
-        <tr>
-          <th></th>
-          <th title="What you have, and how much fits before income falls">Stock / cap</th>
-          <th title="What you get per second, and what you get while the stock is below the cap">
-            Income / normal
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.name" :data-resource="row.name">
-          <th><ItemName :name="row.name" /></th>
-          <td :class="{ over: row.over }">{{ row.stock }} / {{ row.cap }}</td>
-          <td :class="{ over: row.slowed }" :title="row.why">{{ row.income }} / {{ row.full }}</td>
-        </tr>
-      </tbody>
-    </table>
+  <section class="resources" aria-label="Resources">
+    <InfoBox v-for="row in rows" :key="row.name" :data-resource="row.name">
+      <div class="resource" :class="{ over: row.over }">
+        <ItemName :name="row.name" />
+        <span class="stock">{{ row.stock }} / {{ row.cap }}</span>
+        <!-- Always there, so that nothing moves. -->
+        <span class="slowed" :class="{ no: !row.slowed }" :aria-hidden="!row.slowed" aria-label="Less comes in">▾</span>
+      </div>
+      <template #box>
+        <h3>{{ row.name }}</h3>
+        <dl>
+          <dt>Income</dt>
+          <dd :class="{ over: row.slowed }">{{ row.income }}/s</dd>
+          <dt>Normal</dt>
+          <dd>{{ row.full }}/s</dd>
+          <dt>Now</dt>
+          <dd :class="{ over: row.slowed }">{{ row.percent }}% of normal</dd>
+        </dl>
+        <p>Income falls when you have more than {{ row.cap }}, and stops at three times as much.</p>
+      </template>
+    </InfoBox>
     <p v-if="view.trade" aria-label="Markets">
       Markets sell {{ perSecond(view.trade.sold) }} for {{ perSecond(view.trade.bought) }}.
     </p>

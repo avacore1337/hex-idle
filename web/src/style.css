@@ -702,10 +702,6 @@ p {
   }
 }
 
-.relics > img {
-  width: 72px;
-}
-
 .locked {
   opacity: 0.5;
 }
@@ -721,15 +717,80 @@ p {
   margin: 0;
 }
 
+.resources,
 .relics {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 0 12px;
   margin-bottom: 16px;
 }
 
-.relics > :not(img, img + div) {
-  grid-column: 1 / -1;
+.relics .total {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.relics .total .small-icon {
+  align-self: center;
+  margin: 0;
+}
+
+.relics .total span {
+  margin-left: auto;
+  color: #a9b1b9;
+}
+
+.resource {
+  display: flex;
+  align-items: center;
+  padding: 1px 0;
+}
+
+.resource .stock {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.resource .item {
+  color: #a9b1b9;
+}
+
+.slowed {
+  width: 14px;
+  text-align: right;
+}
+
+.slowed.no {
+  visibility: hidden;
+}
+
+/* More about a line, over whatever is below it. */
+.info {
+  position: relative;
+  cursor: help;
+}
+
+.info-box {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+  box-sizing: border-box;
+  width: 260px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #4a535d;
+  border-radius: 6px;
+  background: #1d2228;
+  /* So that the mouse gets to the line below. */
+  pointer-events: none;
+}
+
+.info-box h3 {
+  margin: 0 0 4px;
+}
+
+.info-box p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
 }
 
 .relics .ask {
@@ -852,31 +913,6 @@ main.performance :is(.wanted, .node.wanted > span) {
   object-fit: cover;
   object-position: 50% 52%;
   vertical-align: -4px;
-}
-
-table {
-  margin-bottom: 16px;
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-th {
-  font-weight: 500;
-  text-align: left;
-  color: #a9b1b9;
-}
-
-/* Room for the icon and the name. */
-thead th:first-child {
-  width: 26%;
-}
-
-td,
-thead th:not(:first-child) {
-  font-size: 12.5px;
-  white-space: nowrap;
-  text-align: right;
 }
 
 ul {
@@ -1025,4 +1061,79 @@ dd {
 /* More than the cap, or less income because of that. */
 .over {
   color: #ff8a80;
+}
+
+/* Phones: what you have on top, then the map, and right below it whatever you
+   selected. The page scrolls, and the first part stays in sight. */
+@media (max-width: 700px) {
+  main,
+  main.without-dev {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .side {
+    display: contents;
+  }
+
+  .side > * {
+    order: 3;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 6px 12px;
+  }
+
+  .stage {
+    order: 1;
+    flex: none;
+    height: 52vh;
+    height: 52dvh;
+  }
+
+  .side > .resources {
+    position: sticky;
+    z-index: 6;
+    top: 0;
+    display: grid;
+    order: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    background: #15181c;
+  }
+
+  /* The icon says it, and the box has the name. */
+  .resource .item {
+    font-size: 0;
+  }
+
+  .resources > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .side > .tile-panel {
+    order: 2;
+  }
+
+  /* Not over the text there. */
+  .dev-menu {
+    position: static;
+    order: 4;
+    margin: 12px;
+  }
+
+  aside {
+    order: 5;
+    border: none;
+  }
+
+  /* Easier to hit with a finger. */
+  button {
+    min-height: 34px;
+  }
+
+  .fps {
+    display: none;
+  }
 }

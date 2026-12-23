@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from "vue"
-import ship from "./art/icon-ship.webp"
 import BonusSummary from "./BonusSummary.vue"
+import InfoBox from "./InfoBox.vue"
 import { icon } from "./pictures"
 import { amount, dispatch, duration, isWanted, resources, view, visiting } from "./game"
 import { asking, earned, tooEarly } from "./sailing"
@@ -18,42 +18,41 @@ watch(asking, async (now) => {
 
 <template>
   <section class="relics" aria-label="Relics">
-    <img :src="ship" alt="" />
-    <div>
-      <h2>Relics</h2>
-      <!-- Every line is always there, so that nothing moves. -->
-      <dl>
-        <dt>You have</dt>
-        <dd>{{ relics.owned }} <img class="small-icon" :src="icon('relics')" alt="" /></dd>
-        <template v-if="resources.includes('gold')">
-          <dt>Gold there</dt>
-          <dd title="Brought to the shrine by earlier runs. What is in your store when you set sail is added.">
-            {{ amount(relics.gold) }}
+    <InfoBox>
+      <div class="total">
+        <img class="small-icon" :src="icon('relics')" alt="" />
+        <strong>{{ relics.owned }}</strong> {{ relics.owned === 1 ? "relic" : "relics" }}
+        <span>+{{ earned }} this run</span>
+      </div>
+      <template #box>
+        <!-- Every line is always there, so that nothing moves. -->
+        <dl>
+          <template v-if="resources.includes('gold')">
+            <dt>Gold there</dt>
+            <dd>{{ amount(relics.gold) }}, and more when you set sail</dd>
+          </template>
+          <dt>Core</dt>
+          <dd>+{{ relics.from_core }}</dd>
+          <dt>Churches</dt>
+          <dd>+{{ relics.from_churches }}</dd>
+          <dt>Ruins</dt>
+          <dd>+{{ relics.from_ruins }}</dd>
+          <dt>Faith</dt>
+          <dd>+{{ relics.from_faith }} for {{ amount(relics.faith) }}</dd>
+          <dt>Per second</dt>
+          <dd>{{ amount(relics.faith_per_second) }} faith</dd>
+          <dt>Next one</dt>
+          <dd>
+            {{ amount(relics.towards_next) }} /
+            {{ relics.next_needs === null ? "–" : amount(relics.next_needs, true) }}
           </dd>
-        </template>
-        <dt>Core</dt>
-        <dd title="From the level of your core">+{{ relics.from_core }}</dd>
-        <dt>Churches</dt>
-        <dd title="From the levels of your churches">+{{ relics.from_churches }}</dd>
-        <dt>Ruins</dt>
-        <dd title="From the ruins you claimed in this run">+{{ relics.from_ruins }}</dd>
-        <dt>Faith</dt>
-        <dd title="From the faith your churches have made in this run">
-          +{{ relics.from_faith }} for {{ amount(relics.faith) }}
-        </dd>
-        <dt>Per second</dt>
-        <dd>{{ amount(relics.faith_per_second) }} faith</dd>
-        <dt>Next one</dt>
-        <dd title="Faith towards the next relic, and what it needs">
-          {{ amount(relics.towards_next) }} /
-          {{ relics.next_needs === null ? "–" : amount(relics.next_needs, true) }}
-        </dd>
-        <dt>Ready in</dt>
-        <dd>
-          {{ relics.next_in_ticks === null ? "needs a church" : duration(relics.next_in_ticks) }}
-        </dd>
-      </dl>
-    </div>
+          <dt>Ready in</dt>
+          <dd>
+            {{ relics.next_in_ticks === null ? "needs a church" : duration(relics.next_in_ticks) }}
+          </dd>
+        </dl>
+      </template>
+    </InfoBox>
     <p v-if="asking" ref="question" class="ask">
       End this run for {{ earned }} {{ earned === 1 ? "relic" : "relics" }}? You lose your land,
       buildings and resources.
