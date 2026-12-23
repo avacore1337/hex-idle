@@ -711,6 +711,8 @@ test("the game catches up after time away", async ({ page }) => {
     await page.evaluate((time) => {
       const played = Number(localStorage.getItem("hex-idle-dev-time"))
       if (played > 0) localStorage.setItem("hex-idle-dev-time", String(played - time))
+      const seen = JSON.parse(localStorage.getItem("hex-idle-dev-seen") ?? "null")
+      if (seen) localStorage.setItem("hex-idle-dev-seen", JSON.stringify({ ...seen, at: seen.at - time }))
     }, time)
     await page.goto("/")
   }
@@ -735,12 +737,29 @@ test("the game catches up after time away", async ({ page }) => {
   expect(await tick()).toBeLessThan(8 * hours + 600)
   await expect(news).toHaveCount(0)
 
-  // The computer sleeps while the page is open.
+  // The computer sleeps while the page is open. A short break after it doesn't
+  // replace news that wasn't read, and neither does a reload.
   await page.clock.install()
   await page.reload()
   await page.clock.fastForward("03:00:00")
   await expect(news).toContainText("0d 03h 00m")
+  await page.clock.fastForward("00:02:00")
+  await expect(news).toContainText("0d 03h 02m")
+  await page.reload()
+  await expect(news).toContainText("0d 03h 02m")
   expect(await tick()).toBeGreaterThanOrEqual(11 * hours)
+})
+
+test("without Pixi there is still a map", async ({ page }) => {
+  await page.route("**/PixiMap.vue*", (route) => route.abort())
+  await button(page, "Performance mode").click()
+  await expect(page.getByRole("status")).toContainText("couldn't be downloaded")
+  await expect(tile(page, "0,0")).toBeVisible()
+  await expect(button(page, "Performance mode")).toBeDisabled()
+  // Only until the next visit.
+  await page.unroute("**/PixiMap.vue*")
+  await page.reload()
+  await expect(page.locator('.canvas[data-ready="true"]')).toBeVisible({ timeout: 10_000 })
 })
 
 test("tabs that open together still get the latest game", async ({ page, context }) => {
@@ -919,6 +938,19 @@ test("the map moves, unless performance mode is on", async ({ page }) => {
   await button(page, "Pause").click()
   await page.getByLabel("Effects on the map").uncheck()
   await expect(page.locator(".fps")).toHaveText("0 fps")
+  // The browser may throw the picture away. Then it is drawn again.
+  const picture = await map.locator("canvas").screenshot()
+  await map.locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
+    const lose = canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")
+    if (!lose) throw new Error("this browser can't test it")
+    const lost = new Promise((done) => canvas.addEventListener("webglcontextlost", done))
+    lose.loseContext()
+    await lost
+    // Not possible before everyone has heard that it is lost.
+    await new Promise((done) => setTimeout(done, 100))
+    lose.restoreContext()
+  })
+  await expect.poll(async () => picture.equals(await map.locator("canvas").screenshot())).toBe(true)
   await page.reload()
   await expect(map).toBeVisible()
   await expect(page.getByLabel("Effects on the map")).not.toBeChecked()

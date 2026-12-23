@@ -9,10 +9,17 @@ import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
-import { dispatch, elsewhere, message, performanceMode, tutorial, view, visiting } from "./game"
+import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, tutorial, view, visiting } from "./game"
 
 // Not loaded in performance mode, because Pixi is large.
-const PixiMap = defineAsyncComponent(() => import("./PixiMap.vue"))
+const PixiMap = defineAsyncComponent({
+  loader: () => import("./PixiMap.vue"),
+  onError(error, _retry, fail) {
+    console.error(error)
+    noPixi("The moving map couldn't be downloaded, so performance mode is on. Reload the page to try again.")
+    fail()
+  },
+})
 
 const reload = () => location.reload()
 
@@ -27,9 +34,9 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
     <p>Only one tab can play at a time. This one has stopped.</p>
     <button @click="reload">Play here instead</button>
   </section>
-  <main v-else :class="{ 'without-dev': !showDev, performance: performanceMode }">
+  <main v-else :class="{ 'without-dev': !showDev, performance: plainMap }">
     <div class="stage">
-      <HexMap v-if="performanceMode" />
+      <HexMap v-if="plainMap" />
       <PixiMap v-else />
       <ShrineView v-if="view.ended || visiting" />
       <TutorialCard />
@@ -47,7 +54,8 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
         <button
           class="small"
           title="A plain map without moving water and other effects. Easier on phones and batteries."
-          :aria-pressed="performanceMode"
+          :aria-pressed="plainMap"
+          :disabled="plainMap && !performanceMode"
           @click="performanceMode = !performanceMode"
         >
           Performance mode

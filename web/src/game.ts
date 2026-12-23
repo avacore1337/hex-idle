@@ -23,6 +23,8 @@ const MAX_TICKS_AT_ONCE = 30 * 24 * 60 * 60 * TICKS_PER_SECOND
 const STORAGE_KEY = "hex-idle-dev"
 /** When the stored game was last played, in milliseconds. 0 if it was paused. */
 const TIME_KEY = "hex-idle-dev-time"
+/** The `Seen` from when the player stopped looking, until they know the news. */
+const SEEN_KEY = "hex-idle-dev-seen"
 /** Being away for less than this isn't worth a message. */
 const SHORT_BREAK = 60_000
 
@@ -41,6 +43,13 @@ function remembered(key: string, start: boolean) {
 }
 /** A plain map without movement instead of the one drawn with Pixi. */
 export const performanceMode = remembered("hex-idle-performance", false)
+/** Until the page is loaded again, so that one bad connection changes nothing for good. */
+const pixiFailed = ref(false)
+export const plainMap = computed(() => performanceMode.value || pixiFailed.value)
+export function noPixi(why: string) {
+  pixiFailed.value = true
+  message.value = why
+}
 export const mapEffects = remembered(
   "hex-idle-map-effects",
   !matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -131,7 +140,7 @@ function replace(create: () => Game): boolean {
   selected.value = "0,0"
   visiting.value = false
   arriving.value = 0
-  away.value = null
+  readNews()
   keepStored = false
   shrine.value = readShrine()
   refresh()
@@ -328,31 +337,56 @@ addEventListener("storage", ({ key, newValue }) => {
   if (key === TAB_KEY && newValue) mayStore()
 })
 
+/** What the player last saw, before they looked away. */
+interface Seen {
+  at: number
+  tick: number
+  stock: Cost
+  from_faith: number
+}
 /** What the player missed, until they have read it. */
-export const away = shallowRef<{ before: View; after: View } | null>(null)
+export const away = shallowRef<{ before: Seen; after: View } | null>(null)
 
 // Real time to ticks. This also makes up for the time that the page was closed,
 // the computer slept, or a hidden tab was slowed down by the browser. The
 // remainder is carried over, and a clock that goes backwards stands still.
 let last = playedUntil > 0 ? Math.min(playedUntil, Date.now()) : Date.now()
 let carried = 0
-/** The game when the player stopped looking. */
-let left: { at: number; view: View } | null = null
+// Stored, because the browser may close a hidden tab that has played for hours.
+let seen: Seen | null = playedUntil > 0 ? JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null") : null
+let looking = false
+
+function lookAway() {
+  looking = false
+  // Then what came in before is still unread, or the tab was hidden already.
+  if (seen) return
+  const { tick, stock, relics } = view.value
+  seen = { at: last, tick, stock, from_faith: relics.from_faith }
+  if (!elsewhere.value && !keepStored) localStorage.setItem(SEEN_KEY, JSON.stringify(seen))
+}
+
+export function readNews() {
+  away.value = null
+  seen = null
+  if (!elsewhere.value) localStorage.removeItem(SEEN_KEY)
+}
 
 function keepUp() {
   const now = Date.now()
   const passed = Math.max(0, now - last)
-  if (document.hidden || passed >= SHORT_BREAK) left ??= { at: last, view: view.value }
+  if (document.hidden || passed >= SHORT_BREAK) lookAway()
   carried += (passed / 1000) * TICKS_PER_SECOND * speed.value
   last = now
   if (elsewhere.value) return
   const ticks = Math.min(Math.floor(carried), MAX_TICKS_AT_ONCE)
   carried %= 1
   if (ticks > 0) step(ticks)
-  if (left && !document.hidden) {
-    const grown = view.value.tick > left.view.tick
-    if (grown && now - left.at >= SHORT_BREAK) away.value = { before: left.view, after: view.value }
-    left = null
+  if (looking || document.hidden) return
+  looking = true
+  if (seen && view.value.tick > seen.tick && now - seen.at >= SHORT_BREAK) {
+    away.value = { before: seen, after: view.value }
+  } else if (seen) {
+    readNews()
   }
 }
 keepUp()

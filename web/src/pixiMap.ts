@@ -197,6 +197,8 @@ export class PixiMap {
       throw error
     }
     parent.append(app.canvas)
+    // After sleep, the browser may have thrown the picture away.
+    app.canvas.addEventListener("webglcontextrestored", () => (map.changed = true))
     map.build()
     return map
   }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { amount, away, duration, resources } from "./game"
+import { amount, away, duration, readNews, resources } from "./game"
 import ItemName from "./ItemName.vue"
 
 const news = computed(() => {
@@ -15,7 +15,7 @@ const news = computed(() => {
     time: duration(after.tick - before.tick),
     gained: gained.filter(({ more }) => more > 0),
     full: gained.filter(({ full }) => full).map(({ name }) => name),
-    relics: after.relics.from_faith - before.relics.from_faith,
+    relics: after.relics.from_faith - before.from_faith,
   }
 })
 </script>
@@ -31,6 +31,6 @@ const news = computed(() => {
       <li v-if="news.relics > 0"><ItemName name="relics" /> +{{ news.relics }} from faith</li>
     </ul>
     <p v-if="news.full.length">Above the cap, so less came in: {{ news.full.join(", ") }}.</p>
-    <button @click="away = null">Continue</button>
+    <button @click="readNews">Continue</button>
   </section>
 </template>
