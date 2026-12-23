@@ -15,6 +15,8 @@ pub const DAY: u64 = 24 * HOUR;
 
 /// How long a careless player looks around before buying something, at most.
 const CARELESS_PAUSE: u32 = 60 * TICKS_PER_SECOND as u32;
+/// And how long they save for it.
+const CARELESS_PATIENCE: u64 = 10 * MINUTE;
 /// How long a casual player stays each time.
 const VISIT: u64 = 20 * MINUTE;
 /// Relics come in slowly enough to sail below this share of the best rate.
@@ -34,7 +36,8 @@ pub enum Style {
     /// Buys what grows the economy fastest, and relics once they are cheap
     /// enough. `storage` is how much it values room next to income.
     Planner { storage: f64 },
-    /// Builds the tutorial's warehouse, then buys at random.
+    /// Builds the tutorial's warehouse, then picks things at random, and
+    /// every other time what gives relics. It saves a while for each.
     Careless { choices: u64 },
 }
 
@@ -63,12 +66,14 @@ pub enum Sailing {
     /// Once relics come in more slowly than before, unless the next level of
     /// the core is near. Stops for good once this upgrade is bought.
     Towards(&'static str),
-    /// The same, but plays on after that, on the map that it leads to. What
-    /// unlocks something is bought before what is cheap.
+    /// After an hour in the eager runs of `CheckIns`, and after `length` in the
+    /// others, once it is allowed. Plays on once the goal is bought, on the map
+    /// that it leads to. What unlocks something is bought before what is cheap.
     Onwards {
         goal: &'static str,
         /// Otherwise it buys the goal only if it can right after a run.
         saves: bool,
+        length: u64,
     },
 }
 
@@ -299,8 +304,8 @@ impl Bot<'_> {
         while !self.is_over() {
             let pause = 1 + self.random.below(CARELESS_PAUSE);
             self.wait(pause.into());
-            let mut actions = possible_actions(&self.game, self.data);
-            actions.retain(|action| !matches!(action, Action::Destroy { .. }));
+            let mut actions = wishes(&self.game, self.data);
+            self.keep_sensible(&mut actions);
             if !taught {
                 let is_warehouse = |action: &Action| matches!(action, Action::Build { building, .. } if building == "warehouse");
                 actions.retain(is_warehouse);
@@ -314,12 +319,51 @@ impl Bot<'_> {
             if self.harbour().is_some_and(|action| self.buy(&action)) {
                 continue;
             }
+            // Everyone knows that relics come from the core and from ruins.
+            let tiles = self.game.tiles();
+            let mut prizes = actions.clone();
+            prizes.retain(|action| match action {
+                Action::ClaimRuins { .. } => true,
+                Action::Claim { tile } => self.data.terrain[&tiles[tile].terrain].ruins.is_some(),
+                action => *action == core,
+            });
+            if !prizes.is_empty() && self.random.below(2) == 0 {
+                actions = prizes;
+            }
             let count = u32::try_from(actions.len()).unwrap_or(u32::MAX);
             if count > 0 {
                 let action = actions.swap_remove(self.random.below(count) as usize);
-                self.buy(&action);
+                let run = self.run;
+                let give_up = self.now() + CARELESS_PATIENCE;
+                while self.run == run && self.now() < give_up && !self.is_over() {
+                    if self.buy(&action) {
+                        break;
+                    }
+                    self.wait(self.ticks_until(&action));
+                }
             }
         }
+    }
+
+    /// Even careless players don't give things away, or buy water that they have
+    /// no use for: one tile for the harbour, and one for a bridge.
+    fn keep_sensible(&self, actions: &mut Vec<Action>) {
+        let tiles = self.game.tiles();
+        let is_water = |tile: &Hex| self.data.terrain[&tiles[tile].terrain].blocked;
+        let is_bridge = |building: &str| self.data.buildings[building].bridge;
+        let water = (tiles.iter())
+            .filter(|(tile, info)| info.owned && is_water(tile))
+            .count();
+        let mut placed = tiles.values().filter_map(|info| info.building.as_ref());
+        let crosses = placed.any(|placed| is_bridge(&placed.building));
+        let bridge = bridge(self.data, &self.game.shrine().fits).is_some();
+        let room = water < 1 + usize::from(bridge);
+        actions.retain(|action| match action {
+            Action::Destroy { .. } | Action::Surrender { .. } => false,
+            Action::Claim { tile } => room || !is_water(tile),
+            Action::Build { building, .. } => !crosses || !is_bridge(building),
+            _ => true,
+        });
     }
 
     /// The harbour, once it is all that is missing to set sail, or else land
@@ -412,9 +456,11 @@ impl Bot<'_> {
         match self.plan.sailing {
             Sailing::Never | Sailing::Until { .. } => false,
             Sailing::Every(length) => tick >= length,
-            Sailing::Towards(_) | Sailing::Onwards { .. } => {
-                rate < SLOWING * self.best_rate && !self.core_is_near()
+            Sailing::Onwards { length, .. } => {
+                let eager = matches!(self.plan.presence, Presence::CheckIns { eager_runs } if self.run <= eager_runs);
+                tick >= if eager { HOUR } else { length }
             }
+            Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
         }
     }
 
@@ -598,6 +644,19 @@ impl Bot<'_> {
         };
         best.or_else(room).map(|option| option.action.clone())
     }
+}
+
+/// What can be bought now, or at least fits in the store.
+fn wishes(game: &Game, data: &GameData) -> Vec<Action> {
+    let cap = game.view().cap;
+    let mut found = possible_actions(game, data, true);
+    found.retain(|action| {
+        game.check(action).is_ok()
+            || game
+                .preview(action)
+                .is_some_and(|preview| fill(&preview.cost, &cap) <= 1.0)
+    });
+    found
 }
 
 struct Choice {

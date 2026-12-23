@@ -130,16 +130,14 @@ terrain = ["plains", "fields"]
 cost = { timber = "120", stone = "90", metal = "40", food = "40" }
 trades = { percent = 10, returns = 50 }
 
-# Where the ship comes that ends the run. It stands on water next to your land,
-# without claiming it. One per run, and it has no levels.
+# Where the ship comes that ends the run. One per run, and it has no levels.
 [harbour]
 name = "Harbour"
 terrain = ["river", "ocean"]
 cost = { timber = "2000", stone = "1000" }
 harbour = true
 
-# Lets you claim the land next to it, also on the other side of the river. It
-# stands on water next to your land, without claiming it. One per run, and it has
+# Lets you claim the land next to it, also on the other side of the river. It has
 # no levels. The other side is 4 tiles away, which takes core level 3.
 [bridge]
 name = "Bridge"

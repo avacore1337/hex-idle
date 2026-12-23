@@ -78,9 +78,9 @@ fn greedy(data: &GameData, mut game: Game, wants: impl Fn(&str) -> bool) -> Game
         for _ in 0..24 * 6 {
             game.advance(TICKS_PER_DAY / 24 / 6);
             loop {
-                let mut possible = possible_actions(&game, data);
+                let mut possible = possible_actions(&game, data, false);
                 possible.retain(|action| match action {
-                    Action::Destroy { .. } => false,
+                    Action::Destroy { .. } | Action::Surrender { .. } => false,
                     Action::Build { building, .. } => wants(building),
                     _ => true,
                 });

@@ -9,7 +9,7 @@ pub mod value;
 use std::fs;
 use std::path::Path;
 
-use hex_core::{Action, DataError, DataFiles, Game, GameData, Hex, Tutorial, UnknownMap};
+use hex_core::{Action, DataError, DataFiles, Game, GameData, Hex, Reason, Tutorial, UnknownMap};
 
 /// Loads game data from a folder at runtime.
 pub fn load_data(dir: &Path) -> Result<GameData, DataError> {
@@ -94,10 +94,10 @@ fn play_run(data: &GameData, game: &mut Game, random: &mut Random, actions: u32)
     let mut done = 0;
     while done < actions {
         game.advance(1 + random.below(3000));
-        let mut possible = possible_actions(game, data);
+        let mut possible = possible_actions(game, data, false);
         // Destroying is always possible, so keep it rare.
         if random.below(20) > 0 {
-            possible.retain(|a| !matches!(a, Action::Destroy { .. }));
+            possible.retain(|a| !matches!(a, Action::Destroy { .. } | Action::Surrender { .. }));
         }
         if let Some(count) = u32::try_from(possible.len()).ok().filter(|&n| n > 0) {
             let action = possible.swap_remove(random.below(count) as usize);
@@ -108,8 +108,9 @@ fn play_run(data: &GameData, game: &mut Game, random: &mut Random, actions: u32)
     game.advance(random.below(3000));
 }
 
-/// Every action on a tile that would succeed now.
-pub fn possible_actions(game: &Game, data: &GameData) -> Vec<Action> {
+/// Every action on a tile that would succeed now. With `too_dear`, also those that
+/// only lack resources.
+pub fn possible_actions(game: &Game, data: &GameData, too_dear: bool) -> Vec<Action> {
     let on_tile = |tile: Hex| {
         let builds = data.buildings.keys().map(move |building| Action::Build {
             tile,
@@ -119,6 +120,7 @@ pub fn possible_actions(game: &Game, data: &GameData) -> Vec<Action> {
             Action::Claim { tile },
             Action::Upgrade { tile },
             Action::Destroy { tile },
+            Action::Surrender { tile },
             Action::ClaimRuins { tile },
         ]
         .into_iter()
@@ -127,7 +129,10 @@ pub fn possible_actions(game: &Game, data: &GameData) -> Vec<Action> {
     game.tiles()
         .into_keys()
         .flat_map(on_tile)
-        .filter(|action| game.check(action).is_ok())
+        .filter(|action| match game.check(action) {
+            Ok(_) => true,
+            Err(reason) => too_dear && matches!(reason, Reason::CannotAfford { .. }),
+        })
         .collect()
 }
 
