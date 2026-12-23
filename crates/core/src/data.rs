@@ -6,7 +6,7 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::map::positions;
+use crate::map::{positions, river_course};
 use crate::upgrades::{self, Upgrades, one_or_more};
 use crate::{Amount, Hex, TICKS_PER_SECOND};
 
@@ -133,6 +133,12 @@ impl<T> PerResource<T> {
 }
 
 impl PerResource<Vec<i64>> {
+    /// Like `entry`, but past the end everything costs as much as the last one.
+    /// Only the dev UI gets there, by owning water.
+    pub(crate) fn entry_or_last(&self, index: usize) -> Option<PerResource<Amount>> {
+        self.entry(index.min(self.timber.len().checked_sub(1)?))
+    }
+
     /// Row `index` of a cost table, or `None` past its end.
     pub fn entry(&self, index: usize) -> Option<PerResource<Amount>> {
         let entry = |table: &[i64]| Amount::from_micros(*table.get(index)?);
@@ -259,8 +265,28 @@ pub struct MapSpec {
     /// Land next to the core that every run starts with.
     #[serde(default)]
     pub start: BTreeSet<Hex>,
+    /// Runs from coast to coast, instead of what the mix gives.
+    #[serde(default)]
+    pub river: Option<River>,
+    /// Terrain all around the island, on top of `tiles`.
+    #[serde(default)]
+    pub sea: Option<String>,
     /// Relative share of each terrain id among the remaining tiles.
     pub mix: BTreeMap<String, u16>,
+}
+
+/// The seed decides its course.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct River {
+    pub terrain: String,
+    /// How many tiles from the core it is at its nearest.
+    pub distance: u32,
+    /// It cuts off the side that this tile is on.
+    pub beyond: Hex,
+    /// Terrain of some tiles along the near bank, and how many of them.
+    pub shallows: String,
+    pub shallow_banks: u16,
 }
 
 /// `buildings.toml`, by building id.
@@ -284,6 +310,10 @@ pub struct Building {
     pub trades: Option<Trades>,
     /// Makes it a church, which also gives relics for its levels.
     pub faith_per_second: Option<Amount>,
+    /// Stands on blocked terrain next to your land. Setting sail needs one,
+    /// and there can only be one. It has no levels.
+    #[serde(default)]
+    pub harbour: bool,
     /// Instead of the growth of `copies` and `upgrade` in `Costs`.
     pub growth: Option<CostGrowth>,
     /// Added to the upgrade costs from some level on.
@@ -555,6 +585,10 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
         }
         for wanted in &building.terrain {
             check_terrain(file, &field("terrain"), wanted, terrain)?;
+            if building.harbour && !terrain[wanted].blocked {
+                let problem = format!("`{wanted}` isn't blocked, and a harbour needs water");
+                return Err(DataError::new(file, field("terrain"), problem));
+            }
         }
         if let Some(growth) = &building.growth {
             for (name, growth) in [("copies", growth.copies), ("upgrade", growth.upgrade)] {
@@ -576,9 +610,11 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
             building.boosts.is_some(),
             building.faith_per_second.is_some(),
             building.trades.is_some(),
+            building.harbour,
         ];
         if kinds.into_iter().filter(|&is| is).count() != 1 {
             let problem = "needs either `boosts`, or `faith_per_second`, or `trades`, or \
+                           `harbour`, or \
                            `produces_per_second`, `capacity` or both";
             return Err(DataError::new(file, id, problem));
         }
@@ -761,6 +797,26 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
                 let problem =
                     format!("`{tile}` must be next to the core, with land from `rings` or `fixed`");
                 return Err(DataError::new(file, field("start"), problem));
+            }
+        }
+        if let Some(sea) = &map.sea {
+            check_terrain(file, &field("sea"), sea, &data.terrain)?;
+        }
+        if let Some(river) = &map.river {
+            check_terrain(file, &field("river.terrain"), &river.terrain, &data.terrain)?;
+            check_terrain(
+                file,
+                &field("river.shallows"),
+                &river.shallows,
+                &data.terrain,
+            )?;
+            if !data.terrain[&river.terrain].blocked {
+                let problem = "must be blocked, or it wouldn't cut anything off";
+                return Err(DataError::new(file, field("river.terrain"), problem));
+            }
+            if !places.contains(&river.beyond) || river_course(map, river, &mut 0).is_none() {
+                let problem = "has no way from coast to coast";
+                return Err(DataError::new(file, field("river"), problem));
             }
         }
         for wanted in map.mix.keys() {

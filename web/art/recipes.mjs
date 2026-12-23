@@ -53,7 +53,8 @@ export const sprites = {
   "base-rich_mountain": [rock],
   "base-ruins": [grass],
   "base-gold_vein": [soil],
-  "base-water": [["hex_water", {}]],
+  "base-river": [["hex_water", {}]],
+  "base-ocean": [["hex_water", { tint: "#8fb4e8" }]],
   "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
 
   "ground-plains": [
@@ -91,7 +92,8 @@ export const sprites = {
     gold(0.65, 0.35, -0.2, 0.17),
   ],
   "ground-ruins": [["shadow"], ["building_destroyed", { scale: 1.25 }]],
-  "ground-water": [["shadow"]],
+  "ground-river": [["shadow"]],
+  "ground-ocean": [["shadow"]],
   "ground-shallows": [
     ["waterlily_A", { at: [-0.4, -0.2], scale: 3 }],
     ["waterlily_B", { at: [0.35, 0.3], scale: 3 }],
@@ -174,6 +176,7 @@ export const sprites = {
     gold(-0.1, 0.1, 0.88, 0.12),
   ],
   "building-fishing_docks": [["building_docks_blue", { scale: 1 }], ["boat", { at: [0.55, 0.55], scale: 1.4, turn: 30 }]],
+  "building-harbour": [["building_shipyard_blue", { scale: 0.95, at: [-0.1, -0.1] }], ["boat", { at: [0.6, 0.55], scale: 1.4, turn: 60 }]],
   "building-farm": [
     ["shadow"],
     ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],

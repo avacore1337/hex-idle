@@ -20,6 +20,7 @@ export type Cheat =
   | { type: "set_stock"; stock: Cost }
   | { type: "fill"; caps: string }
   | { type: "reveal_all" }
+  | { type: "set_sail" }
   | { type: "set_relics"; relics: number }
   | { type: "set_gold"; gold: string }
   | { type: "set_upgrade"; upgrade: string; level: number }
@@ -49,6 +50,8 @@ export type Reason =
         | "no_building"
         | "wrong_terrain"
         | "no_ruins"
+        | "no_harbour"
+        | "only_one"
         | "max_level"
         | "run_ended"
         | "run_not_ended"

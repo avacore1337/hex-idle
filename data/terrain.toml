@@ -24,11 +24,17 @@ name = "Bare mountain"
 [rich_mountain]
 name = "Rich mountain"
 
-[water]
-name = "Water"
+# A bridge will cross it.
+[river]
+name = "River"
 blocked = true
 
-# Water that you can build on, but only a few things.
+# All around every island.
+[ocean]
+name = "Ocean"
+blocked = true
+
+# Water that you can claim and build on, but only a few things.
 [shallows]
 name = "Shallow water"
 

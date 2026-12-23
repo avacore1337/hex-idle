@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use hex_core::{Action, Amount, Diff, Game, GameData, Hex, PerResource, TICKS_PER_SECOND};
+use hex_core::{Action, Amount, Diff, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND};
 
 use crate::{Random, possible_actions};
 
@@ -271,12 +271,46 @@ impl Bot<'_> {
             if taught && self.buy(&core) {
                 continue;
             }
+            if self.harbour().is_some_and(|action| self.buy(&action)) {
+                continue;
+            }
             let count = u32::try_from(actions.len()).unwrap_or(u32::MAX);
             if count > 0 {
                 let action = actions.swap_remove(self.random.below(count) as usize);
                 self.buy(&action);
             }
         }
+    }
+
+    /// The harbour, once it is all that is missing to set sail, or else land
+    /// next to water for it.
+    fn harbour(&self) -> Option<Action> {
+        if matches!(self.plan.sailing, Sailing::Never | Sailing::Until { .. })
+            || self.game.check(&Action::SetSail) != Err(Reason::NoHarbour)
+        {
+            return None;
+        }
+        let possible = |action: &Action| {
+            let result = self.game.check(action);
+            matches!(result, Ok(_) | Err(Reason::CannotAfford { .. }))
+        };
+        let (building, info) = self.data.buildings.iter().find(|(_, b)| b.harbour)?;
+        let tiles = self.game.tiles();
+        let water = |tile: &Hex| {
+            tiles
+                .get(tile)
+                .is_some_and(|t| info.terrain.contains(&t.terrain))
+        };
+        let mut builds = tiles.keys().map(|&tile| Action::Build {
+            tile,
+            building: building.clone(),
+        });
+        builds.find(possible).or_else(|| {
+            let shore = tiles
+                .keys()
+                .filter(|tile| tile.neighbours().iter().any(water));
+            shore.map(|&tile| Action::Claim { tile }).find(possible)
+        })
     }
 
     /// Buys it if possible now.
@@ -441,7 +475,7 @@ impl Bot<'_> {
 
     /// At least this long, because income only falls while the stock grows.
     fn ticks_until(&self, action: &Action) -> u64 {
-        let Err(hex_core::Reason::CannotAfford { missing }) = self.game.check(action) else {
+        let Err(Reason::CannotAfford { missing }) = self.game.check(action) else {
             return MINUTE;
         };
         let income = self.game.view().income_per_second;
@@ -451,6 +485,9 @@ impl Bot<'_> {
 
     /// What to buy next, even if that means waiting.
     fn goal(&self, storage: f64) -> Option<Action> {
+        if let Some(action) = self.harbour() {
+            return Some(action);
+        }
         let view = self.game.view();
         let options = Options::new(self.data, &self.game, &view);
         let allowed = |option: &&Choice| option.fill <= REACH;
@@ -521,10 +558,7 @@ impl Options {
             }
             let claim = (!info.owned).then_some(Action::Claim { tile });
             if let Some(claim) = &claim
-                && !matches!(
-                    game.check(claim),
-                    Ok(_) | Err(hex_core::Reason::CannotAfford { .. })
-                )
+                && !matches!(game.check(claim), Ok(_) | Err(Reason::CannotAfford { .. }))
             {
                 continue;
             }

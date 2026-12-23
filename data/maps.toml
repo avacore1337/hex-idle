@@ -3,6 +3,13 @@
 # counterclockwise. The remaining tiles are shared out by the weights in `mix`,
 # then shuffled using `seed`. `fixed` tiles then replace what is in their
 # place. `start` is the land next to the core that every run starts with.
+#
+# `sea` surrounds the island, on top of `tiles`. A `river` runs from coast to
+# coast and cuts off the side that the tile `beyond` is on. Its course depends on
+# the seed, but it always comes within `distance` tiles of the core, and never
+# touches `rings`, `fixed` or `start`. `shallow_banks` tiles on the near bank
+# become `shallows`.
+#
 # To look at a layout, or try other seeds:
 #   cargo run -p hex-sim -- map first 1 2 3
 
@@ -13,7 +20,9 @@ name = "Home island"
 tiles = 127
 seed = 1
 core_terrain = "plains"
-fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins", "-1,3" = "shallows", "-4,0" = "shallows", "-4,1" = "shallows", "-1,-4" = "shallows" }
+fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins" }
+sea = "ocean"
+river = { terrain = "river", distance = 3, beyond = "6,-3", shallows = "shallows", shallow_banks = 4 }
 start = ["1,-1", "0,-1", "1,0"]
 rings = [
     ["plains", "forest", "hills", "plains", "forest", "fields"],
@@ -33,24 +42,25 @@ hills = 15
 forested_hills = 12
 rich_mountain = 10
 mountain = 8
-water = 10
 
 # The Sea chart in upgrades.toml leads here. It is the only map with gold, and
-# more of it is water. A starting point: it hasn't been balanced yet.
+# more of it is shallow water. A starting point: it hasn't been balanced yet.
 [coast]
 name = "The coast"
 tiles = 127
 seed = 1
 core_terrain = "plains"
 fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins", "-1,3" = "gold_vein", "4,-1" = "gold_vein", "-5,2" = "gold_vein", "2,3" = "gold_vein", "-2,-3" = "gold_vein" }
+sea = "ocean"
+river = { terrain = "river", distance = 3, beyond = "6,-3", shallows = "shallows", shallow_banks = 4 }
 start = ["1,-1", "0,-1", "1,0"]
 rings = [
-    ["plains", "forest", "hills", "plains", "water", "fields"],
+    ["plains", "forest", "hills", "plains", "shallows", "fields"],
     [
         "plains", "forest", "plains",
         "forested_hills", "hills", "fields",
         "rich_mountain", "plains", "shallows",
-        "shallows", "plains", "water",
+        "shallows", "plains", "shallows",
     ],
 ]
 
@@ -62,8 +72,7 @@ hills = 8
 forested_hills = 6
 rich_mountain = 5
 mountain = 3
-water = 18
-shallows = 12
+shallows = 18
 
 [test]
 tiles = 20
@@ -71,4 +80,4 @@ seed = 1
 core_terrain = "plains"
 fixed = { "1,-1" = "forest", "0,-1" = "hills", "1,0" = "plains" }
 start = ["1,-1", "0,-1", "1,0"]
-mix = { plains = 7, forest = 6, rich_mountain = 3, mountain = 2, water = 1 }
+mix = { plains = 7, forest = 6, rich_mountain = 3, mountain = 2, river = 1 }

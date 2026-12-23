@@ -16,7 +16,7 @@ import {
 import { BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
 import { FRAME_ON_TILE } from "./pictures"
 
-const WATER = new Set(["water", "shallows"])
+const WATER = new Set(["river", "ocean", "shallows"])
 const SPARKLING = new Set(["gold_vein", "ruins"])
 /** Where smoke leaves the building, from the middle of the tile. */
 const CHIMNEYS: Record<string, [number, number]> = {

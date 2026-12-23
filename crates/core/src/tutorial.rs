@@ -309,8 +309,19 @@ impl Game {
                     return sites;
                 }
                 // Otherwise, land that would do.
+                let fits = |tile| self.fits(self.terrain(tile), building).is_ok();
                 let mut land = possible(&claim);
-                land.retain(|&tile| self.fits(self.terrain(tile), building).is_ok());
+                if self.data().buildings[building].harbour {
+                    // Land to build it from, or else to look for water.
+                    let seen: BTreeSet<Hex> = self.revealed().collect();
+                    let shore = |tile: &Hex| {
+                        let mut near = tile.neighbours().into_iter();
+                        near.any(|next| seen.contains(&next) && fits(next))
+                    };
+                    let found: Vec<Hex> = land.iter().copied().filter(shore).collect();
+                    return if found.is_empty() { land } else { found };
+                }
+                land.retain(|&tile| fits(tile));
                 land
             }
             Goal::AnyBuilding(_) => {

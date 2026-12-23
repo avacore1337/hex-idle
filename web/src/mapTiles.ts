@@ -99,7 +99,8 @@ export const tiles = computed(() =>
       const { building } = tile
       const core = id === "0,0"
       const name = core ? "Core" : building && choices.buildings[building.building]
-      const level = core ? view.value.core.level : building?.level
+      // A harbour stands on water that nobody owns, and has no levels.
+      const level = core ? view.value.core.level : tile.owned ? building?.level : undefined
       const images = showPictures.value
         ? pictures(tile.terrain, core ? "core" : building?.building)
         : null
@@ -109,7 +110,7 @@ export const tiles = computed(() =>
         r,
         x: WIDTH * (q + r / 2),
         y: 1.5 * SIZE * r * squash.value,
-        state: tile.owned ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
+        state: tile.owned || building ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
         level,
         opening: opening.value.has(id),

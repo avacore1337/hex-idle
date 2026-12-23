@@ -19,6 +19,7 @@ import {
   view,
   waitFor,
 } from "./game"
+import { asking, earned, tooEarly } from "./sailing"
 import type { Action, Cost } from "./types"
 
 const NOTHING: Cost = { timber: "0", stone: "0", metal: "0", food: "0", gold: "0" }
@@ -68,6 +69,22 @@ const several = computed((): Option[] => {
   return cost ? [{ key: "several", label: `Buy ${to - level} levels`, action, cost }] : []
 })
 
+/** Nobody can own it, but you can build a harbour on it from the shore. */
+const water = computed(() => {
+  // Every action replaces this, and only actions change the answer.
+  void shrine.value
+  const result = check({ type: "claim", tile: selected.value })
+  return "Err" in result && result.Err.type === "blocked"
+})
+
+const builds = computed((): Option[] =>
+  fitting.value.map(({ id: building, name, cost }) => ({
+    label: name,
+    action: { type: "build", tile: selected.value, building },
+    cost,
+  })),
+)
+
 const actions = computed((): Option[] => {
   const id = selected.value
   if (!tile.value) return []
@@ -76,6 +93,8 @@ const actions = computed((): Option[] => {
     return cost ? [{ label: "Upgrade", action: { type: "upgrade", tile: id }, cost }] : []
   }
   const { owned, building } = tile.value
+  if (building && !owned) return [{ label: "Destroy", action: { type: "destroy", tile: id } }]
+  if (water.value) return builds.value
   if (!owned) {
     const action: Action = { type: "claim", tile: id }
     // Every action replaces this, and only actions change the price.
@@ -89,12 +108,7 @@ const actions = computed((): Option[] => {
       { label: "Destroy", action: { type: "destroy", tile: id } },
     ]
   }
-  if (ruins.value) return [ruins.value]
-  return fitting.value.map(({ id: building, name, cost }) => ({
-    label: name,
-    action: { type: "build", tile: id, building },
-    cost,
-  }))
+  return ruins.value ? [ruins.value] : builds.value
 })
 
 const options = computed(() => {
@@ -133,10 +147,18 @@ onUnmounted(stopPlanning)
     <p v-else>
       {{ selected }}
       <template v-if="tile.building">
-        · {{ choices.buildings[tile.building.building] }} level {{ tile.building.level }}
+        · {{ choices.buildings[tile.building.building] }}
+        <template v-if="tile.owned">level {{ tile.building.level }}</template>
         <template v-if="tile.building.boost">· +{{ tile.building.boost }}% from neighbours</template>
       </template>
     </p>
+    <template v-if="water">
+      <p v-if="tile.building" class="row">
+        <button :disabled="tooEarly !== ''" @click="asking = true">Set sail</button>
+        <span>{{ tooEarly || `The ship is ready, for ${earned} relics.` }}</span>
+      </p>
+      <p v-else>A harbour lets a ship come for your relics. You need one to set sail.</p>
+    </template>
     <ul>
       <!-- On the whole line, because a disabled button doesn't notice the mouse. -->
       <li
@@ -179,7 +201,7 @@ onUnmounted(stopPlanning)
         </li>
       </ul>
     </template>
-    <template v-else-if="!tile.owned">
+    <template v-else-if="!tile.owned && !water">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
         <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">

@@ -12,6 +12,16 @@ async function startPreset(page: Page, name: string) {
   await page.getByRole("group", { name: "Presets" }).getByRole("button").click()
 }
 
+/** So that a ship can come. Leaves the core selected. */
+async function placeHarbour(page: Page) {
+  await button(page, "Reveal map").click()
+  await tile(page, "3,-1").click()
+  await page.getByLabel("Building", { exact: true }).selectOption("Harbour")
+  await page.getByLabel("level", { exact: true }).fill("1")
+  await button(page, "Place on 3,-1").click()
+  await tile(page, "0,0").click()
+}
+
 /** Beside the plus in the middle, which would buy the land. */
 async function selectOnly(page: Page, id: string) {
   const box = await tile(page, id).locator("polygon").last().boundingBox()
@@ -108,7 +118,7 @@ test("the tutorial leads the way", async ({ page }) => {
   const card = page.getByRole("region", { name: "Tutorial" })
   const pointed = page.locator(".overlay .wanted")
   await expect(card).toContainText("Timber first")
-  await expect(card).toContainText("Step 1 of 13")
+  await expect(card).toContainText("Step 1 of 14")
   await expect(pointed).toHaveCount(1)
 
   await tile(page, "1,-1").click()
@@ -143,6 +153,7 @@ test("the tutorial goes on at the shrine", async ({ page }) => {
   await expect(card).toContainText("Set sail")
   await page.getByLabel("core level").fill("3")
   await button(page, "Set core level").click()
+  await placeHarbour(page)
   await button(page, "Got it").click()
   const sail = page.getByRole("button", { name: /^Set sail/ })
   await expect(sail).toHaveClass(/wanted/)
@@ -239,7 +250,7 @@ test("the map only moves when the player moves it", async ({ page }) => {
   }
   const before = await place()
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(127)
+  await expect(page.locator(".tile")).toHaveCount(169)
   expect(await place()).toEqual(before)
 
   // Dragging moves the map and doesn't select the tile below.
@@ -442,6 +453,8 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await expect(relics).toContainText("A ship comes once this run is worth 3 relics.")
   await page.getByLabel("core level").fill("3")
   await button(page, "Set core level").click()
+  await expect(relics).toContainText("The ship needs a harbour.")
+  await placeHarbour(page)
   await sail.click()
   await button(page, "Yes, set sail").click()
 
@@ -632,7 +645,7 @@ test("ruins farther away give more relics", async ({ page }) => {
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(127)
+  await expect(page.locator(".tile")).toHaveCount(169)
   await button(page, "2× cap").click()
   await expect(stock(page, "metal")).toContainText("400.0 / 200.0")
 
@@ -933,9 +946,30 @@ test("the shrine can be dragged and zoomed without buying anything", async ({ pa
   await expect.poll(async () => Math.round((await box()).x)).toBe(Math.round(before.x))
 })
 
+test("a harbour stands on the river, and the ship leaves from there", async ({ page }) => {
+  await startPreset(page, "mid_run")
+  await button(page, "3× cap").click()
+  await page.getByLabel("core level").fill("3")
+  await button(page, "Set core level").click()
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await tile(page, "3,-1").click()
+  await expect(panel).toContainText("River")
+  await expect(panel).toContainText("You need one to set sail")
+  await button(page, "Harbour").click()
+  await expect(panel).toContainText("3,-1 · Harbour")
+  await expect(tile(page, "3,-1").locator("title")).toHaveText(/Harbour$/)
+  // The water next to it has no room for another.
+  await tile(page, "3,0").click()
+  await expect(panel).toContainText("You already have one.")
+  await tile(page, "3,-1").click()
+  await panel.getByRole("button", { name: "Set sail" }).click()
+  await expect(page.locator(".ask")).toContainText("End this run for 3 relics?")
+})
+
 test("gold comes home and buys upgrades", async ({ page }) => {
   await startPreset(page, "second_island")
   await expect(page.locator('[data-resource="gold"]')).toBeVisible()
+  await placeHarbour(page)
   await button(page, "Set").click()
   await page.getByRole("button", { name: /^Set sail/ }).click()
   await expect(page.locator(".ask")).toContainText("gold in your store comes home")
