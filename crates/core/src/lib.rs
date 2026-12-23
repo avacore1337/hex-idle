@@ -17,7 +17,7 @@ pub use amount::Amount;
 pub use data::{
     Boost, Building, BuildingTable, Buildings, Claim, CoreLevel, Costs, DataError, DataFiles,
     Economy, Faith, GameData, Growth, LaterUpgrades, MapSpec, Maps, PerResource, River, Ruins,
-    RuinsPrize, SailMinimum, SourceData, Tables, Terrain, Terrains, Trades,
+    RuinsPrize, SailMinimum, SourceData, Tables, Terrain, Terrains, TownHall, Trades, Watchtower,
 };
 #[cfg(feature = "dev")]
 pub use dev::{Cheat, Inspection, Preset};

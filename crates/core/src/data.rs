@@ -314,10 +314,44 @@ pub struct Building {
     /// and there can only be one. It has no levels.
     #[serde(default)]
     pub harbour: bool,
+    /// Raises all income. There can only be one.
+    pub town_hall: Option<TownHall>,
+    /// Lets you claim land that is too far for the core. It has no levels.
+    pub watchtower: Option<Watchtower>,
+    /// Taken from the food income, for each level. When there isn't enough for
+    /// all buildings that eat, none of them do anything.
+    pub eats_per_second: Option<Amount>,
     /// Instead of the growth of `copies` and `upgrade` in `Costs`.
     pub growth: Option<CostGrowth>,
     /// Added to the upgrade costs from some level on.
     pub later_upgrades: Option<LaterUpgrades>,
+}
+
+impl Building {
+    pub(crate) fn is_unique(&self) -> bool {
+        self.harbour || self.town_hall.is_some()
+    }
+
+    pub(crate) fn has_levels(&self) -> bool {
+        !self.harbour && self.watchtower.is_none()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownHall {
+    /// Each level adds this much to all income, for each different type of
+    /// building next to it.
+    pub percent: u16,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Watchtower {
+    /// How many tiles around it it helps.
+    pub near: u32,
+    /// How many tiles farther than the core allows. More towers don't add up.
+    pub farther: u32,
 }
 
 /// How the costs of one type of building grow.
@@ -611,12 +645,35 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
             building.faith_per_second.is_some(),
             building.trades.is_some(),
             building.harbour,
+            building.town_hall.is_some(),
+            building.watchtower.is_some(),
         ];
         if kinds.into_iter().filter(|&is| is).count() != 1 {
             let problem = "needs either `boosts`, or `faith_per_second`, or `trades`, or \
-                           `harbour`, or \
+                           `harbour`, or `town_hall`, or `watchtower`, or \
                            `produces_per_second`, `capacity` or both";
             return Err(DataError::new(file, id, problem));
+        }
+        if let Some(eats) = building.eats_per_second {
+            check_per_tick(file, &field("eats_per_second"), eats)?;
+            if building.boosts.is_none() || eats == Amount::ZERO {
+                let problem = "is only for buildings that boost, and must be above 0";
+                return Err(DataError::new(file, field("eats_per_second"), problem));
+            }
+        }
+        if building
+            .town_hall
+            .as_ref()
+            .is_some_and(|hall| hall.percent == 0)
+        {
+            let problem = "must be above 0";
+            return Err(DataError::new(file, field("town_hall.percent"), problem));
+        }
+        if let Some(tower) = &building.watchtower
+            && (tower.near == 0 || tower.farther == 0)
+        {
+            let problem = "must reach something";
+            return Err(DataError::new(file, field("watchtower"), problem));
         }
         if let Some(faith) = building.faith_per_second {
             check_per_tick(file, &field("faith_per_second"), faith)?;

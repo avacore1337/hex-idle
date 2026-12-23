@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { check, choices, claims, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
+import { check, choices, claims, hasLevels, planningCore, preview, selected, showPictures, shrine, tutorial, view } from "./game"
 import { pictures } from "./pictures"
 
 export const SIZE = 40
@@ -38,7 +38,9 @@ export const showReach = computed(() => {
   return "Err" in result && result.Err.type === "too_far"
 })
 
-export const reach = computed(() => around(view.value.core.claim_distance))
+export const reach = computed(() =>
+  around(view.value.core.claim_distance, new Set(view.value.watched)),
+)
 
 /** What the next level of the core would reach, while the player considers it. */
 const nextDistance = computed(() => {
@@ -64,18 +66,24 @@ const opening = computed(() => {
   return found
 })
 
-/** A line around all land up to this far from the core. */
-function around(limit: number): string {
+/** A line around all land up to this far from the core, and what is watched. */
+function around(limit: number, watched = new Set<string>()): string {
   const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
+  const inside = (q: number, r: number) => away(q, r) <= limit || watched.has(`${q},${r}`)
+  // As far as anything watched can be.
+  const most = Math.max(limit, ...[...watched].map((id) => {
+    const [q = 0, r = 0] = id.split(",").map(Number)
+    return away(q, r)
+  }))
   const points = corners(SIZE).map((corner) => corner.split(",").map(Number))
   let path = ""
-  for (let q = -limit; q <= limit; q++) {
-    for (let r = -limit; r <= limit; r++) {
-      if (away(q, r) !== limit) continue
+  for (let q = -most; q <= most; q++) {
+    for (let r = -most; r <= most; r++) {
+      if (!inside(q, r) || away(q, r) < limit) continue
       const [x, y] = [WIDTH * (q + r / 2), 1.5 * SIZE * r]
       const at = ([dx = 0, dy = 0]: number[] = []) => `${(x + dx).toFixed(2)} ${(y + dy).toFixed(2)}`
       SIDES.forEach(([dq, dr], side) => {
-        if (away(q + dq, r + dr) > limit) path += `M${at(points[side])}L${at(points[(side + 1) % 6])}`
+        if (!inside(q + dq, r + dr)) path += `M${at(points[side])}L${at(points[(side + 1) % 6])}`
       })
     }
   }
@@ -99,8 +107,7 @@ export const tiles = computed(() =>
       const { building } = tile
       const core = id === "0,0"
       const name = core ? "Core" : building && choices.buildings[building.building]
-      // A harbour stands on water that nobody owns, and has no levels.
-      const level = core ? view.value.core.level : tile.owned ? building?.level : undefined
+      const level = core ? view.value.core.level : hasLevels(building) ? building?.level : undefined
       const images = showPictures.value
         ? pictures(tile.terrain, core ? "core" : building?.building)
         : null
@@ -121,6 +128,8 @@ export const tiles = computed(() =>
           images ? null : name,
           level && (images ? `${level}` : `level ${level}`),
           building?.boost ? `+${building.boost}%` : null,
+          building?.adds ? `all +${building.adds}%` : null,
+          building?.hungry ? "no food" : null,
         ].filter((line) => line),
         title: [
           `${id}: ${choices.terrain[tile.terrain]}`,

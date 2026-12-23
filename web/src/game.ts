@@ -12,6 +12,7 @@ import {
   type Reason,
   type Result,
   type Shrine,
+  type Tile,
   type Tutorial,
   type View,
 } from "./types"
@@ -238,6 +239,10 @@ export function isWanted(type: Action["type"], what?: string): boolean {
   const { on, step } = tutorial.value
   return on && step?.action === type && (step.what === null || what === undefined || step.what === what)
 }
+
+/** Harbours and watchtowers don't, and those have no next one from the start. */
+export const hasLevels = (building: Tile["building"]) =>
+  building !== null && (building.level > 1 || building.upgrade_cost !== null)
 
 /** Unowned tiles next to yours: whether you can afford them now. */
 export const claims = computed(() => {

@@ -1,6 +1,7 @@
 # `terrain` lists where it can stand.
 # A building either `boosts`, or `trades`, or has `faith_per_second`, or is a
-# `harbour`, or has `produces_per_second`, `capacity` or both.
+# `harbour`, a `town_hall` or a `watchtower`, or has `produces_per_second`,
+# `capacity` or both. One that boosts can also need `eats_per_second`.
 # `cost` is for the first one at level 1; costs.toml says how it grows, unless
 # the building has its own `growth`.
 # Resources that aren't mentioned are 0.
@@ -73,6 +74,14 @@ terrain = ["plains", "fields", "hills"]
 cost = { timber = "30", stone = "35" }
 boosts = { building = "mine", percent = 25 }
 
+# Weaker than the mills, because stone is what everything waits for. See note 2
+# in FEEDBACK.md.
+[masons_yard]
+name = "Mason's yard"
+terrain = ["plains", "hills"]
+cost = { timber = "35", stone = "20" }
+boosts = { building = "quarry", percent = 10 }
+
 [windmill]
 name = "Windmill"
 terrain = ["plains", "fields", "hills"]
@@ -85,6 +94,32 @@ name = "Watermill"
 terrain = ["shallows"]
 cost = { timber = "80", stone = "60", metal = "30" }
 boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 15 }
+
+# Helps everyone next to it a little, but takes some of the food income. Without
+# enough food, no tavern does anything.
+[tavern]
+name = "Tavern"
+terrain = ["plains", "fields"]
+cost = { timber = "50", stone = "30", food = "40" }
+boosts = { building = ["lumberjack", "quarry", "mine", "farm", "fishing_docks", "gold_mine"], percent = 10 }
+eats_per_second = "0.2"
+
+# Raises all income, by `percent` per level for each different type of building
+# next to it. One per run.
+[town_hall]
+name = "Town hall"
+terrain = ["plains"]
+cost = { timber = "200", stone = "200", metal = "60" }
+town_hall = { percent = 2 }
+
+# Land up to `near` tiles away can be claimed `farther` than the core allows. It
+# has no levels, and more towers don't add up.
+[watchtower]
+name = "Watchtower"
+terrain = ["hills", "mountain"]
+cost = { timber = "500", stone = "800", metal = "100" }
+growth = { copies = "3", upgrade = "1" }
+watchtower = { near = 2, farther = 1 }
 
 # Sells what is above its cap for what is below it: `percent` of the income for
 # each level, for `returns` percent of the amount.

@@ -216,6 +216,10 @@ pub struct BuildingView {
     pub level: u16,
     /// Extra income from neighbours, in percent.
     pub boost: u32,
+    /// What a town hall adds to all income, in percent.
+    pub adds: u32,
+    /// Whether it does nothing, because there isn't enough food for it.
+    pub hungry: bool,
     /// `None` at the highest level.
     pub upgrade_cost: Option<PerResource<Amount>>,
 }
@@ -248,6 +252,9 @@ pub struct Diff {
     pub claim_cost: Option<PerResource<Amount>>,
     /// Cost of a new building, by building id.
     pub build_costs: BTreeMap<String, PerResource<Amount>>,
+    /// Land that is too far for the core, but near a watchtower. Also places
+    /// that the player can't see, or that aren't on the map.
+    pub watched: BTreeSet<Hex>,
     pub tiles: BTreeMap<Hex, TileView>,
 }
 
@@ -512,6 +519,11 @@ impl Game {
 
     fn is_harbour(&self, building: &str) -> bool {
         self.data.buildings.get(building).is_some_and(|b| b.harbour)
+    }
+
+    fn is_unique(&self, building: &str) -> bool {
+        let found = self.data.buildings.get(building);
+        found.is_some_and(crate::Building::is_unique)
     }
 
     fn has_harbour(&self) -> bool {
@@ -1013,7 +1025,7 @@ impl Game {
             return Err(Reason::Blocked);
         }
         let distance = tile.distance(Hex::CENTRE);
-        if distance > self.core().claim_distance {
+        if distance > self.core().claim_distance && !self.watched().contains(&tile) {
             let core_level = self.core_level_reaching(distance);
             return Err(Reason::TooFar { core_level });
         }
@@ -1026,6 +1038,29 @@ impl Game {
         }
         let cost = self.claim_cost();
         Ok(cost.expect("an unowned tile exists, and the data has a cost for every tile"))
+    }
+
+    /// The land around watchtowers that is too far for the core alone.
+    fn watched(&self) -> BTreeSet<Hex> {
+        let reach = self.core().claim_distance;
+        let mut found = BTreeSet::new();
+        for (&tile, placed) in &self.state.run.buildings {
+            let Some(tower) = &self.data.buildings[&placed.building].watchtower else {
+                continue;
+            };
+            let mut seen = BTreeSet::from([tile]);
+            for _ in 0..tower.near {
+                let around: Vec<Hex> = seen.iter().flat_map(|hex| hex.neighbours()).collect();
+                seen.extend(around);
+            }
+            let farthest = reach.saturating_add(tower.farther);
+            let far = reach.saturating_add(1)..=farthest;
+            found.extend(
+                seen.into_iter()
+                    .filter(|hex| far.contains(&hex.distance(Hex::CENTRE))),
+            );
+        }
+        found
     }
 
     fn ruins_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
@@ -1076,7 +1111,8 @@ impl Game {
             return Err(Reason::HasBuilding);
         }
         self.fits(self.terrain(tile), building)?;
-        if harbour && self.has_harbour() {
+        let mut placed = self.state.run.buildings.values();
+        if self.is_unique(building) && placed.any(|p| p.building == building) {
             return Err(Reason::OnlyOne);
         }
         Ok(self.build_cost(building))
@@ -1111,7 +1147,7 @@ impl Game {
 
     /// `None` at the highest level.
     fn upgrade_cost(&self, placed: &Placed) -> Option<PerResource<Amount>> {
-        if self.is_harbour(&placed.building) {
+        if !self.data.buildings[&placed.building].has_levels() {
             return None;
         }
         let table = &self.data.tables.buildings[&placed.building].upgrade;
@@ -1186,19 +1222,61 @@ impl Game {
         cap.map(Amount::whole_units)
     }
 
-    /// Income per tick before the soft cap.
+    /// Income per tick before the soft cap, after what is eaten.
     fn full_income(&self) -> PerResource<Amount> {
+        self.fed_income().0
+    }
+
+    /// Also says whether there is enough food for the buildings that eat. If
+    /// not, they don't eat, and do nothing.
+    fn fed_income(&self) -> (PerResource<Amount>, bool) {
+        let eaten = self.state.run.buildings.values().filter_map(|placed| {
+            let rate = self.data.buildings[&placed.building].eats_per_second?;
+            Some(per_tick(rate, placed.level, 0))
+        });
+        let eaten = eaten.fold(Amount::ZERO, Amount::saturating_add);
+        let mut income = self.income_if(true);
+        if eaten > income.food {
+            return (self.income_if(false), false);
+        }
+        income.food = income.food.saturating_sub(eaten);
+        (income, true)
+    }
+
+    fn income_if(&self, fed: bool) -> PerResource<Amount> {
         let core = &self.data.economy.core_income_per_second;
         let mut income = core.map(|rate| per_tick(rate, 1, 0));
         for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
-                let boost = self.boost(tile, &placed.building);
+                let boost = self.boost(tile, &placed.building, fed);
                 income = income.plus(&rates.map(|rate| per_tick(rate, placed.level, boost)));
             }
         }
+        let halls = self.state.run.buildings.iter();
+        let halls = halls.fold(0, |sum: u32, (&tile, placed)| {
+            sum.saturating_add(self.town_hall_adds(tile, placed))
+        });
+        let all = halls.saturating_add(100 + self.core().income);
         income.zip(&self.bonuses.income, |amount, bonus| {
-            percent_of(amount, bonus.saturating_add(100 + self.core().income))
+            percent_of(amount, bonus.saturating_add(all))
         })
+    }
+
+    /// What this building adds to all income, in percent. 0 unless it is a town
+    /// hall.
+    fn town_hall_adds(&self, tile: Hex, placed: &Placed) -> u32 {
+        let Some(hall) = &self.data.buildings[&placed.building].town_hall else {
+            return 0;
+        };
+        let neighbours = tile.neighbours();
+        let near = neighbours.iter();
+        let types: BTreeSet<&String> = near
+            .filter_map(|n| Some(&self.state.run.buildings.get(n)?.building))
+            .collect();
+        let types = u32::try_from(types.len()).unwrap_or(0);
+        types
+            .saturating_mul(hall.percent.into())
+            .saturating_mul(placed.level.into())
     }
 
     #[cfg(feature = "dev")]
@@ -1221,14 +1299,19 @@ impl Game {
     }
 
     /// Percent that the neighbours add to the income of `building` on `tile`.
-    fn boost(&self, tile: Hex, building: &str) -> u32 {
+    /// `fed` says whether those that eat have enough food.
+    fn boost(&self, tile: Hex, building: &str, fed: bool) -> u32 {
         let neighbours = tile.neighbours();
         let placed = neighbours
             .iter()
             .filter_map(|n| self.state.run.buildings.get(n));
         placed
             .filter_map(|p| {
-                let boost = self.data.buildings[&p.building].boosts.as_ref()?;
+                let info = &self.data.buildings[&p.building];
+                let boost = info.boosts.as_ref()?;
+                if info.eats_per_second.is_some() && !fed {
+                    return None;
+                }
                 let more = self.bonuses.boost.get(&p.building).copied().unwrap_or(0);
                 let percent = u32::from(boost.percent).saturating_add(more);
                 let reaches = boost.buildings.iter().any(|target| target == building);
@@ -1239,6 +1322,11 @@ impl Game {
 
     /// The tiles that a building on `tile` can affect.
     fn with_neighbours(&self, tile: Hex) -> Vec<Hex> {
+        let mut placed = self.state.run.buildings.values();
+        if placed.any(|p| self.data.buildings[&p.building].eats_per_second.is_some()) {
+            // More or less food anywhere can start or stop all that eat.
+            return self.state.run.owned.iter().copied().chain([tile]).collect();
+        }
         let near = tile.neighbours().into_iter();
         near.filter(|n| self.state.run.owned.contains(n))
             .chain([tile])
@@ -1310,13 +1398,21 @@ impl Game {
             build_costs: buildings
                 .map(|id| (id.clone(), self.build_cost(id)))
                 .collect(),
+            watched: self.watched(),
             tiles: self.tile_views(changed),
         }
     }
 
     fn tile_views(&self, tiles: impl IntoIterator<Item = Hex>) -> BTreeMap<Hex, TileView> {
+        let mut tiles = tiles.into_iter().peekable();
+        // Most diffs are only about time.
+        let fed = tiles.peek().is_none() || self.fed_income().1;
+        let hungry = |placed: &Placed| {
+            !fed && self.data.buildings[&placed.building]
+                .eats_per_second
+                .is_some()
+        };
         tiles
-            .into_iter()
             .map(|tile| {
                 let placed = self.state.run.buildings.get(&tile);
                 let view = TileView {
@@ -1325,7 +1421,9 @@ impl Game {
                     building: placed.map(|placed| BuildingView {
                         building: placed.building.clone(),
                         level: placed.level,
-                        boost: self.boost(tile, &placed.building),
+                        boost: self.boost(tile, &placed.building, fed),
+                        adds: self.town_hall_adds(tile, placed),
+                        hungry: hungry(placed),
                         upgrade_cost: self.upgrade_cost(placed),
                     }),
                 };
@@ -2159,6 +2257,119 @@ pub(crate) mod tests {
         game
     }
 
+    /// All on plains, owned and free of charge.
+    fn built(change: impl Fn(&mut crate::Building), placed: &[(Hex, &str, u16)]) -> Game {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let mut special = data.buildings["lumber_mill"].clone();
+        change(&mut special);
+        data.buildings.insert("special".to_owned(), special);
+        let table = data.tables.buildings["lumber_mill"].clone();
+        data.tables.buildings.insert("special".to_owned(), table);
+        data.upgrades.clear();
+        let mut game = Game::new(data, "test", 1).unwrap();
+        game.state.run.stock = same(1_000_000);
+        for &(tile, building, level) in placed {
+            game.take(tile);
+            let building = building.to_owned();
+            let placed = Placed { building, level };
+            game.state.run.buildings.insert(tile, placed);
+        }
+        game
+    }
+
+    #[test]
+    fn a_town_hall_counts_different_neighbours() {
+        let hall = |building: &mut crate::Building| {
+            building.boosts = None;
+            building.town_hall = Some(crate::TownHall { percent: 5 });
+        };
+        let west = Hex { q: -1, r: 0 };
+        let mut game = built(
+            hall,
+            &[
+                (EAST, "special", 2),
+                (FAR_EAST, "warehouse", 1),
+                (Hex { q: 1, r: 1 }, "quarry", 1),
+                (Hex { q: 0, r: 1 }, "quarry", 1),
+                (west, "mine", 1),
+            ],
+        );
+        // Two types next to it, at level 2.
+        let adds = |game: &Game| {
+            let view = game.view().tiles[&EAST].building.clone();
+            view.unwrap().adds
+        };
+        assert_eq!(adds(&game), 20);
+        let with = game.full_income();
+        assert_rejected_action(&mut game, build(EAST, "special"), Reason::HasBuilding);
+        let free = Hex { q: 0, r: -1 };
+        game.take(free);
+        assert_rejected_action(&mut game, build(free, "special"), Reason::OnlyOne);
+        game.dispatch(Action::Destroy { tile: FAR_EAST }).unwrap();
+        assert_eq!(adds(&game), 10);
+        game.dispatch(Action::Destroy { tile: EAST }).unwrap();
+        let without = game.full_income();
+        assert_eq!(with, without.map(|amount| percent_of(amount, 120)));
+    }
+
+    #[test]
+    fn whoever_eats_needs_food_income() {
+        let tavern = |building: &mut crate::Building| {
+            building.boosts = Some(crate::Boost {
+                buildings: vec!["quarry".to_owned()],
+                percent: 50,
+            });
+            building.eats_per_second = Some(Amount::parse("0.3").unwrap());
+        };
+        let south = Hex { q: 0, r: 1 };
+        let mut game = built(tavern, &[(EAST, "special", 1), (south, "quarry", 1)]);
+        let view = |game: &Game, tile| game.view().tiles[&tile].building.clone().unwrap();
+        // No food at all: it does nothing, and eats nothing.
+        assert!(view(&game, EAST).hungry);
+        assert_eq!(view(&game, south).boost, 0);
+        assert_eq!(game.full_income().food, Amount::ZERO);
+
+        let data = Arc::make_mut(&mut game.data);
+        data.economy.core_income_per_second.food = Amount::parse("0.5").unwrap();
+        let upgrade = Action::Upgrade { tile: EAST };
+        assert!(!view(&game, EAST).hungry);
+        assert_eq!(view(&game, south).boost, 50);
+        assert_eq!(per_second(game.full_income().food).to_string(), "0.2");
+        // A second level eats 0.6, which is too much. The neighbour changes too.
+        let diff = game.dispatch(upgrade).unwrap();
+        assert!(diff.tiles[&EAST].building.as_ref().unwrap().hungry);
+        assert_eq!(diff.tiles[&south].building.as_ref().unwrap().boost, 0);
+        assert_eq!(per_second(game.full_income().food).to_string(), "0.5");
+    }
+
+    #[test]
+    fn a_watchtower_reaches_farther_than_the_core() {
+        let tower = |building: &mut crate::Building| {
+            building.boosts = None;
+            building.watchtower = Some(crate::Watchtower {
+                near: 1,
+                farther: 1,
+            });
+        };
+        let mut game = built(tower, &[(EAST, "special", 1), (SOUTH, "quarry", 1)]);
+        let data = Arc::make_mut(&mut game.data);
+        data.economy.core_levels[0].claim_distance = 1;
+        for tile in [FAR_EAST, Hex { q: 1, r: 1 }] {
+            assert!(game.view().watched.contains(&tile));
+            game.dispatch(Action::Claim { tile }).unwrap();
+        }
+        // Not next to the tower.
+        let other = Hex { q: -1, r: 2 };
+        let result = game.check(&Action::Claim { tile: other });
+        assert!(matches!(result, Err(Reason::TooFar { .. })));
+        let upgrade = Action::Upgrade { tile: EAST };
+        assert_rejected_action(&mut game, upgrade, Reason::MaxLevel);
+        game.dispatch(Action::Destroy { tile: EAST }).unwrap();
+        assert!(game.view().watched.is_empty());
+        // The land stays yours.
+        assert!(game.view().tiles[&FAR_EAST].owned);
+    }
+
     #[test]
     fn a_harbour_stands_on_water_that_nobody_owns() {
         let mut game = by_the_water(units(1000, 1000));
@@ -2412,7 +2623,7 @@ pub(crate) mod tests {
         let mill = Hex { q: 1, r: -1 };
         game.state.run.buildings.insert(mill, place("lumber_mill"));
         // 25% and 10% for each of the two levels.
-        assert_eq!(game.boost(EAST, "lumberjack"), 70);
+        assert_eq!(game.boost(EAST, "lumberjack", true), 70);
         game.state.run.buildings.insert(WEST, place("church"));
         let rate = game.data.buildings["church"].faith_per_second.unwrap();
         assert_eq!(game.faith_per_tick(), per_tick(rate, 2, 50));

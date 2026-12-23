@@ -57,6 +57,18 @@ const trade = computed(() => {
   const returns = found.returns + shrine.value.bonuses.trade
   return `Each level sells ${found.percent}% of the income of what is above its cap, and gets ${returns}% as much of what is below its cap`
 })
+/** What the special buildings do, in words. */
+const special = computed(() => {
+  const { action } = props
+  if (action.type !== "build") return []
+  const id = action.building
+  const [hall, tower, eats] = [choices.town_halls[id], choices.watchtowers[id], choices.eats[id]]
+  return [
+    hall && `+${hall}% to all income per level, for each different type of building next to it`,
+    tower && `Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the core`,
+    eats && `Eats ${Number(eats)} food/s per level, and does nothing without it`,
+  ].filter((line) => line)
+})
 </script>
 
 <template>
@@ -67,5 +79,6 @@ const trade = computed(() => {
     </div>
     <div v-if="boost">{{ boost }}</div>
     <div v-if="trade">{{ trade }}</div>
+    <div v-for="line in special" :key="`${line}`">{{ line }}</div>
   </div>
 </template>

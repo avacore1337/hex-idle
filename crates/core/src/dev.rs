@@ -308,11 +308,11 @@ impl Game {
                 }
                 let table = self.data().tables.buildings.get(building);
                 let table = table.ok_or(Reason::UnknownBuilding)?;
-                let harbour = self.data().buildings[building].harbour;
-                let levels = if harbour {
-                    1
-                } else {
+                let has_levels = self.data().buildings[building].has_levels();
+                let levels = if has_levels {
                     table.upgrade.timber.len()
+                } else {
+                    1
                 };
                 if (1..=levels).contains(&usize::from(*level)) {
                     Ok(())

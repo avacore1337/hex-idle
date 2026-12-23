@@ -70,6 +70,24 @@ mine = { "2,-1" = 4, "0,-2" = 3 }
 smelter = { "2,-2" = 3, "-1,-1" = 2 }
 warehouse = { "1,0" = 5, "-1,0" = 4 }
 
+[town]
+description = "A town hall with five different neighbours, a tavern, a mason's yard, and a watchtower that reaches one step farther."
+map = "first"
+core_level = 2
+fill = "0.8"
+upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1, more_stone = 1, masons_yard = 1, more_food = 1, tavern = 1, supplies = 1, longer_sight = 1, town_hall = 1, watchtower = 1 }
+
+[town.buildings]
+town_hall = { "-1,0" = 3 }
+tavern = { "1,0" = 2 }
+masons_yard = { "-2,1" = 3 }
+watchtower = { "-3,1" = 1 }
+farm = { "0,1" = 4 }
+lumberjack = { "1,-1" = 5, "-1,1" = 4, "2,0" = 4 }
+quarry = { "0,-1" = 5, "-2,2" = 4, "1,1" = 3 }
+mine = { "-2,0" = 4, "0,-2" = 4 }
+warehouse = { "-1,-1" = 5, "0,2" = 4 }
+
 [everything_built]
 description = "Every piece of land has a level 10 building, and there is a harbour. Only upgrades are left."
 map = "first"

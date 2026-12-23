@@ -139,6 +139,14 @@ requires = "blessing"
 costs = [1, 1, 2, 3, 4]
 effect = { income = { stone = 25 } }
 
+[masons_yard]
+name = "Mason's yard"
+section = "stone"
+at = "5,-6"
+requires = "more_stone"
+costs = [1]
+effect = { unlock = "masons_yard" }
+
 [cheap_quarries]
 name = "Stonemasons"
 section = "stone"
@@ -302,6 +310,14 @@ at = "2,3"
 requires = "blessing"
 costs = [1, 1, 2, 3, 4]
 effect = { income = { food = 25 } }
+
+[tavern]
+name = "Tavern"
+section = "food"
+at = "2,4"
+requires = "more_food"
+costs = [2]
+effect = { unlock = "tavern" }
 
 [windmill]
 name = "Windmill"
@@ -498,6 +514,22 @@ at = "-5,2"
 requires = "supplies"
 costs = [2]
 effect = { sight = 1 }
+
+[town_hall]
+name = "Town hall"
+section = "land"
+at = "-4,2"
+requires = "supplies"
+costs = [3]
+effect = { unlock = "town_hall" }
+
+[watchtower]
+name = "Watchtower"
+section = "land"
+at = "-6,3"
+requires = "longer_sight"
+costs = [2]
+effect = { unlock = "watchtower" }
 
 [free_claims]
 name = "Land rights"

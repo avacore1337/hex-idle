@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use hex_core::{Action, Preset};
+use hex_core::{Action, Amount, Building, Preset};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -23,6 +23,13 @@ struct Choices {
     boosts: BTreeMap<String, BoostChoice>,
     /// By building id, for those that trade.
     trades: BTreeMap<String, TradeChoice>,
+    /// By building id, what a level eats per second.
+    eats: BTreeMap<String, Amount>,
+    /// By building id, what a level adds to all income for each type of
+    /// building next to it, in percent.
+    town_halls: BTreeMap<String, u16>,
+    /// By building id.
+    watchtowers: BTreeMap<String, TowerChoice>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
     /// By upgrade id, also those that the shrine still hides.
@@ -46,9 +53,26 @@ struct TradeChoice {
 }
 
 #[derive(Serialize)]
+struct TowerChoice {
+    near: u32,
+    farther: u32,
+}
+
+#[derive(Serialize)]
 struct UpgradeChoice {
     name: String,
     max_level: usize,
+}
+
+/// Of the buildings that have it.
+fn each<T>(
+    buildings: &BTreeMap<String, Building>,
+    what: impl Fn(&Building) -> Option<T>,
+) -> BTreeMap<String, T> {
+    let found = buildings.iter();
+    found
+        .filter_map(|(id, building)| Some((id.clone(), what(building)?)))
+        .collect()
 }
 
 #[wasm_bindgen(js_class = Game)]
@@ -58,7 +82,15 @@ impl WasmGame {
         let data = embedded_data()?;
         let presets = Preset::parse_all(PRESETS)?.into_iter();
         let steps = data.tutorial.steps.into_iter();
+        let buildings = data.buildings.clone();
         let choices = Choices {
+            eats: each(&buildings, |b| b.eats_per_second),
+            town_halls: each(&buildings, |b| Some(b.town_hall.as_ref()?.percent)),
+            watchtowers: each(&buildings, |b| {
+                let tower = b.watchtower.as_ref()?;
+                let (near, farther) = (tower.near, tower.farther);
+                Some(TowerChoice { near, farther })
+            }),
             tutorial: steps.map(|step| (step.id, step.title)).collect(),
             upgrades: data
                 .upgrades

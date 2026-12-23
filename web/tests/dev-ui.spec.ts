@@ -966,6 +966,30 @@ test("a harbour stands on the river, and the ship leaves from there", async ({ p
   await expect(page.locator(".ask")).toContainText("End this run for 3 relics?")
 })
 
+test("a town hall, a tavern and a watchtower say what they do", async ({ page }) => {
+  await startPreset(page, "town")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await tile(page, "-1,0").click()
+  await expect(panel).toContainText("+30% to all income")
+  await tile(page, "1,0").click()
+  await expect(panel).toContainText("Tavern level 2")
+  await expect(panel).not.toContainText("not enough food")
+  // No level, and nothing to upgrade.
+  await tile(page, "-3,1").click()
+  await expect(panel).toContainText("Watchtower")
+  await expect(panel).not.toContainText("level")
+  await expect(button(page, "Upgrade")).toHaveCount(0)
+  // Four steps from the core, which only reaches three.
+  await button(page, "3× cap").click()
+  await selectOnly(page, "-4,1")
+  await expect(button(page, "Claim")).toBeEnabled()
+  // Without the farm there is nothing to eat.
+  await tile(page, "0,1").click()
+  await button(page, "Destroy").click()
+  await tile(page, "1,0").click()
+  await expect(panel).toContainText("not enough food")
+})
+
 test("gold comes home and buys upgrades", async ({ page }) => {
   await startPreset(page, "second_island")
   await expect(page.locator('[data-resource="gold"]')).toBeVisible()
