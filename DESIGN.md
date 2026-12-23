@@ -100,7 +100,7 @@ Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3
 | 2.5× cap | 6% |
 | 3× cap and above | 0% |
 
-Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default]
+Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default] The game catches up when the page was closed, the computer slept, or the tab was in the background, and then shows what came in. [decided] More than 30 days at once count as 30.
 
 ### Reset: setting sail
 - A ship ends the run. For now it is a button; later perhaps a harbour that you build. [decided: button first]

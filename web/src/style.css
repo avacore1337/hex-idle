@@ -768,6 +768,25 @@ p {
   margin-left: auto;
 }
 
+.away {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  left: 12px;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  border: 1px solid #6cc4ff;
+  border-radius: 8px;
+  background: #15181cf2;
+}
+
+.away ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* What the tutorial points to. */
 button.wanted:not(.node) {
   outline: 2px solid #ffc46b;

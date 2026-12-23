@@ -21,6 +21,10 @@ const TICKS_PER_SECOND = 10
 // from sleep at 1000× would freeze the page.
 const MAX_TICKS_AT_ONCE = 30 * 24 * 60 * 60 * TICKS_PER_SECOND
 const STORAGE_KEY = "hex-idle-dev"
+/** When the stored game was last played, in milliseconds. 0 if it was paused. */
+const TIME_KEY = "hex-idle-dev-time"
+/** Being away for less than this isn't worth a message. */
+const SHORT_BREAK = 60_000
 
 export const choices: Choices = JSON.parse(Game.devChoices())
 export const speeds = [0, 1, 10, 100, 1000]
@@ -53,6 +57,8 @@ const failed = (error: unknown) => {
 // A stored game that can't be loaded, for example after a change to `data/`, is
 // kept until you do something in the new one. Undoing the change brings it back.
 let keepStored = false
+/** When the game that was loaded was last played. */
+let playedUntil = 0
 
 // All tabs store the game in the same place, so only the newest one may play.
 // It writes its own id here before it reads the game. Any other tab stops as
@@ -68,7 +74,9 @@ function firstGame(): Game {
   const save = localStorage.getItem(STORAGE_KEY)
   if (save) {
     try {
-      return Game.load(save)
+      const loaded = Game.load(save)
+      playedUntil = Number(localStorage.getItem(TIME_KEY))
+      return loaded
     } catch (error) {
       failed(error)
       message.value = `Your stored game can't be loaded, and is replaced once you play. ${message.value}`
@@ -123,6 +131,7 @@ function replace(create: () => Game): boolean {
   selected.value = "0,0"
   visiting.value = false
   arriving.value = 0
+  away.value = null
   keepStored = false
   shrine.value = readShrine()
   refresh()
@@ -308,7 +317,9 @@ function mayStore(): boolean {
 }
 
 function store() {
-  if (!elsewhere.value && mayStore() && !keepStored) localStorage.setItem(STORAGE_KEY, game.save())
+  if (elsewhere.value || !mayStore() || keepStored) return
+  localStorage.setItem(STORAGE_KEY, game.save())
+  localStorage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
 }
 
 // Only other tabs' changes arrive here. The new tab goes on from what is
@@ -317,20 +328,39 @@ addEventListener("storage", ({ key, newValue }) => {
   if (key === TAB_KEY && newValue) mayStore()
 })
 
-// Real time to ticks. The remainder is carried over, and a clock that goes
-// backwards counts as standing still.
-let last = performance.now()
+/** What the player missed, until they have read it. */
+export const away = shallowRef<{ before: View; after: View } | null>(null)
+
+// Real time to ticks. This also makes up for the time that the page was closed,
+// the computer slept, or a hidden tab was slowed down by the browser. The
+// remainder is carried over, and a clock that goes backwards stands still.
+let last = playedUntil > 0 ? Math.min(playedUntil, Date.now()) : Date.now()
 let carried = 0
-setInterval(() => {
-  const now = performance.now()
-  carried += (Math.max(0, now - last) / 1000) * TICKS_PER_SECOND * speed.value
+/** The game when the player stopped looking. */
+let left: { at: number; view: View } | null = null
+
+function keepUp() {
+  const now = Date.now()
+  const passed = Math.max(0, now - last)
+  if (document.hidden || passed >= SHORT_BREAK) left ??= { at: last, view: view.value }
+  carried += (passed / 1000) * TICKS_PER_SECOND * speed.value
   last = now
   if (elsewhere.value) return
   const ticks = Math.min(Math.floor(carried), MAX_TICKS_AT_ONCE)
   carried %= 1
   if (ticks > 0) step(ticks)
-}, 100)
+  if (left && !document.hidden) {
+    const grown = view.value.tick > left.view.tick
+    if (grown && now - left.at >= SHORT_BREAK) away.value = { before: left.view, after: view.value }
+    left = null
+  }
+}
+keepUp()
+setInterval(keepUp, 100)
 setInterval(store, 5000)
 addEventListener("pagehide", store)
 // Opening another tab hides this one, and the other may be the game too.
-document.addEventListener("visibilitychange", store)
+document.addEventListener("visibilitychange", () => {
+  keepUp()
+  store()
+})

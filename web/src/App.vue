@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, ref, watch } from "vue"
+import AwayCard from "./AwayCard.vue"
 import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
 import HexMap from "./HexMap.vue"
@@ -32,6 +33,7 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
       <PixiMap v-else />
       <ShrineView v-if="view.ended || visiting" />
       <TutorialCard />
+      <AwayCard />
     </div>
     <div class="side">
       <BonusSummary v-if="view.ended" />

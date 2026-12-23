@@ -700,6 +700,49 @@ test("the game is stored when its tab is hidden", async ({ page }) => {
   expect(await saved()).toBeGreaterThan(2000)
 })
 
+test("the game catches up after time away", async ({ page }) => {
+  const tick = async () => Number(await page.locator("dt:text-is('Tick') + dd").textContent())
+  const news = page.getByRole("region", { name: "While you were away" })
+  const hours = 36_000
+  /** As if the page was closed this long ago. */
+  const closedFor = async (time: number) => {
+    // Another page of the same site, so that the game doesn't store anything.
+    await page.goto("/package.json")
+    await page.evaluate((time) => {
+      const played = Number(localStorage.getItem("hex-idle-dev-time"))
+      if (played > 0) localStorage.setItem("hex-idle-dev-time", String(played - time))
+    }, time)
+    await page.goto("/")
+  }
+  await startPreset(page, "first_warehouse")
+  // Paused, so no time passes.
+  await closedFor(8 * 3_600_000)
+  await expect(page.locator('[data-resource="timber"]')).toBeVisible()
+  expect(await tick()).toBeLessThan(200)
+  await expect(news).toHaveCount(0)
+
+  await button(page, "1×").click()
+  await closedFor(8 * 3_600_000)
+  await expect(news).toContainText("0d 08h 00m")
+  await expect(news).toContainText("timber +")
+  await expect(news).toContainText("Above the cap")
+  expect(await tick()).toBeGreaterThanOrEqual(8 * hours)
+  await button(page, "Continue").click()
+  await expect(news).toHaveCount(0)
+
+  // A reload is no news, and the time counts only once.
+  await page.reload()
+  expect(await tick()).toBeLessThan(8 * hours + 600)
+  await expect(news).toHaveCount(0)
+
+  // The computer sleeps while the page is open.
+  await page.clock.install()
+  await page.reload()
+  await page.clock.fastForward("03:00:00")
+  await expect(news).toContainText("0d 03h 00m")
+  expect(await tick()).toBeGreaterThanOrEqual(11 * hours)
+})
+
 test("tabs that open together still get the latest game", async ({ page, context }) => {
   await startPreset(page, "first_warehouse")
   await button(page, "+1 day").click()
