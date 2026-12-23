@@ -29,7 +29,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Every run starts with a forest, hills and plains tile next to the core. They don't count as claimed, so the first claim still has the lowest price. [decided]
 - Free claims from permanent upgrades don't raise the price of later claims. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
-- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, water. [decided: types; tune: list]
+- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, river, ocean, shallow water. [decided: types; tune: list]
 - Water blocks: you see it but can't claim it early on. Later you cross it with a bridge, and after that with ferries. See "Water". [decided]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
@@ -68,6 +68,7 @@ Income and relics are totals for the level, not added to the level before. The i
 | Windmill | plains, fields, hills | boosts neighbouring farms |
 | Watermill | shallow water | boosts everything next to it that makes something, but less |
 | Market | plains, fields | sells what is above its cap for what is below it |
+| Harbour | river, ocean | lets the ship come that ends the run; see "Water" |
 | Church | plains | relics: a base for each level, and more over time |
 
 - The table is a starting point. [tune]
@@ -103,10 +104,10 @@ Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3
 
 Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default] The game catches up when the page was closed, the computer slept, or the tab was in the background, and then shows what came in. [decided] More than 30 days at once count as 30.
 
-### Water [decided: river, ocean, harbour, bridge, ferries; not built yet, tickets 7d to 7f]
+### Water [decided: river, ocean, harbour, bridge, ferries; the bridge and ferries aren't built yet, tickets 7e and 7f]
 - **Ocean** surrounds the whole island. It can't be claimed, and doesn't count as land. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
-- **A river runs through the island**, from ocean to ocean, and cuts one side off. All water is connected this way, without lakes. Shallow water lies along the banks. [decided: river, one side cut off; default: shallow water]
-- At its nearest point the river is 3 tiles from the core, so core level 2 reaches it. About a fifth of the land is on the far side. [decided: not too far away; tune: numbers]
+- **A river runs through the island**, from ocean to ocean, and cuts one side off. The water you can't claim is all connected this way. Shallow water, which you can claim, lies along the near bank, and on the second map also inland. [decided: river, one side cut off; default: shallow water]
+- At its nearest point the river is 3 tiles from the core, so core level 2 reaches it. Between a tenth and a fifth of the land is on the far side. On map 1 it is 16 of 127 tiles, with the best ruins. Until the bridge exists, nothing there can be reached. [decided: not too far away; tune: numbers]
 - The far side is worth wanting: the best ruins, and rich mountains. The nearest ruins are on your side, so the first reset works without crossing. [default]
 
 | | Stands on | Does |
@@ -116,13 +117,13 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
 
 - You don't claim the water under a harbour or a bridge first, and it doesn't make land more expensive. [default]
-- The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. Land can't be claimed from it. [default; tune: price]
+- The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. It costs 2,000 timber and 1,000 stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
 - The bridge is a cheap upgrade, for the second or third run. Where to put it is the choice. [decided: opens one place; default: price]
 - Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
 - Later upgrades could let you start with a harbour, or give it more to do. [idea]
 
 ### Reset: setting sail
-- A ship ends the run. For now it is a button; next comes a harbour that you build, see "Water". [decided]
+- A ship ends the run. It needs a harbour, see "Water". Both the harbour and the relics panel have the button for it. [decided]
 - **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 20. [decided: 2 more; tune: the rest] Core level 3 gives 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
@@ -271,6 +272,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Windmill | 35 timber + 25 stone, +25% per level to each neighbouring farm |
 | Watermill | 80 timber + 60 stone + 30 metal, +15% per level to every neighbour that makes something |
 | Market | 120 timber + 90 stone + 40 metal + 40 food. Each level sells 10% of the income, for 50% of the amount |
+| Harbour | 2,000 timber + 1,000 stone. No levels |
 | Food for higher levels | lumberjacks and quarries from level 6, starting at 12 food. Mines at 15 |
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | ×1.45 per level |

@@ -99,6 +99,8 @@ Relics in one line, "5, +11 this run", with the rest on mouseover. Resources sho
 - **Checks:** nothing moves when a box opens. Every number that is there today can still be found.
 
 ### 7d. River, ocean and harbour
+*Built.* Early pacing stays the same: the first reset comes after 1h 29m instead of 1h 32m. Runs of a day give fewer relics (65 instead of 80), and a player who looks in three times a day needs 5½ days instead of 4 for map 2, because the best ruins now wait for the bridge.
+
 A river from ocean to ocean that cuts one side off, ocean around the whole island, and a harbour that you need to set sail. See "Water" in `DESIGN.md`.
 - `maps.toml` says how near the river comes, and the seed decides its course. The core, the inner rings and the ruins stay where they are, and are never cut off by accident.
 - **Tutorial:** a step for the harbour, before setting sail.
