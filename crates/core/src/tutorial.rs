@@ -311,8 +311,13 @@ impl Game {
                 // Otherwise, land that would do.
                 let fits = |tile| self.fits(self.terrain(tile), building).is_ok();
                 let mut land = possible(&claim);
-                if self.data().buildings[building].harbour {
-                    // Land to build it from, or else to look for water.
+                if self.data().buildings[building].on_water() {
+                    // The water itself, land next to some, or else any land.
+                    let water = land.iter().copied().filter(|&tile| fits(tile));
+                    let water: Vec<Hex> = water.collect();
+                    if !water.is_empty() {
+                        return water;
+                    }
                     let seen: BTreeSet<Hex> = self.revealed().collect();
                     let shore = |tile: &Hex| {
                         let mut near = tile.neighbours().into_iter();
@@ -329,7 +334,11 @@ impl Game {
                 tiles.retain(|&tile| tile != Hex::CENTRE);
                 tiles
             }
-            Goal::Land(_) => possible(&claim),
+            Goal::Land(_) => {
+                let mut land = possible(&claim);
+                land.retain(|&tile| !self.is_blocked(tile));
+                land
+            }
             Goal::CoreLevel(_) => vec![Hex::CENTRE],
             Goal::Ruins(_) => {
                 let mut tiles = possible(&|tile| Action::ClaimRuins { tile });

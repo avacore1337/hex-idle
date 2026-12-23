@@ -69,6 +69,7 @@ const special = computed(() => {
   const id = action.building
   const [hall, tower, eats] = [choices.town_halls[id], choices.watchtowers[id], choices.eats[id]]
   return [
+    choices.bridges.includes(id) && "Lets you claim the land next to it, also on the other side",
     hall && `+${hall}% to all income per level, for each different type of building next to it`,
     tower && `Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the core`,
     eats && `Eats ${Number(eats)} food/s per level, and does nothing without it`,

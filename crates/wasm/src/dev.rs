@@ -30,6 +30,8 @@ struct Choices {
     town_halls: BTreeMap<String, u16>,
     /// By building id.
     watchtowers: BTreeMap<String, TowerChoice>,
+    /// The ids of all bridges.
+    bridges: Vec<String>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
     /// By upgrade id, also those that the shrine still hides.
@@ -86,6 +88,9 @@ impl WasmGame {
         let choices = Choices {
             eats: each(&buildings, |b| b.eats_per_second),
             town_halls: each(&buildings, |b| Some(b.town_hall.as_ref()?.percent)),
+            bridges: each(&buildings, |b| b.bridge.then_some(()))
+                .into_keys()
+                .collect(),
             watchtowers: each(&buildings, |b| {
                 let tower = b.watchtower.as_ref()?;
                 let (near, farther) = (tower.near, tower.farther);

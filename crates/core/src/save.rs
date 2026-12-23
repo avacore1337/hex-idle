@@ -274,13 +274,8 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
         )?;
     }
     for (tile, placed) in &run.buildings {
-        let harbour = data
-            .buildings
-            .get(&placed.building)
-            .is_some_and(|b| b.harbour);
         check(
-            (run.owned.contains(tile) || harbour && revealed.contains(tile))
-                && *tile != Hex::CENTRE,
+            run.owned.contains(tile) && *tile != Hex::CENTRE,
             "building on the wrong tile",
         )?;
         let table = data.tables.buildings.get(&placed.building);

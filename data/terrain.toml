@@ -1,5 +1,6 @@
 # buildings.toml says which terrain each building accepts.
-# `blocked` terrain can be seen but not claimed.
+# `blocked` terrain isn't land: you can claim it for a harbour or a bridge, but
+# can't go on from there without a bridge.
 # `ruins` can be claimed once per run after claiming the land. That costs extra,
 # gives relics when setting sail, and leaves another terrain.
 
@@ -24,7 +25,7 @@ name = "Bare mountain"
 [rich_mountain]
 name = "Rich mountain"
 
-# A bridge will cross it.
+# A bridge crosses it.
 [river]
 name = "River"
 blocked = true
@@ -34,7 +35,7 @@ blocked = true
 name = "Ocean"
 blocked = true
 
-# Water that you can claim and build on, but only a few things.
+# Counts as land, but only a few things can be built on it.
 [shallows]
 name = "Shallow water"
 

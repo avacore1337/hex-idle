@@ -1,6 +1,6 @@
 # `terrain` lists where it can stand.
 # A building either `boosts`, or `trades`, or has `faith_per_second`, or is a
-# `harbour`, a `town_hall` or a `watchtower`, or has `produces_per_second`,
+# `harbour`, a `bridge`, a `town_hall` or a `watchtower`, or has `produces_per_second`,
 # `capacity` or both. One that boosts can also need `eats_per_second`.
 # `cost` is for the first one at level 1; costs.toml says how it grows, unless
 # the building has its own `growth`.
@@ -137,6 +137,15 @@ name = "Harbour"
 terrain = ["river", "ocean"]
 cost = { timber = "2000", stone = "1000" }
 harbour = true
+
+# Lets you claim the land next to it, also on the other side of the river. It
+# stands on water next to your land, without claiming it. One per run, and it has
+# no levels. The other side is 4 tiles away, which takes core level 3.
+[bridge]
+name = "Bridge"
+terrain = ["river"]
+cost = { timber = "4000", stone = "3000", metal = "500" }
+bridge = true
 
 # Ruins should give most relics in the first runs, so a church costs far more
 # than anything else, and gets more expensive faster.

@@ -2,7 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use hex_core::{Action, Amount, Diff, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND};
+use hex_core::{
+    Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND,
+    TileView,
+};
 
 use crate::{Random, possible_actions};
 
@@ -40,6 +43,11 @@ pub enum Presence {
     Always,
     /// Plays the first hour, then looks in three times a day for a while.
     ThreeVisits,
+    /// Looks in once a minute in the first runs, and then every 30 minutes, for
+    /// two minutes.
+    CheckIns {
+        eager_runs: u32,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -55,6 +63,13 @@ pub enum Sailing {
     /// Once relics come in more slowly than before, unless the next level of
     /// the core is near. Stops for good once this upgrade is bought.
     Towards(&'static str),
+    /// The same, but plays on after that, on the map that it leads to. What
+    /// unlocks something is bought before what is cheap.
+    Onwards {
+        goal: &'static str,
+        /// Otherwise it buys the goal only if it can right after a run.
+        saves: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -105,6 +120,8 @@ pub struct EndedRun {
 pub struct Log {
     pub events: Vec<Event>,
     pub samples: Vec<Sample>,
+    /// The map of each run.
+    pub maps: Vec<String>,
     /// Runs that ended by setting sail. The last run may not be among them.
     pub sailed: Vec<EndedRun>,
     /// Purchases at each visit of a player who isn't always there.
@@ -190,11 +207,15 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         done: false,
         log: Log::default(),
     };
+    bot.log.maps.push(bot.game.map_id().to_owned());
     bot.sample();
     match (plan.style, plan.presence) {
         (Style::Careless { .. }, _) => bot.play_carelessly(),
         (Style::Planner { storage }, Presence::Always) => bot.play_until(storage, plan.ticks),
         (Style::Planner { storage }, Presence::ThreeVisits) => bot.look_in(storage),
+        (Style::Planner { storage }, Presence::CheckIns { eager_runs }) => {
+            bot.check_in(storage, eager_runs);
+        }
     }
     let tiles = bot.game.tiles();
     bot.log.tiles = tiles.values().filter(|t| t.owned).count();
@@ -254,6 +275,25 @@ impl Bot<'_> {
         }
     }
 
+    fn check_in(&mut self, storage: f64, eager_runs: u32) {
+        while !self.is_over() {
+            self.here = true;
+            if self.run <= eager_runs {
+                while self.goal(storage).is_some_and(|action| self.buy(&action)) {
+                    self.wait(CLICK);
+                }
+                self.wait(MINUTE);
+                continue;
+            }
+            self.play_until(storage, self.now() + 2 * MINUTE);
+            self.here = false;
+            let next = self.now() + 28 * MINUTE;
+            while self.now() < next && !self.is_over() {
+                self.wait(next - self.now());
+            }
+        }
+    }
+
     fn play_carelessly(&mut self) {
         let mut taught = false;
         while !self.is_over() {
@@ -305,12 +345,15 @@ impl Bot<'_> {
             tile,
             building: building.clone(),
         });
-        builds.find(possible).or_else(|| {
-            let shore = tiles
-                .keys()
-                .filter(|tile| tile.neighbours().iter().any(water));
-            shore.map(|&tile| Action::Claim { tile }).find(possible)
-        })
+        let claim = |tile: &Hex| Action::Claim { tile: *tile };
+        builds
+            .find(possible)
+            .or_else(|| tiles.keys().filter(|t| water(t)).map(claim).find(possible))
+            .or_else(|| {
+                let shore = tiles.keys();
+                let mut shore = shore.filter(|tile| tile.neighbours().iter().any(water));
+                shore.find_map(|tile| Some(claim(tile)).filter(possible))
+            })
     }
 
     /// Buys it if possible now.
@@ -369,7 +412,9 @@ impl Bot<'_> {
         match self.plan.sailing {
             Sailing::Never | Sailing::Until { .. } => false,
             Sailing::Every(length) => tick >= length,
-            Sailing::Towards(_) => rate < SLOWING * self.best_rate && !self.core_is_near(),
+            Sailing::Towards(_) | Sailing::Onwards { .. } => {
+                rate < SLOWING * self.best_rate && !self.core_is_near()
+            }
         }
     }
 
@@ -423,7 +468,8 @@ impl Bot<'_> {
                 return;
             }
         }
-        let map = self.game.map_id().to_owned();
+        let map = self.next_map();
+        self.log.maps.push(map.clone());
         self.game
             .dispatch(Action::StartRun { map })
             .expect(possible);
@@ -436,9 +482,10 @@ impl Bot<'_> {
     /// one, or any if the player is careless.
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
-        if let Sailing::Towards(goal) = self.plan.sailing
+        if let Sailing::Towards(goal) | Sailing::Onwards { goal, .. } = self.plan.sailing
             && let Some(upgrade) = shrine.upgrades.get(goal)
             && upgrade.needs_core_level.is_none()
+            && upgrade.level == 0
         {
             // First what it still requires, then the goal itself. Nothing else
             // may use up the relics.
@@ -449,7 +496,10 @@ impl Bot<'_> {
                 .map_or(goal, String::as_str);
             let next_one = &shrine.upgrades[next];
             let possible = next_one.affordable && next_one.problem.is_none();
-            return possible.then(|| next.to_owned());
+            let saves = !matches!(self.plan.sailing, Sailing::Onwards { saves: false, .. });
+            if possible || saves {
+                return possible.then(|| next.to_owned());
+            }
         }
         let mut options: Vec<(u32, String)> = Vec::new();
         for (id, upgrade) in shrine.upgrades {
@@ -457,7 +507,15 @@ impl Bot<'_> {
                 options.push((cost, id));
             }
         }
-        options.sort();
+        if let Sailing::Onwards { .. } = self.plan.sailing {
+            options.sort_by_key(|(cost, id)| {
+                let effect = &self.data.upgrades[id].effect;
+                let opens = matches!(effect, Effect::Unlock(_) | Effect::Terrain(_));
+                (!opens, *cost, id.clone())
+            });
+        } else {
+            options.sort();
+        }
         let index = match self.plan.style {
             Style::Planner { .. } => 0,
             Style::Careless { .. } if options.is_empty() => 0,
@@ -466,6 +524,24 @@ impl Bot<'_> {
             }
         };
         options.into_iter().nth(index).map(|(_, id)| id)
+    }
+
+    /// The same again, unless a new one is open.
+    fn next_map(&self) -> String {
+        let here = self.game.map_id().to_owned();
+        if !matches!(self.plan.sailing, Sailing::Onwards { .. }) {
+            return here;
+        }
+        let open = |map: &&String| {
+            let map = (*map).clone();
+            self.game.check(&Action::StartRun { map }).is_ok()
+        };
+        let upgrades = self.data.upgrades.values();
+        let mut new = upgrades.filter_map(|upgrade| match &upgrade.effect {
+            Effect::Map(map) => Some(map),
+            _ => None,
+        });
+        new.rfind(open).cloned().unwrap_or(here)
     }
 
     fn note_stuck(&mut self) {
@@ -569,7 +645,7 @@ impl Options {
                 }
             }
         }
-        options.add_ruins(data, game, view);
+        options.add_ruins(data, game, view, &fits);
         options
     }
 
@@ -627,53 +703,100 @@ impl Options {
         }
     }
 
-    /// The land on the way to the ruins counts towards their price.
-    fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff) {
+    /// The land on the way to the ruins counts towards their price, and so does
+    /// a bridge.
+    fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff, fits: &Fits) {
+        let bridge = bridge(data, fits);
+        // Water on the way always gets a bridge.
+        let crosses = |tile: &Hex| data.terrain[&view.tiles[tile].terrain].blocked;
         for (&tile, info) in &view.tiles {
             if data.terrain[&info.terrain].ruins.is_none() {
                 continue;
             }
             let claim = Action::ClaimRuins { tile };
-            let (Some(preview), Some(path)) = (game.preview(&claim), path(data, view, tile)) else {
+            let Some(preview) = game.preview(&claim) else {
                 continue;
             };
-            let mut cost = preview.cost;
-            let income = &preview.before.income_per_second;
-            let mut fullest = fill(&cost, &view.cap);
-            if let (false, Some(price)) = (path.is_empty(), &view.claim_cost) {
-                for _ in &path {
+            // The way by land, and a shorter one with a new bridge.
+            let by_land = path(data, view, tile, false);
+            let over_water = bridge.as_ref().and_then(|_| path(data, view, tile, true));
+            let shorter = over_water.filter(|way| by_land.as_ref() != Some(way));
+            for path in by_land.into_iter().chain(shorter) {
+                let steps = path.iter().flat_map(|&tile| {
+                    let claim = (!view.tiles[&tile].owned).then_some(Action::Claim { tile });
+                    let building = bridge.clone().filter(|_| crosses(&tile));
+                    let build = building.map(|building| Action::Build { tile, building });
+                    claim.into_iter().chain(build)
+                });
+                let steps: Vec<Action> = steps.collect();
+                let mut cost = preview.cost.clone();
+                let income = &preview.before.income_per_second;
+                let mut fullest = fill(&cost, &view.cap);
+                for (index, step) in steps.iter().enumerate() {
+                    let price = match step {
+                        Action::Build { building, .. } => view.build_costs.get(building),
+                        _ => view.claim_cost.as_ref(),
+                    };
+                    let price = price.expect("there is a price for whatever is left to buy");
                     cost = cost.plus(price);
+                    // Only the first step has to be paid now.
+                    if index == 0 {
+                        fullest = fullest.max(fill(price, &view.cap));
+                    }
                 }
-                // Only the first step has to be paid now.
-                fullest = fullest.max(fill(price, &view.cap));
+                self.prizes.push(Choice {
+                    action: steps.into_iter().next().unwrap_or_else(|| claim.clone()),
+                    seconds: in_seconds(&cost, income),
+                    fill: if comes_in(&cost, view, income) {
+                        fullest
+                    } else {
+                        f64::INFINITY
+                    },
+                    value: f64::from(preview.after.relics - preview.before.relics),
+                    room: 0.0,
+                });
             }
-            self.prizes.push(Choice {
-                action: path.first().map_or(claim, |&tile| Action::Claim { tile }),
-                seconds: in_seconds(&cost, income),
-                fill: if comes_in(&cost, view, income) {
-                    fullest
-                } else {
-                    f64::INFINITY
-                },
-                value: f64::from(preview.after.relics - preview.before.relics),
-                room: 0.0,
-            });
         }
     }
 }
 
+/// What fits on each terrain.
+type Fits = BTreeMap<String, Vec<Fit>>;
+
+/// The bridge, if it is unlocked.
+fn bridge(data: &GameData, fits: &Fits) -> Option<String> {
+    let (id, info) = data.buildings.iter().find(|(_, b)| b.bridge)?;
+    let mut fits = fits.get(&info.terrain[0])?.iter();
+    fits.any(|fit| fit.building == *id && fit.needs.is_none())
+        .then(|| id.clone())
+}
+
 /// The land to claim to own `goal`, nearest to yours first. `None` if there is
-/// no way, as far as the player can see.
-fn path(data: &GameData, view: &Diff, goal: Hex) -> Option<Vec<Hex>> {
+/// no way, as far as the player can see. With `over_water`, one of them
+/// can be river, for a new bridge.
+fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec<Hex>> {
+    let can_stand = |info: &TileView| {
+        let mut bridges = data.buildings.values().filter(|b| b.bridge);
+        // A harbour may be in the way.
+        info.building.is_none() && bridges.any(|b| b.terrain.contains(&info.terrain))
+    };
+    let is_bridge = |info: &TileView| {
+        let placed = info.building.as_ref();
+        placed.is_some_and(|b| data.buildings[&b.building].bridge)
+    };
     if view.tiles[&goal].owned {
         return Some(Vec::new());
     }
-    let mut came_from: BTreeMap<Hex, Hex> = BTreeMap::new();
-    let mut seen = BTreeSet::from([goal]);
-    let mut edge = vec![goal];
+    // Each place is a tile, and whether the way from there to the goal already
+    // uses the bridge.
+    let start = (goal, false);
+    let mut came_from: BTreeMap<(Hex, bool), (Hex, bool)> = BTreeMap::new();
+    let mut seen = BTreeSet::from([start]);
+    let mut edge = vec![start];
     while !edge.is_empty() {
         let mut next = Vec::new();
-        for tile in edge {
+        for place in edge {
+            let (tile, crossed) = place;
             if tile.distance(Hex::CENTRE) > view.core.claim_distance {
                 continue;
             }
@@ -681,16 +804,22 @@ fn path(data: &GameData, view: &Diff, goal: Hex) -> Option<Vec<Hex>> {
                 let Some(info) = view.tiles.get(&neighbour) else {
                     continue;
                 };
-                if info.owned {
+                let water = data.terrain[&info.terrain].blocked;
+                // Your own water leads nowhere without a bridge.
+                if info.owned && !water || is_bridge(info) {
                     let mut path = vec![tile];
-                    while let Some(&step) = came_from.get(path.last()?) {
-                        path.push(step);
+                    let mut place = place;
+                    while let Some(&step) = came_from.get(&place) {
+                        path.push(step.0);
+                        place = step;
                     }
                     return Some(path);
                 }
-                if !data.terrain[&info.terrain].blocked && seen.insert(neighbour) {
-                    came_from.insert(neighbour, tile);
-                    next.push(neighbour);
+                let open = !water || over_water && !crossed && can_stand(info);
+                let other = (neighbour, crossed || water);
+                if open && seen.insert(other) {
+                    came_from.insert(other, place);
+                    next.push(other);
                 }
             }
         }

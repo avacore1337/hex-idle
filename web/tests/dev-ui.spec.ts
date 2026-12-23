@@ -954,16 +954,43 @@ test("a harbour stands on the river, and the ship leaves from there", async ({ p
   const panel = page.getByRole("region", { name: "Selected tile" })
   await tile(page, "3,-1").click()
   await expect(panel).toContainText("River")
-  await expect(panel).toContainText("You need one to set sail")
+  await expect(panel).toContainText("You need a harbour to set sail")
+  // Clicking the plus may have claimed it already.
+  const claim = panel.getByRole("button", { name: "Claim", exact: true })
+  if (await claim.count()) await claim.click()
   await button(page, "Harbour").click()
   await expect(panel).toContainText("3,-1 · Harbour")
   await expect(tile(page, "3,-1").locator("title")).toHaveText(/Harbour$/)
   // The water next to it has no room for another.
   await tile(page, "3,0").click()
+  if (await claim.count()) await claim.click()
   await expect(panel).toContainText("You already have one.")
   await tile(page, "3,-1").click()
   await panel.getByRole("button", { name: "Set sail" }).click()
   await expect(page.locator(".ask")).toContainText("End this run for 3 relics?")
+})
+
+test("a bridge opens the land across the river", async ({ page }) => {
+  await startPreset(page, "at_the_river")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await selectOnly(page, "4,-1")
+  await expect(button(page, "Claim")).toBeDisabled()
+  await selectOnly(page, "3,-1")
+  await button(page, "Claim").click()
+  // The water alone leads nowhere.
+  await selectOnly(page, "4,-1")
+  await expect(button(page, "Claim")).toBeDisabled()
+  await tile(page, "3,-1").click()
+  await button(page, "Bridge").click()
+  await expect(panel).toContainText("You can claim the land next to the bridge")
+  // Only a harbour sends you home.
+  await expect(panel.getByRole("button", { name: "Set sail" })).toHaveCount(0)
+  await selectOnly(page, "4,-1")
+  await button(page, "Claim").click()
+  await tile(page, "3,-1").click()
+  await button(page, "Destroy").click()
+  await tile(page, "4,-1").click()
+  await expect(button(page, "Farm")).toBeEnabled()
 })
 
 test("a town hall, a tavern and a watchtower say what they do", async ({ page }) => {

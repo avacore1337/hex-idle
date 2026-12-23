@@ -30,7 +30,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Free claims from permanent upgrades don't raise the price of later claims. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
 - Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, river, ocean, shallow water. [decided: types; tune: list]
-- Water blocks: you see it but can't claim it early on. Later you cross it with a bridge, and after that with ferries. See "Water". [decided]
+- Water blocks: you see it but can't cross it early on. Later you cross it with a bridge, and after that with ferries. See "Water". [decided]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
 - Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
@@ -111,22 +111,25 @@ Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3
 
 Offline time follows the same rules at full speed, so storage is also what limits offline gains. There is no separate offline limit. [default] The game catches up when the page was closed, the computer slept, or the tab was in the background, and then shows what came in. [decided] More than 30 days at once count as 30.
 
-### Water [decided: river, ocean, harbour, bridge, ferries; the bridge and ferries aren't built yet, tickets 7e and 7f]
-- **Ocean** surrounds the whole island. It can't be claimed, and doesn't count as land. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
-- **A river runs through the island**, from ocean to ocean, and cuts one side off. The water you can't claim is all connected this way. Shallow water, which you can claim, lies along the near bank, and on the second map also inland. [decided: river, one side cut off; default: shallow water]
-- At its nearest point the river is 3 tiles from the core, so core level 2 reaches it. Between a tenth and a fifth of the land is on the far side. On map 1 it is 16 of 127 tiles, with the best ruins. Until the bridge exists, nothing there can be reached. [decided: not too far away; tune: numbers]
+### Water [decided: river, ocean, harbour, bridge, ferries; the ferries aren't built yet, ticket 7f]
+- **Ocean** surrounds the whole island. It doesn't count as land, and is only good for a harbour. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
+- **A river runs through the island**, from ocean to ocean, and cuts one side off. All of this water is connected. Shallow water, which counts as land, lies along the near bank, and on the second map also inland. [decided: river, one side cut off; default: shallow water]
+- At its nearest point the river is 3 tiles from the core, so core level 2 reaches it. Between a tenth and a fifth of the land is on the far side. On map 1 it is 16 of 127 tiles, with the best ruins. Without a bridge, nothing there can be reached. It starts 4 tiles away, so crossing takes core level 3. [decided: not too far away; tune: numbers]
 - The far side is worth wanting: the best ruins, and rich mountains. The nearest ruins are on your side, so the first reset works without crossing. [default]
 
 | | Stands on | Does |
 |---|---|---|
-| **Harbour** | river or ocean, next to your land | Setting sail needs it, on top of the minimum number of relics. One per run |
-| **Bridge** | river, next to your land | You can claim the land next to it, also on the other side. One per run |
+| **Harbour** | river or ocean | Setting sail needs it, on top of the minimum number of relics. One per run |
+| **Bridge** | river | You can claim the land next to it, also on the other side. As many as you like |
 | **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
 
-- You don't claim the water under a harbour or a bridge first, and it doesn't make land more expensive. [default]
+- You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. It is also what limits bridges, so they need no limit of their own. [decided for the bridge; default: the harbour follows the same rule]
+- Water next to your land is never too far from the core, because the ocean lies beyond what any core reaches. [default]
+- Water that you own leads nowhere. Only from land or a bridge can you claim the next tile. [default]
 - The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. It costs 2,000 timber and 1,000 stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
-- The bridge is a cheap upgrade, for the second or third run. Where to put it is the choice. [decided: opens one place; default: price]
-- Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
+- The bridge is unlocked at the shrine for 2 relics, for the second or third run. It costs 4,000 timber, 3,000 stone and 500 metal, and has no levels. Each one costs 15% more than the last, on top of the claims. Where to put them is the choice. [decided: any number; default: price, a placeholder until the balance round]
+- A bridge has to lead to land that you can't claim yet, so you can't waste it. Destroying it doesn't take land away. [default]
+- Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save bridges and the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
 - Later upgrades could let you start with a harbour, or give it more to do. [idea]
 
 ### Reset: setting sail
