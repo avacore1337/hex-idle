@@ -110,8 +110,10 @@ A river from ocean to ocean that cuts one side off, ocean around the whole islan
 - Needs a new game.
 
 ### 7e. Bridge
-An upgrade that unlocks a bridge, one per run, on a river tile next to your land. The price is a placeholder until the balance round.
-- **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away.
+*Built.* An upgrade that unlocks a bridge, one per run, on a river tile next to your land. The price is a placeholder until the balance round.
+- The far side opens in time for map 2: a player who looks in three times a day needs 4½ days again instead of 5½, inside the target of 3 to 5. The first reset stays the same.
+- **Dev UI:** the preset "at_the_river" can build one straight away.
+- **Checks:** the far side can't be claimed without it. Destroying it doesn't take land away. It can't be built where it leads nowhere new.
 
 ### 7f. Ferries
 An upgrade that needs the bridge. With a harbour you can claim any bank of the river, and small islands off the coast. The price is a placeholder until the balance round.

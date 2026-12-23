@@ -80,3 +80,5 @@ These don't change the balance, so they don't have to wait for it.
 - The minimum number of relics to set sail grows by 2 each time. (2026-12-23)
 - The next new buildings are the town hall, tavern, watchtower and mason's yard. Later buildings are too far away to think about now. (2026-12-23)
 - The game starts restrictive, and opens up bit by bit. (2026-12-23)
+- The river is one tile wide. Some movement on the map is fine, such as slowly turning windmill sails. There is no evening or night. (2026-12-23)
+- The map draws 30 pictures per second, to be easy on phones. (2026-12-23)
