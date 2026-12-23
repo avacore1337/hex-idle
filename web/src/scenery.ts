@@ -13,17 +13,17 @@ export function position(at: string): Point {
   return { x: q + r / 2, y: (r * Math.sqrt(3)) / 2 }
 }
 
-/** Upgrades of a section this close to its first one count as its first cluster. */
-const CLUSTER = 1.8
-
-/** The middle of the first cluster of a section, which shows up first. */
+/** The middle of the first cluster of a section, which shows up first. It is
+ * around the upgrade that grows from another section, and at most two steps
+ * from it. */
 export function middle(layout: Shrine["layout"], section: string): Point {
-  const all = Object.values(layout)
-    .filter((place) => place.section === section)
+  const all = Object.values(layout).filter((place) => place.section === section)
+  const root = all.find(({ requires }) => requires.some((id) => layout[id]?.section !== section))
+  if (!root) return { x: 0, y: 0 }
+  const from = position(root.at)
+  const near = all
     .map(({ at }) => position(at))
-    .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
-  const first = all[0] ?? { x: 0, y: 0 }
-  const near = all.filter(({ x, y }) => Math.hypot(x - first.x, y - first.y) < CLUSTER)
+    .filter(({ x, y }) => Math.hypot(x - from.x, y - from.y) < 2.1)
   const sum = near.reduce((sum, { x, y }) => ({ x: sum.x + x, y: sum.y + y }), { x: 0, y: 0 })
-  return { x: sum.x / Math.max(1, near.length), y: sum.y / Math.max(1, near.length) }
+  return { x: sum.x / near.length, y: sum.y / near.length }
 }

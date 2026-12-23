@@ -973,7 +973,7 @@ button.danger {
 /* Away from the other buttons, so that a double click on one can't hit it when
    a line above disappears. */
 .tile-panel button.danger {
-  grid-column: 2;
+  grid-area: 1 / 2;
   justify-self: end;
 }
 
