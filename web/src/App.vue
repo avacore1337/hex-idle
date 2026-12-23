@@ -8,9 +8,9 @@ import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
-import { dispatch, drawWithPixi, elsewhere, message, tutorial, view, visiting } from "./game"
+import { dispatch, elsewhere, message, performanceMode, tutorial, view, visiting } from "./game"
 
-// Only loaded when it is used, because Pixi is large.
+// Not loaded in performance mode, because Pixi is large.
 const PixiMap = defineAsyncComponent(() => import("./PixiMap.vue"))
 
 const reload = () => location.reload()
@@ -26,10 +26,10 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
     <p>Only one tab can play at a time. This one has stopped.</p>
     <button @click="reload">Play here instead</button>
   </section>
-  <main v-else :class="{ 'without-dev': !showDev }">
+  <main v-else :class="{ 'without-dev': !showDev, performance: performanceMode }">
     <div class="stage">
-      <PixiMap v-if="drawWithPixi" />
-      <HexMap v-else />
+      <HexMap v-if="performanceMode" />
+      <PixiMap v-else />
       <ShrineView v-if="view.ended || visiting" />
       <TutorialCard />
     </div>
@@ -41,13 +41,23 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
         <TilePanel />
       </template>
       <p class="message" role="status">{{ message }}</p>
-      <button
-        v-if="!tutorial.on"
-        class="small"
-        @click="dispatch({ type: 'set_tutorial', on: true })"
-      >
-        Show tutorial
-      </button>
+      <div class="row">
+        <button
+          class="small"
+          title="A plain map without moving water and other effects. Easier on phones and batteries."
+          :aria-pressed="performanceMode"
+          @click="performanceMode = !performanceMode"
+        >
+          Performance mode
+        </button>
+        <button
+          v-if="!tutorial.on"
+          class="small"
+          @click="dispatch({ type: 'set_tutorial', on: true })"
+        >
+          Show tutorial
+        </button>
+      </div>
     </div>
     <DevPanel />
     <button class="dev-menu" @click="showDev = !showDev">

@@ -35,8 +35,8 @@ function remembered(key: string, start: boolean) {
   watch(choice, (value) => localStorage.setItem(key, value ? "yes" : "no"))
   return choice
 }
-/** The trial with Pixi. */
-export const drawWithPixi = remembered("hex-idle-pixi", false)
+/** A plain map without movement instead of the one drawn with Pixi. */
+export const performanceMode = remembered("hex-idle-performance", false)
 export const mapEffects = remembered(
   "hex-idle-map-effects",
   !matchMedia("(prefers-reduced-motion: reduce)").matches,

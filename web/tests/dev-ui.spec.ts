@@ -22,6 +22,10 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (error) => {
     throw error
   })
+  // Its tiles are elements that a test can find, and it is fast without a graphics card.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("hex-idle-performance")) localStorage.setItem("hex-idle-performance", "yes")
+  })
   await page.goto("/")
   await button(page, "Pause").click()
 })
@@ -838,14 +842,14 @@ test("gold isn't mentioned before the second map", async ({ page }) => {
   await expect(page.locator('[data-resource="gold"]')).toHaveCount(0)
 })
 
-test("the map can be drawn with Pixi", async ({ page }) => {
+test("the map moves, unless performance mode is on", async ({ page }) => {
   const problems: string[] = []
   page.on("pageerror", (error) => problems.push(error.message))
   page.on("console", (line) => line.type() === "error" && problems.push(line.text()))
   // Without a graphics card, a large picture takes long.
   await page.setViewportSize({ width: 1150, height: 420 })
   await startPreset(page, "second_island")
-  await page.getByLabel("Draw the map with Pixi").check()
+  await button(page, "Performance mode").click()
   const map = page.locator('.canvas[data-ready="true"]')
   await expect(map.locator("canvas")).toBeVisible()
   await expect(page.locator("[data-tile]")).toHaveCount(0)
@@ -870,12 +874,12 @@ test("the map can be drawn with Pixi", async ({ page }) => {
 
   // Without effects it only draws when something changes.
   await button(page, "Pause").click()
-  await page.getByLabel("Effects").uncheck()
+  await page.getByLabel("Effects on the map").uncheck()
   await expect(page.locator(".fps")).toHaveText("0 fps")
   await page.reload()
   await expect(map).toBeVisible()
-  await expect(page.getByLabel("Effects")).not.toBeChecked()
-  await page.getByLabel("Draw the map with Pixi").uncheck()
+  await expect(page.getByLabel("Effects on the map")).not.toBeChecked()
+  await button(page, "Performance mode").click()
   await expect(page.locator('[data-tile="0,0"]')).toBeVisible()
   expect(problems).toEqual([])
 })

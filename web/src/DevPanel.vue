@@ -5,7 +5,7 @@ import { reactive, ref } from "vue"
 import DevClock from "./DevClock.vue"
 import DevState from "./DevState.vue"
 import * as game from "./game"
-import { choices, dispatch, drawWithPixi, freePurchases, mapEffects, selected, showPictures, speed, speeds } from "./game"
+import { choices, dispatch, freePurchases, mapEffects, performanceMode, selected, showPictures, speed, speeds } from "./game"
 import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
@@ -45,10 +45,7 @@ async function show(value: string) {
   <aside aria-label="Dev panel">
     <h2>Dev</h2>
     <label><input v-model="showPictures" type="checkbox" /> Pictures on the map</label>
-    <div class="row">
-      <label><input v-model="drawWithPixi" type="checkbox" /> Draw the map with Pixi</label>
-      <label v-if="drawWithPixi"><input v-model="mapEffects" type="checkbox" /> Effects</label>
-    </div>
+    <label v-if="!performanceMode"><input v-model="mapEffects" type="checkbox" /> Effects on the map</label>
 
     <fieldset>
       <legend>Time: <DevClock /></legend>

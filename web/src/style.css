@@ -792,6 +792,10 @@ button.wanted:not(.node) {
   }
 }
 
+main.performance :is(.wanted, .node.wanted > span) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wanted,
   .node.wanted > span {

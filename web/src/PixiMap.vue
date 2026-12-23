@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The same map as HexMap.vue, drawn with Pixi. A trial: see ticket 10.
+// The normal map. HexMap.vue shows the same in performance mode.
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch, watchEffect } from "vue"
 import { useCamera } from "./camera"
-import { drawWithPixi, mapEffects, message, selected, view, visiting } from "./game"
+import { mapEffects, message, performanceMode, selected, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
@@ -26,8 +26,8 @@ onMounted(async () => {
     else map.value = made
   } catch (error) {
     console.error(error)
-    message.value = "Pixi doesn't work in this browser, so this is the normal map."
-    drawWithPixi.value = false
+    message.value = "This browser can't draw the moving map, so performance mode is on."
+    performanceMode.value = true
   }
 })
 const counter = setInterval(() => (fps.value = map.value?.countDrawn() ?? 0), 1000)
