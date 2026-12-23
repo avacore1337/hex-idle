@@ -192,25 +192,51 @@ Those ruins, 5 steps away, cost 50,000 metal and the claims on the way there. Th
 ### 17. Relics from ruins first, and 1 for each castle level (2026-12-23)
 **The owner:** Count the ruins in what we expect a player to get in the first few runs. That is fine as long as the tutorial tells them to take them. The bots must take the ruins before they go for the harbour, or else the numbers are very wrong. The castle shouldn't give that much, because it makes the ruins pointless: 1 per level.
 
-**How it is read:** each level you buy gives 1 more, so level 1 gives nothing.
+**The owner, on where it starts:** From castle level 3. So level 3 gives 1, level 4 gives 2 and level 5 gives 3, in all.
 
 | Castle level | Now | New | Ruins in reach, in all | New total | Total now |
 |---|---|---|---|---|---|
-| 2 | 0 | 1 | 1 | 2 | 1 |
-| 3 | 3 | 2 | 3 | 5 | 6 |
-| 4 | 7 | 3 | 7 | 10 | 14 |
-| 5 | 14 | 4 | 7, or 15 with a bridge | 11, or 19 | 21, or 29 |
+| 2 | 0 | 0 | 1 | 1 | 1 |
+| 3 | 3 | 1 | 3 | 4 | 6 |
+| 4 | 7 | 2 | 7 | 9 | 14 |
+| 5 | 14 | 3 | 7, or 15 with a bridge | 10, or 18 | 21, or 29 |
 
-**It fits the first ships:** they ask for 3, 5 and 7. The first needs level 3 and the nearest ruins, the second needs the next ruins too, and the third needs level 4 and one more.
+**It fits the first ships:** they ask for 3, 5 and 7. The first needs level 3 and both ruins in reach. The second needs level 4, so it goes further than the first run, which also answers the 30 minutes in note 2. The third needs level 4 and the third ruins.
 
 **To do:**
 - Make the ruins a real step of the tutorial, between castle level 3 and the harbour. Now they are only a hint.
 - Bots take the ruins in reach before they build a harbour or set sail.
 
 **Has to change with it:**
-- **The minimum to set sail:** it grows to 20, but without a bridge the castle and the ruins give at most 11. From the sixth run on, the rest would have to come from churches. So it must stop earlier, maybe at 10, or churches must be cheap enough (note 15).
-- **Fewer relics:** about a third fewer per run at level 4, and half as many at level 5 without a bridge. The prices at the shrine need another look, or everything later takes longer.
+- **The minimum to set sail:** it grows to 20, but without a bridge the castle and the ruins give at most 10. From the fifth run on, the rest would have to come from churches. So it must stop earlier, maybe at 9, or churches must be cheap enough (note 15).
+- **Fewer relics:** about a third fewer per run at levels 3 and 4, and half as many at level 5 without a bridge. The prices at the shrine need another look, or everything later takes longer.
 - **What castle level 5 is for:** 1 relic for 240,000 stone is little. It needs other reasons, such as reach, income and buildings it opens (note 12).
+
+### 18. Shrine prices, and boosters as the heart of the game (2026-12-23)
+A booster is a building that helps its neighbours: lumber mill, mason's yard, smelter, windmill.
+
+**The owner:**
+- Each area of the shrine should start with its booster.
+- Upgrades like Bellows should cost more and give less, such as 5% for 2 relics. They are so good that each level should cost about twice the last, or the player buys them all straight away.
+- Levels of boosters get the same doubled price as other buildings (note 14). At the same percent, that cuts their boost in half, which is a good place to start.
+- Count on every production building having at least one booster at all times. A good layout is about half boosters and half producers, so 3 boosters for each producer. Players who play well and buy places to build often reach only 2 on average.
+
+**Areas:** wood, stone, metal and food start with their booster for 1 relic. The +25% income comes behind it. Stone has its yard next to the start already. A first run gives about 4 relics (note 17): Blessing and up to three boosters.
+
+**Upgrades for boosters.** The percent is added to what each level of the booster gives:
+
+| Upgrade | Now | To try |
+|---|---|---|
+| Toothed saws, Bellows, Wider sails | +10% each, for 2, 3, 5 | +5% each, for 2, 4, 8 |
+| The same for the mason's yard | doesn't exist | the same, so that the yard and the mill stay equals |
+| Twin saws, Double bellows | +15% each, for 10, 16, 25 | +5% each, for 10, 20, 40 |
+| Giant saws, Blast furnaces, Tower mills | +20% each, for 30, 50, 80 | +5% each, for 40, 80, 160 |
+
+**Is 5% right?** With 2 boosters at level 5 and 10% a level, a building makes 2× as much. With 15% it makes 2.5×, so the first level is worth +25% income, which is what the plain income upgrades give for 1 relic. For 2 relics that is fair, and it gets better the more boosters you have. Bellows now give much more: from 15% to 25% a level is 2.5× to 3.5×, or +40%.
+
+**When a booster beats another producer:** next to 3 producers of its own level at 10%, from level 4 on. Before that, one more producer is better. That is a real choice.
+
+**To measure:** how many boosters each producer has, on average, for the bots and in the owner's saves. The prices should assume 2. If good bots stay below 1, or everyone reaches 3, something is wrong.
 
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
