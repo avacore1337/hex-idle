@@ -68,7 +68,8 @@ pub enum Sailing {
     Towards(&'static str),
     /// After an hour in the eager runs of `CheckIns`, and after `length` in the
     /// others, once it is allowed. Plays on once the goal is bought, on the map
-    /// that it leads to. What unlocks something is bought before what is cheap.
+    /// that it leads to. The first thing it buys unlocks something, and the rest is
+    /// what is cheapest.
     Onwards {
         goal: &'static str,
         /// Otherwise it buys the goal only if it can right after a run.
@@ -80,6 +81,8 @@ pub enum Sailing {
 #[derive(Clone, Copy, Debug)]
 pub struct Plan {
     pub style: Style,
+    /// Buys as many levels of a building as it can pay for, with one click.
+    pub buys_levels: bool,
     pub presence: Presence,
     pub sailing: Sailing,
     /// How long it plays in total, over all runs.
@@ -402,7 +405,7 @@ impl Bot<'_> {
 
     /// Buys it if possible now.
     fn buy(&mut self, action: &Action) -> bool {
-        if self.game.dispatch(action.clone()).is_err() {
+        if self.game.dispatch(self.click(action)).is_err() {
             return false;
         }
         let (action, tile, what) = match action {
@@ -429,6 +432,20 @@ impl Bot<'_> {
             what,
         });
         true
+    }
+
+    /// The button for several levels, if that is how they play and it buys more
+    /// than one.
+    fn click(&self, action: &Action) -> Action {
+        if let Action::Upgrade { tile } = *action
+            && self.plan.buys_levels
+            && let Some(level) = self.game.affordable_level(tile)
+            && let Some(placed) = &self.game.tiles()[&tile].building
+            && level > placed.level + 1
+        {
+            return Action::UpgradeTo { tile, level };
+        }
+        action.clone()
     }
 
     /// Lets time pass, but stops at the next full minute to take a sample.
@@ -464,8 +481,9 @@ impl Bot<'_> {
         }
     }
 
-    /// Whether saving for the core takes less than a quarter of the run so far.
-    /// For a level never reached before, a player is willing to wait longer.
+    /// Whether the next core level fits in the store, is worth the wait, and
+    /// takes only a small part of the run so far to save for. For a level never
+    /// reached before, a player is willing to wait longer.
     fn core_is_near(&self) -> bool {
         let tile = Hex::CENTRE;
         let level = self.game.view().core.level + 1;
@@ -474,7 +492,11 @@ impl Bot<'_> {
             .preview(&Action::Upgrade { tile })
             .is_some_and(|preview| {
                 let seconds = longest(&preview.cost, &preview.before.income_per_second);
-                seconds * TICKS_PER_SECOND as f64 <= self.game.tick() as f64 * share
+                let fits = fill(&preview.cost, &self.game.view().cap) <= REACH;
+                let wait = seconds * TICKS_PER_SECOND as f64;
+                let now = self.game.tick() as f64;
+                let rate = f64::from(preview.after.relics) / (now + wait);
+                fits && wait <= now * share && rate >= SLOWING * self.best_rate
             })
     }
 
@@ -554,11 +576,16 @@ impl Bot<'_> {
             }
         }
         if let Sailing::Onwards { .. } = self.plan.sailing {
-            options.sort_by_key(|(cost, id)| {
+            // Something new to do first, and then a mix.
+            let opens = |id: &str| {
                 let effect = &self.data.upgrades[id].effect;
-                let opens = matches!(effect, Effect::Unlock(_) | Effect::Terrain(_));
-                (!opens, *cost, id.clone())
-            });
+                matches!(effect, Effect::Unlock(_) | Effect::Terrain(_))
+            };
+            let bought = self.log.events.iter().rev();
+            let has_new = bought
+                .take_while(|event| event.run == self.run && event.action == "buy_upgrade")
+                .any(|event| opens(&event.what));
+            options.sort_by_key(|(cost, id)| (has_new || !opens(id), *cost, id.clone()));
         } else {
             options.sort();
         }

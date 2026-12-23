@@ -409,7 +409,7 @@ pub struct Costs {
     pub max_level: u16,
     pub claim: Claim,
     pub copies: Growth,
-    pub upgrade: Growth,
+    pub upgrade: Levels,
     pub capacity: Growth,
     pub faith: Faith,
 }
@@ -436,6 +436,19 @@ pub struct Claim {
 #[serde(deny_unknown_fields)]
 pub struct Growth {
     pub growth: Amount,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Levels {
+    pub growth: Amount,
+    /// Makes all levels after the first this many times more expensive.
+    #[serde(default = "one")]
+    pub first: Amount,
+}
+
+fn one() -> Amount {
+    Amount::from_micros(Amount::UNIT).unwrap_or(Amount::MAX)
 }
 
 /// `tables.toml`, in millionths of a unit.
@@ -742,6 +755,7 @@ impl Costs {
             ("claim.growth", self.claim.growth),
             ("copies.growth", self.copies.growth),
             ("upgrade.growth", self.upgrade.growth),
+            ("upgrade.first", self.upgrade.first),
             ("capacity.growth", self.capacity.growth),
             ("faith.growth", self.faith.growth),
         ] {

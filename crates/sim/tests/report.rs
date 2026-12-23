@@ -29,6 +29,7 @@ fn the_report_is_always_the_same() {
 fn a_casual_player_only_buys_during_visits() {
     let plan = Plan {
         style: Style::Planner { storage: 0.5 },
+        buys_levels: false,
         presence: Presence::ThreeVisits,
         sailing: Sailing::Never,
         ticks: DAY,
@@ -47,6 +48,7 @@ fn nobody_waits_for_something_that_never_comes() {
     data.buildings.get_mut("mine").unwrap().terrain.clear();
     let plan = Plan {
         style: Style::Planner { storage: 8.0 },
+        buys_levels: false,
         presence: Presence::Always,
         sailing: Sailing::Never,
         ticks: 6 * HOUR,
@@ -60,6 +62,7 @@ fn nobody_waits_for_something_that_never_comes() {
 fn sailing_starts_a_new_run() {
     let plan = Plan {
         style: Style::Careless { choices: 1 },
+        buys_levels: false,
         presence: Presence::Always,
         sailing: Sailing::Every(HOUR),
         ticks: DAY / 2,

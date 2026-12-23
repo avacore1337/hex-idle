@@ -79,12 +79,17 @@ fn render(source: &SourceData) -> Result<String> {
         let _ = write!(out, "\n[buildings.{id}]\n");
         // A map never has more buildings than claims.
         let copies = claim.max_claims;
-        let (copy_growth, upgrade_growth) = match &building.growth {
-            Some(own) => (own.copies, own.upgrade),
-            None => (costs.copies.growth, costs.upgrade.growth),
+        let one = Amount::from_micros(Amount::UNIT).unwrap_or(Amount::MAX);
+        let (copy_growth, upgrade_growth, first) = match &building.growth {
+            Some(own) => (own.copies, own.upgrade, one),
+            None => (
+                costs.copies.growth,
+                costs.upgrade.growth,
+                costs.upgrade.first,
+            ),
         };
         push_cost(&mut out, "build.", &building.cost, copy_growth, copies);
-        push_upgrades(&mut out, building, upgrade_growth, costs.max_level);
+        push_upgrades(&mut out, building, upgrade_growth, first, costs.max_level);
         if let Some(first) = &building.capacity {
             let growth = costs.capacity.growth;
             push_cost(&mut out, "capacity.", first, growth, costs.max_level);
@@ -105,7 +110,13 @@ fn push_cost(
     }
 }
 
-fn push_upgrades(out: &mut String, building: &Building, growth: Amount, levels: u16) {
+fn push_upgrades(
+    out: &mut String,
+    building: &Building,
+    growth: Amount,
+    first: Amount,
+    levels: u16,
+) {
     let base = &building.cost;
     let none = PerResource::default();
     // Entry `n` leads to level `n + 1`.
@@ -115,7 +126,11 @@ fn push_upgrades(out: &mut String, building: &Building, growth: Amount, levels: 
     };
     for ((name, base), (_, extra)) in base.each().into_iter().zip(extra.each()) {
         let key = format!("upgrade.{name}");
+        // The first entry is the building itself, which doesn't get dearer.
         let mut entries = series(*base, growth, levels);
+        for entry in entries.iter_mut().skip(1) {
+            *entry = times(*entry, first);
+        }
         let extra = series(*extra, growth, levels - skip);
         for (entry, extra) in entries.iter_mut().skip(skip.into()).zip(extra) {
             *entry = (*entry + extra).min(Amount::MAX.micros());
@@ -140,20 +155,22 @@ fn push_entries(out: &mut String, key: &str, entries: &[i64]) {
 /// Stays at the highest possible amount once it gets there. That is far out of
 /// reach, so it doesn't matter that it stops growing.
 fn series(first: Amount, growth: Amount, len: u16) -> Vec<i64> {
-    let unit = i128::from(Amount::UNIT);
-    let mut value = first;
+    let mut value = first.micros();
     let mut entries = Vec::new();
     for index in 0..len {
         if index > 0 {
-            let product = i128::from(value.micros()) * i128::from(growth.micros());
-            value = i64::try_from((product + unit / 2) / unit)
-                .ok()
-                .and_then(Amount::from_micros)
-                .unwrap_or(Amount::MAX);
+            value = times(value, growth);
         }
-        entries.push(value.micros());
+        entries.push(value);
     }
     entries
+}
+
+fn times(micros: i64, factor: Amount) -> i64 {
+    let unit = i128::from(Amount::UNIT);
+    let product = i128::from(micros) * i128::from(factor.micros());
+    let result = i64::try_from((product + unit / 2) / unit).unwrap_or(i64::MAX);
+    result.min(Amount::MAX.micros())
 }
 
 #[cfg(test)]

@@ -217,6 +217,17 @@ export const sprites = {
   "scene-faith": [["tools/journal_open", { y: 0.4, scale: 1.8, lean: 40 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
+  "upgrade-wooded_slopes": [["hills_A", { scale: 0.8, at: [0, -0.1] }], ["tree_single_A", { at: [-0.2, 0.5], scale: 2 }], ["tools/axe", { at: [0.45, 0.6], y: 0.3, scale: 0.9, lean: 55, roll: 25 }]],
+  "upgrade-forest_mill": [["trees_A_medium", { scale: 0.75, at: [-0.3, -0.3] }], ["building_lumbermill_blue", { scale: 0.95, at: [0.05, 0.2] }]],
+  "upgrade-field_mill": [["building_grain", { scale: 0.75 }], ["building_lumbermill_blue", { scale: 0.95, at: [0.05, 0.2] }]],
+  "upgrade-rich_quarry": [["mountain_C", { scale: 0.8, at: [0, -0.2] }], ["rock_single_E", { scale: 2.6, at: [0.35, 0.6] }]],
+  "upgrade-forest_mine": [["trees_B_medium", { scale: 0.75, at: [-0.3, -0.3] }], ["building_mine_blue", { scale: 0.75, at: [0.1, 0.25] }]],
+  "upgrade-hill_smelter": [["hills_A", { scale: 0.8, at: [0, -0.2] }], ["building_blacksmith_blue", { scale: 0.9, at: [0.05, 0.25] }]],
+  "upgrade-plains_windmill": [["hex_grass", { scale: 0.62 }], ["building_windmill_blue", { scale: 0.8, at: [0.1, 0.15] }]],
+  "upgrade-hill_windmill": [["hills_B", { scale: 0.8, at: [0, -0.1] }], ["building_windmill_blue", { scale: 0.8, at: [0.1, 0.15] }]],
+  "upgrade-field_warehouse": [["building_grain", { scale: 0.75 }], ["crate_A_big", { scale: 2, at: [0.35, 0.55] }]],
+  "upgrade-mountain_warehouse": [["mountain_A", { scale: 0.75, at: [0, -0.2] }], ["crate_A_big", { scale: 2, at: [0.35, 0.65] }]],
+  "upgrade-field_market": [["building_grain", { scale: 0.75 }], ["building_market_blue", { scale: 0.85, at: [0.05, 0.2] }]],
   "upgrade-bridge": [["hex_water", {}], ["building_bridge_A", { turn: 60 }]],
   "upgrade-masons_yard": [["building_workshop_blue", { scale: 1.1 }]],
   "upgrade-tavern": [["building_tavern_blue", { scale: 1.1 }]],

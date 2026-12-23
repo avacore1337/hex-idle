@@ -63,6 +63,7 @@ pub fn write(data: &GameData, map: &str, ticks: u64) -> Report {
 fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
     let plan = |style| Plan {
         style,
+        buys_levels: false,
         presence: Presence::Always,
         sailing: Sailing::Never,
         ticks,

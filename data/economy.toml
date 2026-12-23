@@ -33,7 +33,7 @@ income = 20
 relics = 3
 
 [[core_levels]]
-cost = { timber = "90000", stone = "70000", metal = "22000", food = "18000" }
+cost = { timber = "60000", stone = "48000", metal = "15000", food = "12000" }
 claim_distance = 5
 income = 35
 relics = 7

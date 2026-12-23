@@ -13,8 +13,11 @@ growth = "1.26"
 [copies]
 growth = "1.15"
 
+# Upgrading a building starts from `first` times the price of building it, so that
+# more land is worth it before more levels.
 [upgrade]
 growth = "1.45"
+first = "1.5"
 
 # Each level of a building adds this many times more cap than the level before.
 # Keep it close to upgrade.growth (DESIGN.md section 5).

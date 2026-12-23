@@ -1,4 +1,5 @@
-# `terrain` lists where it can stand.
+# `terrain` lists where it can stand. It starts with few places, and upgrades
+# in upgrades.toml add more.
 # A building either `boosts`, or `trades`, or has `faith_per_second`, or is a
 # `harbour`, a `bridge`, a `town_hall` or a `watchtower`, or has `produces_per_second`,
 # `capacity` or both. One that boosts can also need `eats_per_second`.
@@ -9,7 +10,7 @@
 
 [lumberjack]
 name = "Lumberjack"
-terrain = ["forest", "forested_hills"]
+terrain = ["forest"]
 cost = { timber = "15", stone = "5" }
 produces_per_second = { timber = "0.6" }
 capacity = { timber = "40" }
@@ -17,7 +18,7 @@ later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [quarry]
 name = "Quarry"
-terrain = ["hills", "forested_hills", "rich_mountain"]
+terrain = ["hills", "forested_hills"]
 cost = { timber = "10", stone = "12" }
 produces_per_second = { stone = "0.42" }
 capacity = { stone = "40" }
@@ -25,7 +26,7 @@ later_upgrades = { from_level = 6, cost = { food = "12" } }
 
 [mine]
 name = "Mine"
-terrain = ["hills", "forested_hills", "rich_mountain"]
+terrain = ["hills", "rich_mountain"]
 cost = { timber = "25", stone = "20" }
 produces_per_second = { metal = "0.24" }
 capacity = { metal = "40" }
@@ -56,23 +57,23 @@ capacity = { food = "40" }
 
 [warehouse]
 name = "Warehouse"
-terrain = ["plains", "fields", "mountain"]
+terrain = ["plains"]
 cost = { timber = "18", stone = "12" }
-capacity = { timber = "400", stone = "400", metal = "400", food = "400", gold = "400" }
+capacity = { timber = "700", stone = "700", metal = "700", food = "700", gold = "700" }
 later_upgrades = { from_level = 3, cost = { metal = "10" } }
 
 # Each level raises the income of every neighbouring building of one type.
 [lumber_mill]
 name = "Lumber mill"
-terrain = ["plains", "fields", "forest"]
+terrain = ["plains"]
 cost = { timber = "30", stone = "20", metal = "10" }
-boosts = { building = "lumberjack", percent = 25 }
+boosts = { building = "lumberjack", percent = 15 }
 
 [smelter]
 name = "Smelter"
-terrain = ["plains", "fields", "hills"]
+terrain = ["plains", "fields"]
 cost = { timber = "30", stone = "35" }
-boosts = { building = "mine", percent = 25 }
+boosts = { building = "mine", percent = 15 }
 
 # Weaker than the mills, because stone is what everything waits for. See note 2
 # in FEEDBACK.md.
@@ -84,9 +85,9 @@ boosts = { building = "quarry", percent = 10 }
 
 [windmill]
 name = "Windmill"
-terrain = ["plains", "fields", "hills"]
+terrain = ["fields"]
 cost = { timber = "35", stone = "25" }
-boosts = { building = "farm", percent = 25 }
+boosts = { building = "farm", percent = 15 }
 
 # Helps everything around it, but needs water.
 [watermill]
@@ -126,7 +127,7 @@ watchtower = { near = 2, farther = 1 }
 # each level, for `returns` percent of the amount.
 [market]
 name = "Market"
-terrain = ["plains", "fields"]
+terrain = ["plains"]
 cost = { timber = "120", stone = "90", metal = "40", food = "40" }
 trades = { percent = 10, returns = 50 }
 

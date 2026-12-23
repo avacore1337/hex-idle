@@ -217,9 +217,9 @@ test("soft cap presets show the promised income", async ({ page }) => {
 
 test("each resource has its own cap", async ({ page }) => {
   await startPreset(page, "first_warehouse")
-  await expect(stock(page, "timber")).toContainText("/ 640.0")
-  await expect(stock(page, "stone")).toContainText("/ 600.0")
-  await expect(stock(page, "metal")).toContainText("/ 600.0")
+  await expect(stock(page, "timber")).toContainText("/ 940.0")
+  await expect(stock(page, "stone")).toContainText("/ 900.0")
+  await expect(stock(page, "metal")).toContainText("/ 900.0")
 })
 
 test("in the stuck preset, only destroying helps", async ({ page }) => {
@@ -505,7 +505,7 @@ test("buildings show what they would change", async ({ page }) => {
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
   await expect(change("Upgrade", "timber/s")).toContainText("1.200 → 1.800")
-  await expect(change("Upgrade", "timber cap")).toContainText("640.0 → 698.0")
+  await expect(change("Upgrade", "timber cap")).toContainText("940.0 → 998.0")
   await expect(change("Destroy", "timber/s")).toContainText("1.200 → 0.600")
 
   // Before you own the land. The mill counts the lumberjack beside it.
@@ -514,12 +514,12 @@ test("buildings show what they would change", async ({ page }) => {
   await tile(page, "0,-1").click()
   await expect(change("Quarry", "stone/s")).toContainText("0.300 → 0.720")
   await tile(page, "2,-2").click()
-  await expect(change("Lumber mill", "timber/s")).toContainText("1.200 → 1.350")
+  await expect(change("Lumber mill", "timber/s")).toContainText("1.200 → 1.290")
   await expect(change("Church", "relics")).toContainText("0 → 1")
-  await expect(option("Lumber mill")).toContainText("+25% per level")
+  await expect(option("Lumber mill")).toContainText("+15% per level")
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Toothed saws")
   await button(page, "Set upgrade").click()
-  await expect(option("Lumber mill")).toContainText("+35% per level")
+  await expect(option("Lumber mill")).toContainText("+25% per level")
 })
 
 test.describe("on a small touch screen", () => {
@@ -583,6 +583,8 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   // The mouse on the upgrade shows what it opens up, also when it's too expensive.
   const opening = page.locator(".tile.opening")
   await expect(opening).toHaveCount(0)
+  await page.getByLabel("timber").fill("100")
+  await button(page, "Set").click()
   await expect(button(page, "Upgrade")).toBeDisabled()
   await panel.getByRole("listitem").hover()
   await expect(page.locator(".reach.next")).toBeVisible()

@@ -49,6 +49,14 @@ requires = "more_timber"
 costs = [1]
 effect = { unlock = "lumber_mill" }
 
+[wooded_slopes]
+name = "Wooded slopes"
+section = "wood"
+at = "0,-5"
+requires = "more_timber"
+costs = [1]
+effect = { terrain = { building = "lumberjack", terrain = "forested_hills" } }
+
 [better_mills]
 name = "Toothed saws"
 section = "wood"
@@ -56,6 +64,14 @@ at = "1,-5"
 requires = "lumber_mill"
 costs = [2, 3, 5]
 effect = { boost = { building = "lumber_mill", percent = 10 } }
+
+[forest_mill]
+name = "Woodland sawmills"
+section = "wood"
+at = "1,-3"
+requires = "lumber_mill"
+costs = [6]
+effect = { terrain = { building = "lumber_mill", terrain = "forest" } }
 
 [cheap_lumberjacks]
 name = "Apprentices"
@@ -80,6 +96,14 @@ at = "1,-7"
 requires = "more_timber"
 costs = [6, 9, 13, 18, 24]
 effect = { income = { timber = 40 } }
+
+[field_mill]
+name = "Field sawmills"
+section = "wood"
+at = "1,-8"
+requires = "lumber_mill"
+costs = [20]
+effect = { terrain = { building = "lumber_mill", terrain = "fields" } }
 
 [hedgerows]
 name = "Hedgerows"
@@ -155,6 +179,14 @@ requires = "more_stone"
 costs = [1, 2, 3]
 effect = { discount = { building = "quarry", percent = 20 } }
 
+[rich_quarry]
+name = "Mountain paths"
+section = "stone"
+at = "5,-6"
+requires = "more_stone"
+costs = [2]
+effect = { terrain = { building = "quarry", terrain = "rich_mountain" } }
+
 [field_quarry]
 name = "Field stones"
 section = "stone"
@@ -229,6 +261,14 @@ requires = "more_metal"
 costs = [1]
 effect = { unlock = "smelter" }
 
+[hill_smelter]
+name = "Hillside forges"
+section = "metal"
+at = "6,-4"
+requires = "smelter"
+costs = [7]
+effect = { terrain = { building = "smelter", terrain = "hills" } }
+
 [better_smelters]
 name = "Bellows"
 section = "metal"
@@ -236,6 +276,14 @@ at = "5,-3"
 requires = "smelter"
 costs = [2, 3, 5]
 effect = { boost = { building = "smelter", percent = 10 } }
+
+[forest_mine]
+name = "Hidden shafts"
+section = "metal"
+at = "4,-2"
+requires = "more_metal"
+costs = [2]
+effect = { terrain = { building = "mine", terrain = "forested_hills" } }
 
 [cheap_mines]
 name = "Pit props"
@@ -327,6 +375,14 @@ requires = "more_food"
 costs = [1]
 effect = { unlock = "windmill" }
 
+[plains_windmill]
+name = "Open skies"
+section = "food"
+at = "4,1"
+requires = "windmill"
+costs = [4]
+effect = { terrain = { building = "windmill", terrain = "plains" } }
+
 [better_windmills]
 name = "Wider sails"
 section = "food"
@@ -383,6 +439,14 @@ requires = "steady_food"
 costs = [6]
 effect = { terrain = { building = "farm", terrain = "hills" } }
 
+[hill_windmill]
+name = "Ridge mills"
+section = "food"
+at = "4,5"
+requires = "windmill"
+costs = [16]
+effect = { terrain = { building = "windmill", terrain = "hills" } }
+
 [much_more_food]
 name = "Golden harvest"
 section = "food"
@@ -417,6 +481,14 @@ requires = "blessing"
 costs = [1, 1, 2, 3, 4]
 effect = { storage = 40 }
 
+[field_warehouse]
+name = "Barns"
+section = "storage"
+at = "-2,4"
+requires = "more_storage"
+costs = [3]
+effect = { terrain = { building = "warehouse", terrain = "fields" } }
+
 [core_storage]
 name = "Castle cellars"
 section = "storage"
@@ -432,6 +504,14 @@ at = "-1,5"
 requires = "more_storage"
 costs = [1, 2, 3]
 effect = { discount = { building = "warehouse", percent = 20 } }
+
+[mountain_warehouse]
+name = "Rock cellars"
+section = "storage"
+at = "-3,6"
+requires = "more_storage"
+costs = [6]
+effect = { terrain = { building = "warehouse", terrain = "mountain" } }
 
 [hill_warehouse]
 name = "Hillside stores"
@@ -488,6 +568,14 @@ at = "-4,8"
 requires = "more_storage"
 costs = [30]
 effect = { unlock = "market" }
+
+[field_market]
+name = "Village fairs"
+section = "storage"
+at = "-3,8"
+requires = "market"
+costs = [12]
+effect = { terrain = { building = "market", terrain = "fields" } }
 
 [better_markets]
 name = "Honest scales"

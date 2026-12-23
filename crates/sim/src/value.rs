@@ -123,7 +123,7 @@ fn spent(data: &GameData, levels: &Levels) -> u32 {
 }
 
 /// A new run with these upgrades.
-fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
+pub(crate) fn start(data: &GameData, map: &str, levels: &Levels) -> Game {
     let possible = "cheats and new runs are always possible";
     let seed = data.maps[map].seed;
     let mut game = Game::new(data.clone(), map, seed).expect("the map exists");
@@ -174,6 +174,7 @@ fn average(data: &GameData, game: &Game, ticks: u64) -> Times {
     for storage in PLAYERS {
         let plan = Plan {
             style: Style::Planner { storage },
+            buys_levels: false,
             presence: Presence::Always,
             sailing: Sailing::Until {
                 core_level: 4,
