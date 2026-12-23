@@ -124,6 +124,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
 
 - You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. It is also what limits bridges, so they need no limit of their own. [decided for the bridge; default: the harbour follows the same rule]
+- Water next to your land is never too far from the core, because the ocean lies beyond what any core reaches. [default]
 - Water that you own leads nowhere. Only from land or a bridge can you claim the next tile. [default]
 - The harbour is always unlocked and cheap compared to core level 3: a goal, not another wait. It costs 2,000 timber and 1,000 stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
 - The bridge is unlocked at the shrine for 2 relics, for the second or third run. It costs 4,000 timber, 3,000 stone and 500 metal, and has no levels. Each one costs 15% more than the last, on top of the claims. Where to put them is the choice. [decided: any number; default: price, a placeholder until the balance round]

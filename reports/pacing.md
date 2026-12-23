@@ -19,11 +19,11 @@ These players sail when relics come in more slowly than before, and buy the chea
 | good player | 1h 30m | 1 | 6 | 16 | 59 | 40 | 5 | 203 |
 | storage-heavy | 2h 57m | 0 | 6 | 14 | 46 | 32 | 5 | 81 |
 | casual | 12h 01m | 1 | 1 | 1 | 54 | 38 | 5 | 203 |
-| careless 1 | 7h 08m | 0 | 1 | 6 | 10 | 43 | 4 | 154 |
-| careless 2 | never | 0 | 0 | 4 | 4 | 39 | 3 | 148 |
-| careless 3 | 19h 57m | 1 | 4 | 4 | 8 | 44 | 4 | 167 |
-| careless 4 | 41h 13m | 0 | 0 | 3 | 7 | 41 | 4 | 149 |
-| careless 5 | 22h 37m | 1 | 4 | 4 | 8 | 43 | 4 | 167 |
+| careless 1 | 30h 48m | 0 | 3 | 3 | 7 | 43 | 4 | 154 |
+| careless 2 | 22h 36m | 1 | 1 | 4 | 10 | 43 | 4 | 173 |
+| careless 3 | 45h 35m | 1 | 1 | 4 | 8 | 40 | 4 | 167 |
+| careless 4 | 8h 30m | 0 | 1 | 6 | 6 | 39 | 3 | 152 |
+| careless 5 | 28h 13m | 0 | 0 | 0 | 8 | 45 | 4 | 165 |
 
 The good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one plays for an hour, then looks in three times a day. The careless ones build the tutorial's warehouse and then buy at random.
 
@@ -74,7 +74,7 @@ The good player sails again and again, and buys the cheapest upgrades in between
 |---|---|---|
 | Mixed play is at least 15% faster than production-heavy and storage-heavy play | production-heavy takes -10% time, storage-heavy takes +97% time | **no** |
 | Neither extreme gets stuck | neither did | yes |
-| A careless player gets 5 relics within 4× the best time | 22h 37m, against 1h 21m for the best (production-heavy) | **no** |
+| A careless player gets 5 relics within 4× the best time | 28h 13m, against 1h 21m for the best (production-heavy) | **no** |
 | The first reset is possible after 60 to 120 minutes | 1h 29m for the good player | yes |
 | A player who looks in three times a day can go to map 2 after 3 to 5 days | 108h 01m | yes |
 | That takes 8 to 12 runs | 9 runs | yes |
