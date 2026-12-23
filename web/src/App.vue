@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, ref, watch } from "vue"
+import { computed, defineAsyncComponent, ref, watch } from "vue"
 import AwayCard from "./AwayCard.vue"
 import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
@@ -12,6 +12,8 @@ import TutorialCard from "./TutorialCard.vue"
 import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, tutorial, view, visiting } from "./game"
 
 // Not loaded in performance mode, because Pixi is large.
+const atShrine = computed(() => view.value.ended || visiting.value)
+
 const PixiMap = defineAsyncComponent({
   loader: () => import("./PixiMap.vue"),
   onError(error, _retry, fail) {
@@ -36,9 +38,10 @@ watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hi
   </section>
   <main v-else :class="{ 'without-dev': !showDev, performance: plainMap }">
     <div class="stage">
-      <HexMap v-if="plainMap" />
-      <PixiMap v-else />
-      <ShrineView v-if="view.ended || visiting" />
+      <!-- Hidden and not removed, so that it is at the same place afterwards. -->
+      <HexMap v-if="plainMap" :class="{ covered: atShrine }" />
+      <PixiMap v-else :class="{ covered: atShrine }" />
+      <ShrineView v-if="atShrine" />
       <TutorialCard />
       <AwayCard />
     </div>

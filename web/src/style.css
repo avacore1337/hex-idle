@@ -329,6 +329,10 @@ p {
 }
 
 /* Shrine */
+.covered {
+  visibility: hidden;
+}
+
 .shrine {
   position: absolute;
   inset: 0;
