@@ -100,6 +100,17 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **What that earlier round cost:** map 2 opens as late as before with three visits a day, after 4½ days, but later in runs of 6 hours: in run 15 instead of run 12. Runs of 6 hours over two days earn 284 relics instead of 387.
 - **Still open:** from run 19 there is little left but percentages. That needs new content, such as map 3 or the later buildings in `IDEAS.md`.
 
+### 9. Lumberjacks should cost stone, and quarries wood (2026-12-23)
+**The owner:** A lumberjack should mostly cost stone, and a quarry mostly wood. The same goes for their upgrades. That nudges you towards the balance you need. 60–40 is enough, maybe a bit more.
+
+**Today it is nearly the other way around:** a lumberjack costs 15 timber and 5 stone (75% timber), and a quarry 10 timber and 12 stone (55% stone). Levels follow the same split.
+
+**To try:** a lumberjack for 7 timber and 13 stone, and a quarry for 14 timber and 8 stone. That is about 65–35, with the same totals as now.
+
+**Measured with those costs, then put back until the balance round:** the pace stays nearly the same. The good player's first reset is possible after 1h 39m instead of 1h 36m, and all 18 runs still bring something new. The longest wait in the first 30 minutes grows from 87 to 119 seconds, still under the goal of 3 minutes.
+
+**Open:** should the lumber mill cost mostly stone too? It takes 30 timber, 20 stone and 10 metal now. The mason's yard already costs mostly timber.
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 
