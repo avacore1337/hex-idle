@@ -50,7 +50,7 @@ Notes from the owner's playing, collected until there is enough for one balance 
 - **Why it runs away:** a mill multiplies everything around it, and the neighbours' levels multiply that again. Both unlocks are also there from the second run on, for 1 or 2 relics.
 - **The owner:** Why is the lumber mill better than the mason's yard? Metal can be treated differently.
 - **There is no good reason any more.** The yard got 10% because stone was what everything waited for. Note 9 makes timber and stone need each other, so they should be equals: the same percent and mirrored prices, such as 20 timber and 35 stone for the mill, and 35 timber and 20 stone for the yard. The mill's 10 metal goes. The smelter gets its own number.
-- **To try first:** together with note 14, 10% for each level of both, and 15% for the smelter, while a level costs as much as two old ones. That takes half of the boost away for the same money.
+- **To try first:** together with note 14, 10% for each level of both, and 15% for the smelter, while a level costs as much as two old ones. For the same money, that takes away half of the boost of the yard and the smelter, and two thirds of the lumber mill's.
 - **To check it properly:** a bot that places lumberjacks and quarries around its mills, with the owner's run as the measure.
 - Options: less per level, with more from upgrades in the shrine; steeper prices per level; or a fixed bonus that doesn't grow, so that the *place* matters and not the level.
 
