@@ -70,6 +70,12 @@ void main() {
   finalColor = vec4(color * mask.r, 1.0) * strength * mask.a;
 }`
 
+// Enough for smoke, clouds and water, and easy on the battery of a phone.
+const CALM_FPS = 30
+// While the map follows a finger or the mouse, and a moment after that.
+const SMOOTH_FPS = 60
+const SMOOTH_MS = 300
+
 const TINTS: Record<string, number> = {
   owned: 1,
   claimable: 0.68,
@@ -169,6 +175,7 @@ export class PixiMap {
   private nextPuff = 0
   private nextSparkle = 0
   private changed = true
+  private smoothUntil = 0
   private animated = false
   /** Off while something else covers the map. */
   visible = true
@@ -206,7 +213,9 @@ export class PixiMap {
     const filter = Filter.from({
       gl: { vertex: defaultFilterVert, fragment: WATER_SHADER },
       resources: { waterUniforms: this.uniforms },
-      resolution: "inherit",
+      // Water is soft, so a quarter of the points is enough. It is worked out
+      // for each of them, which is the slowest part of the map.
+      resolution: this.app.renderer.resolution / 2,
       antialias: "inherit",
     })
     this.water.filters = [filter]
@@ -225,7 +234,7 @@ export class PixiMap {
     }
     // Pixi would draw every time. Here `tick` decides.
     this.app.ticker.remove(this.app.render, this.app)
-    this.app.ticker.maxFPS = 60
+    this.app.ticker.maxFPS = CALM_FPS
     this.app.ticker.add(() => this.tick())
     this.app.ticker.start()
   }
@@ -267,6 +276,8 @@ export class PixiMap {
     this.uniforms.uniforms.uOrigin = new Float32Array([this.world.x, this.world.y])
     this.uniforms.uniforms.uZoom = zoom
     this.changed = true
+    this.smoothUntil = performance.now() + SMOOTH_MS
+    this.app.ticker.maxFPS = SMOOTH_FPS
     // A new size empties the picture, so don't wait.
     if (resized && this.visible) this.draw()
   }
@@ -531,6 +542,7 @@ export class PixiMap {
   }
 
   private tick() {
+    if (performance.now() > this.smoothUntil) this.app.ticker.maxFPS = CALM_FPS
     if (!this.visible) return
     if (this.animated) {
       // A tab that was in the background doesn't catch up.
