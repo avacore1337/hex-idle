@@ -78,8 +78,8 @@ const nodes = computed(() => {
 })
 
 // For the tiles of upgrades, the first ring around them, and the second.
-const DARK = [0.42, 0.32, 0.13]
-const LIT = [0.8, 0.56, 0.2]
+const DARK = [0.55, 0.44, 0.2]
+const LIT = [0.95, 0.72, 0.3]
 /** Coloured tiles under the upgrades and around them. The empty ones take the
  * colours of the upgrades nearby, mixed where sections meet. What you own
  * lights up the tiles around it. */
@@ -96,7 +96,7 @@ const ground = computed(() =>
 )
 
 /** What each section is about: one large picture behind its first cluster. It is
- * dark and not see-through, so that the ground doesn't colour it. */
+ * a bit darker than the upgrades and not see-through, so that the ground doesn't colour it. */
 const symbols = Object.keys(SECTIONS).map((section) => {
   const { x, y } = middle(shrine.value.layout, section)
   const width = 2.9
