@@ -139,7 +139,7 @@ onUnmounted(stopPlanning)
 </script>
 
 <template>
-  <section v-if="tile" aria-label="Selected tile">
+  <section v-if="tile" class="tile-panel" aria-label="Selected tile">
     <h2>{{ selected === "0,0" ? "Core" : choices.terrain[tile.terrain] }}</h2>
     <p v-if="selected === '0,0'">
       Level {{ view.core.level }} of {{ view.core.max_level }} · you can claim land up to
@@ -183,7 +183,10 @@ onUnmounted(stopPlanning)
         >
           {{ option.label }}
         </button>
-        <span v-if="option.problem">{{ option.problem }}</span>
+        <span v-if="option.problem" :class="{ wide: option.action.type === 'surrender' }">{{ option.problem }}</span>
+        <span v-else-if="option.action.type === 'surrender'" class="wide">
+          Gives this tile back, so the next claim costs less. You get nothing for it.
+        </span>
         <template v-else>
           <AmountList :amounts="option.cost" :missing="option.missing" />
           <!-- Always there, so that nothing moves when you can afford it. -->
@@ -196,9 +199,6 @@ onUnmounted(stopPlanning)
             Skip until affordable
           </button>
         </template>
-        <span v-if="option.action.type === 'surrender' && !option.problem">
-          Gives this tile back, so the next claim costs less. You get nothing for it.
-        </span>
         <ChangeList :action="option.action" />
       </li>
     </ul>

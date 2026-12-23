@@ -50,20 +50,24 @@ export function useCamera(
     zoom(Math.exp(-pixels / 600), x, y)
   }
 
-  let drag: { id: number; x: number; y: number } | null = null
+  // The fingers on the area, or the mouse: one drags, and two also zoom.
+  const fingers = new Map<number, { x: number; y: number }>()
   const dragging = ref(false)
 
   function onDown(event: PointerEvent) {
-    if (event.button > 1 || drag) return
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
-    dragging.value = false
+    if (event.button > 1 || fingers.size > 1) return
+    if (fingers.size === 0) dragging.value = false
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
   }
 
   function onMove(event: PointerEvent) {
-    if (drag?.id !== event.pointerId) return
+    const from = fingers.get(event.pointerId)
+    if (!from) return
     // The button may have been released outside the area.
     if (event.buttons === 0) return onUp(event)
-    const [x, y] = [event.clientX - drag.x, event.clientY - drag.y]
+    const [x, y] = [event.clientX - from.x, event.clientY - from.y]
+    const other = [...fingers].find(([id]) => id !== event.pointerId)?.[1]
+    if (other) return pinch(event, from, other)
     if (!dragging.value) {
       if (Math.hypot(x, y) < DRAG_FROM) return
       dragging.value = true
@@ -71,13 +75,28 @@ export function useCamera(
     }
     camera.x -= x / camera.zoom
     camera.y -= y / camera.zoom
-    drag = { id: drag.id, x: event.clientX, y: event.clientY }
+    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+  }
+
+  /** One of two fingers moved. The point between them stays between them. */
+  function pinch(event: PointerEvent, from: { x: number; y: number }, other: { x: number; y: number }) {
+    const box = area.value?.getBoundingClientRect()
+    if (!box) return
+    const to = { x: event.clientX, y: event.clientY }
+    dragging.value = true
+    area.value?.setPointerCapture(event.pointerId)
+    camera.x -= (to.x - from.x) / 2 / camera.zoom
+    camera.y -= (to.y - from.y) / 2 / camera.zoom
+    const apart = (a: { x: number; y: number }) => Math.max(1, Math.hypot(a.x - other.x, a.y - other.y))
+    const x = (to.x + other.x) / 2 - box.left - box.width / 2
+    const y = (to.y + other.y) / 2 - box.top - box.height / 2
+    zoom(apart(to) / apart(from), x, y)
+    fingers.set(event.pointerId, to)
   }
 
   function onUp(event: PointerEvent) {
-    // Another finger doesn't end this drag.
-    if (drag?.id !== event.pointerId) return
-    drag = null
+    // Another finger may still go on.
+    if (!fingers.delete(event.pointerId) || fingers.size > 0) return
     // The click event comes after this one, and must still see it.
     setTimeout(() => (dragging.value = false))
   }

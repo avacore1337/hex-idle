@@ -144,7 +144,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
 - Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
-- The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. [decided: compact; not built yet, ticket 7c]
+- The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. Resources work the same way: what you have and what fits, and a small arrow while less comes in. [decided: compact]
 
 **Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: relics when you set sail, in every run. [decided; default: every run]
 - The farther from the core, the more relics, and the more metal it costs. [decided; tune: numbers]
