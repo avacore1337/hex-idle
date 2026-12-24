@@ -134,9 +134,10 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **To try:** about 80 wood and 55 stone, which pays for all four at once. It saves about a minute, so it changes nothing later.
 
 ### 33. What does a new building do? (2026-12-24)
-**The owner:** When unlocking a building, I have no idea what it will do, at least on the phone.
+**The owner:** When unlocking a building, I have no idea what it will do, at least on the phone. The tavern and the town hall are all a mystery.
 
 - **Now:** the shrine only says "Unlocks the lumber mill", on a computer too. On the map, you only see its price and what would change on that tile. For a booster without neighbours that is nothing.
+- **What it costs the game:** a tavern turns food into more of everything next to it, and the owner had food left over in both long runs (notes 27 and 30). Nothing told them.
 - **To do:** one sentence for each building, such as "Gives each lumberjack next to it +10% per level. Stands on plains." Shown at the shrine before you buy, and on the map where you build. The numbers come from the data, so that they are always right.
 
 ### 34. Faith can't be seen anywhere (2026-12-24)
