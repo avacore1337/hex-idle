@@ -31,17 +31,22 @@ fn output(command: &mut Command) -> Result<String> {
 pub fn snapshot() -> Result<String> {
     let folder = root().join("target");
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let index = folder.join("verify-index");
-    output(git(&["add", "--all"]).env("GIT_INDEX_FILE", &index))?;
-    output(git(&["write-tree"]).env("GIT_INDEX_FILE", &index))
+    // A name of its own, so that a run that was killed can't block the next one.
+    let index = folder.join(format!("verify-index-{}", std::process::id()));
+    let tree = output(git(&["add", "--all"]).env("GIT_INDEX_FILE", &index))
+        .and_then(|_| output(git(&["write-tree"]).env("GIT_INDEX_FILE", &index)));
+    let _ = fs::remove_file(&index);
+    tree
 }
 
 /// Call this after everything passed, with the snapshot from before.
 pub fn remember(before: &str) -> Result {
-    if snapshot()? == before {
+    let args = ["diff", "--name-only", "--no-renames", before, &snapshot()?];
+    let changed = output(&mut git(&args))?;
+    if changed.lines().all(is_docs) {
         fs::write(stamp(), before).map_err(|e| e.to_string())
     } else {
-        println!("files changed during the checks, so this doesn't count for a commit");
+        println!("files changed during the checks, so this doesn't count for a commit:\n{changed}");
         Ok(())
     }
 }
@@ -69,6 +74,15 @@ pub fn check() -> Result {
     if let Ok(tree) = fs::read_to_string(stamp())
         && let Ok(unchecked) = changed(&tree)
     {
+        // Splitting work into several commits is fine, forgetting a file isn't.
+        let mut left_out = unchecked.clone();
+        left_out.retain(|file| !is_docs(file) && !files.contains(file));
+        if !left_out.is_empty() {
+            eprintln!(
+                "note: passed the checks together with these, which aren't in this commit\n  {}",
+                left_out.join("\n  ")
+            );
+        }
         files.retain(|file| unchecked.contains(file));
     }
     if files.is_empty() {

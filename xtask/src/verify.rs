@@ -1,5 +1,6 @@
 //! Every check a ticket must pass.
 
+use std::fs::File;
 use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -10,7 +11,7 @@ type Step = (&'static str, fn() -> Result);
 
 /// Groups run at the same time, and the steps in a group one after another.
 /// Cargo locks its build folder, so steps that share one belong together.
-const GROUPS: [&[Step]; 5] = [
+const GROUPS: [&[Step]; 4] = [
     &[
         ("formatting", || cargo("fmt --all --check")),
         ("cost tables are up to date", tables::check),
@@ -32,24 +33,6 @@ const GROUPS: [&[Step]; 5] = [
             cargo("clippy --quiet --locked --package hex-wasm --features dev -- -D warnings")
         }),
         ("tests", || cargo("test --quiet --locked --workspace")),
-    ],
-    &[
-        ("web packages", || {
-            check_node()?;
-            // npm writes the second file at the end of an install.
-            let changed = |file| root().join(file).metadata().and_then(|m| m.modified()).ok();
-            if changed("web/package-lock.json") <= changed("web/node_modules/.package-lock.json") {
-                return Ok(());
-            }
-            wasm("target/wasm-web", "npm", "--prefix web ci")
-        }),
-        // Also builds the package that the type check needs.
-        ("dev UI in the browser", || {
-            wasm("target/wasm-web", "npm", "--prefix web test")
-        }),
-        ("web types", || {
-            wasm("target/wasm-web", "npm", "--prefix web run typecheck")
-        }),
     ],
     &[
         ("wasm build", || {
@@ -78,33 +61,70 @@ const GROUPS: [&[Step]; 5] = [
     })],
 ];
 
+/// These come after all others. Next to a compiler, pages load so slowly that
+/// the browser tests time out.
+const WEB: &[Step] = &[
+    ("web packages", || {
+        check_node()?;
+        // npm writes the second file at the end of an install.
+        let changed = |file| root().join(file).metadata().and_then(|m| m.modified()).ok();
+        if changed("web/package-lock.json") <= changed("web/node_modules/.package-lock.json") {
+            return Ok(());
+        }
+        wasm("target/wasm-web", "npm", "--prefix web ci")
+    }),
+    // Also builds the package that the type check needs.
+    ("dev UI in the browser", || {
+        wasm("target/wasm-web", "npm", "--prefix web test")
+    }),
+    ("web types", || {
+        wasm("target/wasm-web", "npm", "--prefix web run typecheck")
+    }),
+];
+
 pub fn run() -> Result {
+    let _turn = wait_for_turn()?;
     let start = Instant::now();
     let before = verified::snapshot()?;
     // Run everything, so that one failure doesn't hide another.
-    let results: Vec<(&str, Duration, Result)> = thread::scope(|scope| {
+    let mut results: Vec<(&str, Duration, Result)> = thread::scope(|scope| {
         let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
         groups
             .into_iter()
             .flat_map(|group| -> Vec<_> { group.join().expect("a step panicked") })
             .collect()
     });
+    results.extend(WEB.iter().map(time));
 
-    for (name, _, result) in &results {
-        if let Err(error) = result {
-            eprintln!("== {name}\n{error}\n");
-        }
-    }
     for (name, time, result) in &results {
         let status = if result.is_ok() { "ok    " } else { "FAILED" };
         println!("{status} {:5.1}s  {name}", time.as_secs_f32());
     }
     println!("total  {:5.1}s", start.elapsed().as_secs_f32());
+    for (name, _, result) in &results {
+        if let Err(error) = result {
+            eprintln!("\n== {name}\n{error}");
+        }
+    }
     if results.iter().all(|(_, _, result)| result.is_ok()) {
         verified::remember(&before)
     } else {
         Err("verify failed".to_owned())
     }
+}
+
+/// All copies of the repo share one lock. Two runs at once make the computer so
+/// busy that the browser tests time out. It is free again when the file closes.
+fn wait_for_turn() -> Result<File> {
+    let folder = output(Command::new("git").args(["rev-parse", "--git-common-dir"]))?;
+    let path = root().join(folder.trim()).join("verify.lock");
+    let failed = |e| format!("can't lock {}: {e}", path.display());
+    let file = File::create(&path).map_err(failed)?;
+    if file.try_lock().is_err() {
+        println!("waiting for the checks in another folder");
+        file.lock().map_err(failed)?;
+    }
+    Ok(file)
 }
 
 fn time((name, step): &Step) -> (&'static str, Duration, Result) {

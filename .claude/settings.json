@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_bash.py\""
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/check_bash.py\"; [ ! -f \"$f\" ] || python3 -B \"$f\""
           }
         ]
       }

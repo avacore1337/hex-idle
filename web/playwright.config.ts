@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
-const port = 5199
+// Each copy of the repo has its own port, so that two can be tested at once.
+const folder = [...import.meta.dirname].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 800, 0)
+const port = 5200 + folder
 
 export default defineConfig({
   testDir: "./tests",
