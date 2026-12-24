@@ -34,10 +34,10 @@ An upgrade that needs the bridge. With a harbour you can claim any bank of the r
 - **Checks:** ferries need a harbour, and never reach farther than the castle does. `hex-sim -- upgrades` shows what they save compared to a bridge.
 
 ### 11. Life on the map
-*Built, waiting for the owner's look.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
+*Built. The owner likes all three, and only the ship's turns were changed after that.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
 - **a. Turning windmill sails.** Once around in 16 seconds. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it got skewed when the flat picture turned. Now only the sails turn, below a hub that stands still.
-- **b. Looks by level for the castle,** one for each of the five.
-- **c. A ship** that sails out from the harbour over water you have seen, turns around and comes back. It stays home for 25 to 65 seconds. Clicks go through it, the camera doesn't follow it, and bridges are in its way.
+- **b. Looks by level for the castle,** one for each of the five. If the castle gets more levels later, spread the looks out over them.
+- **c. A ship** that sails out from the harbour over water you have seen, and comes back. At the far end it fades out and in again facing home, because the owner didn't like it turning on the spot (2026-12-24). Later perhaps a real animation. It stays home for 25 to 65 seconds. Clicks go through it, the camera doesn't follow it, and bridges are in its way.
 - **Dev menu:** "Send the ship out". The castle's level could be set already.
 
 ### 12. A river and coast with real banks
