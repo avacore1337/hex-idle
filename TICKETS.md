@@ -6,7 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Then, in this order:** close E2, 9, 10, E3. Before the release also 13. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
+**Then, in this order:** close E2, 9, 10, E3. Ticket 13 is being built now, separately from this. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
 ## How to balance
 
@@ -56,17 +56,20 @@ Most of it exists: the map in Pixi, the panels, the tutorial and the tests in th
 The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile is fun.
 
 ### 13. A broken save never costs the player their progress
-Before release, not now. **The owner (2026-12-24):** keep track of the relics, gold and resources spent and saved. If a save can't be loaded, give those back. They are 90% of a player's progress: they buy their upgrades again, and then get the run back to where it was. Today such a game is replaced by a new one as soon as you play.
+*Being built, on the branch `save-rescue`.* **The owner (2026-12-24):** keep track of the relics, gold and resources spent and saved. If a save can't be loaded, give those back. They are 90% of a player's progress: they buy their upgrades again, and then get the run back to where it was. Today such a game is replaced by a new one as soon as you play.
 
-Claude's ideas for it:
-- **A small lifeline next to the save:** relics and gold earned in total, runs, maps reached, the seed, and what the current run has produced. Its format is so simple that it never has to change. It counts what was earned and doesn't add up prices, because prices change between versions.
-- **Three steps when loading.** First the whole save. If that fails, keep the shrine and start a new run, because the run is what changes most. If that fails too, give back all relics and gold to spend again.
-- **The run:** the new one starts with a share of what the old one had produced, so that it is soon back. To decide: how much, and that it can't be used to earn relics again and again.
-- **Never overwrite a save that didn't load.** Keep it and offer it as text, so that a later version can still read it. Also keep the one from the last time the player set sail.
-- **Say it kindly:** what was saved, and what to do now.
-- **The same for big changes on purpose,** such as a new shrine. Then everybody gets their relics back to spend again.
-- **Checks:** each part of a save is broken on purpose, and the relics always come back. A save from every released version is kept and tried by `verify`.
-- **Dev menu:** a button that breaks the save.
+What to build [default, apart from the owner's words above]:
+- **A small lifeline, stored next to the save under its own key:** relics and gold earned in total, how often they set sail, best castle level, maps reached, the seed, and what the current run has produced. Its format is so simple that it never has to change. It counts what was earned and doesn't add up prices, because prices change between versions. Games from before this have none: work it out once, from the relics they have and what their upgrades cost.
+- **Three steps when loading.** First the whole save. If that fails, keep the shrine and start a new run, because the run is what changes most. If that fails too, or an upgrade no longer exists, give back all relics and gold to spend again. The same goes for a pasted save. `core` decides all of this, not `web/`.
+- **The run:** the new one has the same map and seed, and starts with everything the old one had produced, also above what the store holds, so that it can be built up again at once. It gets no relics for the lost run. This can't be used to earn relics again and again: a run only gives relics by setting sail, and that ends it. If the rescued run breaks too, count what it was given once, not twice.
+- **Replays still work:** what a run was given belongs to its start. The golden replays must not change. If one does, stop and find out why.
+- **Never overwrite a save that didn't load.** Keep it and offer it as text, so that a later version can still read it. Also keep the one from the last time the player set sail. Neither may fill up the browser's storage: one of each is enough.
+- **Say it kindly:** a card that says what was saved and what to do now, and stays until it is read. It fits on a phone.
+- **The same for big changes on purpose,** such as a new shrine: raising one number in `data/` gives everybody their relics back to spend again.
+- **Games of today keep loading** as they are, with nothing lost.
+- **Checks:** each part of a save is broken on purpose, and the relics always come back. A save of today's format is kept as the first example, and `verify` tries all examples. A test in the browser breaks the save, reloads, and sees the card and the relics.
+- **Dev menu:** buttons that break the run, the whole save, and only the lifeline.
+- **Not in this ticket:** saves in the cloud, and reading old formats in full.
 
 ### E4. Evaluate unattended work
 After ten supervised tickets. See `DECISIONS.md`.
