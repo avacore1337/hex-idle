@@ -41,7 +41,7 @@ test("the ship sails out over open water and comes back", async ({ page }) => {
       const course = findCourse(river(building), () => 0.99)
       if (!course) return null
       const voyage = new Voyage(course, 0.8)
-      const poses: { x: number; y: number; heading: number }[] = []
+      const poses: { x: number; y: number; heading: number; alpha: number }[] = []
       for (let pose = voyage.step(0.1); pose && poses.length < 6000; pose = voyage.step(0.1)) poses.push(pose)
       const [first, last] = [poses[0], poses.at(-1)]
       const turns = poses.slice(1).map(({ heading }, i) => {
@@ -52,7 +52,8 @@ test("the ship sails out over open water and comes back", async ({ page }) => {
         way: course.map(({ id }) => id),
         seconds: poses.length / 10,
         apart: first && last ? Math.hypot(first.x - last.x, first.y - last.y) : null,
-        sharpest: Math.max(...turns),
+        sharpest: Math.max(...turns.filter((_, i) => (poses[i + 1]?.alpha ?? 0) > 0.1)),
+        around: turns.filter((turn) => turn > 170).length,
       }
     })
   })
@@ -63,7 +64,8 @@ test("the ship sails out over open water and comes back", async ({ page }) => {
     expect(trip?.apart).toBeLessThan(2)
     expect(trip?.seconds).toBeGreaterThan(20)
     expect(trip?.seconds).toBeLessThan(120)
-    // Without a jerk.
+    // Without a jerk, because it turns around once while nobody can see it.
     expect(trip?.sharpest).toBeLessThan(10)
+    expect(trip?.around).toBe(1)
   }
 })

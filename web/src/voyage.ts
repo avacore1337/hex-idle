@@ -8,8 +8,9 @@ type Place = Pick<MapTile, "id" | "x" | "y" | "terrain" | "building">
 const FAR = 9
 /** Map units per second. A tile is about 70 wide. */
 const SPEED = 13
-/** Seconds to turn around, and to show up or go away. */
-const TURN = 7
+/** Seconds to turn around, and to show up or go away. Turning step by step on the
+ * spot looks bad, so the ship fades out and comes back looking the other way. */
+const TURN = 3
 const FADE = 2
 
 const SIDES = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const
@@ -118,12 +119,11 @@ export class Voyage {
     const [from = 0, to = 0] = [this.away[i - 1], this.away[i]]
     const part = to > from ? (this.sailed - from) / (to - from) : 0
     const mix = (p: number, q: number) => p + (q - p) * part
-    const ease = this.turned * this.turned * (3 - 2 * this.turned)
     return {
       x: mix(a.x, b.x),
       y: mix(a.y, b.y),
-      heading: this.direction(i, part) + 180 * ease,
-      alpha: Math.min(1, this.age / FADE, 1 - this.home / FADE),
+      heading: this.direction(i, part) + (this.turned < 0.5 ? 0 : 180),
+      alpha: Math.min(1, this.age / FADE, 1 - this.home / FADE, Math.abs(1 - 2 * this.turned)),
       tile: b.tile,
     }
   }

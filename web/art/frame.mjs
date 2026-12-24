@@ -11,7 +11,7 @@ export const PIXELS = 128
 export const SHIP = { left: -0.74, right: 0.74, top: 0.93, bottom: -0.55 }
 /** The ship looks this many ways, evenly around the compass. Number 0 sails to
  * the right, and the next ones turn towards the viewer. */
-export const HEADINGS = 24
+export const HEADINGS = 48
 
 /** The windmill's sails, seen from straight ahead. On the map they are pressed
  * flat, turn around their middle, and go where the hub is. */
