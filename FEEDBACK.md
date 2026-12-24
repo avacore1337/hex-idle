@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (31) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (35) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -119,6 +119,31 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **One warehouse again (note 28),** at level 9.
 - **Castle level 5 was never bought,** though it was affordable near 5h. It costs 120,000 stone, which is stone for churches, and gives 1 relic and a little income.
 - **To think about:** something besides churches that gives relics after castle level 4, and that costs wood and food. That uses what is left over, and gives a long run more than one goal.
+
+### 31. Old foundations is worse than a second level of Supplies (2026-12-24)
+**The owner:** It is just worse.
+
+- **Now:** Old foundations costs 5 relics and starts the run with castle level 2, which is worth 1,000 wood and 700 stone. The second level of Supplies gives exactly that for 2 relics, to spend on anything.
+- **To try:** start with castle level 3, without the relic that level gives. It is worth 10,000 wood, 8,000 stone, 2,000 metal and 1,500 food more, and supplies can't give metal. It must stay better than Full holds, which gives 10,000 wood and 8,000 stone for 6.
+- It leads to Full holds, Master builders and the Sea chart, so it must be worth buying by itself.
+
+### 32. A little more to start with (2026-12-24)
+**The owner:** You should probably always start with a small amount of resources, to give the player more to do in the first minute.
+
+- **Now:** 30 wood and 15 stone. In the second run, that was a lumberjack after 3 seconds, a quarry after 14, a warehouse after 36 and the first claim after 58.
+- **To try:** about 80 wood and 55 stone, which pays for all four at once. It saves about a minute, so it changes nothing later.
+
+### 33. What does a new building do? (2026-12-24)
+**The owner:** When unlocking a building, I have no idea what it will do, at least on the phone.
+
+- **Now:** the shrine only says "Unlocks the lumber mill", on a computer too. On the map, you only see its price and what would change on that tile. For a booster without neighbours that is nothing.
+- **To do:** one sentence for each building, such as "Gives each lumberjack next to it +10% per level. Stands on plains." Shown at the shrine before you buy, and on the map where you build. The numbers come from the data, so that they are always right.
+
+### 34. Faith can't be seen anywhere (2026-12-24)
+**The owner:** It is a kind of resource, so I want to see at least x/y.
+
+- **Now:** it is hidden in the box that opens when you tap the number of relics.
+- **To do:** a line with the other resources once you have a church: faith towards the next relic, such as 8.8 / 152, with the time until then in its box.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
