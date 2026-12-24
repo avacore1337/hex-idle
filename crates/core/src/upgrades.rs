@@ -46,9 +46,10 @@ pub struct Upgrade {
     pub gold: Vec<Amount>,
     /// What each level adds.
     pub effect: Effect,
-    /// The core must have had this level in some run. 0 if it doesn't matter.
+    /// The player must have spent this many relics at the shrine before. If so,
+    /// it is never hidden, because it is something to work towards.
     #[serde(default)]
-    pub core_level: u16,
+    pub spend_first: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -282,14 +283,21 @@ pub struct UpgradeView {
     pub max_level: usize,
     /// In relics. `None` at the highest level.
     pub cost: Option<u32>,
-    /// Whether there are enough relics for the next level.
     /// Needed on top of `cost`.
     pub gold: Amount,
+    /// Whether there are enough relics for the next level.
     pub affordable: bool,
-    /// The core level that some run must reach first. `None` once it has.
-    pub needs_core_level: Option<u16>,
+    /// What must be spent on others first. `None` once it has been.
+    pub spend_first: Option<Spending>,
     /// Why it can't be bought now.
     pub problem: Option<Reason>,
+}
+
+/// In relics.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Spending {
+    pub spent: u32,
+    pub needed: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -306,7 +314,8 @@ impl Game {
         let view = |id: &String, upgrade: &Upgrade| {
             let missing = |id: &&String| self.upgrade_level(id) == 0;
             let needs: Vec<&String> = upgrade.requires.iter().filter(missing).collect();
-            if !needs.is_empty() && needs.len() == upgrade.requires.len() {
+            let hidden = !needs.is_empty() && needs.len() == upgrade.requires.len();
+            if hidden && upgrade.spend_first == 0 {
                 return None;
             }
             let level = self.upgrade_level(id);
@@ -340,7 +349,7 @@ impl Game {
                 cost,
                 gold,
                 affordable: cost.is_some_and(|cost| cost <= wallet.relics) && gold <= wallet.gold,
-                needs_core_level: self.missing_core_level(upgrade),
+                spend_first: self.left_to_spend(upgrade),
                 problem: self.check(&action).err(),
             })
         };
@@ -433,6 +442,25 @@ impl Game {
     }
 }
 
+/// How many relics can be spent without anything that needs `spend_first`.
+fn most_to_spend(upgrades: &Upgrades) -> u32 {
+    let mut open: BTreeSet<&String> = BTreeSet::new();
+    loop {
+        let before = open.len();
+        for (id, upgrade) in upgrades {
+            let reached = upgrade.requires.iter().all(|id| open.contains(id));
+            if upgrade.spend_first == 0 && reached {
+                open.insert(id);
+            }
+        }
+        if open.len() == before {
+            break;
+        }
+    }
+    let costs = open.iter().flat_map(|id| &upgrades[*id].costs);
+    costs.fold(0, |sum, cost| sum.saturating_add(*cost))
+}
+
 pub(crate) fn validate(
     upgrades: &Upgrades,
     buildings: &Buildings,
@@ -455,9 +483,6 @@ pub(crate) fn validate(
         }
         if !upgrade.gold.is_empty() && upgrade.gold.len() != upgrade.costs.len() {
             return err("gold", "needs a price for each level, like `costs`".into());
-        }
-        if usize::from(upgrade.core_level) > economy.core_levels.len() {
-            return err("core_level", "is above the highest level".into());
         }
         let mut before: Vec<&String> = upgrade.requires.iter().collect();
         let mut next = 0;
@@ -525,6 +550,13 @@ pub(crate) fn validate(
             }
         };
         return err("effect", problem.into());
+    }
+
+    let most = most_to_spend(upgrades);
+    if let Some((id, _)) = upgrades.iter().find(|(_, u)| u.spend_first > most) {
+        let field = format!("{id}.spend_first");
+        let problem = "is more than all others cost";
+        return Err(DataError::new(DataFiles::UPGRADES, field, problem));
     }
 
     let needs_chart = |id: &String| {

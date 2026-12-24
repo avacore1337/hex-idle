@@ -549,6 +549,11 @@ p {
   filter: brightness(0.92) saturate(0.95);
 }
 
+/* The way to the next island, for everybody to see from the start. */
+.node.goal {
+  --size: calc(var(--step) * 1.05);
+}
+
 /* The shrine itself, on an island that grows. */
 .node.middle {
   width: calc(var(--step) * 2.9);

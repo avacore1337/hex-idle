@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use hex_core::{Action, Amount, Building, Preset};
+use hex_core::{Action, Amount, Building, PerResource, Preset};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -25,10 +25,14 @@ struct Choices {
     trades: BTreeMap<String, TradeChoice>,
     /// By building id, what a level eats per second.
     eats: BTreeMap<String, Amount>,
-    /// By building id, what a level adds to all income for each type of
-    /// building next to it, in percent.
+    /// By building id, what the first level makes per second.
+    makes: BTreeMap<String, PerResource<Amount>>,
+    /// By building id, where it can stand without other upgrades.
+    stands_on: BTreeMap<String, Vec<String>>,
     /// The castle level that a building needs.
     core_levels: BTreeMap<String, u16>,
+    /// By building id, what a level adds to all income for each type of
+    /// building next to it, in percent.
     town_halls: BTreeMap<String, u16>,
     /// By building id.
     watchtowers: BTreeMap<String, TowerChoice>,
@@ -89,6 +93,8 @@ impl WasmGame {
         let buildings = data.buildings.clone();
         let choices = Choices {
             eats: each(&buildings, |b| b.eats_per_second),
+            makes: each(&buildings, |b| b.produces_per_second.clone()),
+            stands_on: each(&buildings, |b| Some(b.terrain.clone())),
             core_levels: each(&buildings, |b| (b.core_level > 0).then_some(b.core_level)),
             town_halls: each(&buildings, |b| Some(b.town_hall.as_ref()?.percent)),
             bridges: each(&buildings, |b| b.bridge.then_some(()))

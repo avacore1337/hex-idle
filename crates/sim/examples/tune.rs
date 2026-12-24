@@ -118,7 +118,7 @@ fn main() {
             let owned = |id: &str| levels.iter().position(|(other, _)| *other == id);
             let level = owned(id).map_or(0, |at| levels[at].1);
             let open = info.requires.iter().all(|id| owned(id).is_some());
-            if !open || info.core_level > 0 || info.gold_cost(level).micros() > 0 {
+            if !open || info.spend_first > 0 || info.gold_cost(level).micros() > 0 {
                 continue;
             }
             if info.costs.get(usize::from(level)).is_some_and(|c| *c <= 6) {

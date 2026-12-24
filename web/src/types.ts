@@ -36,7 +36,7 @@ export type Reason =
   | { type: "not_enough_gold"; missing: string }
   | { type: "too_far"; core_level: number }
   | { type: "core_too_low"; core_level: number }
-  | { type: "too_few_relics"; needed: number }
+  | { type: "too_few_relics" | "too_few_spent"; needed: number }
   | {
       type:
         | "hidden"
@@ -174,6 +174,10 @@ export interface Choices {
   trades: Record<string, { percent: number; returns: number }>
   /** What a level eats per second, by building. */
   eats: Record<string, string>
+  /** What the first level makes per second, by building. */
+  makes: Record<string, Cost>
+  /** The terrain where a building can stand without other upgrades. */
+  stands_on: Record<string, string[]>
   /** What a level adds to all income for each type of building next to it, in percent. */
   town_halls: Record<string, number>
   /** The castle level that a building needs. */
@@ -246,8 +250,8 @@ export interface Upgrade {
   needs: string[]
   /** Where those are that grow from it, also the hidden ones. */
   leads_to: string[]
-  /** The core level that some run must reach first. */
-  needs_core_level: number | null
+  /** The relics that must be spent on others first, until they are. */
+  spend_first: { spent: number; needed: number } | null
   /** What each level adds. */
   effect: Effect
   /** What the levels you have add up to, and with one more. */

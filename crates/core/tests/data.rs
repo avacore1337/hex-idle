@@ -507,6 +507,12 @@ fn rejects_upgrades_that_make_no_sense() {
             "cheaper_churches.effect",
             "free",
         ),
+        (
+            "costs = [5]",
+            "costs = [5]\nspend_first = 9999",
+            "tree_planting.spend_first",
+            "more than all others cost",
+        ),
         // Three levels of this pay for ruins.
         (
             "timber = \"40\", stone = \"20\"",

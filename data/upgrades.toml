@@ -14,7 +14,8 @@
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
 #
-# `core_level` is what the core must have reached in some run.
+# `spend_first` is how many relics must have been spent on others before. An
+# upgrade with it is never hidden.
 #
 # Effects: unlock, terrain, map, discount, boost, income, storage, core_storage,
 # starting_stock, free_claims, claim_discount, sight, core_start, core_discount,
@@ -691,15 +692,6 @@ requires = "core_start"
 costs = [10, 16, 25]
 effect = { core_discount = 15 }
 
-[sea_chart]
-name = "Sea chart"
-section = "land"
-at = "-10,5"
-requires = ["core_start", "big_supplies"]
-costs = [40]
-core_level = 5
-effect = { map = "coast" }
-
 # Faith
 
 [cheaper_churches]
@@ -766,13 +758,25 @@ requires = "cathedrals"
 costs = [80, 120]
 effect = { faith = 200 }
 
+# The way to the second map. It stands next to the middle and is always visible,
+# so that nobody misses it.
+
+[sea_chart]
+name = "Sea chart"
+section = "voyage"
+at = "-2,1"
+requires = "blessing"
+costs = [20]
+spend_first = 40
+effect = { map = "coast" }
+
 # The second wave: beyond the Sea chart, for relics and gold from the coast.
 # These are starting points, not balanced yet.
 
 [gold_pans]
 name = "Gold pans"
 section = "sea"
-at = "-13,7"
+at = "-7,1"
 requires = "sea_chart"
 costs = [5, 8, 12, 18, 25]
 gold = ["200", "1000", "4000", "15000", "50000"]
@@ -781,7 +785,7 @@ effect = { income = { gold = 25 } }
 [fishing_docks]
 name = "Fishing docks"
 section = "sea"
-at = "-12,7"
+at = "-7,0"
 requires = "gold_pans"
 costs = [10]
 gold = ["300"]
@@ -790,7 +794,7 @@ effect = { unlock = "fishing_docks" }
 [cheap_gold_mines]
 name = "Deep shafts"
 section = "sea"
-at = "-13,8"
+at = "-8,2"
 requires = "gold_pans"
 costs = [10, 16, 25]
 gold = ["500", "2000", "8000"]
@@ -799,7 +803,7 @@ effect = { discount = { building = "gold_mine", percent = 20 } }
 [royal_charter]
 name = "Royal charter"
 section = "sea"
-at = "-14,7"
+at = "-8,1"
 requires = "gold_pans"
 costs = [20, 30, 45, 70, 100]
 gold = ["1000", "4000", "15000", "50000", "150000"]
@@ -808,7 +812,7 @@ effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 
 [prospectors]
 name = "Prospectors"
 section = "sea"
-at = "-14,8"
+at = "-9,2"
 requires = ["royal_charter", "cheap_gold_mines"]
 costs = [40]
 gold = ["5000"]
@@ -817,7 +821,7 @@ effect = { terrain = { building = "gold_mine", terrain = "rich_mountain" } }
 [treasure_chambers]
 name = "Treasure chambers"
 section = "sea"
-at = "-13,6"
+at = "-8,0"
 requires = "gold_pans"
 costs = [25, 40, 60]
 gold = ["2000", "10000", "40000"]

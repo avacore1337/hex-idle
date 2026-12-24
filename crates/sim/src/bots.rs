@@ -586,36 +586,19 @@ impl Bot<'_> {
                     || rate < SLOWING * self.best_rate && !self.core_is_near()
             }
         };
-        wants && !self.aims_higher(relics) && self.ruins().is_none()
+        wants && self.ruins().is_none()
     }
 
-    /// Whether the relics of this run are enough to buy the goal.
+    /// Whether the relics of this run are enough to buy the goal, with what
+    /// must be spent before it.
     fn gets(&self, goal: &str, relics: u32) -> bool {
         let view = self.game.view();
         let shrine = self.game.shrine();
         shrine.upgrades.get(goal).is_some_and(|upgrade| {
-            let wanted = upgrade.needs_core_level.unwrap_or(0);
+            let first = upgrade.spend_first.map_or(0, |s| s.needed - s.spent);
             let cost = upgrade.cost.unwrap_or(u32::MAX);
-            upgrade.needs.is_empty()
-                && view.core.level >= wanted
-                && view.relics.owned + relics >= cost
+            view.relics.owned + relics >= cost.saturating_add(first)
         })
-    }
-
-    /// Whether only the level of the core is still in the way of the goal. Then
-    /// this run goes on until it gets there.
-    fn aims_higher(&self, relics: u32) -> bool {
-        let (Sailing::Towards(goal) | Sailing::Onwards { goal, .. }) = self.plan.sailing else {
-            return false;
-        };
-        let shrine = self.game.shrine();
-        let Some(upgrade) = shrine.upgrades.get(goal) else {
-            return false;
-        };
-        let view = self.game.view();
-        let has_most = upgrade.cost.unwrap_or(0) <= 2 * (view.relics.owned + relics);
-        let wanted = upgrade.needs_core_level.unwrap_or(0);
-        upgrade.needs.is_empty() && has_most && view.core.level < wanted
     }
 
     /// Whether the next core level fits in the store, is worth the wait, and
@@ -691,13 +674,13 @@ impl Bot<'_> {
         self.sample();
     }
 
-    /// What leads to the goal, once the core allows it. Otherwise the cheapest
-    /// one, or any if the player is careless.
+    /// The goal, once enough was spent on others. Otherwise the cheapest one, or
+    /// any if the player is careless.
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
         if let Sailing::Towards(goal) | Sailing::Onwards { goal, .. } = self.plan.sailing
             && let Some(upgrade) = shrine.upgrades.get(goal)
-            && upgrade.needs_core_level.is_none()
+            && upgrade.spend_first.is_none()
             && upgrade.level == 0
         {
             // First what it still requires, then the goal itself. Nothing else
@@ -823,19 +806,8 @@ impl Bot<'_> {
             return Some(prize.action.clone());
         }
 
-        let aims_higher = self.aims_higher(worth(&view));
-        let core = Action::Upgrade { tile: Hex::CENTRE };
-        if aims_higher && let Some(preview) = self.game.preview(&core) {
-            let fits = fill(&preview.cost, &view.cap) <= self.taste.reach;
-            let seconds = longest(&preview.cost, &view.income_per_second);
-            // An hour is worth it for a new map.
-            if fits && seconds <= patience.max(3600.0) {
-                return Some(core);
-            }
-        }
-
         // A prize that doesn't fit in the store is a reason for more room.
-        let storage = if prizes.is_empty() && !aims_higher {
+        let storage = if prizes.is_empty() {
             storage
         } else {
             storage * self.taste.room_for_prizes

@@ -8,6 +8,7 @@ const place = reactive({ x: 0, y: 0, zoom: 0 })
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from "vue"
 import { FRAME } from "../art/frame.mjs"
+import { introduction } from "./buildings"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
 import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
@@ -24,12 +25,14 @@ const SECTIONS: Record<string, string> = {
   land: "#d6c43c",
   faith: "#a06fd8",
   sea: "#3fb5b0",
+  // Only the Sea chart, between the middle and what lies beyond the sea.
+  voyage: "#3fb5b0",
 }
 const MIDDLE = "#ffc46b"
 
-function status({ cost, affordable, needs, needs_core_level }: Upgrade): string {
+function status({ cost, affordable, needs, spend_first }: Upgrade): string {
   if (cost === null) return "complete"
-  if (needs.length > 0 || needs_core_level !== null) return "blocked"
+  if (needs.length > 0 || spend_first) return "blocked"
   return affordable ? "affordable" : "expensive"
 }
 
@@ -72,6 +75,7 @@ const nodes = computed(() => {
       status: status(upgrade),
       canBuy: canBuy(upgrade),
       isMiddle: upgrade.at === "0,0",
+      isGoal: upgrade.section === "voyage",
       icon: upgrade.at === "0,0" ? shrinePicture(ownedCount.value) : upgradeIcon(id),
     }
   })
@@ -318,7 +322,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           v-for="node in nodes"
           :key="node.id"
           class="node"
-          :class="[node.status, { owned: node.level > 0, middle: node.isMiddle, wanted: isWanted('buy_upgrade', node.id) }]"
+          :class="[node.status, { owned: node.level > 0, middle: node.isMiddle, goal: node.isGoal, wanted: isWanted('buy_upgrade', node.id) }]"
           :style="{ '--x': node.x, '--y': node.y, '--arm': node.colour }"
           :data-upgrade="node.id"
           :aria-label="node.name"
@@ -331,7 +335,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           @click="onClick(node.id, node.canBuy)"
         >
           <span><img v-if="node.icon" :key="node.icon" :src="node.icon" alt="" /></span>
-          <small v-if="!node.isMiddle || node.level === 0">{{ node.level }}/{{ node.max_level }}</small>
+          <small v-if="node.spend_first">{{ node.spend_first.spent }}/{{ node.spend_first.needed }}</small>
+          <small v-else-if="!node.isMiddle || node.level === 0">{{ node.level }}/{{ node.max_level }}</small>
         </button>
         <div
           v-if="shown"
@@ -349,9 +354,17 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           </template>
           <template v-else>
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
+            <template v-if="shown.effect.unlock">
+              <p v-for="line in introduction(shown.effect.unlock)" :key="line">{{ line }}</p>
+            </template>
           </template>
-          <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
-          <p v-if="shown.needs_core_level !== null">Reach castle level {{ shown.needs_core_level }} first.</p>
+          <p v-if="shown.spend_first">
+            Spend {{ shown.spend_first.needed }} relics on other upgrades first.
+            So far: {{ shown.spend_first.spent }}
+          </p>
+          <template v-else>
+            <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
+          </template>
           <p v-if="shown.hints.length > 0">Opens up more</p>
           <strong>
             {{ shown.cost === null ? "Complete" : relics(shown.cost) }}

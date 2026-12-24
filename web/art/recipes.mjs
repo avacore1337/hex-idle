@@ -248,6 +248,7 @@ export const sprites = {
 
   // For the panels, not the map.
   "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
+  "icon-faith": [["building_church_blue", { scale: 1.5, at: [0, 0.1] }]],
   "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
 
   // The middle of the shrine, which grows with what you own there.
@@ -326,7 +327,7 @@ export const sprites = {
   "upgrade-cheap_claims": [["tools/drafting_compass", { at: [0, 0], y: 0.4, scale: 2.2, lean: 55 }]],
   "upgrade-core_start": [["building_castle_blue", { scale: 0.62 }]],
   "upgrade-big_supplies": [["ship", { scale: 0.75 }]],
-  "upgrade-sea_chart": [["tools/map_rolled", { at: [-0.1, 0], y: 0.2, scale: 1.2 }], ["tools/compass_base", { at: [0.4, 0.5], y: 0.2, scale: 1.2, lean: 30 }]],
+  "upgrade-sea_chart": [["hex_water"], ["hills_A", { scale: 0.5, at: [0.4, -0.45] }], ["tree_single_A", { at: [0.4, -0.35], y: 0.1, scale: 1.4 }], ["ship", { scale: 0.6, at: [-0.2, 0.25], turn: 30 }]],
   "upgrade-hill_mill": [["hills_A", { scale: 0.8 }], ["tools/saw", { at: [0.1, 0.5], y: 0.3, scale: 1.1, lean: 50 }]],
   "upgrade-forest_quarry": [["trees_A_medium", { scale: 0.75, at: [-0.2, -0.2] }], ["rock_single_E", { scale: 2.6, at: [0.35, 0.5] }]],
   "upgrade-mountain_smelter": [["mountain_C", { scale: 0.8, at: [0, -0.2] }], ["tools/anvil", { at: [0.3, 0.6], scale: 0.8 }]],

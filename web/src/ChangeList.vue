@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
+import { whatItDoes } from "./buildings"
 import { amount, choices, preview, resources, shrine, view } from "./game"
 import type { Action } from "./types"
 
@@ -38,45 +39,13 @@ const changes = computed(() => {
   return changed
 })
 
-/** What a building does for its neighbours, even if it has none yet. */
-const boost = computed(() => {
-  const { action } = props
-  const found = action.type === "build" && choices.boosts[action.building]
-  if (!found) return ""
-  // Gold isn't mentioned before you can go there.
-  const secret = resources.value.includes("gold")
-    ? []
-    : Object.values(shrine.value.fits).flat().filter((fit) => fit.makes_gold)
-  const known = found.buildings.filter((id) => !secret.some((fit) => fit.building === id))
-  const names = known.map((id) => (choices.buildings[id] ?? id).toLowerCase())
-  const target = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]
-  const more = shrine.value.bonuses.boost[action.building] ?? 0
-  return `+${found.percent + more}% per level for each neighbouring ${target}`
-})
-
-/** What a market does, which only shows once something is above its cap. */
-const trade = computed(() => {
-  const { action } = props
-  const found = action.type === "build" && choices.trades[action.building]
-  if (!found) return ""
-  const returns = found.returns + shrine.value.bonuses.trade
-  return `Each level sells ${found.percent}% of the income of what is above its cap, and gets ${returns}% as much of what is below its cap`
-})
-/** What the special buildings do, in words. */
-const special = computed(() => {
+/** What it does in words, also if there is nothing to change here yet. */
+const words = computed(() => {
   const { action } = props
   if (action.type === "upgrade" && action.tile === "0,0") {
     return view.value.core.opens.map((id) => `Allows the ${(choices.buildings[id] ?? id).toLowerCase()}`)
   }
-  if (action.type !== "build") return []
-  const id = action.building
-  const [hall, tower, eats] = [choices.town_halls[id], choices.watchtowers[id], choices.eats[id]]
-  return [
-    choices.bridges.includes(id) && "Lets you claim the land next to it, also on the other side",
-    hall && `+${hall}% to all income per level, for each different type of building next to it`,
-    tower && `Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the castle`,
-    eats && `Eats ${Number(eats)} food/s per level, and does nothing without it`,
-  ].filter((line) => line)
+  return action.type === "build" ? whatItDoes(action.building) : []
 })
 </script>
 
@@ -86,8 +55,6 @@ const special = computed(() => {
       <span>{{ line.label }}</span>
       <span :class="line.better ? 'better' : 'worse'">{{ line.from }} → {{ line.to }}</span>
     </div>
-    <div v-if="boost">{{ boost }}</div>
-    <div v-if="trade">{{ trade }}</div>
-    <div v-for="line in special" :key="`${line}`">{{ line }}</div>
+    <div v-for="line in words" :key="line">{{ line }}</div>
   </div>
 </template>

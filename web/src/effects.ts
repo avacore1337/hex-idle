@@ -8,7 +8,7 @@ const building = (id: string) => choices.buildings[id] ?? id
 export function effectLines(effect: Effect): string[] {
   const lines: string[] = []
   if (effect.unlock) lines.push(`Unlocks the ${building(effect.unlock).toLowerCase()}`)
-  if (effect.map) lines.push("Leads to a new map")
+  if (effect.map) lines.push("Leads to a new island")
   if (effect.terrain) {
     const terrain = choices.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
     lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)

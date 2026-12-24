@@ -36,8 +36,8 @@ pub use rescue::{MissingMap, Opened, Rescued, Saved};
 pub use save::{LoadError, Replay, Step};
 pub use tutorial::{BuildGoal, Goal, StepView, Tutorial, TutorialStep, TutorialView};
 pub use upgrades::{
-    Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Upgrade, UpgradePlace, UpgradeView,
-    Upgrades,
+    Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Spending, Upgrade, UpgradePlace,
+    UpgradeView, Upgrades,
 };
 
 /// Simulation steps per second of game time.

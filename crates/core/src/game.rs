@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
 use crate::tutorial::Progress;
 use crate::{
-    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Map, PerResource, Ruins, RuinsPrize, Step,
-    generate,
+    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Map, PerResource, Ruins, RuinsPrize,
+    Spending, Step, generate,
 };
 
 #[derive(Clone, Debug)]
@@ -258,10 +258,13 @@ pub enum Reason {
     Locked {
         upgrade: String,
     },
-    /// Some upgrades need a core that has once had this level, and some
-    /// buildings one that has it in this run.
+    /// Some buildings need a core that has this level in this run.
     CoreTooLow {
         core_level: u16,
+    },
+    /// Some upgrades need this many relics to be spent on others first.
+    TooFewSpent {
+        needed: u32,
     },
     /// A run has to be worth this many relics before it can end.
     TooFewRelics {
@@ -1161,13 +1164,14 @@ impl Game {
         }
     }
 
-    /// Whether another level can be bought, apart from its price.
-    /// The core level that no run has reached yet, but this upgrade needs.
-    pub(crate) fn missing_core_level(&self, upgrade: &crate::Upgrade) -> Option<u16> {
-        let best = self.state.meta.best_core_level;
-        (best < upgrade.core_level.into()).then_some(upgrade.core_level)
+    /// What has to be spent on others before this one can be bought, if that
+    /// isn't done yet.
+    pub(crate) fn left_to_spend(&self, upgrade: &crate::Upgrade) -> Option<Spending> {
+        let (spent, needed) = (self.state.meta.spent.relics, upgrade.spend_first);
+        (spent < needed).then_some(Spending { spent, needed })
     }
 
+    /// Whether another level can be bought, apart from its price.
     pub(crate) fn check_upgrade(&self, id: &str) -> Result<(), Reason> {
         let upgrade = self.data.upgrades.get(id).ok_or(Reason::UnknownUpgrade)?;
         if usize::from(self.upgrade_level(id)) >= upgrade.costs.len() {
@@ -1178,12 +1182,10 @@ impl Game {
             Some(missing) => Err(Reason::Locked {
                 upgrade: missing.clone(),
             }),
-            _ if self.state.meta.best_core_level < upgrade.core_level.into() => {
-                Err(Reason::CoreTooLow {
-                    core_level: upgrade.core_level,
-                })
-            }
-            _ => Ok(()),
+            None => match self.left_to_spend(upgrade) {
+                Some(Spending { needed, .. }) => Err(Reason::TooFewSpent { needed }),
+                None => Ok(()),
+            },
         }
     }
 
@@ -2959,22 +2961,22 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_map_can_need_an_upgrade_and_that_a_core_level() {
+    fn a_map_can_need_an_upgrade_and_that_relics_spent() {
         let mut data = GameData::clone(&game(units(0, 0)).data);
-        let level = data.economy.core_levels[0].clone();
-        data.economy.core_levels = vec![level; 2];
         let mut chart = data.upgrades["more_stone"].clone();
         chart.effect = crate::Effect::Map("far".to_owned());
-        chart.core_level = 2;
+        chart.requires = vec!["more_stone".to_owned()];
+        chart.spend_first = 2;
         data.upgrades.insert("chart".to_owned(), chart);
         let far = data.maps["test"].clone();
         data.maps.insert("far".to_owned(), far);
         let mut game = Game::new(data, "test", 1).unwrap();
         game.state.meta.relics = 9;
-        // The page also says so during a run.
-        assert_eq!(game.shrine().upgrades["chart"].needs_core_level, Some(2));
+        // Visible before anything it grows from is bought, also during a run.
+        let left = |spent| Some(Spending { spent, needed: 2 });
+        assert_eq!(game.shrine().upgrades["chart"].spend_first, left(0));
         let map = "far".to_owned();
-        let (start, buy) = (Action::StartRun { map }, buy("chart"));
+        let (start, chart) = (Action::StartRun { map }, buy("chart"));
 
         game.dispatch(Action::SetSail).unwrap();
         let upgrade = "chart".to_owned();
@@ -2983,14 +2985,15 @@ pub(crate) mod tests {
         let here = std::mem::replace(&mut game.state.run.map_id, "far".to_owned());
         assert_eq!(game.shrine().next_map, "first");
         game.state.run.map_id = here;
-        assert_refused(&mut game, buy.clone(), Reason::CoreTooLow { core_level: 2 });
-        // Reaching it once is enough.
-        game.dispatch(start_run()).unwrap();
-        let tile = Hex::CENTRE;
-        game.dispatch(Action::Upgrade { tile }).unwrap();
-        assert_eq!(game.shrine().upgrades["chart"].needs_core_level, None);
-        game.dispatch(Action::SetSail).unwrap();
-        game.dispatch(buy).unwrap();
+        // Each level of `more_stone` costs 1.
+        game.dispatch(buy("more_stone")).unwrap();
+        assert_eq!(game.shrine().upgrades["chart"].spend_first, left(1));
+        assert_refused(&mut game, chart.clone(), Reason::TooFewSpent { needed: 2 });
+        // Having the relics isn't enough. They must be spent.
+        assert_eq!(game.view().relics.owned, 8);
+        game.dispatch(buy("more_stone")).unwrap();
+        assert_eq!(game.shrine().upgrades["chart"].spend_first, None);
+        game.dispatch(chart).unwrap();
         game.dispatch(start).unwrap();
         assert_eq!(game.map_id(), "far");
     }

@@ -34,6 +34,9 @@ const rows = computed(() =>
   }),
 )
 
+/** Faith towards the next relic. Always there, so that a first church moves nothing. */
+const faith = computed(() => view.value.relics)
+
 const perSecond = (amounts: Cost) =>
   RESOURCES.filter((name) => Number(amounts[name]) > 0)
     .map((name) => `${amount(amounts[name])} ${name}/s`)
@@ -64,6 +67,27 @@ const perSecond = (amounts: Cost) =>
           <dd>{{ row.twice_in }}</dd>
         </dl>
         <p>Income falls when you have more than {{ row.cap }}, and stops at three times as much.</p>
+      </template>
+    </InfoBox>
+    <InfoBox data-resource="faith">
+      <div class="resource">
+        <ItemName name="faith" />
+        <span class="stock">
+          {{ amount(faith.towards_next) }} / {{ faith.next_needs === null ? "–" : amount(faith.next_needs, true) }}
+        </span>
+        <span class="slowed no" aria-hidden="true">▾</span>
+      </div>
+      <template #box>
+        <h3>faith</h3>
+        <dl>
+          <dt>Income</dt>
+          <dd>{{ amount(faith.faith_per_second) }}/s</dd>
+          <dt>Next relic in</dt>
+          <dd>{{ faith.next_in_ticks === null ? "needs a church" : duration(faith.next_in_ticks) }}</dd>
+          <dt>So far</dt>
+          <dd>+{{ faith.from_faith }} for {{ amount(faith.faith) }}</dd>
+        </dl>
+        <p>Churches make faith. It turns into relics when you set sail, and each one needs more than the last.</p>
       </template>
     </InfoBox>
     <p v-if="view.trade" aria-label="Markets">

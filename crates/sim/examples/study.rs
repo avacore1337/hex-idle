@@ -34,7 +34,7 @@ fn with(data: &GameData, case: &shared::Case, id: &'static str) -> Option<(Game,
     };
     let now = level(id);
     let cost = *info.costs.get(usize::from(now))?;
-    if info.core_level > 0
+    if info.spend_first > 0
         || info.gold_cost(now).micros() > 0
         || info.requires.iter().any(|id| level(id) == 0)
     {

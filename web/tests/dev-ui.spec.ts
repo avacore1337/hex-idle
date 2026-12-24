@@ -491,12 +491,13 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await sail.click()
   await button(page, "Yes, set sail").click()
 
-  // Only the one in the middle, with a line to each of the seven sections.
+  // Only the one in the middle, with a line to each of the seven sections, and
+  // the Sea chart, with a line to what lies beyond it.
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
-  await expect(page.locator("[data-upgrade]")).toHaveCount(1)
-  await expect(page.locator(".hint")).toHaveCount(7)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(2)
+  await expect(page.locator(".hint")).toHaveCount(8)
   await upgrade("blessing").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(8)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(9)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   // A section starts with the building that boosts it.
   await expect(upgrade("more_stone")).toHaveCount(0)
@@ -548,6 +549,22 @@ test("buildings show what they would change", async ({ page }) => {
 test.describe("on a small touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 1366, height: 650 } })
 
+  test("two taps on the plus buy land, and one only selects it", async ({ page }) => {
+    await startPreset(page, "first_warehouse")
+    await button(page, "1× cap").click()
+    const place = await tile(page, "-1,1").locator(".ground").boundingBox()
+    if (!place) throw new Error("the tile isn't there")
+    const [x, y] = [place.x + place.width / 2, place.y + place.height / 2]
+    await page.touchscreen.tap(x, y)
+    await expect(button(page, "Claim")).toBeVisible()
+    // Too late for a double tap.
+    await page.waitForTimeout(700)
+    await page.touchscreen.tap(x, y)
+    await expect(tile(page, "-1,1")).not.toHaveClass(/owned/)
+    await page.touchscreen.tap(x, y)
+    await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+  })
+
   test("the first tap shows an upgrade and the second one buys it", async ({ page }) => {
     await startPreset(page, "before_sailing")
     await button(page, "Set sail for +13").click()
@@ -575,7 +592,8 @@ test.describe("on a small touch screen", () => {
 test("every resource has an icon next to its name", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const rows = page.locator(".resource")
-  await expect(rows).toHaveCount(4)
+  // The four resources, and faith.
+  await expect(rows).toHaveCount(5)
   for (const row of await rows.all()) {
     await expect(row.locator(".item img")).toBeVisible()
     const name = await row.locator(".item").boundingBox()
@@ -1164,26 +1182,66 @@ test("the game survives a reload", async ({ page }) => {
   await expect(tile(page, "1,0")).toContainText("Warehouse")
 })
 
-test("the Sea chart says that it needs a higher core, also during a run", async ({ page }) => {
-  await startPreset(page, "later_run")
+test("the Sea chart is there from the start, and opens after spending relics", async ({ page }) => {
+  await startPreset(page, "fresh_start")
   await page.getByRole("spinbutton", { name: "relics" }).fill("50")
   await button(page, "Set relics").click()
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Old foundations")
-  await button(page, "Set upgrade").click()
   await button(page, "Shrine").click()
   const chart = page.locator('[data-upgrade="sea_chart"]')
+  // Nothing is bought yet, and nobody has to look for it.
+  await expect(page.locator(".node")).toHaveCount(2)
+  await expect(chart).toBeInViewport({ ratio: 1 })
   await expect(chart).toHaveClass(/blocked/)
-  await zoomOut(page)
+  await expect(chart).toHaveText("0/40")
   await chart.hover()
-  await expect(page.getByRole("tooltip")).toContainText("Reach castle level 5 first.")
-  // It needs two upgrades, and this is the second one.
-  await expect(page.getByRole("tooltip")).toContainText("Also needs Full holds")
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Full holds")
-  await button(page, "Set upgrade").click()
-  await expect(chart).toHaveClass(/blocked/)
-  await page.getByLabel("castle level").fill("5")
-  await button(page, "Set castle level").click()
+  const details = page.getByRole("tooltip")
+  await expect(details).toContainText("Leads to a new island")
+  await expect(details).toContainText("Spend 40 relics on other upgrades first. So far: 0")
+  await expect(details).toContainText("20 relics")
+  // The second one costs 60, and counts as spent.
+  for (const upgrade of ["Blessing", "Cathedrals"]) {
+    await page.getByLabel("Upgrade", { exact: true }).selectOption(upgrade)
+    await button(page, "Set upgrade").click()
+  }
   await expect(chart).toHaveClass(/affordable/)
+  await expect(chart).toHaveText("0/1")
+})
+
+test("the shrine says what a new building does", async ({ page }) => {
+  await startPreset(page, "later_run")
+  await page.getByLabel("Upgrade", { exact: true }).selectOption("Better ploughs")
+  await button(page, "Set upgrade").click()
+  await button(page, "Shrine").click()
+  await zoomOut(page)
+  const details = page.getByRole("tooltip")
+  await page.locator('[data-upgrade="tavern"]').hover()
+  await expect(details).toContainText("Unlocks the tavern")
+  await expect(details).toContainText("Each lumberjack, quarry, mine, farm and fishing docks next to it makes +6% per level")
+  await expect(details).toContainText("Stands on plains and fields")
+  await expect(details).not.toContainText("gold")
+  await page.locator('[data-upgrade="town_hall"]').hover()
+  await expect(details).toContainText("+2% to all income per level, for each different type of building next to it")
+  // Also the land that upgrades have opened.
+  const windmill = page.locator('[data-upgrade="windmill"]')
+  await windmill.hover()
+  await expect(details).toContainText("Stands on plains")
+  await expect(details).not.toContainText("Stands on plains and fields")
+  for (const upgrade of ["Windmill", "Open skies"]) {
+    await page.getByLabel("Upgrade", { exact: true }).selectOption(upgrade)
+    await button(page, "Set upgrade").click()
+  }
+  await windmill.hover()
+  await expect(details).toContainText("Stands on plains and fields")
+})
+
+test("faith has a line of its own, also before the first church", async ({ page }) => {
+  await startPreset(page, "fresh_start")
+  const faith = page.locator('[data-resource="faith"]')
+  await expect(faith.locator(".stock")).toHaveText("0.000 / 20.00")
+  await faith.hover()
+  await expect(faith).toContainText("needs a church")
+  await startPreset(page, "before_sailing")
+  await expect(faith.locator(".stock")).toHaveText("37.50 / 101.3")
 })
 
 test("the shrine can be dragged and zoomed without buying anything", async ({ page }) => {
@@ -1298,7 +1356,7 @@ test("a town hall, a tavern and a watchtower say what they do", async ({ page })
   await tile(page, "0,1").click()
   await button(page, "Destroy").click()
   // The empty field offers a tavern, but gold comes much later.
-  await expect(panel).toContainText("for each neighbouring lumberjack, quarry, mine, farm")
+  await expect(panel).toContainText("Each lumberjack, quarry, mine, farm")
   await expect(panel).not.toContainText("gold")
   await tile(page, "1,0").click()
   await expect(panel).toContainText("not enough food")
