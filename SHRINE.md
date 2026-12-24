@@ -87,7 +87,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Pilgrims | 10, 25, 50 | One relic more for each church, in every run. Pays for itself after 3 to 4 runs |
 | Bridge | 8 | The far bank, with the ruins worth 8 relics |
 | Master builders | 10, 16, 25 | The castle 15% cheaper |
-| Sea chart | 40 | The second map. It takes a whole run's relics, and is worth saving for |
+| Sea chart | 20, after spending 40 on others | The second map. About a whole run's relics, and worth saving for |
 
 ### Later: 30 to 50 relics each
 

@@ -82,7 +82,7 @@ Answer each with a simulation or by playing. Those that are answered are in `DES
 |---|---|---|
 | D4 | Are more adjacency bonuses needed? | See note 22 in `FEEDBACK.md`: boosts with a range, on island 2 |
 | D7 | What rule makes maps 2 and 3 different? | Map 2: scarce stone. Map 3: stock slowly decays. More in `IDEAS.md` |
-| D8 | When do new maps unlock? | Map 2 with the Sea chart. Open again, see notes 4 and 21 |
+| D8 | When do new maps unlock? | Map 2 with the Sea chart, after spending 40 relics. Whether it also needs something on the map is open, see notes 4 and 21 |
 | D9 | Is there automation, such as auto-upgrade? | A late permanent upgrade, run inside `core` |
 | D11 | What are fields for? | Farms. Other buildings come with upgrades |
 | D12 | How much harder and more rewarding is each next map? | Simulate so that quick runs and deep runs pay about the same per hour |

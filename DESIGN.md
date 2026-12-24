@@ -150,7 +150,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
 - Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
-- The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. Resources work the same way: what you have and what fits, and a small arrow while less comes in. [decided: compact]
+- The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. Resources work the same way: what you have and what fits, and a small arrow while less comes in. [decided: compact] Faith has a line there too, with how much there is towards the next relic. [decided] It comes with the first church, and is always there from the second run on. [default]
 
 **Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: relics when you set sail, in every run. [decided; default: every run]
 - The farther from the core, the more relics, and the more metal it costs. [decided; tune: numbers]
@@ -168,7 +168,8 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
-- It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
+- It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. Only the Sea chart is always visible. [decided]
+- **An upgrade that unlocks a building says what it does:** what it makes or does for others, and where it stands. The map says the same where you can build it. [decided] The numbers come from the data.
 - **The shrine comes alive as you buy.** [decided; default: how] In the middle is an island that grows from a single shrine into a small town. Behind each section is one large picture of what it is about, such as planks or a metal bar. The tiles under and around the upgrades have the colour of their section, mixed where two meet, and light up around what you own. After setting sail, a ship brings the relics, and they fly to the counter.
 - **Each section has clusters.** The first one is near the middle, and one or two more are farther out, each clearly more expensive. In most of them, everything grows from one upgrade, such as +25%, +40% and +100% stone. Thick lines join the clusters. [decided]
 - An upgrade can need several others, and can grow sideways. [decided]
@@ -197,7 +198,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Metal | **Smelter**, +25% metal, stronger smelters, cheaper mines, mines on forested hills and bare mountains, smelters on hills | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
 | Food | **Windmill**, +25% food, tavern, stronger windmills, cheaper farms, farms on plains, windmills on fields | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
 | Storage | **+40% storage**, more room in the core, cheaper warehouses, warehouses on fields, bare mountains and hills | **+60%**, more room in the core, warehouses in forests, market, markets on fields, better prices | **+150%**, much more room in the core |
-| Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | **Sea chart**, the way to map 2 |
+| Land | **starting supplies**, see further, free claims, cheaper land | **start at core level 2**, much larger supplies, cheaper core levels | |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith |
 
 ### The tutorial
@@ -209,7 +210,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ## 3. Maps
 
-- **The way to map 2:** once the core has reached level 5 in any run, the Sea chart can be bought for 40 relics. [decided for now; tune] The aim is to get there after 8 to 12 runs, or 3 to 5 days. [default]
+- **The way to map 2:** the Sea chart costs 20 relics, and can be bought once 40 were spent on other upgrades. [decided; tune: both numbers] It is visible from the start, next to the middle of the shrine and larger than the others, so that nobody misses it. [decided: visible; default: how] It says that it leads to a new island, and not that there is gold. The aim was to get there after 8 to 12 runs, or 3 to 5 days. Now it is more like 5 or 6 runs, until the next balance round says what is right. [default]
 - Map 2 is a coast. For now it is only a simple layout with the same terrain, so that there is a goal to balance towards. Its own resource and buildings come later. [decided]
 
 - **Maps are part fixed, part random.** The rings around the core are fixed by hand (two on map 1). The rest comes from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now, evaluated in E3]

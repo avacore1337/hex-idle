@@ -15,6 +15,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - Which screen should lead to a new map: the shrine, the map, or the moment you set sail?
 - Should the way there be something you do on the map, such as a shipyard, a harbour or a far landmark?
 - If a run's goal unlocks something in the shrine, the game has to say so on the map, when it happens.
+- **Partly answered (note 36):** it no longer needs castle level 5, but relics spent. That stays within the shrine.
 
 ### 5. Upgrades for rushers and for long runs (2026-12-23)
 **The owner:** Have upgrades that suit both players who push one run for long, and those who rush, such as a faster start. Upgrades that change how fast prices rise are welcome too.
@@ -134,36 +135,12 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Now:** 30 wood and 15 stone. In the second run, that was a lumberjack after 3 seconds, a quarry after 14, a warehouse after 36 and the first claim after 58.
 - **To try:** about 80 wood and 55 stone, which pays for all four at once. It saves about a minute, so it changes nothing later.
 
-### 33. What does a new building do? (2026-12-24)
-**The owner:** When unlocking a building, I have no idea what it will do, at least on the phone. The tavern and the town hall are all a mystery.
-
-- **Now:** the shrine only says "Unlocks the lumber mill", on a computer too. On the map, you only see its price and what would change on that tile. For a booster without neighbours that is nothing.
-- **What it costs the game:** a tavern turns food into more of everything next to it, and the owner had food left over in both long runs (notes 27 and 30). Nothing told them.
-- **To do:** one sentence for each building, such as "Gives each lumberjack next to it +10% per level. Stands on plains." Shown at the shrine before you buy, and on the map where you build. The numbers come from the data, so that they are always right.
-
-### 34. Faith can't be seen anywhere (2026-12-24)
-**The owner:** It is a kind of resource, so I want to see at least x/y.
-
-- **Now:** it is hidden in the box that opens when you tap the number of relics.
-- **To do:** a line with the other resources once you have a church: faith towards the next relic, such as 8.8 / 152, with the time until then in its box.
-
 ### 35. Taverns seem complex (2026-12-24)
 **The owner:** What's the balance thought on taverns? It seems complex.
 
 - **The thought:** a mill gives +10% per level, but only to lumberjacks. A tavern gives +6% to every producer next to it, so it is the better one in a mixed corner, with three or more neighbours that would otherwise need different boosters. Eating food was meant to give food a use. How it works was Claude's guess, not a decision.
 - **What is wrong with it:** the food it eats, 0.2 per second per level, hardly matters. One farm at level 1 feeds it, and farms grow faster than its hunger. But the player has to understand income, hunger, and that nothing works when there is too little.
 - **To do (the owner agrees):** it no longer eats. Building and upgrading it costs mostly food instead. Then it is "+6% per level to everything next to it, paid with food", and a real use for the food that is left over (notes 27 and 30).
-
-### 36. Nobody may miss the Sea chart (2026-12-24)
-**The owner:** We need to make sure people don't miss it. We can highlight it even without unlocked neighbours, move it to the core, or something else. Any suggestions?
-
-- **Now:** it is far out in the land section, and hidden until you own an upgrade that it grows from. It costs 40 relics, needs two other upgrades, and castle level 5 in some run. Nothing tells you any of that before.
-- **The owner decided:** visible from the start, locked behind relics spent, and cheaper, maybe 20.
-- **How** [default]: next to the middle, growing from the central upgrade only, larger than the others and with its own picture of a ship and an island. It says "Spend 40 relics here first: 12 / 40", and after that its price.
-- **How many to spend first** [tune]: 40. With the 20 it costs, that is 60 in all, a little more than today's 40 and the upgrades in front of it. The owner earned 67 in three runs, so they could have gone after the third.
-- **Castle level 5 is no longer needed for it** [default], so that there is one condition and not two. Then level 5 needs a better reason of its own (note 30).
-- Counting what was spent comes with ticket 13.
-- Goes with notes 4 and 21, and answers part of them. Gold stays a surprise: the text only says that it leads to a new island.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
@@ -196,6 +173,9 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 | 20 | The minimum to set sail must never force long runs. It only nudges against tiny runs forever | It stops at 9 relics, not 20 |
 | 23 | Too few relics right after castle level 4. Not a whole new building: change the first church, which also rewards leaving the game overnight | Half the price for the first church, and the first relic from faith after 28 minutes instead of 83. The quickest runs stay the same. Two hours in run 2 give 18 relics instead of 14, and a church left alone for 8 hours 6 instead of 4 |
 | 24 | The minimum to set sail should grow by just 1 each time. Too many quick runs are solved with hints and the like. Far ruins may give more in a later balance round | It grows by 1 instead of 2, still up to 9. The hints aren't built yet, see 21 |
+| 33 | When unlocking a building, I have no idea what it will do. The tavern and the town hall are a mystery | The shrine says what each building does and where it stands. The map already did for boosters, now in the same words |
+| 34 | Faith is a kind of resource, so I want to see at least x/y | A line with the other resources: faith towards the next relic, with the time until then in its box |
+| 36 | Nobody may miss the Sea chart. Visible from the start, locked behind relics spent, and cheaper, maybe 20 | Next to the middle, larger than the others. 20 relics, once 40 were spent on others. Castle level 5 is no longer needed, so that level needs a better reason of its own (note 30) |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
