@@ -1,5 +1,7 @@
 # Pixi and the 3D sources: what to do with them
 
+**The owner's answers (2026-12-24):** yes to turning sails, a sailing ship and looks by level for the castle, see ticket 11 in `TICKETS.md`. River banks become a larger ticket of their own, 12. No night. Everything below is as it was written before that.
+
 A proposal. Nothing in the game was changed. Written on 2026-12-23, before the river (7d) and the early buildings (7g) were built. Those now exist on their own branches, with plain water tiles, so the river's banks are still to do. *Measured* means I rendered it from our models and looked at the result. *Estimate* means I worked it out.
 
 ## Recommendation
