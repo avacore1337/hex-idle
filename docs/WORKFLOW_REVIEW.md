@@ -1,5 +1,7 @@
 # How we work, and what to improve
 
+**The owner's answers (2026-12-24):** yes to 1, 2, 5, 8 and 9. Number 4 once `CLAUDE.md` is good enough. No to 3, because they look in when they have time. 6 and 7 wait. Everything below is as it was written before that, and `CLAUDE.md` says how we work now.
+
 Written by Claude on 2026-12-23. These are suggestions; nothing here has been changed. The numbers come from the log of our conversation, the repo and the output of the checks. What I couldn't confirm is marked **not confirmed**.
 
 "Harness" means everything around the model: Claude Code, its settings and notes, the checks, the reviews and how changes reach you.

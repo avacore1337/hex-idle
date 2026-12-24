@@ -36,6 +36,7 @@ New fields in `data/` need `#[serde(default)]`, because the golden replays use a
 - There is no `develop`. One pull request per change into `main`. No `gh` here: give the link `https://github.com/avacore1337/hex-idle/compare/main...<branch>?expand=1`.
 - **Merge into `main` only on the owner's word.** Pushing branches is fine without asking.
 - **GitHub runs `verify` on every push and publishes what passes**: `main` to https://avacore1337.github.io/hex-idle/, any other branch to `/hex-idle/preview/<branch>/` with its own saved game. Delete a merged branch on GitHub too, and its preview goes away. Never build `gh-pages` by hand. `.github/PUBLISHING.md` says how to see how a run went.
+- To merge: bring `main` into the branch in the work folder, run `verify` there, then fast-forward `main`. No hook checks a merge that git does by itself.
 - Changes to `.md` files get their own commit, before the code.
 
 ## A change, from start to end
@@ -43,7 +44,7 @@ New fields in `data/` need `#[serde(default)]`, because the golden replays use a
 1. Make a branch in the work folder.
 2. Build it, with tests. Keep the dev menu current: whatever is new can be set, triggered or inspected there, with a preset if it takes long to reach by playing.
 3. Look at visible changes yourself, on a computer and a phone screen.
-4. `cargo xtask verify`, then the code-review skill for anything beyond numbers and text. Fix what it finds.
+4. `cargo xtask verify`, then the code-review skill (medium) for anything beyond numbers and text. Fix what it finds.
 5. Commit, push, and report: what changed, what to try and where, and whether a new game is needed.
 
 Two hooks watch this. A commit is refused if its files haven't passed `verify` as they are (`.md` files are free). Shell commands that edit project files are stopped.

@@ -3,7 +3,8 @@
 - Files in the project are edited with Edit and Write, not by scripts.
 - Nobody skips the check before a commit.
 
-Temporary files are free to change. When in doubt, a command is allowed.
+Temporary files are free to change. It can't recognise everything, and when in
+doubt, a command is allowed.
 """
 
 import json
@@ -12,12 +13,16 @@ import shlex
 import sys
 
 HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(['\"]?)(\w+)\1")
-TEMPORARY = re.compile(r"^(/tmp/|/dev/|\$\{?(S|TMPDIR|CLAUDE_JOB_DIR)\b)|scratchpad")
+PROJECT_VARIABLE = re.compile(r"^\$\{?(PWD|HOME|CLAUDE_PROJECT_DIR)\b")
 SCRIPT_WRITES = re.compile(
     r"""\.write_text\(|\.write_bytes\(|writeFileSync\(|open\([^)\n]*,\s*(mode=)?['"][wax]"""
 )
 SCRIPT_TEMPORARY = re.compile(r"/tmp/|scratchpad|environ|argv")
 INTERPRETER = re.compile(r"^(.*/)?(python[\d.]*|node|perl|ruby)$")
+IN_PLACE = {
+    "sed": re.compile(r"^(-[nErsuz]*i|--in-place)"),
+    "perl": re.compile(r"^-[pnlaw0-9]*i"),
+}
 
 EDIT = (
     "Use the Edit or Write tool to change project files, not {}. "
@@ -47,7 +52,7 @@ def split_heredocs(command):
 
 def simple_commands(command):
     """Splits at ;, &&, | and line ends, but not inside quotes."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()<>\n")
+    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()<>\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
@@ -60,8 +65,96 @@ def simple_commands(command):
     return [part for part in parts if part]
 
 
-def is_temporary(path):
-    return bool(TEMPORARY.search(path))
+def split_redirects(words):
+    """The words without redirects, the files written to, and if there is a heredoc."""
+    kept, targets, heredoc = [], [], False
+    words = iter(words)
+    for word in words:
+        if word.strip("<>&|") or not word:
+            kept.append(word)
+            continue
+        target = next(words, "")
+        if ">" in word and target:
+            targets.append(target)
+        heredoc = heredoc or word == "<<"
+        if kept and kept[-1] in ("1", "2"):
+            kept.pop()
+    # Things in front of a command, such as `LANG=C`.
+    while kept and (re.match(r"^\w+=", kept[0]) or kept[0] in ("env", "time", "exec", "command")):
+        kept.pop(0)
+    return kept, targets, heredoc
+
+
+def is_temporary(path, inside):
+    """`inside` says if the shell is in a temporary folder."""
+    if path.startswith("$"):
+        return not PROJECT_VARIABLE.match(path)
+    if path.startswith(("/", "~")):
+        return path.startswith(("/tmp/", "/dev/")) or path == "/tmp" or "scratchpad" in path
+    return inside
+
+
+def skips_check(words):
+    """If this git command gets around the check before a commit."""
+    rest = list(words[1:])
+    while rest and rest[0].startswith("-"):
+        option = rest.pop(0)
+        if option in ("-C", "-c") and rest:
+            if rest.pop(0).lower().startswith("core.hookspath="):
+                return True
+    if not rest:
+        return False
+    subcommand, *options = rest
+    if subcommand == "config":
+        lower = [option.lower() for option in options]
+        if "core.hookspath" not in lower:
+            return False
+        value = options[lower.index("core.hookspath") + 1 :]
+        return any("unset" in option for option in lower) or value not in ([], [".githooks"])
+    if subcommand != "commit":
+        return False
+    options = iter(options)
+    for option in options:
+        if option == "--":
+            break
+        if option == "--no-verify":
+            return True
+        if not re.match(r"^-[a-zA-Z]", option):
+            continue
+        for at, flag in enumerate(option[1:], start=2):
+            if flag == "n":
+                return True
+            # The rest is this flag's value, or the next word is.
+            if flag in "mFCctuS":
+                if flag in "mFCct" and at == len(option):
+                    next(options, None)
+                break
+    return False
+
+
+def edits_in_place(words, inside):
+    """The name of the tool, if this is `sed -i` or `perl -i` on a project file."""
+    if words[0] in ("xargs", "find"):
+        at = next((i for i, word in enumerate(words) if word in IN_PLACE), None)
+        if at is None:
+            return None
+        words = words[at:]
+    tool = words[0]
+    if tool not in IN_PLACE or not any(IN_PLACE[tool].match(word) for word in words[1:]):
+        return None
+    files, has_script = [], False
+    rest = iter(words[1:])
+    for word in rest:
+        if re.match(r"^-\w*[ef]$", word):
+            has_script = True
+            next(rest, None)
+        elif not word.startswith("-"):
+            files.append(word)
+    if not has_script:
+        files = files[1:]
+    if files and all(is_temporary(file, inside) for file in files):
+        return None
+    return tool
 
 
 def problem(command):
@@ -72,36 +165,26 @@ def problem(command):
     except ValueError:
         return None
 
-    for words in parts:
-        if "git" in words and "commit" in words[words.index("git") :]:
-            options = words[words.index("commit") :]
-            # -n is short for --no-verify, also inside something like -nm.
-            short = any(re.match(r"^-[a-zA-Z]*n", o) and not o.startswith("-m") for o in options)
-            if "--no-verify" in options or short:
-                return SKIP
-        if any("core.hookspath" in word.lower() for word in words) and "--get" not in words:
-            if ".githooks" not in words:
-                return SKIP
-
-        for tool in ("sed", "perl"):
-            if tool not in words:
-                continue
-            rest = words[words.index(tool) + 1 :]
-            in_place = any(re.match(r"^(-[a-zA-Z]*i|--in-place)", word) for word in rest)
-            if in_place and not any(is_temporary(word) for word in rest):
-                return EDIT.format(f"`{tool} -i`")
-
-        if "<<" in words or "<<-" in words:
-            targets = [words[i + 1] for i, word in enumerate(words[:-1]) if word in (">", ">>")]
-            if "tee" in words:
-                after = words[words.index("tee") + 1 :]
-                targets += [word for word in after[:2] if not word.startswith(("-", "<", ">"))][:1]
-            if any(not is_temporary(target) for target in targets):
-                return EDIT.format("a heredoc")
-
-        if any(INTERPRETER.match(word) for word in words):
-            scripts = list(bodies)
-            scripts += [words[i + 1] for i, word in enumerate(words[:-1]) if word in ("-c", "-e")]
+    inside = False
+    for part in parts:
+        words, targets, heredoc = split_redirects(part)
+        if not words:
+            continue
+        if words[0] == "cd":
+            inside = len(words) > 1 and is_temporary(words[1], inside)
+        if words[0] == "git" and skips_check(words):
+            return SKIP
+        if tool := edits_in_place(words, inside):
+            return EDIT.format(f"`{tool} -i`")
+        if words[0] == "tee":
+            targets += [word for word in words[1:] if not word.startswith("-")]
+        if heredoc and not all(is_temporary(target, inside) for target in targets):
+            return EDIT.format("a heredoc")
+        if INTERPRETER.match(words[0]) and not inside:
+            scripts = bodies if heredoc else []
+            scripts = scripts + [
+                words[i + 1] for i, word in enumerate(words[:-1]) if word in ("-c", "-e")
+            ]
             for script in scripts:
                 if SCRIPT_WRITES.search(script) and not SCRIPT_TEMPORARY.search(script):
                     return EDIT.format("a script")

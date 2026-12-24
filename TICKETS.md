@@ -6,7 +6,9 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Then, in this order:** close E2, 9, 10, E3. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
+**Meanwhile:** 11, which doesn't touch the balance.
+
+**Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
 ## How to balance
 
@@ -30,6 +32,18 @@ See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion
 ### 7f. Ferries
 An upgrade that needs the bridge. With a harbour you can claim any bank of the river, and small islands off the coast. The price is a placeholder until a balance round.
 - **Checks:** ferries need a harbour, and never reach farther than the castle does. `hex-sim -- upgrades` shows what they save compared to a bridge.
+
+### 11. Life on the map
+The owner's picks from `docs/PIXI_ART_PLAN.md` (2026-12-24). Three small changes, each judged by looking. Performance mode stays plain and still.
+- **a. Turning windmill sails.** Slow, soft and subtle, as in `docs/pixi/windmill-turning.gif`. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it gets skewed when the flat picture turns. Turn only the sails, and put the hub on top as a still picture.
+- **b. Looks by level for the castle.** For example a small keep, the castle, and a castle with walls. It keeps its place and about its height, so that nothing jumps. Performance mode gets the same pictures.
+- **c. A ship** that sails out from the harbour and around now and then. Calm, and never in the way of something you click. The camera doesn't follow it.
+- **Dev menu:** the castle's level can be set already. A button that sends the ship.
+
+### 12. A river and coast with real banks
+A larger ticket of its own, which needs a plan with the owner first. Now the water is plain tiles. The packs have pieces with banks, see `docs/pixi/rivers.webp`. It must both look good and be fun to play.
+- **The owner:** it needs many kinds of tiles to work, so river and beach tiles have to be made for it. Maybe the river has to be fixed, also if other land becomes random.
+- **To plan:** which pieces the course of the river needs, what happens at shallow water and at the ocean, how the harbour and bridges fit on them, and what performance mode shows.
 
 ### 9. Full `verify`
 Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and close the gaps.

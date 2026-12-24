@@ -1,4 +1,4 @@
 #!/bin/sh
 # Only what passed `cargo xtask verify` gets committed. Changes to .md files
-# always may. `git config core.hooksPath .githooks` turns this on.
+# always may. Merges without conflicts don't come by here. `git config core.hooksPath .githooks` turns this on.
 exec cargo xtask verified
