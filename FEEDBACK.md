@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (29) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (30) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -93,6 +93,14 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Watch out:** in the first simulation, slower growth filled most of the land with small warehouses. The first run and visits after a night need enough room too, so the first levels should stay as they are.
 - **Other ways:** the castle's level limits the warehouse's, or a store for just one resource, like the granary in `IDEAS.md`.
 - **The upgrades for more places:** if land gets scarce, they get stronger by themselves. So change warehouses first, and their prices after that.
+
+### 29. Castle cellars is too bad an upgrade (2026-12-24)
+**The owner:** It doesn't really solve anything.
+
+- **Now:** 200 more room per level, 800 for all four, for 10 relics. A first warehouse gives 700 for 18 wood and 12 stone, and its second level brings that to 3,199. The bots saved no time with it either.
+- **The two after it have the same problem:** Castle vaults gives 3,000 more room for 38 relics, and Grand vaults 30,000 for 160.
+- **To try:** the castle also works as a warehouse, of the castle's own level, and each level of the upgrade adds one more. At castle level 4 that is 19,000 to 193,000 with today's numbers. It grows with the run, and it solves something: it saves a tile. That fits note 28, where land gets scarce.
+- **Or** drop it, and let the castle's room grow with its level for everybody.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
