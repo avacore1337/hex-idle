@@ -837,6 +837,51 @@ test("when everything is broken, it says so and keeps the text", async ({ page }
   expect((await relicsAndUpgrades(page)).relics).toBeGreaterThan(0)
 })
 
+test("a new game doesn't replace the copy that the card offers", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await button(page, "End run").click()
+  await button(page, "Start a new run").click()
+  const copy = () => page.evaluate(() => localStorage.getItem("hex-idle-dev-sailed"))
+  const before = await copy()
+  await button(page, "Everything").click()
+  await expect(rescueCard(page)).toBeVisible()
+  await button(page, "End run").click()
+  await expect(page.getByRole("region", { name: "Shrine" })).toBeVisible()
+  expect(await copy()).toBe(before)
+})
+
+test("a full browser storage costs copies, but not the game", async ({ page }) => {
+  // More than half of the room, so there is none for a second one.
+  const size = 3_000_000
+  await page.addInitScript((size) => {
+    if (!sessionStorage.getItem("broken")) localStorage.setItem("hex-idle-dev", "x".repeat(size))
+    sessionStorage.setItem("broken", "yes")
+  }, size)
+  await page.reload()
+  const length = (key: string) => page.evaluate((key) => localStorage.getItem(key)?.length ?? 0, key)
+  await expect(rescueCard(page)).toBeVisible()
+  expect(await length("hex-idle-dev-broken")).toBe(0)
+  await button(page, "Continue").click()
+  expect(await length("hex-idle-dev-broken")).toBe(size)
+  expect(await length("hex-idle-dev")).toBeGreaterThan(1000)
+
+  // Something else takes all the room that is left.
+  await page.evaluate(() => {
+    for (let size = 4_000_000; size >= 1; size = Math.floor(size / 2)) {
+      try {
+        localStorage.setItem(`other-${size}`, "x".repeat(size))
+      } catch {
+        // It doesn't fit, so try a smaller one.
+      }
+    }
+  })
+  await startPreset(page, "everything_built")
+  expect(await length("hex-idle-dev-broken")).toBe(0)
+  await page.reload()
+  await expect(tile(page, "1,0")).toHaveClass(/owned/)
+  await expect(page.locator("dt:text-is('Cheated') + dd")).toHaveText("yes")
+})
+
 test("a pasted save from another version keeps its upgrades", async ({ page }) => {
   await startPreset(page, "later_run")
   const { upgrades } = await relicsAndUpgrades(page)

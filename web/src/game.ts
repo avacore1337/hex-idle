@@ -94,6 +94,11 @@ storage.setItem(TAB_KEY, tabId)
 /** Whether a newer tab took over. This one no longer plays or stores the game. */
 export const elsewhere = ref(false)
 
+/** A broken save without room for a copy next to it. Moved when its place is needed. */
+let toMove: string | null = null
+/** The same, until it has a copy. Its text can be copied from here. */
+let unkept: string | null = null
+
 /** Whether there was room. The game itself matters more than a copy. */
 function keepCopy(of: keyof typeof COPY_KEYS, save: string): boolean {
   try {
@@ -117,14 +122,8 @@ function firstGame(): Game {
   }
   keepStored = true
   storage.removeItem(SEEN_KEY)
-  let kept = false
-  if (save && found.saved !== "refund") {
-    kept = keepCopy("broken", save)
-    if (!kept) {
-      storage.removeItem(COPY_KEYS.sailed)
-      kept = keepCopy("broken", save)
-    }
-  }
+  const kept = save !== null && save !== "" && found.saved !== "refund"
+  if (kept && !keepCopy("broken", save)) toMove = unkept = save
   rescued.value = { ...found, kept }
   return opened
 }
@@ -205,7 +204,7 @@ export function readRescued() {
 
 /** A copy as text for `importSave`, or `null` if there is none. */
 export function exportCopy(of: keyof typeof COPY_KEYS): string | null {
-  const save = storage.getItem(COPY_KEYS[of])
+  const save = (of === "broken" && unkept) || storage.getItem(COPY_KEYS[of])
   return save && Game.packSave(save)
 }
 
@@ -284,7 +283,9 @@ export function dispatch(action: Action) {
     arriving.value = view.value.relics.owned - relicsBefore
   }
   store()
-  if (view.value.ended && !endedBefore && !elsewhere.value) keepCopy("sailed", game.save())
+  // While the card offers to go back to the old one, that one stays.
+  const offered = rescued.value?.saved === "nothing"
+  if (view.value.ended && !endedBefore && !elsewhere.value && !offered) keepCopy("sailed", game.save())
 }
 
 function step(ticks: number) {
@@ -430,11 +431,38 @@ function mayStore(): boolean {
 
 function store() {
   if (elsewhere.value || !mayStore() || keepStored) return
-  storage.setItem(LIFELINE_KEY, game.lifeline())
-  if (rescued.value) storage.setItem(RESCUED_KEY, JSON.stringify(rescued.value))
-  else storage.removeItem(RESCUED_KEY)
-  storage.setItem(STORAGE_KEY, game.save())
-  storage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
+  if (toMove !== null) {
+    storage.removeItem(STORAGE_KEY)
+    // It fits where it was before, unless another tab took the room just now.
+    if (keepCopy("broken", toMove)) unkept = null
+    else message.value = "There is no room to keep your old game. Copy it as text before you close this page."
+    toMove = null
+  }
+  // The game matters more than the copies. The one that the card offers goes last.
+  const copies = [COPY_KEYS.sailed, COPY_KEYS.broken]
+  if (rescued.value?.saved === "nothing") copies.reverse()
+  while (!storeGame()) {
+    const copy = copies.shift()
+    if (!copy) {
+      message.value = "Your game can't be stored, because the browser has no room left for it."
+      return
+    }
+    storage.removeItem(copy)
+  }
+}
+
+/** Whether there was room for it. */
+function storeGame(): boolean {
+  try {
+    storage.setItem(LIFELINE_KEY, game.lifeline())
+    if (rescued.value) storage.setItem(RESCUED_KEY, JSON.stringify(rescued.value))
+    else storage.removeItem(RESCUED_KEY)
+    storage.setItem(STORAGE_KEY, game.save())
+    storage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
+    return true
+  } catch {
+    return false
+  }
 }
 
 // Only other tabs' changes arrive here. The new tab goes on from what is

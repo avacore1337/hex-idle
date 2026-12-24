@@ -103,36 +103,21 @@ fn part_or_none<T: DeserializeOwned + Default>(from: &Value, path: &str) -> Opti
     }
 }
 
-/// `None` only if there isn't a single amount.
-fn amounts(from: &Value, path: &str) -> Option<PerResource<Amount>> {
-    let read = |name: &str| part::<Amount>(from, &format!("{path}/{name}"));
-    let all = PerResource {
-        timber: read("timber"),
-        stone: read("stone"),
-        metal: read("metal"),
-        food: read("food"),
-        gold: read("gold"),
-    };
-    let found = all.each().iter().any(|(_, amount)| amount.is_some());
-    found.then(|| all.zip(&all, |amount, _| amount.unwrap_or(Amount::ZERO)))
+/// Those that can be read, and whether that is all of them. Another version may
+/// not have had every resource.
+fn amounts(from: &Value, path: &str) -> (PerResource<Amount>, bool) {
+    let mut complete = from.pointer(path).is_some_and(Value::is_object);
+    let mut all = PerResource::default();
+    for (name, amount) in all.each_mut() {
+        match part_or_none(from, &format!("{path}/{name}")) {
+            Some(found) => *amount = found,
+            None => complete = false,
+        }
+    }
+    (all, complete)
 }
 
 impl Lifeline {
-    fn read(text: &str) -> Option<Lifeline> {
-        let from: Value = serde_json::from_str(text).ok()?;
-        Some(Lifeline {
-            relics: part(&from, "/relics")?,
-            gold: part(&from, "/gold")?,
-            sailed: part(&from, "/sailed").unwrap_or_default(),
-            best_core_level: part(&from, "/best_core_level").unwrap_or_default(),
-            maps: part(&from, "/maps").unwrap_or_default(),
-            map: part(&from, "/map").unwrap_or_default(),
-            seed: part(&from, "/seed"),
-            produced: amounts(&from, "/produced").unwrap_or_default(),
-            at_shrine: part(&from, "/at_shrine").unwrap_or_default(),
-        })
-    }
-
     fn treasure(&self) -> Treasure {
         Treasure {
             relics: self.relics,
@@ -142,6 +127,50 @@ impl Lifeline {
 }
 
 impl Found {
+    fn in_lifeline(text: &str) -> Option<Found> {
+        let from: Value = serde_json::from_str(text).ok()?;
+        let (produced, complete) = amounts(&from, "/produced");
+        let line = Lifeline {
+            relics: part(&from, "/relics")?,
+            gold: part(&from, "/gold")?,
+            sailed: part(&from, "/sailed").unwrap_or_default(),
+            best_core_level: part(&from, "/best_core_level").unwrap_or_default(),
+            maps: part(&from, "/maps").unwrap_or_default(),
+            map: part(&from, "/map").unwrap_or_default(),
+            seed: part(&from, "/seed"),
+            produced,
+            at_shrine: part(&from, "/at_shrine").unwrap_or_default(),
+        };
+        Some(Found {
+            line: Some(line),
+            complete,
+        })
+    }
+
+    fn sailed(&self) -> u32 {
+        self.line.as_ref().map_or(0, |line| line.sailed)
+    }
+
+    /// The lifeline knows best, unless a version that has none has stored the
+    /// save after it. Nobody earns less over time, so the higher numbers count.
+    fn or_newer(self, save: Found) -> Found {
+        if save.sailed() <= self.sailed() {
+            return self;
+        }
+        let (Some(old), Some(new)) = (&self.line, save.line) else {
+            return self;
+        };
+        Found {
+            line: Some(Lifeline {
+                relics: new.relics.max(old.relics),
+                gold: new.gold.max(old.gold),
+                best_core_level: new.best_core_level.max(old.best_core_level),
+                ..new
+            }),
+            complete: save.complete,
+        }
+    }
+
     fn in_save(data: &GameData, save: &Value) -> Found {
         let held: Option<u32> = part(save, "/meta/relics");
         let gold: Option<Amount> = part_or_none(save, "/meta/gold");
@@ -149,8 +178,11 @@ impl Found {
         let upgrades: Option<BTreeMap<String, u16>> = part(save, "/meta/upgrades");
         let nothing = held.is_none() && upgrades.is_none() && spent.is_none_or(|s| s.is_empty());
 
-        let known = |id: &String| data.upgrades.contains_key(id);
-        let priced = upgrades.as_ref().is_some_and(|all| all.keys().all(known));
+        let known = |(id, &level): (&String, &u16)| {
+            let upgrade = data.upgrades.get(id);
+            upgrade.is_some_and(|upgrade| usize::from(level) <= upgrade.costs.len())
+        };
+        let priced = upgrades.as_ref().is_some_and(|all| all.iter().all(known));
         let paid = spent.is_some_and(|spent| !spent.is_empty() || priced);
         let mut meta = Meta {
             spent: spent.unwrap_or_default(),
@@ -166,14 +198,14 @@ impl Found {
         let restart: Option<Restart> = part(save, "/meta/restart");
         let waits = restart.filter(|restart| restart.waits);
         let ended: Option<bool> = part(save, "/run/ended");
-        let produced = match (&waits, ended) {
-            (Some(restart), _) => Some(restart.stock.clone()),
+        let (produced, all_produced) = match (&waits, ended) {
+            (Some(restart), _) => (restart.stock.clone(), true),
             // It was sold or brought home.
-            (None, Some(true)) => Some(PerResource::default()),
+            (None, Some(true)) => (PerResource::default(), true),
             (None, Some(false)) => amounts(save, "/run/total_produced"),
-            (None, None) => None,
+            (None, None) => (PerResource::default(), false),
         };
-        let complete = held.is_some() && gold.is_some() && paid && produced.is_some();
+        let complete = held.is_some() && gold.is_some() && paid && all_produced;
         let revealed: BTreeMap<String, Value> = part(save, "/meta/revealed").unwrap_or_default();
         let line = Lifeline {
             relics: treasure.relics,
@@ -189,7 +221,7 @@ impl Found {
                 Some(restart) => Some(restart.seed),
                 None => part(save, "/run/seed"),
             },
-            produced: produced.unwrap_or_default(),
+            produced,
             at_shrine: waits.is_some() || ended == Some(true),
         };
         Found {
@@ -282,18 +314,21 @@ impl Game {
             Err(LoadError(why)) => why,
         };
         let save: Value = serde_json::from_str(save).unwrap_or_default();
-        let line = lifeline.and_then(Lifeline::read);
+        let line = lifeline.and_then(Found::in_lifeline);
         let found = Found::in_save(&data, &save);
 
         if let Some(meta) = kept(&data, &save) {
-            // Another number means that it is about an earlier run.
-            let line = line.filter(|line| line.sailed == meta.sailed);
-            let complete = line.is_some() || found.complete;
-            let line = line.or(found.line).unwrap_or_default();
+            // Another number means that it is about another run.
+            let line = line.filter(|line| line.sailed() == meta.sailed);
+            let Found { line, complete } = line.unwrap_or(found);
+            let line = line.unwrap_or_default();
             return new_run(data, &save, meta, line, Saved::Upgrades, why, complete);
         }
-        let complete = line.is_some() || found.complete;
-        match line.or(found.line) {
+        let Found { line, complete } = match line {
+            Some(line) => line.or_newer(found),
+            None => found,
+        };
+        match line {
             Some(line) => give_back(data, &save, line, Saved::Relics, why, complete),
             None => {
                 let map = open_map(&data).to_owned();
@@ -320,7 +355,7 @@ impl Game {
     /// over, because it may not work without them.
     pub fn refund(&self) -> Opened {
         let save = serde_json::from_str(&self.save()).expect("it was just written");
-        let line = Lifeline::read(&self.lifeline()).expect("it was just written");
+        let line = serde_json::from_str(&self.lifeline()).expect("it was just written");
         let data = self.shared_data();
         give_back(data, &save, line, Saved::Refund, String::new(), true)
     }
@@ -647,6 +682,41 @@ mod tests {
         let (_, rescued) = rescue(&old.to_string(), None);
         assert_eq!(rescued.relics, 8);
         assert!(!rescued.complete);
+    }
+
+    /// Someone may have played on in a version that has no lifeline.
+    #[test]
+    fn an_old_lifeline_takes_nothing_away() {
+        let game = fourth_run();
+        let mut state = game.state().clone();
+        state.meta.sailed = 6;
+        state.meta.relics = 30;
+        state.meta.gold = Amount::ZERO;
+        let later = Game::from_state(test_data().into(), state);
+        let save = broken(&later, "/meta/upgrades", json!({ "luck": 1 }));
+        let (new, rescued) = rescue(&save, Some(&game.lifeline()));
+        assert_eq!((rescued.relics, rescued.gold), (39, amount("9.5")));
+        assert_eq!(new.state().meta.sailed, 6);
+    }
+
+    #[test]
+    fn says_when_a_part_is_missing() {
+        let game = fourth_run();
+        let mut save: Value = serde_json::from_str(&game.save()).unwrap();
+        save["run"]["total_produced"]["stone"] = json!("?");
+        let (_, rescued) = rescue(&save.to_string(), None);
+        assert!(!rescued.complete);
+        assert_eq!(rescued.stock.timber, game.total_produced().timber);
+        assert!(rescue(&save.to_string(), Some(&game.lifeline())).1.complete);
+
+        let mut line: Value = serde_json::from_str(&game.lifeline()).unwrap();
+        line.as_object_mut().unwrap().remove("produced");
+        assert!(!rescue("", Some(&line.to_string())).1.complete);
+
+        let mut old: Value = serde_json::from_str(&game.save()).unwrap();
+        old["meta"].as_object_mut().unwrap().remove("spent");
+        old["meta"]["upgrades"]["smelter"] = json!(2);
+        assert!(!rescue(&old.to_string(), None).1.complete);
     }
 
     #[test]
