@@ -10,6 +10,7 @@ import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
 import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, tutorial, view, visiting } from "./game"
+import { storage } from "./storage"
 
 // Not loaded in performance mode, because Pixi is large.
 const atShrine = computed(() => view.value.ended || visiting.value)
@@ -26,8 +27,8 @@ const PixiMap = defineAsyncComponent({
 const reload = () => location.reload()
 
 const DEV_MENU_KEY = "hex-idle-dev-menu"
-const showDev = ref(localStorage.getItem(DEV_MENU_KEY) !== "hidden")
-watch(showDev, (show) => localStorage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"))
+const showDev = ref(storage.getItem(DEV_MENU_KEY) !== "hidden")
+watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"))
 </script>
 
 <template>

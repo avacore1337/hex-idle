@@ -2,6 +2,7 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef, watch } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
+import { storage } from "./storage"
 import {
   RESOURCES,
   type Action,
@@ -38,9 +39,9 @@ export const freePurchases = ref(false)
 export const showPictures = ref(true)
 /** A choice that stays after a reload. */
 function remembered(key: string, start: boolean) {
-  const stored = localStorage.getItem(key)
+  const stored = storage.getItem(key)
   const choice = ref(stored === null ? start : stored === "yes")
-  watch(choice, (value) => localStorage.setItem(key, value ? "yes" : "no"))
+  watch(choice, (value) => storage.setItem(key, value ? "yes" : "no"))
   return choice
 }
 /** A plain map without movement instead of the one drawn with Pixi. */
@@ -76,17 +77,17 @@ let playedUntil = 0
 // soon as it notices, and checks this every time before it stores something.
 const TAB_KEY = "hex-idle-tab"
 const tabId = `${Date.now()}-${Math.random()}`
-localStorage.setItem(TAB_KEY, tabId)
+storage.setItem(TAB_KEY, tabId)
 
 /** Whether a newer tab took over. This one no longer plays or stores the game. */
 export const elsewhere = ref(false)
 
 function firstGame(): Game {
-  const save = localStorage.getItem(STORAGE_KEY)
+  const save = storage.getItem(STORAGE_KEY)
   if (save) {
     try {
       const loaded = Game.load(save)
-      playedUntil = Number(localStorage.getItem(TIME_KEY))
+      playedUntil = Number(storage.getItem(TIME_KEY))
       return loaded
     } catch (error) {
       failed(error)
@@ -348,24 +349,22 @@ export function duration(ticks: number): string {
 
 /** Stops this tab if a newer one took over. */
 function mayStore(): boolean {
-  const newest = localStorage.getItem(TAB_KEY)
+  const newest = storage.getItem(TAB_KEY)
   // Someone may have cleared the browser's storage.
-  if (newest === null) localStorage.setItem(TAB_KEY, tabId)
+  if (newest === null) storage.setItem(TAB_KEY, tabId)
   else if (newest !== tabId) elsewhere.value = true
   return !elsewhere.value
 }
 
 function store() {
   if (elsewhere.value || !mayStore() || keepStored) return
-  localStorage.setItem(STORAGE_KEY, game.save())
-  localStorage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
+  storage.setItem(STORAGE_KEY, game.save())
+  storage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
 }
 
 // Only other tabs' changes arrive here. The new tab goes on from what is
 // stored: when this tab was hidden, or at most a few seconds ago.
-addEventListener("storage", ({ key, newValue }) => {
-  if (key === TAB_KEY && newValue) mayStore()
-})
+storage.onSetElsewhere(TAB_KEY, mayStore)
 
 /** What the player last saw, before they looked away. */
 interface Seen {
@@ -383,7 +382,7 @@ export const away = shallowRef<{ before: Seen; after: View } | null>(null)
 let last = playedUntil > 0 ? Math.min(playedUntil, Date.now()) : Date.now()
 let carried = 0
 // Stored, because the browser may close a hidden tab that has played for hours.
-let seen: Seen | null = playedUntil > 0 ? JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null") : null
+let seen: Seen | null = playedUntil > 0 ? JSON.parse(storage.getItem(SEEN_KEY) ?? "null") : null
 let looking = false
 
 function lookAway() {
@@ -392,13 +391,13 @@ function lookAway() {
   if (seen) return
   const { tick, stock, relics } = view.value
   seen = { at: last, tick, stock, from_faith: relics.from_faith }
-  if (!elsewhere.value && !keepStored) localStorage.setItem(SEEN_KEY, JSON.stringify(seen))
+  if (!elsewhere.value && !keepStored) storage.setItem(SEEN_KEY, JSON.stringify(seen))
 }
 
 export function readNews() {
   away.value = null
   seen = null
-  if (!elsewhere.value) localStorage.removeItem(SEEN_KEY)
+  if (!elsewhere.value) storage.removeItem(SEEN_KEY)
 }
 
 function keepUp() {

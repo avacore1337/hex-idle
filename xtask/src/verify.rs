@@ -81,14 +81,20 @@ const GROUPS: [&[Step]; 5] = [
 pub fn run() -> Result {
     let start = Instant::now();
     let before = verified::snapshot()?;
-    // Run everything, so that one failure doesn't hide another.
-    let results: Vec<(&str, Duration, Result)> = thread::scope(|scope| {
-        let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
-        groups
-            .into_iter()
-            .flat_map(|group| -> Vec<_> { group.join().expect("a step panicked") })
-            .collect()
-    });
+    // Run everything, so that one failure doesn't hide another. GitHub's computers
+    // are small and build from scratch. The browser tests would be too slow next to
+    // that, so there the groups take turns.
+    let results: Vec<(&str, Duration, Result)> = if std::env::var_os("CI").is_some() {
+        GROUPS.into_iter().flatten().map(time).collect()
+    } else {
+        thread::scope(|scope| {
+            let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
+            groups
+                .into_iter()
+                .flat_map(|group| -> Vec<_> { group.join().expect("a step panicked") })
+                .collect()
+        })
+    };
 
     for (name, _, result) in &results {
         if let Err(error) = result {

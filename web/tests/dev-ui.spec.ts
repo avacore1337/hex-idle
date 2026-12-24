@@ -773,6 +773,35 @@ test("only the newest tab plays and stores the game", async ({ page, context }) 
   expect(JSON.parse((await stored()) ?? "").run.owned).toHaveLength(4)
 })
 
+test("a preview of a branch leaves the main game alone", async ({ page, context }) => {
+  const stored = (tab: Page) => tab.evaluate(() => ({ ...localStorage }) as Record<string, string>)
+  const tick = (tab: Page) => tab.locator("dt:text-is('Tick') + dd")
+  await startPreset(page, "first_warehouse")
+  await button(page, "+1 day").click()
+  await page.evaluate(() => dispatchEvent(new Event("pagehide")))
+  const main = await stored(page)
+  expect(main["hex-idle-dev"]).toContain("map_id")
+
+  const preview = await context.newPage()
+  await preview.goto("/preview/some/branch/")
+  await button(preview, "Pause").click()
+  // It starts its own game, and this doesn't stop the main one.
+  expect(Number(await tick(preview).textContent())).toBeLessThan(1000)
+  await startPreset(preview, "mid_run")
+  await button(preview, "Performance mode").click()
+  await button(preview, "Hide dev menu").click()
+  await preview.reload()
+  await expect(button(preview, "Performance mode")).toHaveAttribute("aria-pressed", "true")
+  await expect(tile(preview, "2,-1")).toContainText("Mine")
+
+  const all = await stored(preview)
+  const own = Object.keys(all).filter((key) => key.startsWith("preview/some/branch:"))
+  expect(own).toContain("preview/some/branch:hex-idle-dev")
+  for (const key of own) delete all[key]
+  expect(all).toEqual(main)
+  await expect(page.getByRole("heading", { name: "open in another tab" })).toHaveCount(0)
+})
+
 test("the game is stored when its tab is hidden", async ({ page }) => {
   await startPreset(page, "first_warehouse")
   const saved = () =>
