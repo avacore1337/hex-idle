@@ -45,7 +45,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 26 | Pictures rendered from KayKit packs (CC0): Medieval Hexagon, RPG Tools Bits and Resource Bits | Trial, E3 | Covers all our terrain and buildings in one style, and has bridges and rivers for later. The game loads only small images | Owner wants another style |
 | 27 | One permanent upgrade tree, bought with relics between runs, without refunds. Levels add up | Firm | Owner's choice | - |
 | 28 | A cap per resource, with a little storage in production buildings | Trial, E2 | Owner's choice | Fails E2, for example if warehouses stop mattering |
-| 29 | No support for old saves until the game has players | Firm | Owner's choice; saves work | The game gets players |
+| 29 | Old saves aren't read in full until the game has players, but nobody loses their relics, gold or what their run had produced | Firm | Owner's choice; saves work, and those are 90% of a player's progress | The game gets players |
 | 30 | The core's level limits how far away land can be claimed, and gives relics at the higher levels | Trial, E2 | Owner's idea; a goal for each run, and the map opens up step by step | E2 shows that upgrading the core first is always best |
 | 31 | A river cuts off one side of each island, and ocean surrounds it. Bridges cross it one place at a time, ferries later anywhere | Trial, E3 | Owner's idea; all water is connected, and crossing it is something to work towards | The first runs get too little land to choose from |
 | 32 | Setting sail needs a harbour, built on the river or the ocean | Trial, E3 | Owner's idea; the ship leaves from a place on the map | It feels like a chore in every run |

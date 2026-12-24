@@ -243,14 +243,14 @@ xtask/        verify
 
 ```text
 Game { version, meta, run }
-meta  permanent upgrades, relics, unlocked maps, revealed tiles per map
+meta  permanent upgrades and what they cost, relics, revealed tiles per map, a run that replaces a lost one
 run   what it started with, whether it has ended, map id, seed, tick, tiles, the land it started with, core level, claimed ruins, resources, faith, total_produced
 ```
 
 ### API
 
 ```text
-new(map, seed) | load(text) | save() -> text
+new(map, seed) | open(text, lifeline) | save() -> text | lifeline() -> text
 dispatch(action) -> Result<Diff, Reason>
 advance(ticks)   -> Diff
 ```
@@ -260,6 +260,18 @@ Everything crosses the boundary as JSON. Amounts are exact decimals in text, suc
 A save is JSON in the browser's storage. Only the newest tab plays and saves; older tabs stop and offer to take over. When a player exports it, it becomes gzip + base64 text, as in the owner's other games. Importing reads that text, and dev builds also accept plain JSON. [decided]
 
 A save holds the run's tile layout, so changing `maps.toml` doesn't break old saves, and every action so far, so any save can be replayed from the start of its run. If the rules or numbers have changed since, the replay says that it ends differently.
+
+**When a save can't be loaded** [default], `open` in `core` goes on with as much as possible. The same goes for a save that the player pastes:
+1. **Only the run is broken**, or the save is from another version: the upgrades and relics stay, and a new run starts.
+2. **The upgrades are broken too**, or one no longer exists: everything they cost comes back as relics and gold. The player is at the shrine and buys upgrades before the new run starts.
+3. **Nothing can be read:** a new game, and the card says so.
+
+- **The new run** has the same map and seed, and starts with everything the old one had produced, also above the cap. It gives no relics for the old one. A run that was over gives nothing, because it was already paid out. If the old map is locked again, the next run on any map gets it all.
+- **The lifeline** is a small text next to the save: relics and gold earned in total, how often the player set sail, their best castle level, the maps they have been on, and the map, seed and production of the run. Its fields never change their name or meaning. New ones may be added.
+- **Earned is what isn't spent plus what the upgrades really cost**, which the save counts because prices change. For games from before that, today's prices decide once.
+- **The browser keeps two copies:** the last save that couldn't be loaded, and the one from when the player last set sail. The broken save itself also stays in place until the player plays on or has read the card, so undoing a change to `data/` brings the game back.
+- **After a big change to the shrine**, raise `refunds` in `economy.toml` by 1, and everybody gets their relics back as in step 2.
+- **After a change to the format**, add a save to `crates/core/tests/saves/` and to the list in `crates/sim/tests/saves.rs`. The names under `meta` that `rescue.rs` reads should stay.
 
 The number of calls may grow, but should stay around five.
 
@@ -272,7 +284,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 3. **Every tick is stepped.** There is no skip-ahead. A tick uses the stock at its start to find the income on the soft cap curve.
 4. **No hidden order.** `BTreeMap`, not `HashMap` iteration. No `usize` in saves or hashes.
 5. **No rules in the UI, dev panel included.** The core returns costs, affordability and the reason something is locked.
-6. **Every save has a version.** Until the game has players, the format may change without keeping old saves working. [decided]
+6. **Every save has a version, and a broken one never costs the player their progress.** Until the game has players, the format may change without reading old saves in full. Relics, gold and what the run had produced always come back. [decided]
 
 ## 5. Starting numbers [tune]
 
