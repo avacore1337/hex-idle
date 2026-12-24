@@ -141,7 +141,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. It needs a harbour, see "Water". Both the harbour and the relics panel have the button for it. [decided]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 2 more each time, up to 9. [decided: 2 more; tune: the rest] It is a nudge against tiny runs forever, and must never force long ones. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 9. [decided: 1 more; tune: the rest] It is a nudge against tiny runs forever, and must never force long ones. If there are still too many quick runs, hints and goals are the answer, and not a higher minimum. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -310,7 +310,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 ### What the bots show now
 
-Measured before the first church got cheaper (note 23 in `FEEDBACK.md`).
+Measured before the first church got cheaper and the minimum to set sail grew more slowly (notes 23 and 24 in `FEEDBACK.md`).
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
@@ -323,13 +323,12 @@ Measured before the first church got cheaper (note 23 in `FEEDBACK.md`).
 
 ### What went wrong before
 
-So that nobody tries it again:
+With the numbers of that time. Good to know before trying it again, but nothing here is forbidden:
 
 - **Rewards from total production:** the best reset came after 15 minutes, and even sooner with more income.
 - **Small warehouses:** everything was full minutes after closing the game.
 - **Slower price growth for churches:** the best plan was a few very long runs full of them.
-- **A minimum to set sail that grows by 1:** somebody always there sails about 18 times. One that grows to 20: players who look in now and then were stuck in runs of a day or more.
-- **Far ruins that give twice as much:** together they were worth more than three times the highest core level.
+- **A minimum to set sail that grows up to 20 relics:** players who look in now and then were stuck in runs of a day or more.
 
 ### What still misses its target
 

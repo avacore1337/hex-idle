@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (24) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (25) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -79,6 +79,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 | 19 | "Costs 20% less" should say that it counts for upgrades. Discounts should multiply | Both |
 | 20 | The minimum to set sail must never force long runs. It only nudges against tiny runs forever | It stops at 9 relics, not 20 |
 | 23 | Too few relics right after castle level 4. Not a whole new building: change the first church, which also rewards leaving the game overnight | Half the price for the first church, and the first relic from faith after 28 minutes instead of 83. The quickest runs stay the same. Two hours in run 2 give 18 relics instead of 14, and a church left alone for 8 hours 6 instead of 4 |
+| 24 | The minimum to set sail should grow by just 1 each time. Too many quick runs are solved with hints and the like. Far ruins may give more in a later balance round | It grows by 1 instead of 2, still up to 9. The hints aren't built yet, see 21 |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
