@@ -34,11 +34,11 @@ An upgrade that needs the bridge. With a harbour you can claim any bank of the r
 - **Checks:** ferries need a harbour, and never reach farther than the castle does. `hex-sim -- upgrades` shows what they save compared to a bridge.
 
 ### 11. Life on the map
-The owner's picks from `docs/PIXI_ART_PLAN.md` (2026-12-24). Three small changes, each judged by looking. Performance mode stays plain and still.
-- **a. Turning windmill sails.** Slow, soft and subtle, as in `docs/pixi/windmill-turning.gif`. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it gets skewed when the flat picture turns. Turn only the sails, and put the hub on top as a still picture.
-- **b. Looks by level for the castle.** For example a small keep, the castle, and a castle with walls. It keeps its place and about its height, so that nothing jumps. Performance mode gets the same pictures.
-- **c. A ship** that sails out from the harbour and around now and then. Calm, and never in the way of something you click. The camera doesn't follow it.
-- **Dev menu:** the castle's level can be set already. A button that sends the ship.
+*Built, waiting for the owner's look.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
+- **a. Turning windmill sails.** Once around in 16 seconds. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it got skewed when the flat picture turned. Now only the sails turn, below a hub that stands still.
+- **b. Looks by level for the castle,** one for each of the five.
+- **c. A ship** that sails out from the harbour over water you have seen, turns around and comes back. It stays home for 25 to 65 seconds. Clicks go through it, the camera doesn't follow it, and bridges are in its way.
+- **Dev menu:** "Send the ship out". The castle's level could be set already.
 
 ### 12. A river and coast with real banks
 A larger ticket of its own, which needs a plan with the owner first. Now the water is plain tiles. The packs have pieces with banks, see `docs/pixi/rivers.webp`. It must both look good and be fun to play.

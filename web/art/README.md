@@ -21,7 +21,9 @@ The owner bought the Extra and Source versions of all three. The gold nuggets ar
 - `base-<terrain>`: the bare tile
 - `ground-<terrain>`: what stands on it when it's empty
 - `site-<terrain>`: the same, but with room for a building
-- `building-<id>`: goes on top of a site
+- `building-<id>`: goes on top of a site. The castle is `building-core-<level>`
+- `part-<name>`: pieces of a building that moves, for the normal map only
+- `ship-<number>`: the ship, looking all ways. See `HEADINGS` in `frame.mjs`
 - `upgrade-<id>`: an upgrade at the shrine
 - `scene-<section>`: the large, faint picture behind a section of the shrine
 - `icon-<name>`: a resource, relics and other things in the panels
@@ -33,6 +35,7 @@ The models aren't in git. Unzip each Extra version and copy its `Assets` and `Te
 ```text
 cd web
 node art/render.mjs             # the game's pictures
+node art/render.mjs --new       # only those that don't exist yet
 node art/render.mjs winter      # the same in summer, fall or winter, into target/art
 node art/render.mjs --models    # an overview of all models, into target/art
 ```

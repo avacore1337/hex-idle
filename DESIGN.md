@@ -40,6 +40,7 @@ A feature that doesn't sharpen one of these doesn't go in.
 - The core can be upgraded. Its level decides how far away you can claim land. [decided]
 - Each level also raises all income, and the higher levels count as relics when you set sail. [decided: relics; default: income]
 - Every run starts at level 1 again. [default]
+- It looks different at every level: a small keep, a tower, a fort, a castle, and a castle with walls. [decided: looks by level; default: which]
 - A tile that is too far away says which core level it needs. Selecting it or the core shows a red line around everything within reach. With the mouse on the core's upgrade, the map shows what the next level opens up. [decided]
 
 | Level | Cost [tune] | Claim distance | Income | Relics |
