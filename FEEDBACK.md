@@ -158,7 +158,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 
 - **Now:** it is far out in the land section, and hidden until you own an upgrade that it grows from. It costs 40 relics, needs two other upgrades, and castle level 5 in some run. Nothing tells you any of that before.
 - **Claude's suggestion:** move it next to the middle, growing from the central upgrade only. It is visible from the first visit, larger than the others and with its own picture of a ship and an island. It shows what is missing, such as "Relics 12 / 40" and "Castle level 5: your best is 4".
-- **And on the map:** the castle's level 5 says that it is needed for the Sea chart. The owner skipped level 5 in both long runs, because nothing told them (note 30).
+- **And on the map:** the castle's level 5 says that it is needed for the Sea chart. The owner skipped level 5 in both long runs, and nothing had told them that it matters (note 30).
 - **Watch out:** without the upgrades before it, it is about 12 relics cheaper in all. Then its own price may have to go up. That is for the balance round.
 - Goes with notes 4 and 21, and answers part of them. Gold stays a surprise: the text only says that it leads to a new island.
 
