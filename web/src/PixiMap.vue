@@ -2,7 +2,7 @@
 // The normal map. HexMap.vue shows the same in performance mode.
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch, watchEffect } from "vue"
 import { useCamera } from "./camera"
-import { mapEffects, noPixi, selected, view, visiting } from "./game"
+import { mapEffects, noPixi, selected, shipCalls, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
@@ -41,6 +41,7 @@ onUnmounted(() => {
 
 watchEffect(() => map.value?.look(camera.x, camera.y, camera.zoom, size.width, size.height))
 watchEffect(() => map.value?.animate(mapEffects.value))
+watch(shipCalls, () => map.value?.sendShip())
 watchEffect(() => {
   if (map.value) map.value.visible = !view.value.ended && !visiting.value
 })

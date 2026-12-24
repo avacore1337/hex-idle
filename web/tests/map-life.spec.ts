@@ -1,0 +1,69 @@
+// What is only there to look at: the castle's looks and the ship.
+import { expect, test } from "@playwright/test"
+
+test("the castle looks different at every level", async ({ page }) => {
+  // The plain map has pictures that a test can see.
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto("/")
+  const looks = new Set<string>()
+  for (const level of [1, 2, 3, 4, 5]) {
+    await page.getByLabel("castle level").fill(`${level}`)
+    await page.getByRole("button", { name: "Set castle level", exact: true }).click()
+    const picture = page.locator('[data-tile="0,0"] image').last()
+    await expect(picture).toHaveAttribute("href", new RegExp(`building-core-${level}`))
+    looks.add((await picture.getAttribute("href")) ?? "")
+  }
+  expect(looks.size).toBe(5)
+})
+
+test("the ship sails out over open water and comes back", async ({ page }) => {
+  await page.goto("/")
+  const trips = await page.evaluate(async () => {
+    // Only the page can load this path, so it isn't written as an import.
+    const path = "/src/voyage.ts"
+    const { Voyage, findCourse } = (await import(path)) as typeof import("../src/voyage")
+    type Places = Parameters<typeof findCourse>[0]
+    const place = (id: string, terrain: string, building = "") => {
+      const [q = 0, r = 0] = id.split(",").map(Number)
+      return { id, x: 70 * (q + r / 2), y: 50 * r, terrain, building: building ? { building } : null }
+    }
+    const river = (building: string) =>
+      [
+        place("0,0", "river", "harbour"),
+        place("1,0", "river"),
+        place("1,1", "river"),
+        place("1,2", "river", building),
+        place("1,3", "ocean"),
+        place("-1,0", "plains"),
+        place("-2,0", "ocean"),
+      ] as unknown as Places
+    return ["", "bridge"].map((building) => {
+      const course = findCourse(river(building), () => 0.99)
+      if (!course) return null
+      const voyage = new Voyage(course, 0.8)
+      const poses: { x: number; y: number; heading: number }[] = []
+      for (let pose = voyage.step(0.1); pose && poses.length < 6000; pose = voyage.step(0.1)) poses.push(pose)
+      const [first, last] = [poses[0], poses.at(-1)]
+      const turns = poses.slice(1).map(({ heading }, i) => {
+        const change = Math.abs(heading - (poses[i]?.heading ?? 0)) % 360
+        return Math.min(change, 360 - change)
+      })
+      return {
+        way: course.map(({ id }) => id),
+        seconds: poses.length / 10,
+        apart: first && last ? Math.hypot(first.x - last.x, first.y - last.y) : null,
+        sharpest: Math.max(...turns),
+      }
+    })
+  })
+  expect(trips[0]?.way).toEqual(["0,0", "1,0", "1,1", "1,2", "1,3"])
+  // It doesn't fit under the bridge.
+  expect(trips[1]?.way).toEqual(["0,0", "1,0", "1,1"])
+  for (const trip of trips) {
+    expect(trip?.apart).toBeLessThan(2)
+    expect(trip?.seconds).toBeGreaterThan(20)
+    expect(trip?.seconds).toBeLessThan(120)
+    // Without a jerk.
+    expect(trip?.sharpest).toBeLessThan(10)
+  }
+})

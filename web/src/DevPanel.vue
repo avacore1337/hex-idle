@@ -5,7 +5,7 @@ import { reactive, ref } from "vue"
 import DevClock from "./DevClock.vue"
 import DevState from "./DevState.vue"
 import * as game from "./game"
-import { choices, dispatch, freePurchases, mapEffects, plainMap, selected, showPictures, speed, speeds } from "./game"
+import { choices, dispatch, freePurchases, mapEffects, plainMap, selected, shipCalls, showPictures, speed, speeds } from "./game"
 import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
@@ -46,6 +46,9 @@ async function show(value: string) {
     <h2>Dev</h2>
     <label><input v-model="showPictures" type="checkbox" /> Pictures on the map</label>
     <label v-if="!plainMap"><input v-model="mapEffects" type="checkbox" /> Effects on the map</label>
+    <button v-if="!plainMap && mapEffects" title="It needs a harbour, and open water that you have seen" @click="shipCalls++">
+      Send the ship out
+    </button>
 
     <fieldset>
       <legend>Time: <DevClock /></legend>

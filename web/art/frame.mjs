@@ -6,3 +6,22 @@ export const TILT = 55
 /** What a picture shows, in units. */
 export const FRAME = { left: -1.1, right: 1.1, top: 2.1, bottom: -1.6 }
 export const PIXELS = 128
+
+/** A ship alone. There are many of them, so they have no empty space. */
+export const SHIP = { left: -0.74, right: 0.74, top: 0.93, bottom: -0.55 }
+/** The ship looks this many ways, evenly around the compass. Number 0 sails to
+ * the right, and the next ones turn towards the viewer. */
+export const HEADINGS = 24
+
+/** The windmill's sails, seen from straight ahead. On the map they are pressed
+ * flat, turn around their middle, and go where the hub is. */
+const SAILS_SIZE = 0.6
+export const SAILS = { left: -SAILS_SIZE, right: SAILS_SIZE, top: SAILS_SIZE, bottom: -SAILS_SIZE, tilt: 0 }
+export const WINDMILL = { scale: 1.1, hub: { y: 0.957, z: 0.332 } }
+
+/** Most pictures show a whole tile. */
+export function frameOf(name) {
+  if (name.startsWith("ship-")) return SHIP
+  if (name === "part-windmill-sails") return SAILS
+  return FRAME
+}

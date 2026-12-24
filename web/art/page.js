@@ -4,14 +4,64 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { FRAME, PIXELS, TILT } from "./frame.mjs"
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-renderer.setSize((FRAME.right - FRAME.left) * PIXELS, (FRAME.top - FRAME.bottom) * PIXELS)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
-const angle = (TILT * Math.PI) / 180
-const camera = new THREE.OrthographicCamera(FRAME.left, FRAME.right, FRAME.top, FRAME.bottom, 0.1, 50)
-camera.position.set(0, 20 * Math.sin(angle), 20 * Math.cos(angle))
-camera.lookAt(0, 0, 0)
+/** `tilt` is only given for things that are seen from another angle. */
+function look({ left, right, top, bottom, tilt = TILT }) {
+  renderer.setSize(Math.round((right - left) * PIXELS), Math.round((top - bottom) * PIXELS))
+  const angle = (tilt * Math.PI) / 180
+  const camera = new THREE.OrthographicCamera(left, right, top, bottom, 0.1, 50)
+  camera.position.set(0, 20 * Math.sin(angle), 20 * Math.cos(angle))
+  camera.lookAt(0, 0, 0)
+  return camera
+}
+
+/** Splits the windmill, so that its sails can turn: `fan` is what to keep,
+ * which is "none", the "hub" in the middle, or the "sails" around it. */
+function keepFan(object, fan) {
+  object.traverse((node) => {
+    if (!node.isMesh) return
+    const isFan = node.name.includes("_fan_")
+    if (!isFan || fan === "none") {
+      node.material = node.material.clone()
+      // Still hides what is behind it, so that the pictures fit together.
+      if (fan !== "none") node.material.colorWrite = false
+      // Not the node itself, because the fan hangs on it.
+      node.material.visible = !isFan && fan !== "sails"
+      return
+    }
+    node.geometry = piecesWithin(node.geometry, 0.17, fan === "hub")
+  })
+}
+
+/** The parts of a model that do, or don't, stay this close to its axis. */
+function piecesWithin(geometry, distance, inside) {
+  const at = geometry.getAttribute("position")
+  const index = [...geometry.index.array]
+  const corner = (i) => [at.getX(i), at.getY(i), at.getZ(i)].map((value) => value.toFixed(4)).join()
+  // Corners at the same place belong together, and so do those of a triangle.
+  const parents = new Map()
+  const root = (key) => {
+    while (parents.has(key)) key = parents.get(key)
+    return key
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const first = root(corner(index[i]))
+    for (const other of [index[i + 1], index[i + 2]]) {
+      const key = root(corner(other))
+      if (key !== first) parents.set(key, first)
+    }
+  }
+  const reach = new Map()
+  for (const i of index) {
+    const key = root(corner(i))
+    reach.set(key, Math.max(reach.get(key) ?? 0, Math.hypot(at.getX(i), at.getY(i))))
+  }
+  const part = geometry.clone()
+  part.setIndex(index.filter((i) => reach.get(root(corner(i))) <= distance === inside))
+  return part
+}
 
 const loader = new GLTFLoader()
 const loaded = new Map()
@@ -47,10 +97,11 @@ function shadow() {
 }
 
 /** Tints are made for the spring colours, so other seasons go without.
- * `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint }].
+ * `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint, fan }].
  * Angles are in degrees. `lean` tips something back, so that the camera sees all
  * of it, and `roll` tips it sideways. */
-window.render = async (parts, paths, tinted) => {
+window.render = async (parts, paths, tinted, frame = FRAME) => {
+  const camera = look(frame)
   const scene = new THREE.Scene()
   scene.add(new THREE.HemisphereLight("#ffffff", "#7d86a8", 1.5))
   const sun = new THREE.DirectionalLight("#fff0d8", 2.0)
@@ -70,8 +121,9 @@ window.render = async (parts, paths, tinted) => {
     } else {
       if (!paths[name]) throw new Error(`there is no model called ${name}`)
       object = await model(paths[name])
-      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint } = options
+      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint, fan } = options
       if (tint && tinted) recolour(object, tint)
+      if (fan) keepFan(object, fan)
       object.position.set(at[0], y, at[1])
       object.scale.setScalar(scale)
       const radians = [-lean, turn, roll].map((degrees) => (degrees * Math.PI) / 180)

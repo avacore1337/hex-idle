@@ -1,14 +1,18 @@
 // Turns 3D models from KayKit packs into the pictures in `web/src/art`. See README.md in this folder.
 //
 //   node art/render.mjs            the game's pictures
-//   node art/render.mjs winter     the same in another season, into target/art
+//   node art/render.mjs --new      only those that don't exist yet
+//   node art/render.mjs winter    the same in another season, into target/art
 //   node art/render.mjs --models   an overview of all models, into target/art
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { mkdir,readFile, readdir, writeFile } from "node:fs/promises"
 import { extname, join, relative } from "node:path"
 import { chromium } from "@playwright/test"
+import { frameOf } from "./frame.mjs"
 import { sprites } from "./recipes.mjs"
 
-const mode = process.argv[2]
+const onlyNew = process.argv[2] === "--new"
+const mode = onlyNew ? undefined : process.argv[2]
 const pack = join(import.meta.dirname, "pack")
 const web = join(import.meta.dirname, "..")
 const output = mode ? join(web, "../target/art", mode.replace("--", "")) : join(web, "src/art")
@@ -69,12 +73,15 @@ await page.goto("http://art.test/")
 await page.waitForFunction(() => window.render)
 await mkdir(output, { recursive: true })
 let bytes = 0
+let count = 0
 for (const [name, parts] of Object.entries(jobs)) {
-  const job = [parts, paths, season === "spring"]
+  if (onlyNew && existsSync(join(output, `${name}.webp`))) continue
+  count++
+  const job = [parts, paths, season === "spring", mode === "--models" ? undefined : frameOf(name)]
   const image = await page.evaluate((job) => window.render(...job), job)
   const data = Buffer.from(image, "base64")
   bytes += data.length
   await writeFile(join(output, `${name}.webp`), data)
 }
 await browser.close()
-console.log(`${Object.keys(jobs).length} pictures, ${Math.round(bytes / 1000)} kB, in ${output}`)
+console.log(`${count} pictures, ${Math.round(bytes / 1000)} kB, in ${output}`)

@@ -7,6 +7,23 @@
 // which leaves room for a building, and then `building-*`. They are separate so
 // that the ring around the selected tile can lie on the ground, behind things.
 
+import { HEADINGS, WINDMILL } from "./frame.mjs"
+
+/** Six walls around the tile with a small tower on each corner. `far` is how
+ * far the walls are from the middle, and `tower` how large the towers are. */
+const ringWall = (far, tower) =>
+  Array.from({ length: 6 }, (_, side) => {
+    const [out, corner] = [(side * Math.PI) / 3, ((side + 0.5) * Math.PI) / 3]
+    const long = far / Math.cos(Math.PI / 6)
+    return [
+      [
+        side === 5 ? "wall_straight_gate" : "wall_straight",
+        { scale: far / Math.sqrt(3), at: [Math.cos(out) * far, -Math.sin(out) * far], turn: 60 * side + 90 },
+      ],
+      ["building_tower_base_blue", { scale: tower * 2, at: [Math.cos(corner) * long, -Math.sin(corner) * long] }],
+    ]
+  }).flat()
+
 const grass = ["hex_grass", { tint: "#a9d683" }]
 const soil = ["hex_grass", { tint: "#c9b070" }]
 const rock = ["hex_grass", { tint: "#9aa58c" }]
@@ -152,7 +169,26 @@ export const sprites = {
     gold(0.62, 0.1, 0.0, 0.12),
   ],
 
-  "building-core": [["shadow"], ["building_castle_blue", { scale: 0.62, at: [0, 0.05] }]],
+  // One for each level of the castle, from a small keep to a castle with walls.
+  "building-core-1": [
+    ["shadow"],
+    ["building_tower_base_blue", { scale: 0.85, at: [0.1, -0.05] }],
+    ["building_home_A_blue", { scale: 0.75, at: [-0.52, 0.25], turn: 20 }],
+    ["flag_blue", { scale: 2, at: [0.1, -0.05], y: 0.93 }],
+  ],
+  "building-core-2": [
+    ["shadow"],
+    ["building_tower_B_blue", { scale: 0.95, at: [0.12, -0.1] }],
+    ["building_home_A_blue", { scale: 0.75, at: [-0.55, 0.2], turn: 20 }],
+    ["building_home_B_blue", { scale: 0.7, at: [0.62, 0.35], turn: -25 }],
+  ],
+  "building-core-3": [["shadow"], ["building_barracks_blue", { scale: 0.95, at: [0, -0.02] }]],
+  "building-core-4": [["shadow"], ["building_castle_blue", { scale: 0.66, at: [0, 0.03] }]],
+  "building-core-5": [
+    ["shadow"],
+    ["building_castle_blue", { scale: 0.66, at: [0, -0.02] }],
+    ...ringWall(0.8, 0.12),
+  ],
   "building-lumberjack": [
     ["shadow"],
     ["building_home_A_blue", { scale: 1.25, at: [-0.15, 0] }],
@@ -186,7 +222,21 @@ export const sprites = {
     ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],
     ["building_home_A_blue", { scale: 1, at: [-0.4, -0.25] }],
   ],
-  "building-windmill": [["shadow"], ["building_windmill_blue", { scale: 1.1 }]],
+  "building-windmill": [["shadow"], ["building_windmill_blue", { scale: WINDMILL.scale }]],
+  // The same in parts, so that the sails can turn. The hub sticks out towards
+  // the viewer, so it would look bent if it turned with the flat sails.
+  "part-windmill": [["shadow"], ["building_windmill_blue", { scale: WINDMILL.scale, fan: "none" }]],
+  "part-windmill-sails": [
+    ["building_windmill_blue", { scale: WINDMILL.scale, y: -WINDMILL.hub.y * WINDMILL.scale, fan: "sails" }],
+  ],
+  "part-windmill-hub": [["building_windmill_blue", { scale: WINDMILL.scale, fan: "hub" }]],
+  // The ship that sails around, looking all ways.
+  ...Object.fromEntries(
+    Array.from({ length: HEADINGS }, (_, heading) => [
+      `ship-${heading}`,
+      [["ship", { scale: 0.55, turn: 90 - (heading * 360) / HEADINGS }]],
+    ]),
+  ),
   "building-watermill": [["building_watermill_blue", { scale: 1.05 }]],
   "building-market": [["shadow"], ["building_market_blue", { scale: 1.1 }]],
   "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],

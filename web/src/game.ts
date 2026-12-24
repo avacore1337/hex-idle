@@ -57,6 +57,8 @@ export const mapEffects = remembered(
   "hex-idle-map-effects",
   !matchMedia("(prefers-reduced-motion: reduce)").matches,
 )
+/** Counts up when the dev menu sends out the ship on the map. */
+export const shipCalls = ref(0)
 export const selected = ref("0,0")
 export const message = ref("")
 /** Whether the mouse is on the core's upgrade, so the map shows what it opens up. */

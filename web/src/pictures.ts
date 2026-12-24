@@ -1,5 +1,5 @@
 // The pictures of terrain and buildings. web/art explains how they are made.
-import { FRAME } from "../art/frame.mjs"
+import { FRAME, HEADINGS, SAILS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
 
 const files = import.meta.glob<string>("./art/*.webp", {
   eager: true,
@@ -11,13 +11,33 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|ground|site|building)-/.test(name))
+  .filter(([name]) => /\/(base|ground|site|building|part|ship)-/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {
   base: string
   /** What stands on it, from back to front. */
   things: string[]
+}
+
+/** The castle grows with its level. */
+export function castle(level: number): string {
+  while (level > 1 && !file(`building-core-${level}`)) level--
+  return `core-${level}`
+}
+
+/** The windmill in parts, for a map where things move. */
+export const windmill = {
+  whole: file("building-windmill"),
+  still: file("part-windmill") ?? "",
+  sails: file("part-windmill-sails") ?? "",
+  hub: file("part-windmill-hub") ?? "",
+}
+
+/** The ship that looks this way, in degrees. See `HEADINGS`. */
+export function shipPicture(degrees: number): string {
+  const step = Math.round((degrees * HEADINGS) / 360) % HEADINGS
+  return file(`ship-${(step + HEADINGS) % HEADINGS}`) ?? ""
 }
 
 /** `null` if a picture is missing, such as for a new building. */
@@ -44,9 +64,20 @@ export const upgradeIcon = (id: string) => file(`upgrade-${id}`)
 
 // A tile is 2 units wide in the pictures, and √3 × 40 on the map.
 const UNIT = (Math.sqrt(3) * 40) / 2
-export const FRAME_ON_TILE = {
-  x: FRAME.left * UNIT,
-  y: -FRAME.top * UNIT,
-  width: (FRAME.right - FRAME.left) * UNIT,
-  height: (FRAME.top - FRAME.bottom) * UNIT,
+const onMap = ({ left, right, top, bottom }: Omit<typeof FRAME, "tilt">) => ({
+  x: left * UNIT,
+  y: -top * UNIT,
+  width: (right - left) * UNIT,
+  height: (top - bottom) * UNIT,
+})
+export const FRAME_ON_TILE = onMap(FRAME)
+export const SHIP_ON_MAP = onMap(SHIP)
+
+const tilt = (TILT * Math.PI) / 180
+/** Where the middle of the sails is on the windmill's tile, and how flat they
+ * look because we see them from above. */
+export const SAILS_ON_TILE = {
+  ...onMap(SAILS),
+  middle: (WINDMILL.hub.z * Math.sin(tilt) - WINDMILL.hub.y * Math.cos(tilt)) * WINDMILL.scale * UNIT,
+  flat: Math.cos(tilt),
 }

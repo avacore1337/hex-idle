@@ -14,16 +14,25 @@ import {
   defaultFilterVert,
 } from "pixi.js"
 import { ARROW, BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
-import { FRAME_ON_TILE } from "./pictures"
+import { FRAME_ON_TILE, SAILS_ON_TILE, SHIP_ON_MAP, shipPicture, windmill } from "./pictures"
+import { Voyage, findCourse } from "./voyage"
 
 const WATER = new Set(["river", "ocean", "shallows"])
 const SPARKLING = new Set(["gold_vein", "ruins"])
-/** Where smoke leaves the building, from the middle of the tile. */
+/** Where smoke leaves the building, from the middle of the tile. The castle has a
+ * number for its level. */
 const CHIMNEYS: Record<string, [number, number]> = {
   smelter: [6, -34],
   lumber_mill: [-7, -26],
-  core: [0, -46],
+  core1: [-21, -13],
+  core2: [-21, -13],
+  core4: [0, -46],
+  core5: [0, -46],
 }
+/** Seconds for the windmill's sails to go around once. */
+const SAILS_TURN = 16
+/** Seconds the ship stays in the harbour, at least, and how many more at most. */
+const [SHIP_WAITS, SHIP_WAITS_MORE] = [25, 40]
 
 // The mask says where there is water: red is how bright the tile is, and green
 // how close the shore is.
@@ -134,6 +143,8 @@ interface Node {
   overlay: Container
   /** What stands on the tile, which jumps when it is built or upgraded. */
   top: Container | null
+  /** Of a windmill. */
+  sails: Sprite | null
 }
 
 /** Something that moves for a while. It gets its age in seconds, and returns
@@ -154,6 +165,7 @@ export class PixiMap {
   private readonly world = new Container()
   private readonly bases = new Container({ sortableChildren: true })
   private readonly water = new Container()
+  private readonly wake = new Container()
   private readonly things = new Container({ sortableChildren: true })
   private readonly lines = new Container()
   private readonly effects = new Container()
@@ -174,6 +186,9 @@ export class PixiMap {
   private drawn = 0
   private nextPuff = 0
   private nextSparkle = 0
+  private ship: { voyage: Voyage; course: string[]; sprite: Sprite; light: number; nextWake: number } | null = null
+  private nextVoyage = 10
+  private squash = 1
   private changed = true
   private smoothUntil = 0
   private animated = false
@@ -219,7 +234,7 @@ export class PixiMap {
       antialias: "inherit",
     })
     this.water.filters = [filter]
-    this.world.addChild(this.bases, this.water, this.lines, this.things, this.clouds)
+    this.world.addChild(this.bases, this.water, this.lines, this.wake, this.things, this.clouds)
     this.world.addChild(this.effects, this.overlay)
     this.app.stage.addChild(this.world)
     for (let index = 0; index < 5; index++) {
@@ -263,7 +278,8 @@ export class PixiMap {
   /** Ends everything that moves. */
   private finish() {
     this.moving = []
-    for (const child of this.effects.removeChildren()) child.destroy()
+    this.dismissShip()
+    for (const child of [...this.effects.removeChildren(), ...this.wake.removeChildren()]) child.destroy()
     for (const node of this.nodes.values()) node.top?.scale.set(BUILDING_SIZE)
   }
 
@@ -311,6 +327,10 @@ export class PixiMap {
     }
     // Many at once is another game, and not something that was built.
     if (this.animated && !lost && news.length <= 3) news.forEach((id) => this.celebrate(id))
+    // Its course is wrong once the tiles are somewhere else.
+    if (this.ship && this.squash !== lines.squash) this.dismissShip()
+    this.squash = lines.squash
+    this.checkShip()
     this.showWater(tiles, lines)
     this.showReach(lines)
   }
@@ -341,12 +361,23 @@ export class PixiMap {
       return line
     }
     let top: Container | null = null
+    let sails: Sprite | null = null
     if (tile.images) {
       base.addChild(picture(tile.images.base))
       tile.images.things.forEach((url, layer) => {
         if (layer === 0) return things.addChild(picture(url))
         top = new Container({ scale: BUILDING_SIZE })
-        top.addChild(picture(url))
+        if (url === windmill.whole) {
+          sails = new Sprite({ texture: Texture.from(windmill.sails), tint: color, anchor: 0.5 })
+          sails.setSize(SAILS_ON_TILE.width, SAILS_ON_TILE.height)
+          sails.rotation = this.sailsAt(tile.x)
+          // Pressed flat after turning, because we look at them from above.
+          const flat = new Container({ y: SAILS_ON_TILE.middle, scale: { x: 1, y: SAILS_ON_TILE.flat } })
+          flat.addChild(sails)
+          top.addChild(picture(windmill.still), flat, picture(windmill.hub))
+        } else {
+          top.addChild(picture(url))
+        }
         return things.addChild(top)
       })
     } else {
@@ -391,7 +422,68 @@ export class PixiMap {
       text.y = (tile.images ? 14 : -5) + 12 * index
       overlay.addChild(text)
     })
-    this.nodes.set(tile.id, { key, level: 0, base, things, overlay, top })
+    this.nodes.set(tile.id, { key, level: 0, base, things, overlay, top, sails })
+  }
+
+  /** Windmills don't all stand the same way. */
+  private sailsAt(x: number): number {
+    return (this.time / SAILS_TURN) * 2 * Math.PI + x * 0.7
+  }
+
+  /** Sends the ship out now, if it is in a harbour. */
+  sendShip() {
+    if (!this.ship) this.nextVoyage = this.time
+  }
+
+  private dismissShip() {
+    this.ship?.sprite.destroy()
+    this.ship = null
+    this.nextVoyage = this.time + SHIP_WAITS + Math.random() * SHIP_WAITS_MORE
+  }
+
+  /** The harbour may be gone, or a bridge in the way. */
+  private checkShip() {
+    if (!this.ship) return
+    const at = new Map(this.tiles.map((tile) => [tile.id, tile.building?.building]))
+    const [harbour = "", ...way] = this.ship.course
+    if (at.get(harbour) !== "harbour" || way.some((id) => !at.has(id) || at.get(id))) this.dismissShip()
+  }
+
+  private sail(seconds: number) {
+    if (!this.ship) {
+      if (this.time < this.nextVoyage) return
+      const course = this.tiles[0]?.images ? findCourse(this.tiles, Math.random) : null
+      if (!course) {
+        this.nextVoyage = this.time + 5
+        return
+      }
+      const sprite = new Sprite({ alpha: 0 })
+      this.things.addChild(sprite)
+      const ids = course.map(({ id }) => id)
+      this.ship = { voyage: new Voyage(course, this.squash), course: ids, sprite, light: 1, nextWake: 0 }
+    }
+    const { ship } = this
+    const pose = ship.voyage.step(seconds)
+    if (!pose) return this.dismissShip()
+    const { sprite } = ship
+    sprite.texture = Texture.from(shipPicture(pose.heading))
+    sprite.setSize(SHIP_ON_MAP.width, SHIP_ON_MAP.height)
+    // It rocks a little.
+    const y = pose.y + 0.6 * Math.sin(this.time * 1.3)
+    sprite.position.set(pose.x + SHIP_ON_MAP.x, y + SHIP_ON_MAP.y)
+    sprite.zIndex = (pose.y / (1.5 * SIZE * this.squash)) * 10_000 + pose.x
+    sprite.alpha = pose.alpha
+    const tile = this.tiles.find(({ id }) => id === pose.tile)
+    // Never as dark as water that isn't yours, because the ship is.
+    const light = Math.max(0.82, tile ? brightness(tile, false) : 1)
+    ship.light += (light - ship.light) * Math.min(1, seconds * 1.5)
+    sprite.tint = tint(ship.light)
+    if (this.time > ship.nextWake) {
+      ship.nextWake = this.time + 0.6
+      const angle = (pose.heading * Math.PI) / 180
+      const [x, back] = [pose.x - 15 * Math.cos(angle), pose.y - 15 * Math.sin(angle) * this.squash]
+      this.puff(x, back, 0, 0, 3, 0xe8f6ff, 0.22 * ship.light * pose.alpha, this.wake)
+    }
   }
 
   private showWater(tiles: MapTile[], lines: MapLines) {
@@ -491,9 +583,18 @@ export class PixiMap {
     }
   }
 
-  private puff(x: number, y: number, dx: number, dy: number, time: number, color: number, alpha: number) {
+  private puff(
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    time: number,
+    color: number,
+    alpha: number,
+    layer = this.effects,
+  ) {
     const sprite = new Sprite({ texture: this.spot, tint: color, anchor: 0.5, alpha: 0 })
-    this.effects.addChild(sprite)
+    layer.addChild(sprite)
     this.start((age) => {
       const done = age / time
       if (done >= 1) {
@@ -509,7 +610,7 @@ export class PixiMap {
 
   private smoke() {
     for (const tile of this.tiles) {
-      const from = CHIMNEYS[tile.id === "0,0" ? "core" : (tile.building?.building ?? "")]
+      const from = CHIMNEYS[tile.id === "0,0" ? `core${tile.level}` :(tile.building?.building ?? "")]
       if (!from || !tile.images) continue
       const [x, y] = [tile.x + from[0] + Math.random() * 3, tile.y + from[1]]
       this.puff(x, y, 5 + Math.random() * 4, -11 - Math.random() * 4, 3.2, 0xd9dde2, 0.5)
@@ -551,7 +652,9 @@ export class PixiMap {
     if (!this.visible) return
     if (this.animated) {
       // A tab that was in the background doesn't catch up.
-      this.time += Math.min(this.app.ticker.deltaMS, 100) / 1000
+      const seconds = Math.min(this.app.ticker.deltaMS, 100) / 1000
+      this.time += seconds
+      this.sail(seconds)
       this.uniforms.uniforms.uTime = this.time
       this.drift()
       if (this.time > this.nextPuff) {
@@ -566,6 +669,7 @@ export class PixiMap {
       for (const node of this.nodes.values()) {
         const mark = node.overlay.getChildByLabel("wanted")
         if (mark) mark.alpha = 0.65 + 0.35 * Math.sin(this.time * 4)
+        if (node.sails) node.sails.rotation = this.sailsAt(node.things.x)
       }
     } else if (!this.changed) {
       return
