@@ -63,19 +63,23 @@ test.beforeEach(async ({ page }) => {
 test("a player can claim, build and upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await tile(page, "-1,1").click()
-  await expect(button(page, "Claim")).toBeDisabled()
   const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
   const price = claim.locator("[data-amount]")
-  await expect(price).toHaveText([/30\.00 \/ 40\.00/, /15\.00 \/ 20\.00/])
-  await expect(price.first()).toHaveClass(/short/)
-
-  await button(page, "Skip until affordable").click()
-  await expect(page.locator("dt:text-is('Tick') + dd")).not.toHaveText("0")
+  await expect(price).toHaveText([/130\.0 \/ 55\.00/, /130\.0 \/ 55\.00/])
+  await expect(price.first()).not.toHaveClass(/short/)
   await button(page, "Claim").click()
   await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+  await selectOnly(page, "-1,0")
+  await button(page, "Claim").click()
+  await expect(tile(page, "-1,0")).toHaveClass(/owned/)
 
+  // Two claims are nearly all there is to start with.
+  await selectOnly(page, "-1,1")
+  await expect(button(page, "Lumberjack")).toBeDisabled()
   const lumberjack = page.getByRole("listitem").filter({ hasText: "Lumberjack" })
+  await expect(lumberjack.locator("[data-amount]").first()).toHaveClass(/short/)
   await lumberjack.getByText("Skip until affordable").click()
+  await expect(page.locator("dt:text-is('Tick') + dd")).not.toHaveText("0")
   await button(page, "Lumberjack").click()
   await expect(tile(page, "-1,1")).toContainText("Lumberjack")
   await button(page, "Skip until affordable").click()
@@ -235,9 +239,9 @@ test("soft cap presets show the promised income", async ({ page }) => {
 
 test("each resource has its own cap", async ({ page }) => {
   await startPreset(page, "first_warehouse")
-  await expect(stock(page, "timber")).toContainText("/ 940.0")
-  await expect(stock(page, "stone")).toContainText("/ 900.0")
-  await expect(stock(page, "metal")).toContainText("/ 900.0")
+  await expect(stock(page, "timber")).toContainText("/ 1.595K")
+  await expect(stock(page, "stone")).toContainText("/ 1.530K")
+  await expect(stock(page, "metal")).toContainText("/ 1.530K")
 })
 
 test("in the stuck preset, only destroying helps", async ({ page }) => {
@@ -325,6 +329,7 @@ test("the map shows what you own and what you can buy", async ({ page }) => {
   // Every run starts with a forest, hills and plains.
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   expect(await sides("0,0")).toBe(3)
+  await button(page, "0× cap").click()
   await expect(page.locator(".buy")).toHaveCount(0)
   await button(page, "1× cap").click()
   await expect(page.locator(".buy")).toHaveCount(10)
@@ -342,12 +347,12 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
-  await expect(plans).toHaveText([/^Mine.*33\.07/, /^Quarry/])
+  await expect(plans).toHaveText([/^Mine.*59\.52/, /^Quarry/])
   // Hills that we own.
   await tile(page, "1,1").click()
   await expect(plans).toHaveCount(0)
   await expect(button(page, "Quarry")).toBeEnabled()
-  await expect(page.getByText("/ 33.07")).toBeVisible()
+  await expect(page.getByText("/ 59.52").first()).toBeVisible()
   await expect(button(page, "Lumberjack")).toHaveCount(0)
   await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })
@@ -528,17 +533,17 @@ test("buildings show what they would change", async ({ page }) => {
     option(name).locator(`[data-change="${label}"]`)
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
-  await expect(change("Upgrade", "timber/s")).toContainText("1.200 → 2.400")
-  await expect(change("Upgrade", "timber cap")).toContainText("940.0 → 1.082K")
-  await expect(change("Destroy", "timber/s")).toContainText("1.200 → 0.600")
+  await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 4.000")
+  await expect(change("Upgrade", "timber cap")).toContainText("1.595K → 1.827K")
+  await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
 
   // Before you own the land. The mill counts the lumberjack beside it.
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Lumber mill")
   await button(page, "Set upgrade").click()
   await tile(page, "0,-1").click()
-  await expect(change("Quarry", "stone/s")).toContainText("0.300 → 0.720")
+  await expect(change("Quarry", "stone/s")).toContainText("1.000 → 2.000")
   await tile(page, "2,-2").click()
-  await expect(change("Lumber mill", "timber/s")).toContainText("1.200 → 1.260")
+  await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.100")
   await expect(change("Church", "relics")).toContainText("0 → 1")
   await expect(option("Lumber mill")).toContainText("+10% per level")
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Toothed saws")
@@ -669,7 +674,7 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await button(page, "Claim").click()
   await expect(button(page, "Set sail for +13")).toBeVisible()
 
-  await expect(panel.locator('[data-amount="metal"]')).toContainText("/ 500.0")
+  await expect(panel.locator('[data-amount="metal"]')).toContainText("/ 800.0")
   await expect(relics).toContainText("9 → 10")
   await button(page, "Claim ruins").click()
   await expect(button(page, "Set sail for +14")).toBeVisible()
@@ -700,7 +705,7 @@ test("cheats", async ({ page }) => {
   await button(page, "Reveal map").click()
   await expect(page.locator(".tile")).toHaveCount(169)
   await button(page, "2× cap").click()
-  await expect(stock(page, "metal")).toContainText("400.0 / 200.0")
+  await expect(stock(page, "metal")).toContainText("660.0 / 330.0")
 
   await tile(page, "3,0").click()
   await page.getByLabel("level", { exact: true }).fill("3")
@@ -1221,6 +1226,8 @@ test("the shrine says what a new building does", async ({ page }) => {
   await expect(details).not.toContainText("gold")
   await page.locator('[data-upgrade="town_hall"]').hover()
   await expect(details).toContainText("+2% to all income per level, for each different type of building next to it")
+  await page.locator('[data-upgrade="core_warehouse"]').hover()
+  await expect(details).toContainText("The castle is also a warehouse of its own level")
   // Also the land that upgrades have opened.
   const windmill = page.locator('[data-upgrade="windmill"]')
   await windmill.hover()
@@ -1342,7 +1349,6 @@ test("a town hall, a tavern and a watchtower say what they do", async ({ page })
   await expect(panel).toContainText("+20% to all income")
   await tile(page, "1,0").click()
   await expect(panel).toContainText("Tavern level 1")
-  await expect(panel).not.toContainText("not enough food")
   // No level, and nothing to upgrade.
   await tile(page, "-3,1").click()
   await expect(panel).toContainText("Watchtower")
@@ -1352,14 +1358,11 @@ test("a town hall, a tavern and a watchtower say what they do", async ({ page })
   await button(page, "3× cap").click()
   await selectOnly(page, "-4,1")
   await expect(button(page, "Claim")).toBeEnabled()
-  // Without the farm there is nothing to eat.
   await tile(page, "0,1").click()
   await button(page, "Destroy").click()
   // The empty field offers a tavern, but gold comes much later.
   await expect(panel).toContainText("Each lumberjack, quarry, mine, farm")
   await expect(panel).not.toContainText("gold")
-  await tile(page, "1,0").click()
-  await expect(panel).toContainText("not enough food")
 })
 
 test("gold comes home and buys upgrades", async ({ page }) => {

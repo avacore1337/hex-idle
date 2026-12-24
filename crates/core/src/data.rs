@@ -333,9 +333,6 @@ pub struct Building {
     pub town_hall: Option<TownHall>,
     /// Lets you claim land that is too far for the core. It has no levels.
     pub watchtower: Option<Watchtower>,
-    /// Taken from the food income, for each level. When there isn't enough for
-    /// all buildings that eat, none of them do anything.
-    pub eats_per_second: Option<Amount>,
     /// The core needs this level in the same run before it can be built.
     #[serde(default)]
     pub core_level: u16,
@@ -702,13 +699,6 @@ fn validate_buildings(buildings: &Buildings, terrain: &Terrains) -> Result<(), D
                            `harbour`, or `bridge`, or `town_hall`, or `watchtower`, or \
                            `produces_per_second`, `capacity` or both";
             return Err(DataError::new(file, id, problem));
-        }
-        if let Some(eats) = building.eats_per_second {
-            check_per_tick(file, &field("eats_per_second"), eats)?;
-            if building.boosts.is_none() || eats == Amount::ZERO {
-                let problem = "is only for buildings that boost, and must be above 0";
-                return Err(DataError::new(file, field("eats_per_second"), problem));
-            }
         }
         if building
             .town_hall

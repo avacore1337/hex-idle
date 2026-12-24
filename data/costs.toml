@@ -5,7 +5,7 @@ max_level = 25
 
 [claim]
 max_claims = 130
-cost = { timber = "40", stone = "20" }
+cost = { timber = "55", stone = "55" }
 growth = "1.26"
 
 # Each building makes the next one of the same type this much more expensive.
@@ -21,10 +21,12 @@ growth = "2.1"
 first = "2.5"
 
 # Each level of a building adds this many times more cap than the level before.
-# Keep it close to upgrade.growth (DESIGN.md section 5).
+# It is less than upgrade.growth, so that a second warehouse is worth its land
+# from about level 5 on. Much less fills the land with small ones, and more makes
+# one giant warehouse best (DESIGN.md section 5).
 [capacity]
-growth = "2.1"
-first = "1.7"
+growth = "1.75"
+first = "2.04"
 
 # How much faith one more relic needs. A new run starts from the first again.
 [faith]

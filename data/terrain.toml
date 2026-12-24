@@ -51,10 +51,10 @@ name = "Ruins"
 [ruins.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 1, cost = { metal = "100" } },
-    { relics = 1, cost = { metal = "100" } },
-    { relics = 1, cost = { metal = "500" } },
-    { relics = 2, cost = { metal = "5000" } },
-    { relics = 4, cost = { metal = "35000" } },
-    { relics = 8, cost = { metal = "500000" } },
+    { relics = 1, cost = { metal = "170" } },
+    { relics = 1, cost = { metal = "170" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 2, cost = { metal = "8000" } },
+    { relics = 4, cost = { metal = "60000" } },
+    { relics = 8, cost = { metal = "800000" } },
 ]

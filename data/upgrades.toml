@@ -17,9 +17,10 @@
 # `spend_first` is how many relics must have been spent on others before. An
 # upgrade with it is never hidden.
 #
-# Effects: unlock, terrain, map, discount, boost, income, storage, core_storage,
-# starting_stock, free_claims, claim_discount, sight, core_start, core_discount,
-# faith, relics_per_church, trade. Free claims don't raise the price of later ones.
+# Effects: unlock, terrain, map, discount, boost, income, storage, core_warehouse,
+# core_warehouse_levels, starting_stock, free_claims, claim_discount, sight,
+# core_discount, faith, relics_per_church, trade. Free claims don't raise the price
+# of later ones.
 #
 # Starting stock must not pay for anything that gives relics, so it has no metal.
 #
@@ -514,13 +515,14 @@ requires = "more_storage"
 costs = [3]
 effect = { terrain = { building = "warehouse", terrain = "fields" } }
 
-[core_storage]
+# A convenience: the first warehouse for free. The two that need it make it last.
+[core_warehouse]
 name = "Castle cellars"
 section = "storage"
 at = "-3,5"
 requires = "more_storage"
-costs = [1, 2, 3, 4]
-effect = { core_storage = "200" }
+costs = [1]
+effect = { core_warehouse = "warehouse" }
 
 [cheap_warehouses]
 name = "Carpenters"
@@ -558,9 +560,9 @@ effect = { storage = 60 }
 name = "Castle vaults"
 section = "storage"
 at = "-5,7"
-requires = "steady_storage"
-costs = [8, 12, 18]
-effect = { core_storage = "1000" }
+requires = ["steady_storage", "core_warehouse"]
+costs = [3, 5, 8]
+effect = { core_warehouse_levels = 1 }
 
 [forest_warehouse]
 name = "Forest caches"
@@ -582,9 +584,9 @@ effect = { storage = 150 }
 name = "Grand vaults"
 section = "storage"
 at = "-7,11"
-requires = "much_more_storage"
-costs = [30, 50, 80]
-effect = { core_storage = "10000" }
+requires = ["much_more_storage", "core_vaults"]
+costs = [10, 15, 25]
+effect = { core_warehouse_levels = 2 }
 
 [market]
 name = "Market"
@@ -618,7 +620,7 @@ section = "land"
 at = "-5,3"
 requires = "blessing"
 costs = [1, 2, 3]
-effect = { starting_stock = { timber = "1000", stone = "700" } }
+effect = { starting_stock = { timber = "1700", stone = "1700" } }
 
 [longer_sight]
 name = "Lookouts"
@@ -668,27 +670,19 @@ requires = "free_claims"
 costs = [3, 5, 8, 12]
 effect = { claim_discount = 10 }
 
-[core_start]
-name = "Old foundations"
-section = "land"
-at = "-8,4"
-requires = "supplies"
-costs = [5]
-effect = { core_start = 1 }
-
 [big_supplies]
 name = "Full holds"
 section = "land"
-at = "-8,3"
-requires = "core_start"
+at = "-8,4"
+requires = "supplies"
 costs = [6, 10, 15]
-effect = { starting_stock = { timber = "10000", stone = "8000" } }
+effect = { starting_stock = { timber = "18000", stone = "18000" } }
 
 [cheap_core]
 name = "Master builders"
 section = "land"
 at = "-8,5"
-requires = "core_start"
+requires = "big_supplies"
 costs = [10, 16, 25]
 effect = { core_discount = 15 }
 

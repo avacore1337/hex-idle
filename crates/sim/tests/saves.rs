@@ -44,9 +44,21 @@ fn old_saves_keep_their_relics() {
 /// this may start over with a new run.
 #[test]
 fn games_from_before_the_lifeline_go_on() {
-    let opened = Game::open(data(), BEFORE_THE_LIFELINE, None);
+    // Whether relics were given back on purpose since is another question.
+    let mut same_shrine = data();
+    same_shrine.economy.refunds = 0;
+    let opened = Game::open(same_shrine, BEFORE_THE_LIFELINE, None);
     assert_eq!(opened.rescued, None);
     assert!(opened.game.tick() > 0);
+}
+
+#[test]
+fn a_big_change_to_the_shrine_gives_relics_back() {
+    let opened = Game::open(data(), BEFORE_THE_LIFELINE, None);
+    let rescued = opened.rescued.unwrap();
+    assert_eq!(rescued.saved, Saved::Refund);
+    let (relics, _) = earned(BEFORE_THE_LIFELINE);
+    assert_eq!(rescued.relics, relics);
 }
 
 #[test]

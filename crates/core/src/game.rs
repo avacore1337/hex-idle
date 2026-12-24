@@ -314,8 +314,6 @@ pub struct BuildingView {
     pub boost: u32,
     /// What a town hall adds to all income, in percent.
     pub adds: u32,
-    /// Whether it does nothing, because there isn't enough food for it.
-    pub hungry: bool,
     /// `None` at the highest level.
     pub upgrade_cost: Option<PerResource<Amount>>,
 }
@@ -472,7 +470,7 @@ impl Game {
             tick: 0,
             owned: BTreeSet::new(),
             given: given.clone(),
-            core_level: 1 + bonuses.core_start,
+            core_level: 1,
             claimed_ruins: BTreeSet::new(),
             buildings: BTreeMap::new(),
             stock: own_stock.plus(&produced),
@@ -1536,16 +1534,15 @@ impl Game {
     /// down to a whole number of units.
     pub(crate) fn cap(&self) -> PerResource<Amount> {
         let base = self.data.economy.base_cap;
-        let base = base.saturating_add(self.bonuses.core_storage);
         let mut cap = PerResource::default().map(|_| base);
-        for placed in self.state.run.buildings.values() {
-            if let Some(table) = &self.data.tables.buildings[&placed.building].capacity {
-                let only_stores = self.data.buildings[&placed.building]
-                    .produces_per_second
-                    .is_none();
+        let placed = self.state.run.buildings.values();
+        let placed = placed.map(|placed| (&placed.building, placed.level));
+        for (building, level) in placed.chain(self.core_as_warehouse()) {
+            if let Some(table) = &self.data.tables.buildings[building].capacity {
+                let only_stores = self.data.buildings[building].produces_per_second.is_none();
                 let bonus = if only_stores { self.bonuses.storage } else { 0 };
                 let percent = bonus.saturating_add(100);
-                let levels = 0..usize::from(placed.level);
+                let levels = 0..usize::from(level);
                 for added in levels.filter_map(|level| table.entry(level)) {
                     cap = cap.plus(&added.map(|amount| percent_of(amount, percent)));
                 }
@@ -1554,33 +1551,21 @@ impl Game {
         cap.map(Amount::whole_units)
     }
 
-    /// Income per tick before the soft cap, after what is eaten.
+    /// The building that an upgrade makes the core count as, for its room, and
+    /// the level of it.
+    fn core_as_warehouse(&self) -> Option<(&String, u16)> {
+        let building = self.bonuses.core_warehouse.as_ref()?;
+        let more = self.bonuses.core_warehouse_levels;
+        Some((building, self.state.run.core_level.saturating_add(more)))
+    }
+
+    /// Income per tick before the soft cap.
     fn full_income(&self) -> PerResource<Amount> {
-        self.fed_income().0
-    }
-
-    /// Also says whether there is enough food for the buildings that eat. If
-    /// not, they don't eat, and do nothing.
-    fn fed_income(&self) -> (PerResource<Amount>, bool) {
-        let eaten = self.state.run.buildings.values().filter_map(|placed| {
-            let rate = self.data.buildings[&placed.building].eats_per_second?;
-            Some(per_tick(rate, placed.level, 0))
-        });
-        let eaten = eaten.fold(Amount::ZERO, Amount::saturating_add);
-        let mut income = self.income_if(true);
-        if eaten > income.food {
-            return (self.income_if(false), false);
-        }
-        income.food = income.food.saturating_sub(eaten);
-        (income, true)
-    }
-
-    fn income_if(&self, fed: bool) -> PerResource<Amount> {
         let core = &self.data.economy.core_income_per_second;
         let mut income = core.map(|rate| per_tick(rate, 1, 0));
         for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
-                let boost = self.boost(tile, &placed.building, fed);
+                let boost = self.boost(tile, &placed.building);
                 let level = self.worth_of(placed.level);
                 income = income.plus(&rates.map(|rate| per_tick(rate, level, boost)));
             }
@@ -1641,8 +1626,7 @@ impl Game {
     }
 
     /// Percent that the neighbours add to the income of `building` on `tile`.
-    /// `fed` says whether those that eat have enough food.
-    fn boost(&self, tile: Hex, building: &str, fed: bool) -> u32 {
+    fn boost(&self, tile: Hex, building: &str) -> u32 {
         let neighbours = tile.neighbours();
         let placed = neighbours
             .iter()
@@ -1651,9 +1635,6 @@ impl Game {
             .filter_map(|p| {
                 let info = &self.data.buildings[&p.building];
                 let boost = info.boosts.as_ref()?;
-                if info.eats_per_second.is_some() && !fed {
-                    return None;
-                }
                 let more = self.bonuses.boost.get(&p.building).copied().unwrap_or(0);
                 let percent = u32::from(boost.percent).saturating_add(more);
                 let reaches = boost.buildings.iter().any(|target| target == building);
@@ -1664,11 +1645,6 @@ impl Game {
 
     /// The tiles that a building on `tile` can affect.
     fn with_neighbours(&self, tile: Hex) -> Vec<Hex> {
-        let mut placed = self.state.run.buildings.values();
-        if placed.any(|p| self.data.buildings[&p.building].eats_per_second.is_some()) {
-            // More or less food anywhere can start or stop all that eat.
-            return self.state.run.owned.iter().copied().chain([tile]).collect();
-        }
         let near = tile.neighbours().into_iter();
         near.filter(|n| self.state.run.owned.contains(n))
             .chain([tile])
@@ -1759,15 +1735,8 @@ impl Game {
     }
 
     fn tile_views(&self, tiles: impl IntoIterator<Item = Hex>) -> BTreeMap<Hex, TileView> {
-        let mut tiles = tiles.into_iter().peekable();
-        // Most diffs are only about time.
-        let fed = tiles.peek().is_none() || self.fed_income().1;
-        let hungry = |placed: &Placed| {
-            !fed && self.data.buildings[&placed.building]
-                .eats_per_second
-                .is_some()
-        };
         tiles
+            .into_iter()
             .map(|tile| {
                 let placed = self.state.run.buildings.get(&tile);
                 let view = TileView {
@@ -1776,9 +1745,8 @@ impl Game {
                     building: placed.map(|placed| BuildingView {
                         building: placed.building.clone(),
                         level: placed.level,
-                        boost: self.boost(tile, &placed.building, fed),
+                        boost: self.boost(tile, &placed.building),
                         adds: self.town_hall_adds(tile, placed),
-                        hungry: hungry(placed),
                         upgrade_cost: self.upgrade_cost(placed),
                     }),
                 };
@@ -2773,33 +2741,36 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn whoever_eats_needs_food_income() {
-        let tavern = |building: &mut crate::Building| {
-            building.boosts = Some(crate::Boost {
-                buildings: vec!["quarry".to_owned()],
-                percent: 50,
-            });
-            building.eats_per_second = Some(Amount::parse("0.3").unwrap());
+    fn the_core_can_be_a_warehouse_of_its_own_level() {
+        let mut game = small_core();
+        let base = game.cap();
+        let table = game.data.tables.buildings["warehouse"].capacity.clone();
+        let table = table.unwrap();
+        let room = |levels: usize| {
+            let added = (0..levels).map(|level| table.entry(level).unwrap());
+            let all = added.fold(base.clone(), |sum, more| sum.plus(&more));
+            all.map(Amount::whole_units)
         };
-        let south = Hex { q: 0, r: 1 };
-        let mut game = built(tavern, &[(EAST, "special", 1), (south, "quarry", 1)]);
-        let view = |game: &Game, tile| game.view().tiles[&tile].building.clone().unwrap();
-        // No food at all: it does nothing, and eats nothing.
-        assert!(view(&game, EAST).hungry);
-        assert_eq!(view(&game, south).boost, 0);
-        assert_eq!(game.full_income().food, Amount::ZERO);
+        // More levels are worth nothing without the warehouse itself.
+        game.bonuses.core_warehouse_levels = 2;
+        assert_eq!(game.cap(), base);
+        game.bonuses.core_warehouse_levels = 0;
+        game.bonuses.core_warehouse = Some("warehouse".to_owned());
+        assert_eq!(game.cap(), room(1));
 
-        let data = Arc::make_mut(&mut game.data);
-        data.economy.core_income_per_second.food = Amount::parse("0.5").unwrap();
-        let upgrade = Action::Upgrade { tile: EAST };
-        assert!(!view(&game, EAST).hungry);
-        assert_eq!(view(&game, south).boost, 50);
-        assert_eq!(per_second(game.full_income().food).to_string(), "0.2");
-        // A second level eats 0.6, which is too much. The neighbour changes too.
+        // It grows with the core, and the preview of that says so.
+        let upgrade = Action::Upgrade { tile: Hex::CENTRE };
+        let preview = game.preview(&upgrade).unwrap();
+        assert_eq!(preview.after.cap, room(2));
         let diff = game.dispatch(upgrade).unwrap();
-        assert!(diff.tiles[&EAST].building.as_ref().unwrap().hungry);
-        assert_eq!(diff.tiles[&south].building.as_ref().unwrap().boost, 0);
-        assert_eq!(per_second(game.full_income().food).to_string(), "0.5");
+        assert_eq!(diff.cap, room(2));
+        game.bonuses.core_warehouse_levels = 2;
+        assert_eq!(game.cap(), room(4));
+
+        // What makes warehouses better counts here too.
+        let without = game.cap().minus(&base);
+        game.bonuses.storage = 100;
+        assert_eq!(game.cap(), base.plus(&without).plus(&without));
     }
 
     #[test]
@@ -3095,8 +3066,8 @@ pub(crate) mod tests {
         use crate::{Effect, ForBuilding};
         let mut data = GameData::clone(&game(units(0, 0)).data);
         let level = data.economy.core_levels[0].clone();
-        data.economy.core_levels = vec![level; 3];
-        data.economy.core_levels[2].cost = units(200, 100);
+        data.economy.core_levels = vec![level; 2];
+        data.economy.core_levels[1].cost = units(200, 100);
         let of = |building: &str, percent| ForBuilding {
             building: building.to_owned(),
             percent,
@@ -3106,8 +3077,8 @@ pub(crate) mod tests {
             Effect::ClaimDiscount(50),
             Effect::CoreDiscount(50),
             Effect::Boost(of("lumber_mill", 10)),
-            Effect::CoreStorage(Amount::parse("200").unwrap()),
-            Effect::CoreStart(1),
+            Effect::CoreWarehouse("warehouse".to_owned()),
+            Effect::CoreWarehouseLevels(1),
             Effect::Faith(50),
         ];
         let before = Game::new(data.clone(), "test", 1).unwrap();
@@ -3127,8 +3098,8 @@ pub(crate) mod tests {
         assert_eq!(game.build_cost("quarry"), half(before.build_cost("quarry")));
         assert_eq!(game.build_cost("mine"), before.build_cost("mine"));
         assert_eq!(game.claim_cost(), before.claim_cost().map(half));
-        assert_eq!(game.cap(), same(300));
-        assert_eq!(game.view().core.level, 2);
+        // 100, and a warehouse of level 2.
+        assert_eq!(game.cap().timber, same(296).timber);
         assert_eq!(game.view().core.upgrade_cost, Some(units(100, 50)));
         let place = |building: &str| Placed {
             building: building.to_owned(),
@@ -3138,7 +3109,7 @@ pub(crate) mod tests {
         let mill = Hex { q: 1, r: -1 };
         game.state.run.buildings.insert(mill, place("lumber_mill"));
         // 25% and 10% for each of the two levels.
-        assert_eq!(game.boost(EAST, "lumberjack", true), 70);
+        assert_eq!(game.boost(EAST, "lumberjack"), 70);
         game.state.run.buildings.insert(WEST, place("church"));
         let rate = game.data.buildings["church"].faith_per_second.unwrap();
         assert_eq!(game.faith_per_tick(), per_tick(rate, 2, 50));

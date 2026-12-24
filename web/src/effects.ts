@@ -37,10 +37,13 @@ export function effectLines(effect: Effect): string[] {
     const { building: id, percent } = effect.boost
     lines.push(`${building(id)}: +${percent}% more boost per level`)
   }
-  if (Number(effect.core_storage ?? 0) > 0) lines.push(`+${Number(effect.core_storage)} room for everything`)
+  if (effect.core_warehouse) {
+    lines.push(`The castle is also a ${building(effect.core_warehouse).toLowerCase()} of its own level`)
+  }
+  const higher = effect.core_warehouse_levels
+  if (higher) lines.push(`+${higher} ${higher === 1 ? "level" : "levels"} for the warehouse in the castle`)
   if (effect.claim_discount) lines.push(`Land costs ${effect.claim_discount}% less`)
   if (effect.core_discount) lines.push(`Castle levels cost ${effect.core_discount}% less`)
-  if (effect.core_start) lines.push(`Start with the castle at level ${effect.core_start + 1}`)
   if (effect.faith) lines.push(`+${effect.faith}% faith`)
   const relics = effect.relics_per_church
   if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)

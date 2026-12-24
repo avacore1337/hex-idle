@@ -145,7 +145,6 @@ export const tiles = computed(() =>
           level && (images ? `${level}` : `level ${level}`),
           building?.boost ? `+${building.boost}%` : null,
           building?.adds ? `all +${building.adds}%` : null,
-          building?.hungry ? "no food" : null,
         ].filter((line) => line),
         title: [
           `${id}: ${choices.terrain[tile.terrain]}`,

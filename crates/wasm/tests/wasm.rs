@@ -17,7 +17,7 @@ fn golden_replays_end_in_the_same_state() {
 fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let mut game = WasmGame::new("first", None)?;
     let claim = r#"{"type":"claim","tile":"-1,1"}"#;
-    let refused = game.dispatch(claim)?;
+    let refused = game.dispatch(r#"{"type":"upgrade","tile":"0,0"}"#)?;
     assert!(
         refused.starts_with(r#"{"Err":{"type":"cannot_afford""#),
         "{refused}"

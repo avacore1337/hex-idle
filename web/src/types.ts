@@ -68,7 +68,7 @@ export type Result<T> = { Ok: T } | { Err: Reason }
 export interface Tile {
   terrain: string
   owned: boolean
-  building: { building: string; level: number; boost: number; adds: number; hungry: boolean; upgrade_cost: Cost | null } | null
+  building: { building: string; level: number; boost: number; adds: number; upgrade_cost: Cost | null } | null
 }
 
 export interface View {
@@ -172,8 +172,6 @@ export interface Choices {
   boosts: Record<string, { buildings: string[]; percent: number }>
   /** What one level sells of the income, and what it gets for it, in percent. */
   trades: Record<string, { percent: number; returns: number }>
-  /** What a level eats per second, by building. */
-  eats: Record<string, string>
   /** What the first level makes per second, by building. */
   makes: Record<string, Cost>
   /** The terrain where a building can stand without other upgrades. */
@@ -232,9 +230,10 @@ export interface Effect {
   claim_discount?: number
   core_discount?: number
   boost?: ForBuilding
-  core_storage?: string
+  /** The building whose room the castle has, at its own level. */
+  core_warehouse?: string | null
+  core_warehouse_levels?: number
   faith?: number
-  core_start?: number
   relics_per_church?: number
   trade?: number
 }

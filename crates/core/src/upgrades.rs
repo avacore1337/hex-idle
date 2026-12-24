@@ -75,12 +75,12 @@ pub enum Effect {
     CoreDiscount(u32),
     /// Added to what each level of a boosting building gives.
     Boost(ForBuilding),
-    /// More room in the core, for each resource.
-    CoreStorage(Amount),
+    /// Gives the core the room of this building, at the core's own level.
+    CoreWarehouse(String),
+    /// Added to the level of that room. Does nothing without it.
+    CoreWarehouseLevels(u16),
     /// In percent, on all faith.
     Faith(u32),
-    /// Core levels that a run starts with, above the first.
-    CoreStart(u16),
     RelicsPerChurch(u32),
     /// Added to what a market returns, in percent of what it sells.
     Trade(u32),
@@ -117,9 +117,10 @@ pub struct Bonuses {
     pub core_discount: u32,
     /// In percent, by building id.
     pub boost: BTreeMap<String, u32>,
-    pub core_storage: Amount,
+    /// The id of the building whose room the core has.
+    pub core_warehouse: Option<String>,
+    pub core_warehouse_levels: u16,
     pub faith: u32,
-    pub core_start: u16,
     pub relics_per_church: u32,
     pub trade: u32,
 }
@@ -155,7 +156,9 @@ impl Effect {
         let times = |value: u32| value.saturating_mul(levels.into());
         let off = |percent: u32| (0..levels).fold(0, |all, _| off_the_rest(all, percent));
         match self {
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) => self.clone(),
+            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::CoreWarehouse(_) => {
+                self.clone()
+            }
             Effect::Income(percent) => Effect::Income(percent.zip(percent, |p, _| times(p))),
             Effect::Storage(percent) => Effect::Storage(times(*percent)),
             Effect::StartingStock(stock) => {
@@ -175,12 +178,10 @@ impl Effect {
                 building: boost.building.clone(),
                 percent: times(boost.percent),
             }),
-            Effect::CoreStorage(room) => {
-                let all = (0..levels).fold(Amount::ZERO, |sum, _| sum.saturating_add(*room));
-                Effect::CoreStorage(all)
+            Effect::CoreWarehouseLevels(more) => {
+                Effect::CoreWarehouseLevels(more.saturating_mul(levels))
             }
             Effect::Faith(percent) => Effect::Faith(times(*percent)),
-            Effect::CoreStart(more) => Effect::CoreStart(more.saturating_mul(levels)),
             Effect::RelicsPerChurch(relics) => Effect::RelicsPerChurch(times(*relics)),
             Effect::Trade(percent) => Effect::Trade(times(*percent)),
         }
@@ -228,11 +229,12 @@ impl Bonuses {
                 let building = boost.building.clone();
                 add(self.boost.entry(building).or_default(), &boost.percent);
             }
-            Effect::CoreStorage(room) => {
-                self.core_storage = self.core_storage.saturating_add(*room);
+            Effect::CoreWarehouse(building) => self.core_warehouse = Some(building.clone()),
+            Effect::CoreWarehouseLevels(more) => {
+                let levels = &mut self.core_warehouse_levels;
+                *levels = levels.saturating_add(*more);
             }
             Effect::Faith(percent) => add(&mut self.faith, percent),
-            Effect::CoreStart(more) => self.core_start = self.core_start.saturating_add(*more),
             Effect::RelicsPerChurch(relics) => add(&mut self.relics_per_church, relics),
             Effect::Trade(percent) => add(&mut self.trade, percent),
         }
@@ -522,7 +524,14 @@ pub(crate) fn validate(
                 "names an unknown terrain"
             }
             Effect::Map(map) if !maps.contains_key(map) => "names an unknown map",
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) if !once => {
+            Effect::CoreWarehouse(building)
+                if buildings.get(building).is_none_or(|b| b.capacity.is_none()) =>
+            {
+                "names a building without room"
+            }
+            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::CoreWarehouse(_)
+                if !once =>
+            {
                 "can only have one level"
             }
             Effect::Discount(discount) if !known(&discount.building) => "names an unknown building",
@@ -533,17 +542,11 @@ pub(crate) fn validate(
             {
                 "names a building that doesn't boost others"
             }
-            Effect::CoreStorage(room) if room.whole_units() != *room => {
-                "must be a whole number of units"
-            }
             effect => {
                 total.add(&effect.times(u16::try_from(upgrade.costs.len()).unwrap_or(u16::MAX)));
-                let start = economy.core_levels.get(usize::from(total.core_start));
                 let discounts = [&total.claim_discount, &total.core_discount];
                 if total.discount.values().chain(discounts).any(|&p| p >= 100) {
                     "makes something free"
-                } else if start.is_none_or(|level| total.core_start > 0 && level.relics > 0) {
-                    "starts at a core level that gives relics, or doesn't exist"
                 } else {
                     continue;
                 }

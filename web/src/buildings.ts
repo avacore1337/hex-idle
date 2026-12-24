@@ -35,8 +35,6 @@ export function whatItDoes(id: string): string[] {
   if (tower) {
     lines.push(`Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the castle`)
   }
-  const eats = choices.eats[id]
-  if (eats) lines.push(`Eats ${Number(eats)} food/s per level, and does nothing without it`)
   return lines
 }
 

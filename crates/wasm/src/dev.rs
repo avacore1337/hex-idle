@@ -23,8 +23,6 @@ struct Choices {
     boosts: BTreeMap<String, BoostChoice>,
     /// By building id, for those that trade.
     trades: BTreeMap<String, TradeChoice>,
-    /// By building id, what a level eats per second.
-    eats: BTreeMap<String, Amount>,
     /// By building id, what the first level makes per second.
     makes: BTreeMap<String, PerResource<Amount>>,
     /// By building id, where it can stand without other upgrades.
@@ -92,7 +90,6 @@ impl WasmGame {
         let steps = data.tutorial.steps.into_iter();
         let buildings = data.buildings.clone();
         let choices = Choices {
-            eats: each(&buildings, |b| b.eats_per_second),
             makes: each(&buildings, |b| b.produces_per_second.clone()),
             stands_on: each(&buildings, |b| Some(b.terrain.clone())),
             core_levels: each(&buildings, |b| (b.core_level > 0).then_some(b.core_level)),

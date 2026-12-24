@@ -496,6 +496,12 @@ fn rejects_upgrades_that_make_no_sense() {
             "unknown building",
         ),
         (
+            "unlock = \"lumber_mill\"",
+            "core_warehouse = \"lumber_mill\"",
+            "lumber_mill.effect",
+            "without room",
+        ),
+        (
             "terrain = \"mountain\"",
             "terrain = \"lava\"",
             "mountain_quarry.effect",

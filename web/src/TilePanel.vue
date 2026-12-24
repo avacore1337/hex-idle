@@ -158,7 +158,6 @@ onUnmounted(stopPlanning)
         <template v-if="hasLevels(tile.building)">{{ ` level ${tile.building.level} ` }}</template>
         <template v-if="tile.building.boost">· +{{ tile.building.boost }}% from neighbours</template>
         <template v-if="tile.building.adds">· +{{ tile.building.adds }}% to all income</template>
-        <template v-if="tile.building.hungry">· not enough food, so it does nothing</template>
       </template>
     </p>
     <template v-if="water">
