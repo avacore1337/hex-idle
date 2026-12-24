@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (25) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (26) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -48,6 +48,13 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Places to build:** island 1 now opens up something in most runs. If many of those move, it needs fewer runs, or something else that is new.
 - **Boosts with a range:** one spot then decides the plan for the whole map.
 - **Later:** the first few runs come first.
+
+### 25. Wood and stone should maybe be symmetric (2026-12-24)
+**The owner:** Why does the quarry give half as much as the lumberjack? For metal it makes sense, but wood and stone should maybe be symmetric.
+
+- **Now:** a quarry gives 0.42 per second and a lumberjack 0.6, so 70%. The castle itself gives half as much stone as wood, 0.3 and 0.6. With one of each, that is 0.72 stone and 1.2 wood.
+- **Why:** most things cost less stone. Land costs 40 wood and 20 stone, and castle level 2 costs 1,000 and 700. The buildings themselves are already mirrored.
+- **To think about:** with more stone alone, wood is what you wait for, and stone piles up. So land and the castle should cost about as much of both too. Then the first runs get a little faster or slower, depending on the new prices.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
