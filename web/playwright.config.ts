@@ -7,6 +7,9 @@ const port = 5200 + folder
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
+  // GitHub's computers have no graphics card and few cores. Two maps drawn at
+  // the same time are so slow there that clicks time out.
+  workers: process.env.CI ? 1 : undefined,
   reporter: "list",
   // Everything here is instant, so a missing button should fail quickly.
   timeout: 15_000,

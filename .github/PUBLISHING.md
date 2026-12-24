@@ -7,7 +7,7 @@
 | `main` | https://avacore1337.github.io/hex-idle/ |
 | any other | `https://avacore1337.github.io/hex-idle/preview/<branch>/` |
 
-- It takes about five minutes, and up to a minute more before Pages shows the new files. The browser may keep an old page for ten minutes.
+- It takes five to seven minutes, and up to a minute more before Pages shows the new files. The browser may keep an old page for ten minutes.
 - If a check fails, nothing is published and the page stays as it was.
 - A branch needs this workflow in it. Older ones get a preview once `main` is merged into them.
 - Each preview has its own saved game and settings (`web/src/storage.ts`). They stay in the browser after the branch is gone.
