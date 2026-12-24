@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (28) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (29) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -81,6 +81,18 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **The owner:** It wasn't very optimized, with a wait of an hour in the middle while cooking. The last 2.5 hours were skipping time until the next church.
 - The cooking was 0:37 to 1:43, so the run could have been about an hour shorter.
 - **To think about:** after about 1:50 there was one goal left, the next church, and little else worth buying on the way. For someone who looks in a few times a day that is fine. For someone who stays, run 2 needs more to do there, or a reason to sail sooner. They had 8 relics at 1:55 and needed only 4. Cheaper churches alone would make the wait shorter, but give churches an even larger share.
+
+### 28. One warehouse is enough, so land is no choice (2026-12-24)
+**The owner:** Warehouses are too good. I almost never need two, because it is cheap enough to upgrade the one. That takes away choices: there are enough plains for churches and boosts, which is another reason why there is no big need for the "place in other areas" upgrades.
+
+**The owner, on those upgrades:** They are good to take once they are cheap enough. They are probably never better than +25% to a resource, but when you have that and its next level costs twice as much, they might be worth it. There is also the human side: they remove some frustration, which might make the run feel easier.
+
+- **Now:** a level more costs 2.1 times as much and gives 2.1 times the room. A second warehouse costs the same for the same room, but also takes a tile. So upgrading always wins.
+- **In the second run (note 27):** one warehouse at level 9 at the end, for 860,000 of everything. Two others were built and torn down again. Of the 9 plains they owned, 7 had other buildings: 2 churches, 2 smelters, 2 mason's yards and a lumber mill.
+- **To try first:** each level gives less extra room, such as 1.7 or 1.8 times the one before, at the same price. At 1.7 a level 9 warehouse holds about 200,000, so the same room needs two to four of them. A second one is then cheaper than a level more, and land is what it costs.
+- **Watch out:** in the first simulation, slower growth filled most of the land with small warehouses. The first run and visits after a night need enough room too, so the first levels should stay as they are.
+- **Other ways:** the castle's level limits the warehouse's, or a store for just one resource, like the granary in `IDEAS.md`.
+- **The upgrades for more places:** if land gets scarce, they get stronger by themselves. So change warehouses first, and their prices after that.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
