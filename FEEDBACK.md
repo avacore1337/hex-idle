@@ -78,8 +78,9 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Churches gave 14 of the 23,** 9 for themselves and 5 from faith. Ruins gave 7 and the castle 2. The guideline is that nothing gives more than half.
 - **The last 47 minutes gave 11 relics,** almost half. So staying longer paid off, and the slow part was the middle.
 - **Food had little use:** 77,000 of 91,000 was left, from one farm.
-- **The owner:** It wasn't very optimized, with a wait of an hour in the middle while cooking. That is one of the two long breaks, 0:37 to 1:43 or 2:32 to 3:33. So the run could have been about an hour shorter.
-- **Open:** was the other break waiting for something? Then the middle of run 2 needs something to do.
+- **The owner:** It wasn't very optimized, with a wait of an hour in the middle while cooking. The last 2.5 hours were skipping time until the next church.
+- So the cooking was most likely 0:37 to 1:43, and the run could have been about an hour shorter.
+- **To think about:** after about 1:50 there was one goal left, the next church, and little else worth buying on the way. For someone who looks in a few times a day that is fine. For someone who stays, run 2 needs more to do there, or a reason to sail sooner. They had 8 relics at 1:55 and needed only 4. Cheaper churches alone would make the wait shorter, but give churches an even larger share.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
