@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (35) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (36) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -124,9 +124,8 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 **The owner:** It is just worse.
 
 - **Now:** Old foundations costs 5 relics and starts the run with castle level 2, which is worth 1,000 wood and 700 stone. The second level of Supplies gives exactly that for 2 relics, to spend on anything.
-- **The owner, on starting at level 3 without its relic:** then you lower the expected relic income. Right: every run would give one less, so the upgrade would take something away.
-- **To try:** start with castle level 3, and keep its relic. The rule that nothing at the start may pay for relics was there to stop setting sail at once again and again. The minimum to set sail does that now: it is at least 4 by then, so the other relics still have to be earned. It may need a higher price than 5, because the owner reached level 3 only after about 30 minutes in runs 2 and 3. Level 3 is worth 10,000 wood, 8,000 stone, 2,000 metal and 1,500 food more, and supplies can't give metal. It must stay better than Full holds, which gives 10,000 wood and 8,000 stone for 6.
-- It leads to Full holds, Master builders and the Sea chart, so it must be worth buying by itself.
+- **The owner, on Claude's ideas for a higher castle level:** you are trying too hard to keep the upgrade. Replace it with something easier that players still want, or keep it on theme with the upgrades that come after, or replace it with one of those.
+- **To do:** drop it, and move Full holds into its place: 10,000 wood and 8,000 stone at the start, for 6 relics. It continues Supplies, and anyone can see what it is good for. Master builders and the Sea chart then grow from it.
 
 ### 32. A little more to start with (2026-12-24)
 **The owner:** You should probably always start with a small amount of resources, to give the player more to do in the first minute.
@@ -146,6 +145,13 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 
 - **Now:** it is hidden in the box that opens when you tap the number of relics.
 - **To do:** a line with the other resources once you have a church: faith towards the next relic, such as 8.8 / 152, with the time until then in its box.
+
+### 35. Taverns seem complex (2026-12-24)
+**The owner:** What's the balance thought on taverns? It seems complex.
+
+- **The thought:** a mill gives +10% per level, but only to lumberjacks. A tavern gives +6% to every producer next to it, so it is the better one in a mixed corner, with three or more neighbours that would otherwise need different boosters. Eating food was meant to give food a use. How it works was Claude's guess, not a decision.
+- **What is wrong with it:** the food it eats, 0.2 per second per level, hardly matters. One farm at level 1 feeds it, and farms grow faster than its hunger. But the player has to understand income, hunger, and that nothing works when there is too little.
+- **To try:** it no longer eats. Building and upgrading it costs mostly food instead. Then it is "+6% per level to everything next to it, paid with food", and a real use for the food that is left over (notes 27 and 30).
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
