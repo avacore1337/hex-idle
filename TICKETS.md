@@ -6,7 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Then, in this order:** close E2, 9, 10, E3. Ticket 13 is built, and waits for the owner. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
+**Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
 ## How to balance
 
@@ -55,11 +55,6 @@ Most of it exists: the map in Pixi, the panels, the tutorial and the tests in th
 ### E3. Evaluate the slice
 The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile is fun.
 
-### 13. A broken save never costs the player their progress
-*Built on the branch `save-rescue`, and waits for the owner to look at it.* How it works is in `DESIGN.md`, section 4. **The owner (2026-12-24):** keep track of the relics, gold and resources spent and saved. If a save can't be loaded, give those back. They are 90% of a player's progress: they buy their upgrades again, and then get the run back to where it was.
-- **Dev menu, under "Saves":** break the run, the shrine, the whole save, only the lifeline or everything, refund all upgrades, and show the two kept copies.
-- **Not in this ticket:** saves in the cloud, and reading old formats in full.
-
 ### E4. Evaluate unattended work
 After ten supervised tickets. See `DECISIONS.md`.
 
@@ -76,6 +71,7 @@ After ten supervised tickets. See `DECISIONS.md`.
 | 7d, 7e | River, ocean, harbour and bridge |
 | 7g | Mason's yard, tavern, town hall and watchtower |
 | 8 | Map 1. The region behind the pass became the far side of the river |
+| 13 | A broken save gives back relics, gold and what the run had produced. How it works is in `DESIGN.md`, section 4 |
 | 4 | Dropped: decision 8 is firm |
 
 ## Design questions
