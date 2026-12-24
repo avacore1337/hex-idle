@@ -149,6 +149,16 @@ pub enum Action {
     },
 }
 
+/// What came of waiting for a purchase.
+#[cfg(feature = "dev")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Waited {
+    Bought,
+    TooLate,
+    /// It would never be affordable.
+    Never,
+}
+
 /// Why an action isn't possible.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -867,6 +877,110 @@ impl Game {
                 changed
             }
         }
+    }
+
+    /// Waits until it can pay for the action, and does it. For tools that play
+    /// thousands of runs. Purchases happen `pause` ticks from now at the
+    /// earliest, only at multiples of `look`, and before `end`. Nothing changes
+    /// if it can't.
+    #[cfg(feature = "dev")]
+    pub fn buy_when_possible(
+        &mut self,
+        action: &Action,
+        pause: u64,
+        look: u64,
+        end: u64,
+    ) -> Result<Waited, Reason> {
+        let cost = self.price(action)?;
+        let earliest = self.state.run.tick.saturating_add(pause);
+        let income = self.full_income();
+        let cap = self.cap();
+        // Nothing at all comes in at three times the cap.
+        let fits = |cost: Amount, cap: Amount| cost.micros() / 5 * 2 <= cap.micros();
+        let market = self.market();
+        // A market brings in everything but gold.
+        let comes = |resource: &str, income: Amount| {
+            income > Amount::ZERO || (market.percent > 0 && resource != "gold")
+        };
+        let hopeless = (cost.each().into_iter())
+            .zip(cap.each())
+            .zip(income.each())
+            .zip(self.state.run.stock.each())
+            .any(|(((cost, cap), income), stock)| {
+                cost.1 > stock.1 && (!comes(cost.0, *income.1) || !fits(*cost.1, *cap.1))
+            });
+        if hopeless {
+            return Ok(Waited::Never);
+        }
+        let start = self.state.run.tick;
+        let mut tick = start;
+        let mut stock = self.state.run.stock.clone();
+        while tick < earliest || !tick.is_multiple_of(look) || stock.missing(&cost).is_some() {
+            if tick >= end {
+                return Ok(Waited::TooLate);
+            }
+            let received = after_soft_cap(&income, &stock, &cap);
+            stock = stock.plus(&received);
+            if let Some(trade) = trade(&market, &received, &stock, &cap) {
+                stock = stock.minus(&trade.sold).plus(&trade.bought);
+            }
+            tick += 1;
+        }
+        let ticks = i64::try_from(tick - start).unwrap_or(i64::MAX);
+        let faith = self.faith_per_tick().micros().saturating_mul(ticks);
+        let faith = Amount::from_micros(faith).unwrap_or(Amount::MAX);
+        self.state.run.faith = self.state.run.faith.saturating_add(faith);
+        self.state.run.tick = tick;
+        self.state.run.stock = stock.minus(&cost);
+        self.apply(action.clone());
+        Ok(Waited::Bought)
+    }
+
+    /// Does the action like `dispatch`, but doesn't say what changed. For tools
+    /// that play thousands of runs.
+    #[cfg(feature = "dev")]
+    pub fn dispatch_quickly(&mut self, action: &Action) -> Result<(), Reason> {
+        let cost = self.check(action)?;
+        let relics = self.relic_price(action);
+        let gold = self.gold_price(action);
+        self.state.run.stock = self.state.run.stock.minus(&cost);
+        self.state.meta.relics = self.state.meta.relics.saturating_sub(relics);
+        self.state.meta.gold = self.state.meta.gold.saturating_sub(gold);
+        self.apply(action.clone());
+        Ok(())
+    }
+
+    /// Lets time pass like `advance`, but doesn't say what changed.
+    #[cfg(feature = "dev")]
+    pub fn advance_quickly(&mut self, ticks: u32) {
+        self.pass_time(ticks);
+    }
+
+    /// Income per second now, and what fits.
+    #[cfg(feature = "dev")]
+    pub fn income_and_cap(&self) -> (PerResource<Amount>, PerResource<Amount>) {
+        let cap = self.cap();
+        let income = after_soft_cap(&self.full_income(), &self.state.run.stock, &cap);
+        (income.map(per_second), cap)
+    }
+
+    /// What setting sail would give now, whether or not it is allowed.
+    #[cfg(feature = "dev")]
+    pub fn worth(&self) -> u32 {
+        let relics = self.relics();
+        relics.without_faith().saturating_add(relics.from_faith)
+    }
+
+    /// The building on a tile and its level.
+    #[cfg(feature = "dev")]
+    pub fn building_on(&self, tile: Hex) -> Option<(&str, u16)> {
+        let placed = self.state.run.buildings.get(&tile)?;
+        Some((&placed.building, placed.level))
+    }
+
+    #[cfg(feature = "dev")]
+    pub fn is_owned(&self, tile: Hex) -> bool {
+        self.state.run.owned.contains(&tile)
     }
 
     /// Lets time pass, one tick at a time. A tick's income depends on the

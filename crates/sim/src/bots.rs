@@ -78,6 +78,54 @@ pub enum Sailing {
     },
 }
 
+/// The numbers behind the planner's choices.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Taste {
+    /// A price may be this many times what fits in the store.
+    pub reach: f64,
+    /// A goal that gives relics may take this share of the run so far.
+    pub patience: f64,
+    /// Or this many seconds, if that is more.
+    pub least_patience: f64,
+    /// Most that a good place for boosters is worth, compared to how it looks
+    /// now.
+    pub foresight: f64,
+    /// A new building is judged by what it is worth at the best of these levels,
+    /// because the land has to pay off too.
+    pub grows_to: u16,
+    /// How much more it values room than `storage` says, while saving for
+    /// something that gives relics.
+    pub room_for_prizes: f64,
+}
+
+impl Taste {
+    /// Found by trying thousands of others on four starts, from the first run to
+    /// the fifth. Goes well with 0.02 for `storage`. Usually much faster than the
+    /// default, but on one start in sixty it never sets sail. So it is only for
+    /// giving `search` something to begin with.
+    pub const SHARP: Taste = Taste {
+        reach: 0.755,
+        patience: 0.0136,
+        least_patience: 1700.0,
+        foresight: 0.03,
+        grows_to: 11,
+        room_for_prizes: 4.2,
+    };
+}
+
+impl Default for Taste {
+    fn default() -> Taste {
+        Taste {
+            reach: REACH,
+            patience: PATIENCE,
+            least_patience: LEAST_PATIENCE,
+            foresight: 0.6,
+            grows_to: 8,
+            room_for_prizes: 3.0,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Plan {
     pub style: Style,
@@ -212,6 +260,7 @@ struct Bot<'a> {
     data: &'a GameData,
     game: Game,
     plan: Plan,
+    taste: Taste,
     random: Random,
     run: u32,
     /// Ticks in the runs before this one.
@@ -239,6 +288,11 @@ pub fn play(data: &GameData, map: &str, plan: Plan) -> Log {
 
 /// Plays on from the start of a run.
 pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
+    play_with(data, game, plan, Taste::default())
+}
+
+/// Plays on from the start of a run, with another taste.
+pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
     let choices = match plan.style {
         Style::Careless { choices } => choices,
         Style::Planner { .. } => 0,
@@ -247,6 +301,7 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
         data,
         game,
         plan,
+        taste,
         random: Random(choices),
         run: 1,
         before: 0,
@@ -574,7 +629,7 @@ impl Bot<'_> {
             .preview(&Action::Upgrade { tile })
             .is_some_and(|preview| {
                 let seconds = longest(&preview.cost, &preview.before.income_per_second);
-                let fits = fill(&preview.cost, &self.game.view().cap) <= REACH;
+                let fits = fill(&preview.cost, &self.game.view().cap) <= self.taste.reach;
                 let wait = seconds * TICKS_PER_SECOND as f64;
                 let now = self.game.tick() as f64;
                 // The preview leaves out what faith gave.
@@ -725,7 +780,7 @@ impl Bot<'_> {
     /// How long it saves for something that gives relics, in seconds.
     fn patience(&self) -> f64 {
         let elapsed = self.game.tick() as f64 / TICKS_PER_SECOND as f64;
-        (elapsed * PATIENCE).max(LEAST_PATIENCE)
+        (elapsed * self.taste.patience).max(self.taste.least_patience)
     }
 
     /// The next step to ruins that are within reach. Nobody who sees them builds
@@ -745,7 +800,7 @@ impl Bot<'_> {
         };
         options.add_ruins(self.data, &self.game, &view, &fits);
         let near = options.prizes.into_iter();
-        near.filter(|prize| prize.fill <= REACH && prize.seconds <= patience)
+        near.filter(|prize| prize.fill <= self.taste.reach && prize.seconds <= patience)
             .min_by(|a, b| a.seconds.total_cmp(&b.seconds))
             .map(|prize| prize.action)
     }
@@ -756,8 +811,8 @@ impl Bot<'_> {
             return Some(self.ruins().unwrap_or(harbour));
         }
         let view = self.game.view();
-        let options = Options::new(self.data, &self.game, &view);
-        let allowed = |option: &&Choice| option.fill <= REACH;
+        let options = Options::new(&self.taste, self.data, &self.game, &view);
+        let allowed = |option: &&Choice| option.fill <= self.taste.reach;
 
         let patience = self.patience();
         let mut prizes: Vec<&Choice> = options.prizes.iter().collect();
@@ -771,7 +826,7 @@ impl Bot<'_> {
         let aims_higher = self.aims_higher(worth(&view));
         let core = Action::Upgrade { tile: Hex::CENTRE };
         if aims_higher && let Some(preview) = self.game.preview(&core) {
-            let fits = fill(&preview.cost, &view.cap) <= REACH;
+            let fits = fill(&preview.cost, &view.cap) <= self.taste.reach;
             let seconds = longest(&preview.cost, &view.income_per_second);
             // An hour is worth it for a new map.
             if fits && seconds <= patience.max(3600.0) {
@@ -783,7 +838,7 @@ impl Bot<'_> {
         let storage = if prizes.is_empty() && !aims_higher {
             storage
         } else {
-            storage * 3.0
+            storage * self.taste.room_for_prizes
         };
         let score = |option: &Choice| (option.value + storage * option.room) / option.seconds;
         let growth = options.growth.iter().filter(allowed);
@@ -828,13 +883,10 @@ struct Choice {
     room: f64,
 }
 
-/// A new building is judged by what it is worth at the best of these levels,
-/// because the land has to pay off too.
-const GROWS_TO: u16 = 8;
-
 /// What a new building gives and costs, at the level with the most for its price.
 /// `value` and `cost` are for level 1.
 fn grown_up(
+    taste: &Taste,
     data: &GameData,
     game: &Game,
     view: &Diff,
@@ -857,7 +909,7 @@ fn grown_up(
     let income = &view.income_per_second;
     let mut best = (value, cost);
     let mut total = cost;
-    for level in 1..GROWS_TO {
+    for level in 1..taste.grows_to {
         let Some(price) = data.tables.buildings[building].upgrade.entry(level.into()) else {
             break;
         };
@@ -870,13 +922,17 @@ fn grown_up(
     best
 }
 
-/// Most that a good place for boosters is worth, compared to how it looks now.
-const FORESIGHT: f64 = 0.6;
-
 /// How much better a place is than it looks, because of what can still be built
 /// around it. A producer wants to share boosters with others of its type, and a
 /// booster wants room for more producers.
-fn outlook(data: &GameData, view: &Diff, fits: &Fits, tile: Hex, building: &str) -> f64 {
+fn outlook(
+    taste: &Taste,
+    data: &GameData,
+    view: &Diff,
+    fits: &Fits,
+    tile: Hex,
+    building: &str,
+) -> f64 {
     let boosts = |id: &str, target: &str| {
         let boost = data.buildings[id].boosts.as_ref();
         boost.is_some_and(|boost| boost.buildings.iter().any(|b| b == target))
@@ -920,7 +976,7 @@ fn outlook(data: &GameData, view: &Diff, fits: &Fits, tile: Hex, building: &str)
     } else {
         0
     };
-    1.0 + FORESIGHT * share.min(3) as f64 / 3.0
+    1.0 + taste.foresight * share.min(3) as f64 / 3.0
 }
 
 struct Options {
@@ -930,7 +986,7 @@ struct Options {
 }
 
 impl Options {
-    fn new(data: &GameData, game: &Game, view: &Diff) -> Options {
+    fn new(taste: &Taste, data: &GameData, game: &Game, view: &Diff) -> Options {
         let mut options = Options {
             prizes: Vec::new(),
             growth: Vec::new(),
@@ -938,7 +994,15 @@ impl Options {
         let fits = game.shrine().fits;
         for (&tile, info) in &view.tiles {
             if info.building.is_some() || tile == Hex::CENTRE {
-                options.add(data, game, view, &fits, Action::Upgrade { tile }, None);
+                options.add(
+                    taste,
+                    data,
+                    game,
+                    view,
+                    &fits,
+                    Action::Upgrade { tile },
+                    None,
+                );
                 continue;
             }
             let claim = (!info.owned).then_some(Action::Claim { tile });
@@ -951,6 +1015,7 @@ impl Options {
                 if fit.needs.is_none() {
                     let building = fit.building.clone();
                     options.add(
+                        taste,
                         data,
                         game,
                         view,
@@ -966,8 +1031,10 @@ impl Options {
     }
 
     /// `first` has to be bought before `action`, and becomes the next step.
+    #[allow(clippy::too_many_arguments)]
     fn add(
         &mut self,
+        taste: &Taste,
         data: &GameData,
         game: &Game,
         view: &Diff,
@@ -1006,8 +1073,8 @@ impl Options {
         );
         let (value, seconds) = match &building {
             Some((building, tile)) => {
-                let value = value * outlook(data, view, fits, *tile, building);
-                grown_up(data, game, view, building, value, seconds)
+                let value = value * outlook(taste, data, view, fits, *tile, building);
+                grown_up(taste, data, game, view, building, value, seconds)
             }
             None => (value, seconds),
         };

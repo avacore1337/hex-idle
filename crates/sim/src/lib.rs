@@ -4,6 +4,7 @@ pub mod bots;
 pub mod news;
 mod parquet;
 pub mod report;
+pub mod search;
 pub mod value;
 
 use std::fs;
@@ -137,6 +138,7 @@ pub fn possible_actions(game: &Game, data: &GameData, too_dear: bool) -> Vec<Act
 }
 
 /// `SplitMix64`.
+#[derive(Clone)]
 struct Random(u64);
 
 impl Random {

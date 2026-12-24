@@ -23,6 +23,8 @@ pub use data::{
 #[cfg(feature = "dev")]
 pub use dev::{Cheat, Inspection, Preset};
 pub use export::{pack, unpack};
+#[cfg(feature = "dev")]
+pub use game::Waited;
 pub use game::{
     Action, BuildingView, CoreView, Diff, Game, Preview, Reason, Relics, TileView, Totals,
     UnknownMap,
