@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (30) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (31) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -99,8 +99,25 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 
 - **Now:** 200 more room per level, 800 for all four, for 10 relics. A first warehouse gives 700 for 18 wood and 12 stone, and its second level brings that to 3,199. The bots saved no time with it either.
 - **The two after it have the same problem:** Castle vaults gives 3,000 more room for 38 relics, and Grand vaults 30,000 for 160.
-- **To try:** the castle also works as a warehouse, of the castle's own level, and each level of the upgrade adds one more. At castle level 4 that is 19,000 to 193,000 with today's numbers. It grows with the run, and it solves something: it saves a tile. That fits note 28, where land gets scarce.
-- **Or** drop it, and let the castle's room grow with its level for everybody.
+- **The owner chose:** the castle also works as a warehouse of the castle's own level, for 1 relic. It is meant as a convenience, because higher warehouse levels soon make it meaningless. So it is bought once, and gives about 19,000 at castle level 4 with today's numbers.
+- **Still open:** what the two after it become. Claude would drop them, or have each one add levels to the castle's warehouse.
+
+### 30. The third run took 7h for 40 relics, by saving for churches (2026-12-24)
+**The owner:** I played this one for "longer", and skipped even more time to save for churches. Read from the save, in game time:
+
+| After | Relics | Of those from churches and faith |
+|---|---|---|
+| 1:04 | 10 | 3 |
+| 2:45 | 21 | 14 |
+| 4:38 | 32 | 25 |
+| 6:59 | 40 | 33 |
+
+- **Churches gave 33 of the 40:** 24 for themselves (four at level 3) and 9 from faith. Ruins gave 5 and the castle 2, and neither gave any more after 1:04. So a longer run is a church run, with nothing else to go for.
+- **Relics per hour:** 9.4 after 1:04, 7.6 after 2:45 and 5.7 at the end. So shorter runs are better for someone who stays, and longer ones for someone who is away. That is as decided.
+- **Stone again (note 25):** each church waited for stone. At the end there were 41,000 stone and over a million wood, with six quarries and four lumberjacks.
+- **Food had no use (note 27):** 351,000 of 381,000 was left.
+- **One warehouse again (note 28),** at level 9.
+- **To think about:** something besides churches that gives relics after castle level 4, and that costs wood and food. That uses what is left over, and gives a long run more than one goal.
 
 ### Seen by the bots, not yet by the owner
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
