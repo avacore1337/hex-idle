@@ -13,7 +13,7 @@ later_levels = 2
 # and `more` on top of that each time, up to `most`.
 [sail]
 first = 3
-more = 2
+more = 1
 most = 9
 
 # The core. Every run starts with the first level. `cost` is for going to that
