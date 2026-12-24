@@ -124,7 +124,8 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 **The owner:** It is just worse.
 
 - **Now:** Old foundations costs 5 relics and starts the run with castle level 2, which is worth 1,000 wood and 700 stone. The second level of Supplies gives exactly that for 2 relics, to spend on anything.
-- **To try:** start with castle level 3, without the relic that level gives. It is worth 10,000 wood, 8,000 stone, 2,000 metal and 1,500 food more, and supplies can't give metal. It must stay better than Full holds, which gives 10,000 wood and 8,000 stone for 6.
+- **The owner, on starting at level 3 without its relic:** then you lower the expected relic income. Right: every run would give one less, so the upgrade would take something away.
+- **To try:** start with castle level 3, and keep its relic. The rule that nothing at the start may pay for relics was there to stop setting sail at once again and again. The minimum to set sail does that now: it is at least 4 by then, so the other relics still have to be earned. It may need a higher price than 5, because the owner reached level 3 only after about 30 minutes in runs 2 and 3. Level 3 is worth 10,000 wood, 8,000 stone, 2,000 metal and 1,500 food more, and supplies can't give metal. It must stay better than Full holds, which gives 10,000 wood and 8,000 stone for 6.
 - It leads to Full holds, Master builders and the Sea chart, so it must be worth buying by itself.
 
 ### 32. A little more to start with (2026-12-24)
