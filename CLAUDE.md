@@ -34,7 +34,7 @@ New fields in `data/` need `#[serde(default)]`, because the golden replays use a
 - **`hex-idle` stays on `main`** and serves the owner's game on port 5173. Don't build or switch branches there while they play. The exception is updating it after a merge.
 - **`../hex-idle-work` is where Claude works**, one branch per change. Show a branch with `npx vite --port 5174`, which has its own saved game.
 - There is no `develop`. One pull request per change into `main`. No `gh` here: give the link `https://github.com/avacore1337/hex-idle/compare/main...<branch>?expand=1`.
-- **Merge into `main` only on the owner's word.** Pushing branches is fine without asking.
+- **Merge into `main` only on the owner's word.** Pushing branches is fine without asking. Changes to only tickets, notes and ideas in `.md` files can be merged when they are done.
 - **GitHub runs `verify` on every push and publishes what passes**: `main` to https://avacore1337.github.io/hex-idle/, any other branch to `/hex-idle/preview/<branch>/` with its own saved game. Delete a merged branch on GitHub too, and its preview goes away. Never build `gh-pages` by hand. `.github/PUBLISHING.md` says how to see how a run went.
 - To merge: bring `main` into the branch in the work folder, run `verify` there, then fast-forward `main`. No hook checks a merge that git does by itself.
 - Changes to `.md` files get their own commit, before the code.
