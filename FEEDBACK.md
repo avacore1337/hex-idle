@@ -23,7 +23,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **For rushers:** more starting stock, free claims, a higher castle at the start, or double income for the first 10 minutes. Little use in a long run.
 - **For long runs:** prices that rise more slowly, more storage, or every fifth level counting double. Little use in the first hour.
 - Slower price rises get stronger the longer a run lasts, so take small steps and measure them in long runs.
-- `IDEAS.md` has a list. Of these, starting stock, free claims and a higher castle exist.
+- `IDEAS.md` has a list. Of these, starting stock and free claims exist. A higher castle did, and was worse than starting stock (note 31).
 
 ### 21. A clear goal: the way to island 2 (2026-12-24)
 **The owner:**
@@ -50,14 +50,6 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Places to build:** island 1 now opens up something in most runs. If many of those move, it needs fewer runs, or something else that is new.
 - **Boosts with a range:** one spot then decides the plan for the whole map.
 - **Later:** the first few runs come first.
-
-### 25. Wood and stone should maybe be symmetric (2026-12-24)
-**The owner:** Why does the quarry give half as much as the lumberjack? For metal it makes sense, but wood and stone should maybe be symmetric.
-
-- **Now:** a quarry gives 0.42 per second and a lumberjack 0.6, so 70%. The castle itself gives half as much stone as wood, 0.3 and 0.6. With one of each, that is 0.72 stone and 1.2 wood.
-- **Why:** most things cost less stone. Land costs 40 wood and 20 stone, and castle level 2 costs 1,000 and 700. The buildings themselves are already mirrored.
-- **Seen in the owner's second run (note 27):** stone was what they waited for at the end, with 6,000 left next to 204,000 wood. That was with five quarries and four lumberjacks. Churches cost half as much stone again as wood.
-- **To think about:** early on, with more stone alone, wood is what you wait for, and stone piles up. So land and the castle should cost about as much of both too. Then the first runs get a little faster or slower, depending on the new prices.
 
 ### 26. The first run took 50 minutes for 4 relics (2026-12-24)
 **The owner:** Playing at 10x speed, I got 4 relics in 50 minutes.
@@ -89,20 +81,9 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 
 **The owner, on those upgrades:** They are good to take once they are cheap enough. They are probably never better than +25% to a resource, but when you have that and its next level costs twice as much, they might be worth it. There is also the human side: they remove some frustration, which might make the run feel easier.
 
-- **Now:** a level more costs 2.1 times as much and gives 2.1 times the room. A second warehouse costs the same for the same room, but also takes a tile. So upgrading always wins.
-- **In the second run (note 27):** one warehouse at level 9 at the end, for 860,000 of everything. Two others were built and torn down again. Of the 9 plains they owned, 7 had other buildings: 2 churches, 2 smelters, 2 mason's yards and a lumber mill.
-- **To try first:** each level gives less extra room, such as 1.7 or 1.8 times the one before, at the same price. At 1.7 a level 9 warehouse holds about 200,000, so the same room needs two to four of them. A second one is then cheaper than a level more, and land is what it costs.
-- **Watch out:** in the first simulation, slower growth filled most of the land with small warehouses. The first run and visits after a night need enough room too, so the first levels should stay as they are.
-- **Other ways:** the castle's level limits the warehouse's, or a store for just one resource, like the granary in `IDEAS.md`.
-- **The upgrades for more places:** if land gets scarce, they get stronger by themselves. So change warehouses first, and their prices after that.
-
-### 29. Castle cellars is too bad an upgrade (2026-12-24)
-**The owner:** It doesn't really solve anything.
-
-- **Now:** 200 more room per level, 800 for all four, for 10 relics. A first warehouse gives 700 for 18 wood and 12 stone, and its second level brings that to 3,199. The bots saved no time with it either.
-- **The two after it have the same problem:** Castle vaults gives 3,000 more room for 38 relics, and Grand vaults 30,000 for 160.
-- **The owner chose:** the castle also works as a warehouse of the castle's own level, for 1 relic. It is meant as a convenience, because higher warehouse levels soon make it meaningless. So it is bought once, and gives about 19,000 at castle level 4 with today's numbers.
-- **Still open:** what the two after it become. Claude would drop them, or have each one add levels to the castle's warehouse.
+- **Built in ticket 14:** each level adds 1.75 times as much room as the one before instead of 2.1, at the same price. The first two levels are the same. For one level 9 warehouse from before you now need about three.
+- **To see when playing:** do you build a second one now, does land get scarce, and is a visit after a night still worth it?
+- **After that:** the prices of the upgrades for more places. If land gets scarce, they get stronger by themselves.
 
 ### 30. The third run took 7h for 40 relics, by saving for churches (2026-12-24)
 **The owner:** I played this one for "longer", and skipped even more time to save for churches. Read from the save, in game time:
@@ -116,34 +97,19 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 
 - **Churches gave 33 of the 40:** 24 for themselves (four at level 3) and 9 from faith. Ruins gave 5 and the castle 2, and neither gave any more after 1:04. So a longer run is a church run, with nothing else to go for.
 - **Relics per hour:** 9.4 after 1:04, 7.6 after 2:45 and 5.7 at the end. So shorter runs are better for someone who stays, and longer ones for someone who is away. That is as decided.
-- **Stone again (note 25):** each church waited for stone. At the end there were 41,000 stone and over a million wood, with six quarries and four lumberjacks.
+- **Stone again:** each church waited for stone. At the end there were 41,000 stone and over a million wood, with six quarries and four lumberjacks. Wood and stone are equals since ticket 14, see 25 under "Built".
 - **Food had no use (note 27):** 351,000 of 381,000 was left.
 - **One warehouse again (note 28),** at level 9.
-- **Castle level 5 was never bought,** though it was affordable near 5h. It costs 120,000 stone, which is stone for churches, and gives 1 relic and a little income.
-- **To think about:** something besides churches that gives relics after castle level 4, and that costs wood and food. That uses what is left over, and gives a long run more than one goal.
+- **Castle level 5 was never bought,** though it was affordable near 5h. It cost 120,000 stone, which is stone for churches, and gave 1 relic and a little income.
 
-### 31. Old foundations is worse than a second level of Supplies (2026-12-24)
-**The owner:** It is just worse.
-
-- **Now:** Old foundations costs 5 relics and starts the run with castle level 2, which is worth 1,000 wood and 700 stone. The second level of Supplies gives exactly that for 2 relics, to spend on anything.
-- **The owner, on Claude's ideas for a higher castle level:** you are trying too hard to keep the upgrade. Replace it with something easier that players still want, or keep it on theme with the upgrades that come after, or replace it with one of those.
-- **To do:** drop it, and move Full holds into its place: 10,000 wood and 8,000 stone at the start, for 6 relics. It continues Supplies, and anyone can see what it is good for. Master builders then grows from it. For the Sea chart see note 36.
-
-### 32. A little more to start with (2026-12-24)
-**The owner:** You should probably always start with a small amount of resources, to give the player more to do in the first minute.
-
-- **Now:** 30 wood and 15 stone. In the second run, that was a lumberjack after 3 seconds, a quarry after 14, a warehouse after 36 and the first claim after 58.
-- **To try:** about 80 wood and 55 stone, which pays for all four at once. It saves about a minute, so it changes nothing later.
-
-### 35. Taverns seem complex (2026-12-24)
-**The owner:** What's the balance thought on taverns? It seems complex.
-
-- **The thought:** a mill gives +10% per level, but only to lumberjacks. A tavern gives +6% to every producer next to it, so it is the better one in a mixed corner, with three or more neighbours that would otherwise need different boosters. Eating food was meant to give food a use. How it works was Claude's guess, not a decision.
-- **What is wrong with it:** the food it eats, 0.2 per second per level, hardly matters. One farm at level 1 feeds it, and farms grow faster than its hunger. But the player has to understand income, hunger, and that nothing works when there is too little.
-- **To do (the owner agrees):** it no longer eats. Building and upgrading it costs mostly food instead. Then it is "+6% per level to everything next to it, paid with food", and a real use for the food that is left over (notes 27 and 30).
+**Not solved by ticket 14, to talk about with the owner:**
+- **Relics late in a run** from something besides churches, which costs wood and food. That uses what is left over, and gives a long run more than one goal. In the bots' long runs, churches still give more than half.
+- **A reason for castle level 5,** now that the Sea chart doesn't need it.
+- **The Sea chart's 20 and 40.** A bot that looks in three times a day can go to the coast after not quite 2 days and 5 runs. The target is 3 to 5 days.
 
 ### Seen by the bots, not yet by the owner
-- **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.4 to 0.9 next to each producer, and the prices assume 2.
+- **Watermills are now better than the special boosters,** 12% per level against 10%, because smelters and windmills went down from 15%. They cost 25 relics and need shallow water, so that may be fine.
+- **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.2 to 0.9 next to each producer, and the prices assume 2.
 - **Storage, the windmill, the tavern and church upgrades do nothing for short runs.** See `reports/plans.md`.
 - **The first visit after a reset takes up to 59 clicks,** because the island has to be built again. Repeating the last run's buildings with one button could be an upgrade.
 - **From run 19 there is little left but percentages.** That needs new content.
@@ -154,7 +120,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 | # | The owner said | What came of it |
 |---|---|---|
 | 1 | Too many clicks in the first minutes. Upgrades could start dearer, so that new land matters more, and buying many at once would help | Dearer levels, and "Buy 5 levels". Then half as many levels, see 14. A run takes 130 to 210 clicks |
-| 2 | The lumber mill gets past 100% too early, which isn't tactical enough. Why is it better than the mason's yard? | Both give 10% per level with mirrored prices. Smelter and windmill 15% |
+| 2 | The lumber mill gets past 100% too early, which isn't tactical enough. Why is it better than the mason's yard? | Both give 10% per level with mirrored prices. So do the smelter and windmill since ticket 14 |
 | 3 | Buildings can stand in too many places at the start. Open that up bit by bit with upgrades | 11 upgrades for more places, from 1 to 20 relics |
 | 6 | The small symbols in the shrine are confusing. Stone and metal look too alike | One large, faint picture behind each section. Metal is a bar, relics a chest |
 | 7 | Clicking a plus should buy the land. Then: too easy by accident, make it a double click | One click selects and shows the price, two buy |
@@ -173,8 +139,13 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 | 20 | The minimum to set sail must never force long runs. It only nudges against tiny runs forever | It stops at 9 relics, not 20 |
 | 23 | Too few relics right after castle level 4. Not a whole new building: change the first church, which also rewards leaving the game overnight | Half the price for the first church, and the first relic from faith after 28 minutes instead of 83. The quickest runs stay the same. Two hours in run 2 give 18 relics instead of 14, and a church left alone for 8 hours 6 instead of 4 |
 | 24 | The minimum to set sail should grow by just 1 each time. Too many quick runs are solved with hints and the like. Far ruins may give more in a later balance round | It grows by 1 instead of 2, still up to 9. The hints aren't built yet, see 21 |
+| 25 | Why does the quarry give half as much as the lumberjack? Wood and stone should maybe be symmetric | Both make 1 per second. A lumberjack costs 14 wood and 29 stone, a quarry the reverse, and land, the castle, warehouses and churches the same of both. All amounts are about 1.7 times as high, so the times stay the same |
+| 29 | Castle cellars is too bad an upgrade. It doesn't really solve anything | For 1 relic, the castle is also a warehouse of its own level. Castle vaults and Grand vaults add levels to that (the owner's choice), for 16 and 50 relics in all instead of 38 and 160 |
+| 31 | Old foundations is just worse than a second level of Supplies | Gone. Full holds stands there now, for 6 relics |
+| 32 | A little more to start with, to have more to do in the first minute | 130 wood and stone: a lumberjack, a quarry, a warehouse and the first claim |
 | 33 | When unlocking a building, I have no idea what it will do. The tavern and the town hall are a mystery | The shrine says what each building does and where it stands. The map already did for boosters, now in the same words |
 | 34 | Faith is a kind of resource, so I want to see at least x/y | A line with the other resources: faith towards the next relic, with the time until then in its box |
+| 35 | What's the balance thought on taverns? It seems complex | They no longer eat. Building and upgrading them costs mostly food, which gives food a use |
 | 36 | Nobody may miss the Sea chart. Visible from the start, locked behind relics spent, and cheaper, maybe 20 | Next to the middle, larger than the others. 20 relics, once 40 were spent on others. Castle level 5 is no longer needed, so that level needs a better reason of its own (note 30) |
 
 ## Decided on the way

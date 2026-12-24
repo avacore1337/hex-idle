@@ -32,7 +32,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 13 | Pixi for the map | Firm. The old map stays as a plain and static "performance mode" | Owner's choice; it looks better, and leaves room for effects | It is too slow on common phones |
 | 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
 | 15 | Maps with fixed inner rings and the rest from terrain mix and seed | Trial, E3 | A reliable start, and easy to test without handmade content | Fails E3 |
-| 16 | Each warehouse level adds cap on top of the levels before | Trial, E2 | Owner's soft choice; upgrading and building new cost the same per unit of cap | Fails E2 |
+| 16 | Each warehouse level adds cap on top of the levels before | Trial, E2 | Owner's soft choice. Each level gives a little less room for its price than the one before, because with the same for each nobody needed a second warehouse | Fails E2 |
 | 17 | Not a puzzle: a mediocre strategy still gets there, in about 4× the time | Firm | Owner's choice | - |
 | 18 | At a reset, replay this map or go to a harder one that pays more | Firm | Owner's choice; quick runs against deep runs | - |
 | 19 | Each building of a type raises the price of the next | Trial, E2 | Balance; discourages filling the map with one type | Fails E2 |
@@ -50,6 +50,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 31 | A river cuts off one side of each island, and ocean surrounds it. Bridges cross it one place at a time, ferries later anywhere | Trial, E3 | Owner's idea; all water is connected, and crossing it is something to work towards | The first runs get too little land to choose from |
 | 32 | Setting sail needs a harbour, built on the river or the ocean | Trial, E3 | Owner's idea; the ship leaves from a place on the map | It feels like a chore in every run |
 | 33 | GitHub checks every push and publishes to `gh-pages`: `main` as the game page, other branches as public previews | Firm | Owner's choice; changes can be tried on a phone before a merge. Pages keeps serving the branch, because its other mode serves one build at a time and needs a changed setting | `gh-pages` gets near GitHub's limit of 1 GB |
+| 34 | Timber and stone are equals: 1 per second each at level 1, with mirrored prices for what makes or boosts them, and the same of both for the rest | Trial, until the owner has played it | Owner's idea; easy to understand, and stone alone decided when a church came | One of the two still runs out first in most runs |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 

@@ -11,12 +11,14 @@ Measured with the bots: about an hour or two for each of the first three runs, a
 | Before run | Relics to spend | In all so far | Where they come from |
 |---|---|---|---|
 | 2 | 4 | 4 | castle level 3 and two ruins |
-| 3 | 5 | 9 | castle level 4 and two ruins |
-| 4 | 10 | 19 | the third ruins, and a first church |
-| 5 | 19 | 38 | castle level 5, more churches |
-| 6 to 8 | 20 to 27 each | 109 | mostly churches |
-| 9 to 13 | 24 to 35 each | 290 | mostly churches |
-| 14 and later | 30 to 55 each | 464 before run 18 | churches, and the ruins on the coast |
+| 3 | 4 | 8 | the same, in an hour |
+| 4 | 5 | 13 | the same, and a first church |
+| 5 | 21 | 34 | 6 hours: castle level 5, the third ruins, churches |
+| 6 to 8 | 18 to 25 each | 98 | mostly churches |
+| 9 to 13 | 26 to 36 each | 251 | mostly churches |
+| 14 and later | 36 to 56 each | 463 before run 18 | churches, and the ruins on the coast |
+
+The bots stop their first runs early. The owner's second run gave 23 relics in 4 hours, and the third 40 in 7.
 
 ## The rules behind the prices
 
@@ -39,9 +41,9 @@ The prices assume that each producer has **two boosters** next to it. One is wha
 
 So +5% is worth about as much as the +25% income upgrade once boosters are at level 5, and more in long runs. It costs 2 instead of 1, and doubles each time.
 
-**The bots build worse layouts than this.** They end up with 0.4 to 0.9 boosters next to each producer. If players do too, these upgrades are too dear. If they get to three, they are cheap.
+**The bots build worse layouts than this.** They end up with 0.2 to 0.9 boosters next to each producer. If players do too, these upgrades are too dear. If they get to three, they are cheap.
 
-**So the bots can't check these prices.** In [`reports/upgrades.md`](reports/upgrades.md), most upgrades save them a few percent or nothing, and unlocking a booster doesn't make their next run faster at all. The Blessing is clearly worth it (42% sooner to castle level 3), and so are Supplies and Full holds (17% and 25%). For the rest, this list is reasoning, and your playing is the test.
+**So the bots can't check these prices.** In [`reports/upgrades.md`](reports/upgrades.md), most upgrades save them a few percent or nothing, and unlocking a booster doesn't make their next run faster at all. The Blessing is clearly worth it (42% sooner to castle level 3), and so are Supplies and Full holds (16% and 26%). Land rights (8%) and Town hall (25% sooner to level 4) show their worth too. For the rest, this list is reasoning, and your playing is the test.
 
 ## The list
 
@@ -54,6 +56,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Smelter, Windmill | 1 each | The same for metal and food, which matter from castle level 3 on |
 | Supplies | 1, 2, 3 | A few minutes at the start of each run |
 | Taller shelves | 1, 2, 3, 5, 8 | +40% room. For those who look in now and then |
+| Castle cellars | 1 | A warehouse in the castle that costs no land and grows with it: 26,000 room at castle level 4. A convenience, and soon small next to a real one |
 | Volunteers | 1, 2, 4, 7, 11 | 10% off churches. Nothing before run 3 |
 
 ### Before runs 3 and 4: 5 to 10 relics
@@ -65,7 +68,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Toothed saws, Block and tackle, Bellows, Wider sails | 2, 4, 8 | +5% for each level of the booster, so 14 to 22% more |
 | Wooded slopes, Mountain paths, Hidden shafts | 1 to 2 | One more kind of land. More choice, and room for a better layout |
 | Land rights | 1, 3, 6, 12, 20 | A free claim, worth less for each one |
-| Tavern | 2 | A booster for every producer, but weaker and hungry |
+| Tavern | 2 | A booster for every producer. Weaker, but paid with food, which there is plenty of |
 
 ### Before runs 5 to 8: about 20 relics each
 
@@ -73,8 +76,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 |---|---|---|
 | Barns, Cleared meadows, Open skies, Mountain quarries, Mountain mines, Woodland sawmills | 3 to 7 | Land for the buildings that crowd each other. The best ones are for boosters |
 | Town hall | 5 | About 10% more of everything at level 1, in a varied town |
-| Old foundations | 5 | Castle level 2 from the start, so 10 minutes saved in each run |
-| Full holds | 6, 10, 15 | The first 10 to 20 minutes of a run |
+| Full holds | 6, 10, 15 | 18,000 wood and stone each, so the first 10 to 20 minutes of a run |
 | Choirs | 2, 3, 5, 8, 12 | +25% faith, or about one relic in a long run |
 | Third level of the boosters, fourth of the +25% | 5 to 8 | Still a fair choice, no longer the obvious one |
 
@@ -84,6 +86,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 |---|---|---|
 | +40% timber, stone, metal, food, +60% room | 6, 9, 13, 18, 24 | About 15 to 20% more of one resource |
 | Twin saws, Stone cranes, Double bellows, Millraces | 10, 20, 40 | +5% again, so about a quarter more with grown boosters |
+| Castle vaults | 3, 5, 8 | One level more for the warehouse in the castle, so nearly twice its room. All three make 160,000 at castle level 4 |
 | Pilgrims | 10, 25, 50 | One relic more for each church, in every run. Pays for itself after 3 to 4 runs |
 | Bridge | 8 | The far bank, with the ruins worth 8 relics |
 | Master builders | 10, 16, 25 | The castle 15% cheaper |
@@ -95,6 +98,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 |---|---|---|
 | +100% timber, stone, metal, food, +150% room | 20, 30, 45, 70, 100 | About a third more of one resource at first |
 | Giant saws, Master carvers, Blast furnaces, Tower mills | 40, 80, 160 | The last +5%. For whoever builds around boosters |
+| Grand vaults | 10, 15, 25 | Two levels more each, so about 3 times its room. In the end one big warehouse that takes no land |
 | Guilds | 25, 40 | 10% off, on top of the earlier discounts |
 | Watermill | 25 | A booster on water, where nothing else fits |
 | Market | 30 | Uses what would be lost above the cap |

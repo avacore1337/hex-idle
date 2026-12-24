@@ -1,6 +1,6 @@
 # How well can the game be played?
 
-The bots so far followed simple rules. The new one searches: it takes a whole run as a list of purchases, makes hundreds of thousands of small changes to it, and keeps what gives more relics per hour. Measured in the night to 2026-12-24, with the rules on branch `balance`.
+The bots so far followed simple rules. The new one searches: it takes a whole run as a list of purchases, makes hundreds of thousands of small changes to it, and keeps what gives more relics per hour. Measured in the night to 2026-12-24, with the rules on branch `balance`. Prices, warehouses and some upgrades have changed since. A quick check after ticket 14 (2026-12-25) found nearly the same for the first two runs, such as 4 relics after 34 minutes in run 1 and 33 after 8 hours.
 
 **Read this first:** the plans know the whole map, including land that a player hasn't seen, and never make a mistake. They show what is possible, not what a player will do. They are also only the best that was found: longer searches still find more, up to 10–20% in some cases.
 
