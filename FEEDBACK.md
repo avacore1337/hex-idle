@@ -44,6 +44,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 ### 22. Island 2 as a new start with more to do (2026-12-24)
 **The owner:** Maybe scale the costs on island 2, so that it feels a bit like the start of island 1 again, but with more stuff. Maybe move some of the upgrades for more places to build there. Maybe more complex boosts, such as +X to all Y within 2 or 3 tiles, with only one of them on each map.
 
+- **The owner, later the same day:** soon we need to talk about what map 2 is, but more iterations are needed first.
 - **Costs:** if everything there costs 50 times as much, the upgrades from island 1 are what makes it possible, and early choices matter again.
 - **Places to build:** island 1 now opens up something in most runs. If many of those move, it needs fewer runs, or something else that is new.
 - **Boosts with a range:** one spot then decides the plan for the whole map.
@@ -157,9 +158,11 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 **The owner:** We need to make sure people don't miss it. We can highlight it even without unlocked neighbours, move it to the core, or something else. Any suggestions?
 
 - **Now:** it is far out in the land section, and hidden until you own an upgrade that it grows from. It costs 40 relics, needs two other upgrades, and castle level 5 in some run. Nothing tells you any of that before.
-- **Claude's suggestion:** move it next to the middle, growing from the central upgrade only. It is visible from the first visit, larger than the others and with its own picture of a ship and an island. It shows what is missing, such as "Relics 12 / 40" and "Castle level 5: your best is 4".
-- **And on the map:** the castle's level 5 says that it is needed for the Sea chart. The owner skipped level 5 in both long runs, and nothing had told them that it matters (note 30).
-- **Watch out:** without the upgrades before it, it is about 12 relics cheaper in all. Then its own price may have to go up. That is for the balance round.
+- **The owner decided:** visible from the start, locked behind relics spent, and cheaper, maybe 20.
+- **How** [default]: next to the middle, growing from the central upgrade only, larger than the others and with its own picture of a ship and an island. It says "Spend 40 relics here first: 12 / 40", and after that its price.
+- **How many to spend first** [tune]: 40. With the 20 it costs, that is 60 in all, a little more than today's 40 and the upgrades in front of it. The owner earned 67 in three runs, so they could have gone after the third.
+- **Castle level 5 is no longer needed for it** [default], so that there is one condition and not two. Then level 5 needs a better reason of its own (note 30).
+- Counting what was spent comes with ticket 13.
 - Goes with notes 4 and 21, and answers part of them. Gold stays a surprise: the text only says that it leads to a new island.
 
 ### Seen by the bots, not yet by the owner
