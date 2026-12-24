@@ -286,6 +286,23 @@ A booster is a building that helps its neighbours: lumber mill, mason's yard, sm
 
 **Later:** the first few runs come first.
 
+### 23. Too few relics right after castle level 4 (2026-12-24)
+**The owner:** Suggestions for the "missing relics" there. A whole new building is too much for this. Change the first church instead, which also rewards leaving the game overnight at that point.
+
+**Built (2026-12-24):** The first church costs half as much: 15,000 timber, 22,500 stone and 7,500 metal. The next one costs 3.5 times as much instead of 2.5, and each level 4 times instead of 3. The first relic from faith comes after 28 minutes instead of 83, and each further one needs 1.5 times as much faith instead of 1.35.
+
+| Best plan found | Before | Now |
+|---|---|---|
+| Run 1, quickest | 4 in 35 min | the same |
+| Run 2, quickest | 9 in 56 min | 11 in 69 min, the same per hour |
+| Run 2, about 2 hours | 14 | 18 |
+| Run 2, about 4 hours | 26 in 4.2 h | 28 in 4 h |
+| One church left alone for 8 hours | 4 | 6 |
+
+These are rough: 12 seconds of search for each. Runs of 8 and 16 hours showed no clear change. Not measured: later runs, where upgrades make churches cheaper still. The tables in `reports/` are from before this.
+
+**For later:** cargo for the ship, where you load goods for relics, belongs to getting to map 2 (note 21).
+
 ## Looks and controls
 These don't change the balance, so they don't have to wait for it.
 

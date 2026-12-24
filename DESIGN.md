@@ -301,8 +301,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Next building of the same type | ×1.15 for each one you have |
 | Upgrade cost | The price of building it ×2.1 per level, and all of that ×2.5, so that new land comes before more levels. Not for churches. At most level 25 |
 | Cap, per resource | 200 + warehouses + production buildings. Warehouses: level 1 adds 700, level 2 adds 2,499, for 3,199 in total, and each further level adds ×2.1 more than the one before. A lumberjack, quarry or mine adds 40 at level 1, growing the same way, for its own resource only |
-| Church | 30,000 timber + 45,000 stone + 15,000 metal, ×2.5 for each further church and ×3 per level. 0.012 faith/s per level |
-| Faith per relic | 60 for the first in a run, ×1.35 for each further one |
+| Church | 15,000 timber + 22,500 stone + 7,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
+| Faith per relic | 20 for the first in a run, ×1.5 for each further one |
 | Upgrade prices | in `data/upgrades.toml` |
 
 **Keep warehouse capacity growth close to warehouse cost growth** (both ×2.1 here). In the rough simulation, faster capacity growth meant one giant warehouse was best, and slower growth meant filling most slots with small ones.
