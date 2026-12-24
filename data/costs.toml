@@ -29,5 +29,5 @@ first = "1.7"
 # How much faith one more relic needs. A new run starts from the first again.
 [faith]
 max_relics = 100
-first_relic = "60"
-growth = "1.35"
+first_relic = "20"
+growth = "1.5"

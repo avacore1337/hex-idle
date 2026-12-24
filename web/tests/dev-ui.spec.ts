@@ -360,20 +360,20 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const relics = page.getByRole("region", { name: "Relics" })
   const shrine = page.getByRole("region", { name: "Shrine" })
-  await expect(relics.locator(".total")).toHaveText(/0 relics\s*\+11 this run/)
+  await expect(relics.locator(".total")).toHaveText(/0 relics\s*\+13 this run/)
   await expect(relics.locator("dl")).toHaveCount(0)
   await relics.locator(".total").hover()
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
-  // Levels 3 and 2: 6 + 3. And 200 faith is worth 60 + 81.
+  // Levels 3 and 2: 6 + 3. And 200 faith is worth 20 + 30 + 45 + 67.5.
   await expect(relics.locator("dd")).toContainText([
     "+0",
     "+9",
     "+0",
-    "+2 for 200.0",
-    "+11",
+    "+4 for 200.0",
+    "+13",
     "0.060 faith",
-    "59.00 / 109.4",
-    "0d 00h 14m 00s",
+    "37.50 / 101.3",
+    "0d 00h 17m 43s",
   ])
 
   await expect(relics.locator("dt")).toContainText(["Castle level 2", "2 churches", "0 ruins"])
@@ -387,13 +387,13 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await button(page, "Back to the map").click()
   await expect(shrine).toHaveCount(0)
 
-  await button(page, "Set sail for +11").click()
+  await button(page, "Set sail for +13").click()
   await button(page, "Not yet").click()
-  await button(page, "Set sail for +11").click()
+  await button(page, "Set sail for +13").click()
   await button(page, "Yes, set sail").click()
   // A ship brings them, and the counter counts them.
-  await expect(page.locator(".flight .relic")).toHaveCount(11)
-  await expect(shrine).toContainText("11 relics to spend")
+  await expect(page.locator(".flight .relic")).toHaveCount(13)
+  await expect(shrine).toContainText("13 relics to spend")
   await expect(page.locator(".flight")).toHaveCount(0)
   await button(page, "+1 h").click()
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("0")
@@ -411,7 +411,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(upgrade("steady_stone")).toHaveClass(/expensive/)
   await upgrade("steady_stone").click({ force: true })
   await expect(upgrade("steady_stone")).toContainText("0/5")
-  await expect(shrine).toContainText(/1 relic\s+to spend/)
+  await expect(shrine).toContainText(/3 relics\s+to spend/)
   const summary = page.getByRole("region", { name: "Your bonuses" })
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
@@ -426,11 +426,11 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   // Being between runs survives a reload.
   await page.reload()
   await expect(page.locator(".flight")).toHaveCount(0)
-  await expect(shrine).toContainText(/1 relic\s+to spend/)
+  await expect(shrine).toContainText(/3 relics\s+to spend/)
   await button(page, "Start a new run").click()
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
-  await expect(relics.locator(".total strong")).toHaveText("1")
+  await expect(relics.locator(".total strong")).toHaveText("3")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+125% stone")
 })
@@ -438,13 +438,13 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
 test("relics arrive also when the shrine is already open", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "Shrine").click()
-  await button(page, "Set sail for +11").click()
+  await button(page, "Set sail for +13").click()
   await button(page, "Yes, set sail").click()
-  await expect(page.locator(".flight .relic")).toHaveCount(11)
+  await expect(page.locator(".flight .relic")).toHaveCount(13)
   // Buying something doesn't wait for them.
   await page.locator('[data-upgrade="more_stone"]').click()
   await expect(page.locator(".flight")).toHaveCount(0)
-  await expect(page.getByRole("region", { name: "Shrine" })).toContainText("10 relics to spend")
+  await expect(page.getByRole("region", { name: "Shrine" })).toContainText("12 relics to spend")
 })
 
 test("nothing in the shrine moves when more upgrades show up", async ({ page }) => {
@@ -537,7 +537,7 @@ test.describe("on a small touch screen", () => {
 
   test("the first tap shows an upgrade and the second one buys it", async ({ page }) => {
     await startPreset(page, "before_sailing")
-    await button(page, "Set sail for +11").click()
+    await button(page, "Set sail for +13").click()
     await button(page, "Yes, set sail").click()
     const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
     const details = page.getByRole("tooltip")
@@ -621,7 +621,7 @@ test("the core's level decides how far you can claim", async ({ page }) => {
 
   await page.getByLabel("castle level").fill("5")
   await button(page, "Set castle level").click()
-  await expect(button(page, "Set sail for +14")).toBeVisible()
+  await expect(button(page, "Set sail for +16")).toBeVisible()
   await tile(page, "0,0").click()
   await expect(panel).toContainText("Level 5 of 5")
   await expect(button(page, "Upgrade")).toHaveCount(0)
@@ -636,12 +636,12 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   // Before owning the land, too.
   await expect(relics).toContainText("9 → 10")
   await button(page, "Claim").click()
-  await expect(button(page, "Set sail for +11")).toBeVisible()
+  await expect(button(page, "Set sail for +13")).toBeVisible()
 
   await expect(panel.locator('[data-amount="metal"]')).toContainText("/ 500.0")
   await expect(relics).toContainText("9 → 10")
   await button(page, "Claim ruins").click()
-  await expect(button(page, "Set sail for +12")).toBeVisible()
+  await expect(button(page, "Set sail for +14")).toBeVisible()
   await expect(page.getByRole("heading", { name: "Plains" })).toBeVisible()
   await expect(button(page, "Church")).toBeVisible()
   await expect(button(page, "Claim ruins")).toHaveCount(0)
@@ -997,7 +997,7 @@ test("the Sea chart says that it needs a higher core, also during a run", async 
 
 test("the shrine can be dragged and zoomed without buying anything", async ({ page }) => {
   await startPreset(page, "before_sailing")
-  await button(page, "Set sail for +11").click()
+  await button(page, "Set sail for +13").click()
   await button(page, "Yes, set sail").click()
   const upgrade = page.locator('[data-upgrade="more_stone"]')
   const box = async () => (await upgrade.boundingBox())!

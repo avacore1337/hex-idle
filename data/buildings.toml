@@ -154,6 +154,6 @@ bridge = true
 [church]
 name = "Church"
 terrain = ["plains"]
-cost = { timber = "30000", stone = "45000", metal = "15000" }
-growth = { copies = "2.5", upgrade = "3" }
+cost = { timber = "15000", stone = "22500", metal = "7500" }
+growth = { copies = "3.5", upgrade = "4" }
 faith_per_second = "0.012"
