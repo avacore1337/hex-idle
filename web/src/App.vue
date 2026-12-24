@@ -5,11 +5,12 @@ import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
 import HexMap from "./HexMap.vue"
 import RelicPanel from "./RelicPanel.vue"
+import RescueCard from "./RescueCard.vue"
 import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
-import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, tutorial, view, visiting } from "./game"
+import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, rescued, tutorial, view, visiting } from "./game"
 import { storage } from "./storage"
 
 // Not loaded in performance mode, because Pixi is large.
@@ -44,7 +45,8 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <PixiMap v-else :class="{ covered: atShrine }" />
       <ShrineView v-if="atShrine" />
       <TutorialCard />
-      <AwayCard />
+      <RescueCard v-if="rescued" />
+      <AwayCard v-else />
     </div>
     <div class="side">
       <BonusSummary v-if="view.ended" />

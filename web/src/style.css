@@ -885,6 +885,35 @@ p {
   list-style: none;
 }
 
+.rescue {
+  max-width: min(440px, 100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  /* The shrine has text behind it. */
+  background: #15181c;
+}
+
+.rescue p {
+  margin: 4px 0;
+}
+
+.rescue ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 2px 0;
+}
+
+.rescue .row {
+  margin-top: 10px;
+}
+
+.rescue .why {
+  color: #9aa3ad;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 /* What the tutorial points to. */
 button.wanted:not(.node) {
   outline: 2px solid #ffc46b;

@@ -8,6 +8,10 @@ sight = 2
 # Each level of a building after the first makes this many times as much as the
 # first one.
 later_levels = 2
+# Raise this by 1 after a big change to the shrine. Everybody who has upgrades
+# then gets all relics and gold back to spend again. Their run starts over with
+# what it had produced.
+refunds = 0
 
 # A run must be worth this many relics before it can end: `first` the first time
 # and `more` on top of that each time, up to `most`.

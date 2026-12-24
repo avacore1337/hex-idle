@@ -11,6 +11,7 @@ import {
   type Inspection,
   type Preview,
   type Reason,
+  type Rescued,
   type Resource,
   type Result,
   type Shrine,
@@ -28,6 +29,12 @@ const STORAGE_KEY = "hex-idle-dev"
 const TIME_KEY = "hex-idle-dev-time"
 /** The `Seen` from when the player stopped looking, until they know the news. */
 const SEEN_KEY = "hex-idle-dev-seen"
+/** What the player has earned, in a format that never changes. */
+const LIFELINE_KEY = "hex-idle-dev-lifeline"
+/** The card about a rescued game, until the player has read it. */
+const RESCUED_KEY = "hex-idle-dev-rescued"
+/** Copies of whole saves, one of each: the last that couldn't be loaded, and the last time the player set sail. */
+const COPY_KEYS = { broken: "hex-idle-dev-broken", sailed: "hex-idle-dev-sailed" }
 /** Being away for less than this isn't worth a message. */
 const SHORT_BREAK = 60_000
 
@@ -68,9 +75,12 @@ const failed = (error: unknown) => {
   message.value = error instanceof Error ? error.message : String(error)
 }
 
-// A stored game that can't be loaded, for example after a change to `data/`, is
-// kept until you do something in the new one. Undoing the change brings it back.
+// A stored game that can't be loaded, for example after a change to `data/`,
+// stays where it is until you play the rescued one or have read about it.
+// Undoing the change brings it back. After that, there is still the copy.
 let keepStored = false
+/** What the card says about a rescued game. `kept` if there is a copy of the old one. */
+export const rescued = shallowRef<(Rescued & { kept: boolean }) | null>(null)
 /** When the game that was loaded was last played. */
 let playedUntil = 0
 
@@ -84,20 +94,39 @@ storage.setItem(TAB_KEY, tabId)
 /** Whether a newer tab took over. This one no longer plays or stores the game. */
 export const elsewhere = ref(false)
 
+/** Whether there was room. The game itself matters more than a copy. */
+function keepCopy(of: keyof typeof COPY_KEYS, save: string): boolean {
+  try {
+    storage.setItem(COPY_KEYS[of], save)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function firstGame(): Game {
   const save = storage.getItem(STORAGE_KEY)
-  if (save) {
-    try {
-      const loaded = Game.load(save)
-      playedUntil = Number(storage.getItem(TIME_KEY))
-      return loaded
-    } catch (error) {
-      failed(error)
-      message.value = `Your stored game can't be loaded, and is replaced once you play. ${message.value}`
-      keepStored = true
+  const lifeline = storage.getItem(LIFELINE_KEY)
+  if (!save && !lifeline) return new Game("first")
+  const opened = Game.open(save ?? "", lifeline)
+  const found: Rescued | null = JSON.parse(opened.rescued())
+  if (!found) {
+    playedUntil = Number(storage.getItem(TIME_KEY))
+    rescued.value = JSON.parse(storage.getItem(RESCUED_KEY) ?? "null")
+    return opened
+  }
+  keepStored = true
+  storage.removeItem(SEEN_KEY)
+  let kept = false
+  if (save && found.saved !== "refund") {
+    kept = keepCopy("broken", save)
+    if (!kept) {
+      storage.removeItem(COPY_KEYS.sailed)
+      kept = keepCopy("broken", save)
     }
   }
-  return new Game("first")
+  rescued.value = { ...found, kept }
+  return opened
 }
 
 let game = firstGame()
@@ -135,8 +164,11 @@ function refresh() {
 function replace(create: () => Game): boolean {
   try {
     const next = create()
+    const found: Rescued | null = JSON.parse(next.rescued())
     game.free()
     game = next
+    // Whoever pasted a save still has it.
+    rescued.value = found && { ...found, kept: false }
   } catch (error) {
     failed(error)
     return false
@@ -163,6 +195,43 @@ export function playReplay(text: string) {
     message.value = "This replay ended differently when it was recorded. The rules or numbers have changed."
   }
 }
+
+/** The player knows what happened to their game, and goes on with this one. */
+export function readRescued() {
+  rescued.value = null
+  keepStored = false
+  store()
+}
+
+/** A copy as text for `importSave`, or `null` if there is none. */
+export function exportCopy(of: keyof typeof COPY_KEYS): string | null {
+  const save = storage.getItem(COPY_KEYS[of])
+  return save && Game.packSave(save)
+}
+
+/** For the dev menu: breaks what is stored, and loads the page again. */
+export function breakStored(what: "run" | "upgrades" | "save" | "lifeline" | "everything") {
+  if (!mayStore()) return
+  keepStored = false
+  store()
+  const save = game.save()
+  const { meta, run, ...rest } = JSON.parse(save)
+  const cut = save.slice(0, save.length / 2)
+  const broken = {
+    run: JSON.stringify({ ...rest, meta, run: { ...run, core_level: 0 } }),
+    upgrades: JSON.stringify({ ...rest, meta: { ...meta, upgrades: { ...meta.upgrades, no_longer_there: 1 } }, run }),
+    save: cut,
+    lifeline: save,
+    everything: cut,
+  }
+  storage.setItem(STORAGE_KEY, broken[what])
+  if (what === "lifeline" || what === "everything") storage.setItem(LIFELINE_KEY, "broken")
+  // So that leaving the page doesn't repair it.
+  keepStored = true
+  location.reload()
+}
+/** For the dev menu: as if the shrine had changed on purpose. */
+export const refund = () => replace(() => game.devRefund())
 
 export const exportSave = () => game.exportSave()
 export const exportJson = () => JSON.stringify(JSON.parse(game.save()), null, 2)
@@ -192,7 +261,7 @@ export function affordableLevel(tile: string): number {
 }
 
 export function dispatch(action: Action) {
-  const relicsBefore = view.value.relics.owned
+  const { ended: endedBefore, relics: { owned: relicsBefore } } = view.value
   let result: Result<View>
   try {
     result = JSON.parse(game.dispatch(JSON.stringify(wrap(action))))
@@ -215,6 +284,7 @@ export function dispatch(action: Action) {
     arriving.value = view.value.relics.owned - relicsBefore
   }
   store()
+  if (view.value.ended && !endedBefore && !elsewhere.value) keepCopy("sailed", game.save())
 }
 
 function step(ticks: number) {
@@ -360,6 +430,9 @@ function mayStore(): boolean {
 
 function store() {
   if (elsewhere.value || !mayStore() || keepStored) return
+  storage.setItem(LIFELINE_KEY, game.lifeline())
+  if (rescued.value) storage.setItem(RESCUED_KEY, JSON.stringify(rescued.value))
+  else storage.removeItem(RESCUED_KEY)
   storage.setItem(STORAGE_KEY, game.save())
   storage.setItem(TIME_KEY, String(speed.value === 0 ? 0 : last))
 }

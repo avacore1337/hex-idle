@@ -52,6 +52,77 @@ pub(crate) struct Meta {
     /// Whether dev cheats were ever used. Left out of normal saves.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cheated: bool,
+    /// What the upgrades have really cost, because prices change. Together with
+    /// what isn't spent yet, this is all that the player ever earned.
+    #[serde(default, skip_serializing_if = "Treasure::is_empty")]
+    pub(crate) spent: Treasure,
+    /// `refunds` in `economy.toml` when the upgrades were bought.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub(crate) refunds: u32,
+    /// The run that replaces a lost one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) restart: Option<Restart>,
+}
+
+/// What is kept from run to run and buys upgrades.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Treasure {
+    pub(crate) relics: u32,
+    pub(crate) gold: Amount,
+}
+
+impl Treasure {
+    pub(crate) fn is_empty(&self) -> bool {
+        *self == Treasure::default()
+    }
+
+    pub(crate) fn plus(self, other: Treasure) -> Treasure {
+        Treasure {
+            relics: self.relics.saturating_add(other.relics),
+            gold: self.gold.saturating_add(other.gold),
+        }
+    }
+
+    #[cfg(feature = "dev")]
+    fn minus(self, other: Treasure) -> Treasure {
+        Treasure {
+            relics: self.relics.saturating_sub(other.relics),
+            gold: self.gold.saturating_sub(other.gold),
+        }
+    }
+}
+
+/// A run that starts with what a lost one had produced. In `Meta`, so that it
+/// belongs to what the new run started with, and replays know about it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Restart {
+    pub(crate) map: String,
+    pub(crate) seed: u32,
+    pub(crate) stock: PerResource<Amount>,
+    /// The player is at the shrine first, and the next run gets the stock.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) waits: bool,
+}
+
+impl Meta {
+    fn new(data: &GameData) -> Meta {
+        Meta {
+            refunds: data.economy.refunds,
+            ..Meta::default()
+        }
+    }
+
+    /// Games from before `spent` was counted: works it out from today's prices.
+    pub(crate) fn count_spent(&mut self, data: &GameData) {
+        if !self.spent.is_empty() {
+            return;
+        }
+        for (id, &level) in &self.upgrades {
+            if let Some(upgrade) = data.upgrades.get(id) {
+                self.spent = self.spent.plus(upgrade.price_of(level));
+            }
+        }
+    }
 }
 
 fn is_zero(number: &u32) -> bool {
@@ -77,7 +148,7 @@ pub(crate) struct Run {
     pub(crate) buildings: BTreeMap<Hex, Placed>,
     pub(crate) stock: PerResource<Amount>,
     pub(crate) faith: Amount,
-    /// Income actually received.
+    /// Income actually received, also in the lost run that this one replaces.
     pub(crate) total_produced: PerResource<Amount>,
     /// Set sail. Now is the time to buy upgrades and start the next run.
     pub(crate) ended: bool,
@@ -370,20 +441,27 @@ impl Game {
             .get(map_id)
             .ok_or_else(|| UnknownMap(map_id.to_owned()))?;
         let (map, given) = (generate(spec, seed), spec.start.clone());
-        let meta = Meta::default();
+        let meta = Meta::new(&data);
         Ok(Game::on_map(data, map_id, seed, map, given, meta))
     }
 
-    /// Starts a run on an existing layout, which must fit `data`.
+    /// Starts a run on an existing layout, which must fit `data`. If
+    /// `meta.restart` waits, this is the shrine before that run.
     pub(crate) fn on_map(
         data: Arc<GameData>,
         map_id: &str,
         seed: u32,
         map: Map,
         given: BTreeSet<Hex>,
-        meta: Meta,
+        mut meta: Meta,
     ) -> Game {
         let bonuses = Bonuses::new(&data.upgrades, &meta.upgrades);
+        let start = meta.clone();
+        meta.count_spent(&data);
+        let waits = meta.restart.as_ref().is_some_and(|restart| restart.waits);
+        let restart = if waits { None } else { meta.restart.take() };
+        let produced = restart.map(|restart| restart.stock).unwrap_or_default();
+        let own_stock = data.economy.starting_stock.plus(&bonuses.starting_stock);
         let run = Run {
             map_id: map_id.to_owned(),
             seed,
@@ -394,11 +472,11 @@ impl Game {
             core_level: 1 + bonuses.core_start,
             claimed_ruins: BTreeSet::new(),
             buildings: BTreeMap::new(),
-            stock: data.economy.starting_stock.plus(&bonuses.starting_stock),
+            stock: own_stock.plus(&produced),
             faith: Amount::ZERO,
-            total_produced: PerResource::default(),
-            ended: false,
-            start: meta.clone(),
+            total_produced: produced,
+            ended: waits,
+            start,
             steps: Vec::new(),
         };
         let mut game = Game {
@@ -419,7 +497,8 @@ impl Game {
     }
 
     /// `state` must have been checked against `data`.
-    pub(crate) fn from_state(data: Arc<GameData>, state: State) -> Game {
+    pub(crate) fn from_state(data: Arc<GameData>, mut state: State) -> Game {
+        state.meta.count_spent(&data);
         let bonuses = Bonuses::new(&data.upgrades, &state.meta.upgrades);
         Game {
             data,
@@ -435,6 +514,10 @@ impl Game {
 
     pub(crate) fn state(&self) -> &State {
         &self.state
+    }
+
+    pub(crate) fn shared_data(&self) -> Arc<GameData> {
+        self.data.clone()
     }
 
     pub fn tick(&self) -> u64 {
@@ -772,16 +855,27 @@ impl Game {
                 self.state.run.ended = true;
                 Vec::new()
             }
-            Action::BuyUpgrade { upgrade } => {
-                let level = self.upgrade_level(&upgrade).saturating_add(1);
-                self.set_upgrade(upgrade, level);
+            Action::BuyUpgrade { ref upgrade } => {
+                let price = Treasure {
+                    relics: self.relic_price(&action),
+                    gold: self.gold_price(&action),
+                };
+                self.state.meta.spent = self.state.meta.spent.plus(price);
+                let level = self.upgrade_level(upgrade).saturating_add(1);
+                self.set_upgrade(upgrade.clone(), level);
                 Vec::new()
             }
             Action::StartRun { map } => {
+                let mut meta = std::mem::take(&mut self.state.meta);
                 let spec = &self.data.maps[&map];
-                let (seed, layout) = (spec.seed, generate(spec, spec.seed));
-                let given = spec.start.clone();
-                let meta = std::mem::take(&mut self.state.meta);
+                let mut seed = spec.seed;
+                if let Some(restart) = &mut meta.restart {
+                    restart.waits = false;
+                    if restart.map == map {
+                        seed = restart.seed;
+                    }
+                }
+                let (layout, given) = (generate(spec, seed), spec.start.clone());
                 *self = Game::on_map(self.data.clone(), &map, seed, layout, given, meta);
                 self.revealed().collect()
             }
@@ -798,6 +892,15 @@ impl Game {
         }
     }
 
+    /// What is added counts as produced, so that presets show what a lost run
+    /// gives back.
+    #[cfg(feature = "dev")]
+    fn cheat_stock(&mut self, stock: PerResource<Amount>) {
+        let run = &mut self.state.run;
+        run.total_produced = run.total_produced.plus(&stock.minus(&run.stock));
+        run.stock = stock;
+    }
+
     #[cfg(feature = "dev")]
     fn apply_cheat(&mut self, cheat: crate::Cheat) -> Vec<Hex> {
         use crate::Cheat;
@@ -806,7 +909,7 @@ impl Game {
             Cheat::Free { action } => self.apply(*action),
             Cheat::SetSail => self.apply(Action::SetSail),
             Cheat::SetStock { stock } => {
-                self.state.run.stock = stock;
+                self.cheat_stock(stock);
                 Vec::new()
             }
             Cheat::Fill { caps } => {
@@ -816,7 +919,7 @@ impl Game {
                 if self.full_income().gold == Amount::ZERO {
                     stock.gold = self.state.run.stock.gold;
                 }
-                self.state.run.stock = stock;
+                self.cheat_stock(stock);
                 Vec::new()
             }
             Cheat::RevealAll => {
@@ -857,6 +960,11 @@ impl Game {
                 Vec::new()
             }
             Cheat::SetUpgrade { upgrade, level } => {
+                // As if it was bought, so that losing it gives relics back.
+                let found = &self.data.upgrades[&upgrade];
+                let before = found.price_of(self.upgrade_level(&upgrade));
+                let spent = self.state.meta.spent.minus(before);
+                self.state.meta.spent = spent.plus(found.price_of(level));
                 self.set_upgrade(upgrade, level);
                 // It may help you see further, and change what buildings show.
                 let owned: Vec<Hex> = self.state.run.owned.iter().copied().collect();

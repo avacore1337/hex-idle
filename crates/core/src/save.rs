@@ -7,12 +7,12 @@ use std::sync::Arc;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::game::{Meta, State};
+use crate::game::{Meta, State, Treasure};
 use crate::tutorial::Progress;
 use crate::{Action, Game, GameData, Hex, Map};
 
-/// Raise this when the format changes. Older ones aren't supported until the
-/// game has players.
+/// Raise this when the format changes. Older ones aren't read in full, but
+/// `rescue` still gets the relics out of them.
 const SAVE_VERSION: u32 = 4;
 const REPLAY_VERSION: u32 = 3;
 
@@ -79,14 +79,15 @@ impl Game {
         Ok(Game::from_state(data, state))
     }
 
-    fn save_without_tutorial(&self) -> String {
-        let State { meta, run } = self.state();
-        if meta.tutorial.is_new() && run.start.tutorial.is_new() {
-            return self.save();
-        }
+    /// Without what the rules of a run don't depend on: the tutorial, and what
+    /// is only there to give relics back.
+    fn save_for_hash(&self) -> String {
         let mut state = self.state().clone();
-        state.meta.tutorial = Progress::default();
-        state.run.start.tutorial = Progress::default();
+        for meta in [&mut state.meta, &mut state.run.start] {
+            meta.tutorial = Progress::default();
+            meta.spent = Treasure::default();
+            meta.refunds = 0;
+        }
         to_json(SAVE_VERSION, &state)
     }
 
@@ -96,9 +97,8 @@ impl Game {
         // FNV-1a, written out so that no library update can change it.
         // Without food and gold it is the same as before there were any, so
         // that older replays still prove that the rules haven't changed.
-        // The tutorial only tells the player things, so it doesn't count.
         let hash = self
-            .save_without_tutorial()
+            .save_for_hash()
             .replace(r#","food":"0""#, "")
             .replace(r#","gold":"0""#, "")
             .bytes()
@@ -232,7 +232,7 @@ fn check_given(given: &BTreeSet<Hex>, layout: &Map) -> Result<(), LoadError> {
     check(given.iter().all(fits), "started with impossible land")
 }
 
-fn check_meta(data: &GameData, meta: &Meta) -> Result<(), LoadError> {
+pub(crate) fn check_meta(data: &GameData, meta: &Meta) -> Result<(), LoadError> {
     for (id, &level) in &meta.upgrades {
         let upgrade = data.upgrades.get(id);
         let upgrade = upgrade.ok_or_else(|| LoadError(format!("damaged: unknown upgrade {id}")))?;

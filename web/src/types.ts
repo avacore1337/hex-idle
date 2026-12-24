@@ -147,6 +147,23 @@ export interface Inspection {
   full_income_per_second: Cost
 }
 
+/** What was saved from a game that couldn't be loaded. */
+export interface Rescued {
+  /** Everything but the run, what the upgrades cost, the same on purpose, or nothing. */
+  saved: "upgrades" | "relics" | "refund" | "nothing"
+  why: string
+  /** To spend at the shrine now. */
+  relics: number
+  gold: string
+  /** What the new run has on top of the usual, or will have. */
+  stock: Cost
+  /** Whether the new run hasn't started yet. */
+  at_shrine: boolean
+  /** The lost run's map has to be unlocked again. */
+  locked: { map: string; upgrade: string } | null
+  complete: boolean
+}
+
 export interface Choices {
   maps: Record<string, number>
   presets: Record<string, string>

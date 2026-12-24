@@ -39,6 +39,19 @@ async function show(value: string) {
     // Not allowed in this browser. The text can still be copied by hand.
   }
 }
+function showCopy(of: "broken" | "sailed") {
+  const copy = game.exportCopy(of)
+  if (copy) void show(copy)
+  else game.message.value = "There is no such copy yet."
+}
+
+const breaks = {
+  "The run": { part: "run", title: "Upgrades and relics stay" },
+  "The shrine": { part: "upgrades", title: "All relics come back" },
+  "The whole save": { part: "save", title: "All relics come back from the lifeline" },
+  "Only the lifeline": { part: "lifeline", title: "Nothing happens, and it is made again" },
+  Everything: { part: "everything", title: "Nothing can be saved" },
+} as const
 </script>
 
 <template>
@@ -176,6 +189,25 @@ async function show(value: string) {
       <div class="row">
         <button :disabled="!text" @click="game.importSave(text)">Load save</button>
         <button :disabled="!text" @click="game.playReplay(text)">Play replay</button>
+      </div>
+      <div class="row">
+        Kept copies
+        <button title="The last save that couldn't be loaded" @click="showCopy('broken')">Broken save</button>
+        <button @click="showCopy('sailed')">Last time at sea</button>
+      </div>
+      <div class="row">
+        Break
+        <button
+          v-for="(what, name) in breaks"
+          :key="name"
+          :title="`${what.title}. Loads the page again.`"
+          @click="game.breakStored(what.part)"
+        >
+          {{ name }}
+        </button>
+      </div>
+      <div class="row">
+        <button title="As if the shrine had changed on purpose" @click="game.refund()">Refund all upgrades</button>
       </div>
     </fieldset>
 

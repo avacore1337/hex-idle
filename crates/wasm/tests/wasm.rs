@@ -43,6 +43,18 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     let from_json = WasmGame::import_save(&game.save());
     assert_eq!(from_json.is_ok(), cfg!(feature = "dev"));
 
+    let opened = WasmGame::open(&game.save(), None)?;
+    assert_eq!(opened.rescued()?, "null");
+    let cut = &game.save()[..100];
+    let rescued = WasmGame::open(cut, Some(game.lifeline()))?;
+    assert!(rescued.rescued()?.contains(r#""saved":"upgrades""#));
+    let new = WasmGame::open(cut, None)?;
+    assert!(new.rescued()?.contains(r#""saved":"nothing""#));
+    assert!(WasmGame::import_save(&WasmGame::pack_save(cut)).is_err());
+    let newer = game.save().replacen(r#""version":4"#, r#""version":5"#, 1);
+    let imported = WasmGame::import_save(&WasmGame::pack_save(&newer))?;
+    assert!(imported.rescued()?.contains(r#""saved":"upgrades""#));
+
     // The released game doesn't know what a cheat is.
     let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
     assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));

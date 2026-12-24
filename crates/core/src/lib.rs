@@ -9,6 +9,7 @@ mod game;
 mod hex;
 mod income;
 mod map;
+mod rescue;
 mod save;
 mod tutorial;
 mod upgrades;
@@ -31,6 +32,7 @@ pub use game::{
 };
 pub use hex::Hex;
 pub use map::{Map, generate};
+pub use rescue::{MissingMap, Opened, Rescued, Saved};
 pub use save::{LoadError, Replay, Step};
 pub use tutorial::{BuildGoal, Goal, StepView, Tutorial, TutorialStep, TutorialView};
 pub use upgrades::{

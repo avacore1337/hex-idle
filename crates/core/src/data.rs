@@ -169,6 +169,9 @@ pub struct Economy {
     /// as the first one.
     #[serde(default = "same")]
     pub later_levels: u16,
+    /// Raising this gives everybody their relics and gold back to spend again.
+    #[serde(default)]
+    pub refunds: u32,
 }
 
 fn same() -> u16 {

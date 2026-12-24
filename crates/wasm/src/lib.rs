@@ -3,7 +3,9 @@
 #[cfg(feature = "dev")]
 mod dev;
 
-use hex_core::{Action, DataError, DataFiles, Game, GameData, Replay, pack, unpack};
+use hex_core::{
+    Action, DataError, DataFiles, Game, GameData, Opened, Replay, Rescued, Saved, pack, unpack,
+};
 use wasm_bindgen::prelude::*;
 
 const FILES: DataFiles = DataFiles {
@@ -21,8 +23,15 @@ pub fn embedded_data() -> Result<GameData, DataError> {
     GameData::parse(FILES)?.with_tutorial(include_str!("../../../data/tutorial.toml"))
 }
 
+/// The second part says what was saved if the save couldn't be loaded.
 #[wasm_bindgen(js_name = Game)]
-pub struct WasmGame(Game);
+pub struct WasmGame(Game, Option<Rescued>);
+
+impl From<Opened> for WasmGame {
+    fn from(opened: Opened) -> WasmGame {
+        WasmGame(opened.game, opened.rescued)
+    }
+}
 
 #[wasm_bindgen(js_class = Game)]
 impl WasmGame {
@@ -32,11 +41,34 @@ impl WasmGame {
         let data = embedded_data()?;
         // An unknown map is reported by `Game::new`.
         let own_seed = data.maps.get(map).map_or(0, |spec| spec.seed);
-        Ok(WasmGame(Game::new(data, map, seed.unwrap_or(own_seed))?))
+        let game = Game::new(data, map, seed.unwrap_or(own_seed))?;
+        Ok(WasmGame(game, None))
     }
 
     pub fn load(save: &str) -> Result<WasmGame, JsError> {
-        Ok(WasmGame(Game::load(embedded_data()?, save)?))
+        Ok(WasmGame(Game::load(embedded_data()?, save)?, None))
+    }
+
+    /// Like `load`, but goes on with as much as possible of a save that can't
+    /// be loaded, or a new game. `rescued` says what happened.
+    pub fn open(save: &str, lifeline: Option<String>) -> Result<WasmGame, JsError> {
+        Ok(Game::open(embedded_data()?, save, lifeline.as_deref()).into())
+    }
+
+    /// JSON, or `null` if nothing had to be rescued.
+    pub fn rescued(&self) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.1)?)
+    }
+
+    /// Keep this next to the save, for `open`.
+    pub fn lifeline(&self) -> String {
+        self.0.lifeline()
+    }
+
+    /// A stored save as the text that `importSave` reads, even if it is broken.
+    #[wasm_bindgen(js_name = packSave)]
+    pub fn pack_save(save: &str) -> String {
+        pack(save)
     }
 
     /// JSON, for the browser's storage. Players get `exportSave`.
@@ -50,13 +82,19 @@ impl WasmGame {
         pack(&self.0.save())
     }
 
-    /// Reads an exported save. Dev builds also accept JSON.
+    /// Opens an exported save. Fails if there is nothing in it to go on with.
+    /// Dev builds also accept JSON.
     #[wasm_bindgen(js_name = importSave)]
     pub fn import_save(text: &str) -> Result<WasmGame, JsError> {
-        if cfg!(feature = "dev") && text.trim_start().starts_with('{') {
-            return WasmGame::load(text);
+        let opened = if cfg!(feature = "dev") && text.trim_start().starts_with('{') {
+            WasmGame::open(text, None)?
+        } else {
+            WasmGame::open(&unpack(text)?, None)?
+        };
+        match &opened.1 {
+            Some(rescued) if rescued.saved == Saved::Nothing => Err(JsError::new(&rescued.why)),
+            _ => Ok(opened),
         }
-        WasmGame::load(&unpack(text)?)
     }
 
     /// Returns `{"Ok": diff}`, or `{"Err": reason}` if nothing happened.
@@ -114,7 +152,8 @@ impl WasmGame {
 
     #[wasm_bindgen(js_name = playReplay)]
     pub fn play_replay(replay: &str) -> Result<WasmGame, JsError> {
-        Ok(WasmGame(Replay::from_json(replay)?.play(embedded_data()?)?))
+        let game = Replay::from_json(replay)?.play(embedded_data()?)?;
+        Ok(WasmGame(game, None))
     }
 
     #[wasm_bindgen(js_name = stateHash)]

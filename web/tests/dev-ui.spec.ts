@@ -12,6 +12,19 @@ async function startPreset(page: Page, name: string) {
   await page.getByRole("group", { name: "Presets" }).getByRole("button").click()
 }
 
+const rescueCard = (page: Page) => page.getByRole("region", { name: "Your rescued game" })
+
+/** From the save, as the dev menu shows it. */
+async function relicsAndUpgrades(page: Page) {
+  await button(page, "Save JSON").click()
+  const { relics, upgrades, spent } = JSON.parse(await page.getByLabel("Save or replay").inputValue()).meta
+  return { relics, upgrades, spent } as {
+    relics: number
+    upgrades: Record<string, number>
+    spent: { relics: number; gold: string }
+  }
+}
+
 /** So that a ship can come. Leaves the core selected. */
 async function placeHarbour(page: Page) {
   await button(page, "Reveal map").click()
@@ -737,11 +750,115 @@ test("a stored game that can't be loaded is kept until you play", async ({ page 
     sessionStorage.setItem("broken", "yes")
   })
   await page.reload()
-  await expect(page.getByRole("status")).toContainText("can't be loaded")
+  await expect(rescueCard(page)).toContainText("Your island starts over")
   await page.reload()
+  await expect(rescueCard(page)).toContainText("Your island starts over")
   expect(await stored()).toBe("broken")
   await startPreset(page, "fresh_start")
+  await expect(rescueCard(page)).toHaveCount(0)
   expect(await stored()).toContain("map_id")
+  // Playing replaces it, but not the copy.
+  expect(await page.evaluate(() => localStorage.getItem("hex-idle-dev-broken"))).toBe("broken")
+})
+
+test("a broken run costs only the run", async ({ page }) => {
+  await startPreset(page, "later_run")
+  await button(page, "+1 h").click()
+  const before = await relicsAndUpgrades(page)
+  await button(page, "The run").click()
+  const card = rescueCard(page)
+  await expect(card).toContainText("Your island starts over")
+  await expect(card).toContainText("It starts with everything the old island had produced")
+  await expect(card).toContainText("timber +")
+  expect(await relicsAndUpgrades(page)).toEqual(before)
+
+  // It stays until it is read, also after playing on.
+  await button(page, "+1 h").click()
+  await tile(page, "-1,1").click()
+  await button(page, "Claim").click()
+  await page.reload()
+  await expect(card).toContainText("Your island starts over")
+  await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+  await button(page, "Copy the old game as text").click()
+  await expect(page.getByLabel("The old game")).not.toHaveValue("")
+  await button(page, "Continue").click()
+  await expect(card).toHaveCount(0)
+  await page.reload()
+  await expect(card).toHaveCount(0)
+  await expect(tile(page, "-1,1")).toHaveClass(/owned/)
+})
+
+for (const what of ["The shrine", "The whole save"]) {
+  test(`all relics come back: ${what}`, async ({ page }) => {
+    await startPreset(page, "second_island")
+    await button(page, "+1 h").click()
+    const { relics, spent } = await relicsAndUpgrades(page)
+    await button(page, what).click()
+    const card = rescueCard(page)
+    await expect(card).toContainText("Your relics are back")
+    await expect(card).toContainText(`relics ${relics + spent.relics}`)
+    await expect(card).toContainText("buy “Sea chart” again")
+    await button(page, "Continue").click()
+    const after = await relicsAndUpgrades(page)
+    expect(after.relics).toBe(relics + spent.relics)
+    expect(after.upgrades).toEqual({})
+
+    // The next run has what the old one had produced.
+    await button(page, "Start a new run").click()
+    await expect(stock(page, "timber")).toContainText("K")
+  })
+}
+
+test("a broken lifeline does no harm, and is made again", async ({ page }) => {
+  await startPreset(page, "later_run")
+  const before = await relicsAndUpgrades(page)
+  const lifeline = () => page.evaluate(() => localStorage.getItem("hex-idle-dev-lifeline"))
+  await Promise.all([page.waitForEvent("load"), button(page, "Only the lifeline").click()])
+  expect(await lifeline()).toBe("broken")
+  await expect(rescueCard(page)).toHaveCount(0)
+  expect(await relicsAndUpgrades(page)).toEqual(before)
+  // The page stores the game every few seconds, and also when it is hidden.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  expect(await lifeline()).toContain("relics")
+})
+
+test("when everything is broken, it says so and keeps the text", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  await button(page, "End run").click()
+  await button(page, "Start a new run").click()
+  await button(page, "Everything").click()
+  const card = rescueCard(page)
+  await expect(card).toContainText("Nothing in it could be saved")
+  await button(page, "Copy the old game as text").click()
+  await expect(page.getByLabel("The old game")).not.toHaveValue("")
+  // There is still the copy from the last time they set sail.
+  await button(page, "Go back to when you last set sail").click()
+  await expect(card).toHaveCount(0)
+  expect((await relicsAndUpgrades(page)).relics).toBeGreaterThan(0)
+})
+
+test("a pasted save from another version keeps its upgrades", async ({ page }) => {
+  await startPreset(page, "later_run")
+  const { upgrades } = await relicsAndUpgrades(page)
+  await button(page, "Save JSON").click()
+  const box = page.getByLabel("Save or replay")
+  const save = JSON.parse(await box.inputValue())
+  await startPreset(page, "fresh_start")
+  await box.fill(JSON.stringify({ ...save, version: 99 }))
+  await button(page, "Load save").click()
+  await expect(rescueCard(page)).toContainText("Your island starts over")
+  await expect(rescueCard(page)).toContainText("a newer version")
+  expect((await relicsAndUpgrades(page)).upgrades).toEqual(upgrades)
+  // The player still has the text, so there is no copy.
+  await expect(button(page, "Copy the old game as text")).toHaveCount(0)
+})
+
+test("a refund on purpose gives all relics back", async ({ page }) => {
+  await startPreset(page, "later_run")
+  const { relics, spent } = await relicsAndUpgrades(page)
+  await button(page, "Refund all upgrades").click()
+  await expect(rescueCard(page)).toContainText("The shrine has changed")
+  expect((await relicsAndUpgrades(page)).relics).toBe(relics + spent.relics)
 })
 
 test("only the newest tab plays and stores the game", async ({ page, context }) => {

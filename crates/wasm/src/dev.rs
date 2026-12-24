@@ -151,7 +151,13 @@ impl WasmGame {
             .remove(name)
             .ok_or_else(|| JsError::new(&format!("there is no preset called `{name}`")))?;
         let game = preset.start(embedded_data()?);
-        Ok(WasmGame(game.map_err(|e| JsError::new(&e))?))
+        Ok(WasmGame(game.map_err(|e| JsError::new(&e))?, None))
+    }
+
+    /// As if the shrine had changed so much that everybody gets a refund.
+    #[wasm_bindgen(js_name = devRefund)]
+    pub fn dev_refund(&self) -> WasmGame {
+        self.0.refund().into()
     }
 
     /// The current situation, in the format of `presets.toml`.

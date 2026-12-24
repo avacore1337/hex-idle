@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::data::{Buildings, Economy, Maps, Terrains};
+use crate::game::Treasure;
 use crate::income::percent_of;
 use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
 
@@ -127,6 +128,17 @@ impl Upgrade {
     pub fn gold_cost(&self, level: u16) -> Amount {
         let cost = self.gold.get(usize::from(level));
         cost.copied().unwrap_or(Amount::ZERO)
+    }
+
+    /// Of the first `levels` levels together.
+    pub(crate) fn price_of(&self, levels: u16) -> Treasure {
+        let relics = self.costs.iter().take(levels.into()).copied();
+        Treasure {
+            relics: relics.fold(0, u32::saturating_add),
+            gold: (0..levels).fold(Amount::ZERO, |sum, level| {
+                sum.saturating_add(self.gold_cost(level))
+            }),
+        }
     }
 }
 
