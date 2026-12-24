@@ -269,7 +269,7 @@ A save holds the run's tile layout, so changing `maps.toml` doesn't break old sa
 - **The new run** has the same map and seed, and starts with everything the old one had produced, also above the cap. It gives no relics for the old one. A run that was over gives nothing, because it was already paid out. If the old map is locked again, the next run on any map gets it all.
 - **The lifeline** is a small text next to the save: relics and gold earned in total, how often the player set sail, their best castle level, the maps they have been on, and the map, seed and production of the run. Its fields never change their name or meaning. New ones may be added.
 - **Earned is what isn't spent plus what the upgrades really cost**, which the save counts because prices change. For games from before that, today's prices decide once.
-- **The browser keeps two copies:** the last save that couldn't be loaded, and the one from when the player last set sail. The broken save itself also stays in place until the player plays on or has read the card, so undoing a change to `data/` brings the game back.
+- **The browser keeps two copies:** the last save that couldn't be loaded, and the one from when the player last set sail. If there is no room left, the copies go before the game does. The broken save itself also stays in place until the player plays on or has read the card, so undoing a change to `data/` brings the game back.
 - **After a big change to the shrine**, raise `refunds` in `economy.toml` by 1, and everybody gets their relics back as in step 2.
 - **After a change to the format**, add a save to `crates/core/tests/saves/` and to the list in `crates/sim/tests/saves.rs`. The names under `meta` that `rescue.rs` reads should stay.
 
