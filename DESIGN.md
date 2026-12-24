@@ -1,10 +1,8 @@
 # Hex idle: design
 
-Status: draft 2, 2026-12-22. Working title.
+How the game is now. Working title. `CLAUDE.md` lists what the other files are for.
 
 Tags: **[decided]** agreed. **[default]** assumed until someone objects. **[tune]** a starting number that the simulator should change.
-
-`DECISIONS.md` says why each choice was made, when it is evaluated and what would change it. `IDEAS.md` has ideas for buildings and upgrades, and `PLAN_REVIEW.md` says how to balance later and what to question. `SHRINE.md` says what each permanent upgrade should cost and why. `FEEDBACK.md` collects the owner's notes for the next balance round.
 
 ## 1. The game
 
@@ -309,44 +307,28 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 ## 6. Balance targets
 
-### What the rough simulation showed
-
-These results are for runs of about an hour, which is now far too short: a run should last hours to days. The numbers it used have since changed (E2).
-
-A throwaway greedy bot played one 75-minute first run with the numbers of that time. It had no terrain, metal, boosts, permanent upgrades or growing price per building type, so treat the results as direction, not proof. Its reward came from total production, which churches have since replaced. Strategy results shift by a few percent from tiny rounding changes.
-
-| Check | Result |
-|---|---|
-| Tiles claimed | 24, of which 6 were warehouses |
-| Longest wait between purchases, first hour | 56 s |
-| Best reset time | about 65-70 min |
-| Resetting 20% early / late | loses about 6% / 4% |
-| Production-heavy play | loses 36-52% |
-| Storage-heavy play | loses only 0-13% (**too little**) |
-| Plain square-root reward, no offset | best reset at about 15 min (**broken**) |
-| Same reward with 2× / 4× / 8× income | best reset drops to 33 / 16 / 8 min (**broken**; compare with churches in E2) |
-
 ### What the bots show now
+
+Measured before the first church got cheaper (note 23 in `FEEDBACK.md`).
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
 - **The way to map 2** takes a player who looks in three times a day 5½ days and 16 runs, and somebody who never stops playing 2½ days and 62 short runs. The target is 3 to 5 days.
 - **How long to play a run** changes along the way: about 1½ hours, then 3½ to 11½ hours. [`reports/news.md`](reports/news.md) measures it, together with clicks and what is new.
 - **Best reset time:** about 80 minutes for the first run, with 4 relics: core level 3 and the two nearest ruins.
-- **Production-heavy play** loses nothing instead of 36-52%. Production buildings add some room of their own now, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
-- **Storage-heavy play** loses far more than 0-13%, because warehouses now get more expensive with each one, and that bot values room more than income.
+- **Production-heavy play** loses nothing. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
+- **Storage-heavy play** is by far the slowest, because warehouses get more expensive with each one, and that bot values room more than income.
 - **Boosters:** the bots end up with 0.4 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
-### What changed to get there
+### What went wrong before
 
-- **All income is 40% lower.** The first reset was possible after about 40 minutes, and now it is after about 90.
-- **Warehouses hold five times as much**, and so do the other buildings. Before, everything was full minutes after closing the game.
-- **The far ruins give about half as much and cost more.** Together they gave more than three times as much as the highest core level.
-- **The game starts with fewer places to build, weaker mills and dearer levels** (2026-12-23). Warehouses hold 75% more and core level 4 costs a third less, so that players who look in now and then don't get stuck in runs 4 to 8.
-- **Half as many levels, each worth two** (2026-12-23), after the owner's notes in `FEEDBACK.md`.
-- **Relics come from ruins first.** The core gives 1, 2 and 3 at levels 3 to 5 instead of 3, 7 and 14, and its levels 4 and 5 cost a third and half less.
-- **Churches cost a quarter of what they did,** but the next one and each level get dearer faster, and so does faith. With a slower growth, the best plan was a few very long runs full of churches.
-- **The minimum to set sail grows by 2 each time**, not 1. With 1, somebody always there sails about 18 times. It stops at 9: with 20, players who look in now and then were stuck in runs of a day or more.
+So that nobody tries it again:
+
+- **Rewards from total production:** the best reset came after 15 minutes, and even sooner with more income.
+- **Small warehouses:** everything was full minutes after closing the game.
+- **Slower price growth for churches:** the best plan was a few very long runs full of them.
+- **A minimum to set sail that grows by 1:** somebody always there sails about 18 times. One that grows to 20: players who look in now and then were stuck in runs of a day or more.
+- **Far ruins that give twice as much:** together they were worth more than three times the highest core level.
 
 ### What still misses its target
 
@@ -377,13 +359,9 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 
 Bots can show that choices matter. Only playing shows whether they are fun.
 
-## 7. Development rules
+## 7. Release
 
-- Work in WSL2, with Node 20 or newer (`nvm use` picks the right one). Unattended runs happen in a container that mounts only this repo.
-- The outer script, not the agent, runs `verify` and merges to `main`. There is no `develop` branch.
-- The agent can't edit `verify` or balance targets. It proposes changes as a ticket.
-- Golden replays are only recorded again when a rule changes on purpose. The agent finds out exactly what made them differ, and tells the owner why it was needed.
-- Work stops at each evaluation in `DECISIONS.md` until the owner records a result.
-- A dev UI with presets, speed control, tick stepping and cheats is kept current by every ticket (ticket 5b). [decided]
-- Three failed attempts park a ticket for the owner.
+How we work is in `CLAUDE.md`.
+
+- The owner will release the game for free. [decided]
 - First release: itch.io, desktop browser, local saves with text export. [default]

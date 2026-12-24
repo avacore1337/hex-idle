@@ -1,6 +1,6 @@
 # Web
 
-For now this is only the dev UI (ticket 5b). The real game screen comes in ticket 10.
+The game in the browser, with a dev menu that can be hidden.
 
 ```text
 nvm use

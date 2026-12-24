@@ -6,18 +6,7 @@ Loose ideas, not a plan. Nothing here is decided unless it says so. A good idea 
 
 ## Buildings
 
-### Best first
-*Built*, with placeholder prices. What they do exactly is in `DESIGN.md`. [decided: the buildings; tune: numbers]
-
-| Building | Stands on | Does | Why it is interesting | Work |
-|---|---|---|---|---|
-| **Town hall** | plains | One per run. Raises all income for each *different* building next to it | Makes the tiles around one place a small plan of their own, instead of "more of the same" | small |
-| **Tavern** | plains, fields | Raises every neighbour a little, but eats food all the time | Gives food a use in every run, not only for higher levels | small |
-| **Watchtower** | hills, mountains | Lets you claim one step farther, near the tower | An early way to far ruins without the core. Another answer to "which tile next?" | small |
-| **Mason's yard** | plains, hills | Raises neighbouring quarries, like a lumber mill for stone | Stone is the only basic resource without one | data |
-
-### Later
-Too far away to think about now. Kept only so that they aren't forgotten. The harbour and the bridge were here too, and are now in the plan: see "Water" in `DESIGN.md`.
+Too far away to think about now. Kept only so that they aren't forgotten.
 
 | Building | Stands on | Does | Why it is interesting | Work |
 |---|---|---|---|---|
@@ -28,7 +17,11 @@ Too far away to think about now. Kept only so that they aren't forgotten. The ha
 | Garrison tower | mountains | Counts as several buildings for the town hall | Only together with the town hall | small |
 | Shipyard | shallow water, map 2 | Makes the next Sea chart cheaper | A goal for map 2 that leads to map 3 | small |
 | Weaver | plains, map 2 | Turns food into cloth, a resource for map 3 | A real production chain. Only if one more resource is wanted | large |
-| Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for | small |
+| Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for. The owner didn't want it as a fix for castle level 4 | small |
+
+## Other sources of relics
+- **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see note 21 in `FEEDBACK.md`.
+- **Small ruins** 4 to 5 steps away that cost timber, stone or food instead of metal, for 1 relic each.
 
 ## Upgrades
 
@@ -64,3 +57,9 @@ Try to have some for players who rush, like Head start and Old roads, and some f
 - **A capstone for each section:** one upgrade at the far end that changes a rule instead of a number. Wood: lumber mills reach two tiles. Stone: quarries also store other things. Faith: the first church of a run is free. Land: you start with six tiles instead of three.
 - **Either, or:** two upgrades of which you can only have one. This makes players different from each other, but we have no refunds, so a wrong pick would hurt. It needs a way to switch.
 - **Upgrades between sections**, which need one from each: wood and stone for "Carpenters and masons", food and faith for "Harvest feast". These use the two-requirement rule that we already have.
+
+## Open questions about the plan
+- **The shrine is far bigger than the road to map 2.** Everything for the first map costs about 3,800 relics, and a player goes to map 2 after about 240. So the third clusters belong to later maps, and their prices should be balanced together with the coast.
+- **Many upgrades look worthless to the bots.** Part of that is how it is measured. Try them by playing, then make them stronger or merge them. Fewer and clearer upgrades would also be easier to follow than about 80.
+- **What makes the coast different?** Each map should have one rule of its own. Warehouses that hold half as much near water, income that goes up and down with the tide, or so little land that every tile counts. It could also be several small islands.
+- **Should the home island stay useful?** For that it needs something the coast doesn't have. The Prospectors upgrade does the opposite and brings gold home. Maybe that should come late, or go.
