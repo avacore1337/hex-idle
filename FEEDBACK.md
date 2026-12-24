@@ -59,7 +59,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 ### 26. The first run took 50 minutes for 4 relics (2026-12-24)
 **The owner:** Playing at 10x speed, I got 4 relics in 50 minutes.
 
-- Taken as 50 minutes on the game's clock and a new game, which the owner hasn't confirmed.
+- 50 minutes on the game's clock, so about 5 real ones.
 - **Compared:** the target is 60 to 120 minutes. The bot that is always there needs 1h 21m for 4 relics, and the best plan found sails with at least 3 after 30.
 - **The speed:** at 10x, a second of thinking costs ten seconds of game time. So the same choices at normal speed could be quicker still.
 - **To think about:** the owner knows the game well, and a new player is slower. The 60 to 120 minutes should fit a new player, so this alone is no reason to change prices.
