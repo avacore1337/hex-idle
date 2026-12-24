@@ -49,6 +49,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 30 | The core's level limits how far away land can be claimed, and gives relics at the higher levels | Trial, E2 | Owner's idea; a goal for each run, and the map opens up step by step | E2 shows that upgrading the core first is always best |
 | 31 | A river cuts off one side of each island, and ocean surrounds it. Bridges cross it one place at a time, ferries later anywhere | Trial, E3 | Owner's idea; all water is connected, and crossing it is something to work towards | The first runs get too little land to choose from |
 | 32 | Setting sail needs a harbour, built on the river or the ocean | Trial, E3 | Owner's idea; the ship leaves from a place on the map | It feels like a chore in every run |
+| 33 | GitHub checks every push and publishes to `gh-pages`: `main` as the game page, other branches as public previews | Firm | Owner's choice; changes can be tried on a phone before a merge. Pages keeps serving the branch, because its other mode serves one build at a time and needs a changed setting | `gh-pages` gets near GitHub's limit of 1 GB |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 
