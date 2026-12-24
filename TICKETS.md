@@ -16,6 +16,8 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Two players, always the same.** One is always there, one looks in three times a day. The second is the target. The first is a check: being there all the time may be about twice as fast, not ten times.
 
+**Before changing numbers,** run `cargo xtask keep "<date> before <what>"`. The wiki page then shows that version next to the new one. Its charts in working time show at once which price sticks out.
+
 **In this order**, because each step moves everything after it:
 1. Income and prices, until the first reset is right.
 2. Room in the store, until a visit after a night feels worth it.
@@ -74,6 +76,7 @@ After ten supervised tickets. See `DECISIONS.md`.
 | 7g | Mason's yard, tavern, town hall and watchtower |
 | 8 | Map 1. The region behind the pass became the far side of the river |
 | 13 | A broken save gives back relics, gold and what the run had produced. How it works is in `DESIGN.md`, section 4 |
+| 15 | A wiki page with all prices and numbers, with charts and a comparison with older versions |
 | 14 | Balance round: wood and stone as equals, weaker warehouses, a tavern that doesn't eat, and the castle as a warehouse. Results in `DESIGN.md`, section 6 |
 | 4 | Dropped: decision 8 is firm |
 

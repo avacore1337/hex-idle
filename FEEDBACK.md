@@ -108,6 +108,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **The Sea chart's 20 and 40.** A bot that looks in three times a day can go to the coast after not quite 2 days and 5 runs. The target is 3 to 5 days.
 
 ### Seen by the bots, not yet by the owner
+- **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.
 - **Watermills are now better than the special boosters,** 12% per level against 10%, because smelters and windmills went down from 15%. They cost 25 relics and need shallow water, so that may be fine.
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.2 to 0.9 next to each producer, and the prices assume 2.
 - **Storage, the windmill, the tavern and church upgrades do nothing for short runs.** See `reports/plans.md`.
