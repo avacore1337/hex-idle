@@ -16,7 +16,7 @@ Keep this file under 100 lines. Rules go here only if they apply to most tasks.
 | `SHRINE.md` | What each permanent upgrade should cost and give |
 | `reports/` | Measured by the bots. `docs/` has research |
 
-Read only what the task needs. Tags: **[decided]** is the owner's word, **[default]** is Claude's guess, **[tune]** is a number to adjust. Write each thing in one file only, and update it in the same change.
+Read only what the task needs. Tags: **[decided]** is the owner's word, **[default]** is Claude's guess, **[tune]** is a number to adjust. Write each thing in one file only, and update it in the same change. Write down decisions and ideas that matter, not small variations of numbers. A number that once failed is not forbidden.
 
 ## Commands
 
