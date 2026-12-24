@@ -32,7 +32,7 @@ pub fn check() -> Result {
     Ok(())
 }
 
-fn read(folder: &Path, file: &str) -> Result<String> {
+pub fn read(folder: &Path, file: &str) -> Result<String> {
     let path = folder.join(file);
     fs::read_to_string(&path).map_err(|e| format!("can't read {}: {e}", path.display()))
 }

@@ -62,6 +62,7 @@ const breaks = {
     <button v-if="!plainMap && mapEffects" title="It needs a harbour, and open water that you have seen" @click="shipCalls++">
       Send the ship out
     </button>
+    <p><a href="./wiki.html" target="_blank">Wiki: all prices and numbers</a></p>
 
     <fieldset>
       <legend>Time: <DevClock /></legend>

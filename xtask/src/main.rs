@@ -4,6 +4,7 @@ mod float_probe;
 mod tables;
 mod verified;
 mod verify;
+mod wiki;
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -13,7 +14,8 @@ const USAGE: &str = "usage: cargo xtask <task>
   verify            run every check
   verified          fail if something staged hasn't passed verify
   tables            regenerate tables.toml
-  tables --check    fail if tables.toml is out of date";
+  tables --check    fail if tables.toml is out of date
+  keep <name>       keep today's numbers, for the wiki page to compare with";
 
 type Result<T = ()> = std::result::Result<T, String>;
 
@@ -31,6 +33,7 @@ fn main() -> ExitCode {
         ["verified"] => verified::check(),
         ["tables"] => tables::write(),
         ["tables", "--check"] => tables::check(),
+        ["keep", name] => wiki::keep(name),
         _ => Err(USAGE.to_owned()),
     };
     match result {

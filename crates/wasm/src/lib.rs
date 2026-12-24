@@ -4,7 +4,8 @@
 mod dev;
 
 use hex_core::{
-    Action, DataError, DataFiles, Game, GameData, Opened, Replay, Rescued, Saved, pack, unpack,
+    Action, DataError, DataFiles, Game, GameData, Opened, Replay, Rescued, Saved, Wiki, pack,
+    unpack,
 };
 use wasm_bindgen::prelude::*;
 
@@ -21,6 +22,12 @@ const FILES: DataFiles = DataFiles {
 /// Parses the game data that is built into the binary.
 pub fn embedded_data() -> Result<GameData, DataError> {
     GameData::parse(FILES)?.with_tutorial(include_str!("../../../data/tutorial.toml"))
+}
+
+/// All prices and numbers as JSON, for the wiki page. Needs no game.
+#[wasm_bindgen]
+pub fn wiki() -> Result<String, JsError> {
+    Ok(serde_json::to_string(&Wiki::new(FILES)?)?)
 }
 
 /// The second part says what was saved if the save couldn't be loaded.

@@ -1566,7 +1566,7 @@ impl Game {
         for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
                 let boost = self.boost(tile, &placed.building);
-                let level = self.worth_of(placed.level);
+                let level = self.data.economy.worth_of(placed.level);
                 income = income.plus(&rates.map(|rate| per_tick(rate, level, boost)));
             }
         }
@@ -1578,15 +1578,6 @@ impl Game {
         income.zip(&self.bonuses.income, |amount, bonus| {
             percent_of(amount, bonus.saturating_add(all))
         })
-    }
-
-    /// How many times as much a building makes at this level as at the first.
-    fn worth_of(&self, level: u16) -> u16 {
-        let more = self.data.economy.later_levels;
-        level
-            .saturating_sub(1)
-            .saturating_mul(more)
-            .saturating_add(1)
     }
 
     /// What this building adds to all income, in percent. 0 unless it is a town
@@ -1845,17 +1836,18 @@ pub(crate) mod tests {
     }
 
     /// The frozen copy, so that balance changes don't break the tests.
+    pub(crate) const TEST_FILES: DataFiles = DataFiles {
+        economy: include_str!("../tests/golden/data/economy.toml"),
+        terrain: include_str!("../tests/golden/data/terrain.toml"),
+        buildings: include_str!("../tests/golden/data/buildings.toml"),
+        maps: include_str!("../tests/golden/data/maps.toml"),
+        upgrades: include_str!("../tests/golden/data/upgrades.toml"),
+        costs: include_str!("../tests/golden/data/costs.toml"),
+        tables: include_str!("../tests/golden/data/tables.toml"),
+    };
+
     pub(crate) fn test_data() -> GameData {
-        GameData::parse(DataFiles {
-            economy: include_str!("../tests/golden/data/economy.toml"),
-            terrain: include_str!("../tests/golden/data/terrain.toml"),
-            buildings: include_str!("../tests/golden/data/buildings.toml"),
-            maps: include_str!("../tests/golden/data/maps.toml"),
-            upgrades: include_str!("../tests/golden/data/upgrades.toml"),
-            costs: include_str!("../tests/golden/data/costs.toml"),
-            tables: include_str!("../tests/golden/data/tables.toml"),
-        })
-        .unwrap()
+        GameData::parse(TEST_FILES).unwrap()
     }
 
     /// A real run on the first map, with every kind of action except destroy.

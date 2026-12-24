@@ -1,0 +1,421 @@
+:root {
+  color-scheme: dark;
+  font: 14px/1.45 system-ui, sans-serif;
+  background: #15181c;
+  color: #e6e8ea;
+  --surface: #1d2126;
+  --quiet: #a9b1b9;
+  --line: #333a42;
+  --now: #338ced;
+  --before: #e76624;
+}
+
+body {
+  margin: 0;
+}
+
+.wiki {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 16px 80px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+h2 {
+  margin: 36px 0 10px;
+  font-size: 19px;
+  /* Not below the controls when a link jumps here. */
+  scroll-margin-top: 70px;
+}
+
+h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.cards + h3,
+.card + h3,
+table + h3 {
+  margin-top: 20px;
+}
+
+h3 + .cards,
+h3 + table {
+  margin-top: 8px;
+}
+
+p {
+  max-width: 75ch;
+  margin: 6px 0;
+  color: var(--quiet);
+}
+
+p b {
+  color: #e6e8ea;
+}
+
+a {
+  color: #7db7f5;
+}
+
+small {
+  font-size: 12px;
+  color: var(--quiet);
+}
+
+.mark {
+  color: #ffc46b;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 12px;
+}
+
+.controls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  margin: 14px -16px 0;
+  padding: 10px 16px;
+  background: #15181c;
+  border-bottom: 1px solid var(--line);
+}
+
+select {
+  max-width: 60vw;
+  padding: 4px 6px;
+  font: inherit;
+  color: inherit;
+  background: #262c33;
+  border: 1px solid #47505a;
+  border-radius: 4px;
+}
+
+.card {
+  min-width: 0;
+  padding: 14px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+section.card + section.card {
+  margin-top: 14px;
+}
+
+.pair,
+.cards {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+
+.pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+}
+
+.pair .card + .card {
+  margin-top: 0;
+}
+
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+/* Buildings */
+.card header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.card header p {
+  margin: 2px 0;
+}
+
+.picture {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+
+dt {
+  color: var(--quiet);
+}
+
+dd {
+  margin: 0;
+}
+
+dd small {
+  display: block;
+}
+
+.cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.cost img,
+th img {
+  width: 18px;
+  height: 18px;
+  margin-right: 5px;
+  vertical-align: -4px;
+}
+
+.upgrades tbody img {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+}
+
+.none {
+  font-size: 12px;
+}
+
+summary {
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 5px 8px;
+  text-align: right;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+th:first-child,
+.words {
+  text-align: left;
+}
+
+thead th {
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+td small {
+  display: block;
+  white-space: nowrap;
+}
+
+.words small {
+  white-space: normal;
+}
+
+.upgrades {
+  table-layout: fixed;
+  min-width: 640px;
+}
+
+.upgrades th,
+.upgrades td {
+  text-align: left;
+}
+
+/* Charts */
+.chart {
+  position: relative;
+  margin: 8px 0 0;
+}
+
+.chart svg {
+  display: block;
+  /* Up and down still scrolls the page on a phone. */
+  touch-action: pan-y;
+}
+
+.chart text {
+  font-size: 11px;
+  fill: var(--quiet);
+}
+
+.chart .name {
+  font-size: 12px;
+  fill: #e6e8ea;
+}
+
+.chart path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart circle {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart .grid {
+  stroke: #2c333a;
+}
+
+.chart .cross {
+  stroke: #6b757f;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  margin: 2px 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--quiet);
+  list-style: none;
+}
+
+.legend i,
+.tip i {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.tip {
+  position: absolute;
+  bottom: 60px;
+  z-index: 1;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: #0f1215;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.tip span,
+.tip div {
+  color: var(--quiet);
+}
+
+.tip b {
+  color: #e6e8ea;
+}
+
+.dots .line {
+  display: grid;
+  grid-template-columns: 105px 1fr 44px;
+  gap: 10px;
+  align-items: center;
+  height: 24px;
+}
+
+.dots:has(.legend) .line {
+  grid-template-columns: 105px 1fr 44px 70px;
+}
+
+.dots strong {
+  font-weight: 500;
+  text-align: right;
+}
+
+.track {
+  position: relative;
+  align-self: stretch;
+}
+
+.track .tick {
+  position: absolute;
+  inset: 0 auto;
+  width: 1px;
+  background: #2c333a;
+}
+
+.track b,
+.dots .legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.track b {
+  position: absolute;
+  top: 50%;
+  margin: -7px;
+  border: 2px solid var(--surface);
+}
+
+.dots .now {
+  background: var(--now);
+}
+
+.dots .before {
+  background: var(--before);
+}
+
+/* A little larger, so that it still shows behind the other when nothing changed. */
+.track b.before {
+  width: 14px;
+  height: 14px;
+  margin: -9px;
+}
+
+.axis small {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 700px) {
+  /* It would cover a fifth of the screen. */
+  .controls {
+    position: static;
+  }
+
+  h2 {
+    scroll-margin-top: 10px;
+  }
+
+  /* No room for all of them. */
+  .axis small:nth-child(even) {
+    display: none;
+  }
+}

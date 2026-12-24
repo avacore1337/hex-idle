@@ -13,6 +13,7 @@ mod rescue;
 mod save;
 mod tutorial;
 mod upgrades;
+mod wiki;
 
 pub use amount::Amount;
 pub use data::{
@@ -39,6 +40,7 @@ pub use upgrades::{
     Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, Shrine, Spending, Upgrade, UpgradePlace,
     UpgradeView, Upgrades,
 };
+pub use wiki::Wiki;
 
 /// Simulation steps per second of game time.
 pub const TICKS_PER_SECOND: i64 = 10;

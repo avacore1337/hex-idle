@@ -357,7 +357,7 @@ impl Building {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownHall {
     /// Each level adds this much to all income, for each different type of
@@ -365,7 +365,7 @@ pub struct TownHall {
     pub percent: u16,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Watchtower {
     /// How many tiles around it it helps.
@@ -392,7 +392,7 @@ pub struct LaterUpgrades {
 }
 
 /// Sells some of what is above its cap for what is below it.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Trades {
     /// How much each level sells, in percent of the income of that resource.
@@ -403,7 +403,7 @@ pub struct Trades {
 }
 
 /// Raises the income of neighbouring buildings of some types.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Boost {
     #[serde(rename = "building", deserialize_with = "one_or_more")]
@@ -573,6 +573,14 @@ pub(crate) fn from_toml<T: DeserializeOwned>(file: &str, text: &str) -> Result<T
 }
 
 impl Economy {
+    /// How many times as much a building makes at this level as at the first.
+    pub(crate) fn worth_of(&self, level: u16) -> u16 {
+        level
+            .saturating_sub(1)
+            .saturating_mul(self.later_levels)
+            .saturating_add(1)
+    }
+
     fn validate(&self) -> Result<(), DataError> {
         let err = |field: &str, problem: &str| DataError::new(DataFiles::ECONOMY, field, problem);
         check_rate(

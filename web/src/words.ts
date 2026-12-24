@@ -1,0 +1,108 @@
+// Buildings and upgrades in words, for the game and the wiki. Needs no running
+// game: the callers bring the names and numbers, which come from the core.
+import type { Effect, Resource } from "./types"
+
+/** By id. */
+export interface Names {
+  buildings: Record<string, string>
+  terrain: Record<string, string>
+}
+
+/** What a building does apart from its own income and room. */
+export interface Does {
+  boost?: { buildings: string[]; percent: number } | null
+  trade?: { percent: number; returns: number } | null
+  bridge?: boolean
+  /** In percent. */
+  hall?: number | null
+  tower?: { near: number; farther: number } | null
+}
+
+/** Such as "a, b and c". */
+export const list = (words: string[]) =>
+  words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : (words[0] ?? "")
+
+/** One line for each thing. */
+export function doesLines({ boost, trade, bridge, hall, tower }: Does, names: Names): string[] {
+  const lines: string[] = []
+  if (boost) {
+    const helped = boost.buildings.map((id) => (names.buildings[id] ?? id).toLowerCase())
+    lines.push(`Each ${list(helped)} next to it makes +${boost.percent}% per level`)
+  }
+  if (trade) {
+    lines.push(
+      `Each level sells ${trade.percent}% of the income of what is above its cap, and gets ${trade.returns}% as much of what is below its cap`,
+    )
+  }
+  if (bridge) lines.push("Lets you claim the land next to it, also on the other side")
+  if (hall) lines.push(`+${hall}% to all income per level, for each different type of building next to it`)
+  if (tower) {
+    lines.push(`Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the castle`)
+  }
+  return lines
+}
+
+/** One line for each thing that an effect, or all of them together, gives.
+ * Only mentions the income of `resources`. */
+export function effectLines(effect: Effect, names: Names, resources: Resource[]): string[] {
+  const building = (id: string) => names.buildings[id] ?? id
+  const lines: string[] = []
+  if (effect.unlock) lines.push(`Unlocks the ${building(effect.unlock).toLowerCase()}`)
+  if (effect.map) lines.push("Leads to a new island")
+  if (effect.terrain) {
+    const terrain = names.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
+    lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)
+  }
+  const income = resources.map((name) => [name, effect.income?.[name] ?? 0] as const)
+  const [first = 0, ...others] = income.map(([, percent]) => percent)
+  const same = first > 0 && others.every((percent) => percent === first)
+  if (same) lines.push(`+${first}% income of everything`)
+  for (const [name, percent] of income) {
+    if (percent > 0 && !same) lines.push(`+${percent}% ${name}`)
+  }
+  if (effect.storage) lines.push(`+${effect.storage}% warehouse storage`)
+  const stock = effect.starting_stock
+  for (const name of Object.keys(stock ?? {}) as Resource[]) {
+    if (stock && Number(stock[name]) > 0) lines.push(`Start with ${Number(stock[name])} more ${name}`)
+  }
+  const claims = effect.free_claims
+  if (claims) lines.push(`First ${claims === 1 ? "claim" : `${claims} claims`} free, without raising the price`)
+  const sight = effect.sight
+  if (sight) lines.push(`See ${sight} ${sight === 1 ? "tile" : "tiles"} further`)
+  if (effect.discount) {
+    const { building: id, percent } = effect.discount
+    lines.push(`${building(id)}: building and upgrading costs ${percent}% less`)
+  }
+  if (effect.boost) {
+    const { building: id, percent } = effect.boost
+    lines.push(`${building(id)}: +${percent}% more boost per level`)
+  }
+  if (effect.core_warehouse) {
+    lines.push(`The castle is also a ${building(effect.core_warehouse).toLowerCase()} of its own level`)
+  }
+  const higher = effect.core_warehouse_levels
+  if (higher) lines.push(`+${higher} ${higher === 1 ? "level" : "levels"} for the warehouse in the castle`)
+  if (effect.claim_discount) lines.push(`Land costs ${effect.claim_discount}% less`)
+  if (effect.core_discount) lines.push(`Castle levels cost ${effect.core_discount}% less`)
+  if (effect.faith) lines.push(`+${effect.faith}% faith`)
+  const relics = effect.relics_per_church
+  if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)
+  if (effect.trade) lines.push(`Markets get ${effect.trade}% more for what they sell`)
+  return lines
+}
+
+/**
+ * Always four digits, such as 1.234, 12.34 or 123.4K, so that text doesn't jump
+ * around. Rounds down by default. Prices are rounded up, so that they never
+ * look affordable too early.
+ */
+export function amount(text: string, up = false): string {
+  const micros = Math.round(Number(text) * 1e6)
+  const exponent = String(Math.floor(micros / 1e6)).length - 1
+  const step = 10 ** (exponent + 3)
+  const digits = up ? Math.ceil(micros / step) : Math.floor(micros / step)
+  if (digits === 10_000) return amount(String(10 ** (exponent + 1)))
+  const decimals = 3 - (exponent % 3)
+  const suffix = ["", "K", "M", "B", "T"][Math.floor(exponent / 3)]
+  return (digits / 10 ** decimals).toFixed(decimals) + suffix
+}

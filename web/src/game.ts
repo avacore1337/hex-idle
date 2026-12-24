@@ -19,7 +19,9 @@ import {
   type Tutorial,
   type View,
 } from "./types"
+import { amount } from "./words"
 
+export { amount }
 export const TICKS_PER_SECOND = 10
 // 30 days, which takes about a second. Without a limit, a computer that wakes
 // from sleep at 1000× would freeze the page.
@@ -342,22 +344,6 @@ export const claims = computed(() => {
   }
   return found
 })
-
-/**
- * Always four digits, such as 1.234, 12.34 or 123.4K, so that text doesn't jump
- * around. Rounds down by default. Prices are rounded up, so that they never
- * look affordable too early.
- */
-export function amount(text: string, up = false): string {
-  const micros = Math.round(Number(text) * 1e6)
-  const exponent = String(Math.floor(micros / 1e6)).length - 1
-  const step = 10 ** (exponent + 3)
-  const digits = up ? Math.ceil(micros / step) : Math.floor(micros / step)
-  if (digits === 10_000) return amount(String(10 ** (exponent + 1)))
-  const decimals = 3 - (exponent % 3)
-  const suffix = ["", "K", "M", "B", "T"][Math.floor(exponent / 3)]
-  return (digits / 10 ** decimals).toFixed(decimals) + suffix
-}
 
 const missingText = (missing: Cost) =>
   Object.entries(missing)
