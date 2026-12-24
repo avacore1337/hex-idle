@@ -117,6 +117,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **Stone again (note 25):** each church waited for stone. At the end there were 41,000 stone and over a million wood, with six quarries and four lumberjacks.
 - **Food had no use (note 27):** 351,000 of 381,000 was left.
 - **One warehouse again (note 28),** at level 9.
+- **Castle level 5 was never bought,** though it was affordable near 5h. It costs 120,000 stone, which is stone for churches, and gives 1 relic and a little income.
 - **To think about:** something besides churches that gives relics after castle level 4, and that costs wood and food. That uses what is left over, and gives a long run more than one goal.
 
 ### Seen by the bots, not yet by the owner
