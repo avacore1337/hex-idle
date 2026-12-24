@@ -6,9 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Meanwhile:** 11, which doesn't touch the balance.
-
-**Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
+**Then, in this order:** close E2, 9, 10, E3. Before the release also 13. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
 ## How to balance
 
@@ -34,7 +32,7 @@ An upgrade that needs the bridge. With a harbour you can claim any bank of the r
 - **Checks:** ferries need a harbour, and never reach farther than the castle does. `hex-sim -- upgrades` shows what they save compared to a bridge.
 
 ### 11. Life on the map
-*Built. The owner likes all three, and only the ship's turns were changed after that.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
+*Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
 - **a. Turning windmill sails.** Once around in 16 seconds. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it got skewed when the flat picture turned. Now only the sails turn, below a hub that stands still.
 - **b. Looks by level for the castle,** one for each of the five. If the castle gets more levels later, spread the looks out over them.
 - **c. A ship** that sails out from the harbour over water you have seen, and comes back. At the far end it fades out and in again facing home, because the owner didn't like it turning on the spot (2026-12-24). Later perhaps a real animation. It stays home for 25 to 65 seconds. Clicks go through it, the camera doesn't follow it, and bridges are in its way.
@@ -56,6 +54,19 @@ Most of it exists: the map in Pixi, the panels, the tutorial and the tests in th
 
 ### E3. Evaluate the slice
 The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile is fun.
+
+### 13. A broken save never costs the player their progress
+Before release, not now. **The owner (2026-12-24):** keep track of the relics, gold and resources spent and saved. If a save can't be loaded, give those back. They are 90% of a player's progress: they buy their upgrades again, and then get the run back to where it was. Today such a game is replaced by a new one as soon as you play.
+
+Claude's ideas for it:
+- **A small lifeline next to the save:** relics and gold earned in total, runs, maps reached, the seed, and what the current run has produced. Its format is so simple that it never has to change. It counts what was earned and doesn't add up prices, because prices change between versions.
+- **Three steps when loading.** First the whole save. If that fails, keep the shrine and start a new run, because the run is what changes most. If that fails too, give back all relics and gold to spend again.
+- **The run:** the new one starts with a share of what the old one had produced, so that it is soon back. To decide: how much, and that it can't be used to earn relics again and again.
+- **Never overwrite a save that didn't load.** Keep it and offer it as text, so that a later version can still read it. Also keep the one from the last time the player set sail.
+- **Say it kindly:** what was saved, and what to do now.
+- **The same for big changes on purpose,** such as a new shrine. Then everybody gets their relics back to spend again.
+- **Checks:** each part of a save is broken on purpose, and the relics always come back. A save from every released version is kept and tried by `verify`.
+- **Dev menu:** a button that breaks the save.
 
 ### E4. Evaluate unattended work
 After ten supervised tickets. See `DECISIONS.md`.
