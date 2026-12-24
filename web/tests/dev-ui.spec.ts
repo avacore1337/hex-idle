@@ -1165,7 +1165,8 @@ test("gold isn't mentioned before the second map", async ({ page }) => {
   await expect(page.locator('[data-resource="gold"]')).toHaveCount(0)
 })
 
-test("the map moves, unless performance mode is on", async ({ page }) => {
+/** Leaves performance mode. Also gives a list that fills with the page's errors. */
+async function openPixiMap(page: Page) {
   const problems: string[] = []
   page.on("pageerror", (error) => problems.push(error.message))
   page.on("console", (line) => line.type() === "error" && problems.push(line.text()))
@@ -1176,6 +1177,11 @@ test("the map moves, unless performance mode is on", async ({ page }) => {
   const map = page.locator('.canvas[data-ready="true"]')
   await expect(map.locator("canvas")).toBeVisible()
   await expect(page.locator("[data-tile]")).toHaveCount(0)
+  return { map, problems }
+}
+
+test("the moving map can be clicked and fills its space", async ({ page }) => {
+  const { map, problems } = await openPixiMap(page)
 
   // The tile to the right of the core, which is in the middle.
   const box = await map.boundingBox()
@@ -1194,7 +1200,11 @@ test("the map moves, unless performance mode is on", async ({ page }) => {
   await expect.poll(width).toBeGreaterThan(before)
   await button(page, "Show dev menu").click()
   await expect.poll(width).toBe(before)
+  expect(problems).toEqual([])
+})
 
+test("the map moves, unless effects are off or performance mode is on", async ({ page }) => {
+  const { map, problems } = await openPixiMap(page)
   // Without effects it only draws when something changes.
   await button(page, "Pause").click()
   await page.getByLabel("Effects on the map").uncheck()
