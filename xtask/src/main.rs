@@ -2,6 +2,7 @@
 
 mod float_probe;
 mod tables;
+mod verified;
 mod verify;
 
 use std::path::Path;
@@ -10,6 +11,7 @@ use std::process::ExitCode;
 const USAGE: &str = "usage: cargo xtask <task>
 
   verify            run every check
+  verified          fail if something staged hasn't passed verify
   tables            regenerate tables.toml
   tables --check    fail if tables.toml is out of date";
 
@@ -26,6 +28,7 @@ fn main() -> ExitCode {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args[..] {
         ["verify"] => verify::run(),
+        ["verified"] => verified::check(),
         ["tables"] => tables::write(),
         ["tables", "--check"] => tables::check(),
         _ => Err(USAGE.to_owned()),

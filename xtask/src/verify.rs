@@ -4,7 +4,7 @@ use std::process::Command;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::{Result, float_probe, root, tables};
+use crate::{Result, float_probe, root, tables, verified};
 
 type Step = (&'static str, fn() -> Result);
 
@@ -15,6 +15,10 @@ const GROUPS: [&[Step]; 5] = [
         ("formatting", || cargo("fmt --all --check")),
         ("cost tables are up to date", tables::check),
         ("floats are rejected in core", float_probe::run),
+        ("rules for Claude's commands", || {
+            output(Command::new("python3").args(["-B", ".claude/hooks/test_check_bash.py"]))
+                .map(drop)
+        }),
     ],
     &[
         ("clippy", || {
@@ -76,6 +80,7 @@ const GROUPS: [&[Step]; 5] = [
 
 pub fn run() -> Result {
     let start = Instant::now();
+    let before = verified::snapshot()?;
     // Run everything, so that one failure doesn't hide another.
     let results: Vec<(&str, Duration, Result)> = thread::scope(|scope| {
         let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
@@ -96,7 +101,7 @@ pub fn run() -> Result {
     }
     println!("total  {:5.1}s", start.elapsed().as_secs_f32());
     if results.iter().all(|(_, _, result)| result.is_ok()) {
-        Ok(())
+        verified::remember(&before)
     } else {
         Err("verify failed".to_owned())
     }
