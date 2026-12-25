@@ -225,6 +225,13 @@ Measured on a screen of 390 × 844:
 - **The tutorial's card** is 157 high and covers more than half of the map that is visible, including land next to the castle. A smaller one could be a single line with the task, which opens for the rest, with "Hide tutorial" inside.
 - **The building menu** for hills at the start of a game is 1,057 high, more than the whole screen. 8 of its 10 buildings are locked, and those take about 70% of it. Locked ones could fold into one line, such as "8 more from the shrine", and prices could stand side by side.
 
+**The owner:** yes, on phones, but start with just a little bit. The tutorial should be half the size.
+
+**Built on `scouts`, only for phones:**
+- **The tutorial's card** is 76 high at the first step instead of 157. The longest hint, about the first scout, is 124 instead of about 200. The text is a little smaller, and the buttons are beside the title.
+- **The building menu** for hills is 682 high instead of 1,057. Buildings that need an upgrade from the shrine only say which one, and no longer what they would do. Those that wait for a castle level still say it.
+- **If that isn't enough:** fold the locked ones into one line, and put prices side by side.
+
 ### 52. In general: too many things can be built on hills (2026-12-25)
 **The owner:** hills have too many things you can build there.
 
