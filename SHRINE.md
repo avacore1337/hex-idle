@@ -65,7 +65,8 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Upgrade | Price | Should give |
 |---|---|---|
 | +25% timber, stone, metal, food | 1, 2, 3, 5, 8 | +25% of one resource. After the Blessing that is 17% more for the first level, and 11% for the fifth |
-| Apprentices, Stonemasons, Pit props, Farmhands, Carpenters | 1, 2, 4 | One kind of building 20% cheaper. A bit less than +25% income, but better when that building is what you buy most |
+| Apprentices, Stonemasons, Pit props, Farmhands | 1, 2, 4 | One kind of building 20% cheaper. A bit less than +25% income, but better when that building is what you buy most |
+| Carpenters | 1, 2, 4 | Warehouses 30% cheaper, so a third of the price with all three. Their high levels are priced for this |
 | Toothed saws, Block and tackle, Bellows, Wider sails | 2, 4, 8 | +5% for each level of the booster, so 14 to 22% more |
 | Wooded slopes, Mountain paths, Hidden shafts | 1 to 2 | One more kind of land. More choice, and room for a better layout |
 | Land rights | 1, 3, 6, 12, 20 | A free claim, worth less for each one |

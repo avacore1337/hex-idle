@@ -103,7 +103,7 @@ Below the cap, income is 100%. Above it, income falls along a smooth curve, not 
 
 Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: about a twentieth of a warehouse of the same level]
 
-**A second warehouse should be worth its land.** [decided] A level more costs 2.5 times as much, but adds only 2.1 times as much room. From about level 5 on, a second warehouse gives more for the price than upgrading the first, and the tile is what it costs.
+**A second warehouse should be worth its land.** [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 7 costs 70% of what fits before it, and level 8 more than fits. Carpenters (cheaper warehouses) and more room get you there.
 
 Caps are rounded down to whole units.
 
@@ -302,14 +302,14 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 | Item | Value |
 |---|---|
-| Starting stock | 130 timber, 130 stone: a lumberjack, a quarry, a warehouse and the first claim |
+| Starting stock | 160 timber, 160 stone: a lumberjack, a quarry, a warehouse and the first claim |
 | Core income | 1 timber/s, 1 stone/s |
 | Claim cost | 55 timber + 55 stone, ×1.26 each, and ×2.5 for each step beyond the castle's reach |
 | Lumberjack | 14 timber + 29 stone, 1/s, and 2/s more per level |
 | Quarry | 29 timber + 14 stone, 1/s, and 2/s more per level |
 | Mine | 45 timber + 45 stone, 0.4/s, and 0.8/s more per level |
 | Farm | 35 timber + 17 stone, 0.6/s, and 1.2/s more per level |
-| Warehouse | 30 timber + 30 stone. Upgrades from level 3 on also cost metal, starting at 60 |
+| Warehouse | 60 timber + 60 stone, ×3.2 per level. Upgrades from level 3 on also cost metal, starting at 120 |
 | Lumber mill | 40 timber + 75 stone, +10% per level to each neighbouring lumberjack |
 | Mason's yard | 75 timber + 40 stone, +10% per level to each neighbouring quarry |
 | Smelter | 65 timber + 65 stone, +10% per level to each neighbouring mine |
@@ -331,7 +331,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Scouts | 2 minutes a step. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
 | Upgrade prices | in `data/upgrades.toml` |
 
-**Warehouse capacity grows a little slower than its cost** (×2.1 and ×2.5). When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
+**Warehouse capacity grows much slower than its cost** (×2.1 and ×3.2). With ×2.5, one warehouse was still enough. When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
 
 **One more of the same kind costs ×2.3.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
 
@@ -341,8 +341,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 Measured after ticket 18 (2026-12-25), with the larger island, scouts and three goals. `cargo run --release -p hex-sim -- report` lets several bots play and writes [`reports/pacing.md`](reports/pacing.md), with the targets below. `cargo run --release -p hex-sim --example balance` measures scouts and goals on the 20 islands. Run both again after changing numbers. What stands out:
 
-- **The way to winning** takes players who look in three times a day 12 to 16 runs and 4 to 5½ days. Somebody who never stops playing needs 27 runs and 24 to 27 hours.
-- **The goals,** looking in three times a day: the bridge after run 4 or 5, the pass after run 7 to 9, the Sea chart at the end.
+- **The way to winning** takes players who look in three times a day 13 to 20 runs and 5 to 7 days, since warehouses cost far more (note 56 in `FEEDBACK.md`). Before, it was 12 to 16 runs and 4 to 5½ days. Somebody who never stops playing needs about 27 runs and 24 to 27 hours, as before.
+- **The goals,** looking in three times a day: the bridge in run 4 to 7, the pass in run 7 to 12, the Sea chart at the end.
 - **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 63 relics without either, 68 with the bridge, 79 with both. In 4 hours it is 36, 42 and 47. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.
 - **Scouts help most at the start of a run.** One scout with orders brings 7 relics in 4 hours, and 3 without orders. After about 4 hours, everything within reach has been fetched, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
 - **The first run:** 4 relics after 66 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour. The searching bot, which knows the whole map, needs 26.
@@ -367,7 +367,8 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 - **Careless play is slower than before:** 6 to 10 times as long as the best bot for the first 4 relics, and it was 5 to 6 times on the smaller island, with one at 14. The target is 4. Expensive land far away isn't the reason: without it they are no faster. With only five of them, part of it may be chance.
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
 - **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double. The owner is fine with this too.
-- **The bridge comes a little early** for whoever looks in three times a day: mostly after run 4, and the plan was run 5 to 7.
+- **More than 14 runs until winning** for most of those who look in three times a day, and up to 20 for those who care little about storage. The target is 12 to 14.
+- **The best first reset is a tie now:** 4 relics after 67 minutes pay about as much per hour as 20 after 5½ hours. The target is the first one alone.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.

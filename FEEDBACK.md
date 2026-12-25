@@ -259,8 +259,27 @@ Measured on a screen of 390 × 844:
 
 - "×2.3 for each further copy" (note 37) is only about level 1. A third warehouse starts at 159 instead of 30, and its levels cost the same as those of the first.
 - **The next level costs only a small part of what fits already:** 6% for level 5, 8% for level 7 and 11% for level 9. So it is never a choice.
-- **Suggestion, not decided:** each level of a warehouse costs ×3 the one before instead of ×2.5. Then those are 12%, 24% and 48%, and level 9 costs 295,000 in all. Level 3 goes from 188 to 270, so the first run hardly changes. A second warehouse at level 9 would give almost as much room as level 10 on the first, for half the price. That makes land the choice, as in note 28.
-- **To watch:** the castle's own warehouse and the storage upgrades get better in comparison, because they don't pay for levels.
+- Claude suggested levels that cost ×3 the one before instead of ×2.5.
+
+**The owner:** three times as expensive as that suggestion, or maybe twice and an even steeper curve. Upgrades from the shrine should make the higher levels possible.
+
+**Built on `scouts`:** twice the price for level 1, and ×3.2 per level. The metal is doubled too. From level 5 on that is about three times the suggestion.
+
+| Level | Cost before | Costs now | Part of what fits already | With all of Carpenters |
+|---|---|---|---|---|
+| 1 | 30 | 60 | 18% | 21 |
+| 3 | 188 | 614 | 15% | 211 |
+| 5 | 1,170 | 6,290 | 31% | 2,160 |
+| 7 | 7,320 | 64,400 | 70% | 22,100 |
+| 8 | 18,300 | 206,000 | 105% | 70,700 |
+| 9 | 45,800 | 660,000 | 160% | 226,000 |
+
+- **At the shrine:** Carpenters makes warehouses 30% cheaper for each of its three levels instead of 20%, at the same price. The upgrades for more room help too, because more fits.
+- **A run starts with 160 wood and stone** instead of 130, so it still pays for the first four purchases (note 32).
+- **Bots that never leave** notice nothing: 4 relics after 67 minutes instead of 66.
+- **Whoever looks in three times a day is much slower:** 10 relics after the first night instead of 15, and 5 to 5½ days until winning for the best ones instead of 4. The others need 6 to 7 days instead of 4½ to 5½.
+- **To see when playing:** is coming back in the morning of the first run still worth it? If not, ×3 per level is the next softer step.
+- **To watch:** the castle's own warehouse got better in comparison, because it doesn't pay for levels.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
