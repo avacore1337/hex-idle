@@ -619,10 +619,12 @@ impl<'a> Bot<'a> {
     /// must be spent before it.
     fn gets(&self, goal: &str, relics: u32) -> bool {
         let shrine = self.game.shrine();
-        let Some(upgrade) = shrine.upgrades.get(goal) else {
-            return false;
+        // Added up here, because the shrine may not show the goal yet.
+        let paid = |(id, upgrade): (&String, &hex_core::UpgradeView)| -> u32 {
+            let levels = self.data.upgrades[id].costs.iter();
+            levels.take(upgrade.level.into()).sum()
         };
-        let spent = upgrade.spend_first.map_or(u32::MAX / 2, |s| s.spent);
+        let spent: u32 = shrine.upgrades.iter().map(paid).sum();
         let have = self.game.view().relics.owned + relics;
         let mut needed = 0;
         for id in self.steps_to(goal, &shrine) {

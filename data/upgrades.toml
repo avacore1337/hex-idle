@@ -42,13 +42,13 @@ recommended = true
 costs = [1]
 effect = { income = { timber = 50, stone = 50, metal = 50, food = 50 } }
 
-# The three goals, one after the other. All three show up with the first upgrade,
-# so that nobody misses them.
+# The three goals. Each one shows up once you have the one before. They are larger
+# than other upgrades, so they need more room for the lines between them.
 
 [bridge]
 name = "Bridge"
 section = "voyage"
-at = "-2,1"
+at = "-3,1"
 requires = "blessing"
 costs = [15]
 spend_first = 30
@@ -57,9 +57,8 @@ effect = { unlock = "bridge" }
 [mountain_pass]
 name = "Mountain pass"
 section = "voyage"
-at = "-3,1"
+at = "-4,0"
 requires = "bridge"
-shown_with = "blessing"
 costs = [40]
 spend_first = 80
 effect = { unlock = "mountain_pass" }
@@ -67,9 +66,8 @@ effect = { unlock = "mountain_pass" }
 [sea_chart]
 name = "Sea chart"
 section = "voyage"
-at = "-4,1"
+at = "-2,-1"
 requires = "mountain_pass"
-shown_with = "blessing"
 costs = [80]
 spend_first = 180
 effect = { win = true }

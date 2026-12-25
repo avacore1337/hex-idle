@@ -207,7 +207,8 @@ test("the tutorial and golden edges say what to buy first", async ({ page }) => 
   await expect(page.getByRole("tooltip")).toContainText("Recommended")
   await page.locator('[data-upgrade="blessing"]').click()
 
-  await expect(page.locator('[data-upgrade="sea_chart"]')).toBeVisible()
+  await expect(page.locator('[data-upgrade="bridge"]')).toBeVisible()
+  await expect(page.locator('[data-upgrade="sea_chart"]')).toHaveCount(0)
   await expect(card).toContainText("0 of 3")
   await expect(golden).toHaveCount(3)
   await expect(wanted).toHaveCount(3)
@@ -546,12 +547,12 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await button(page, "Yes, set sail").click()
 
   // Only the one in the middle, with a line to each of four sections and to the
-  // first goal. The other goals show up with it.
+  // first goal.
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   await expect(page.locator("[data-upgrade]")).toHaveCount(1)
   await expect(page.locator(".hint")).toHaveCount(5)
   await upgrade("blessing").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(8)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(6)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   // A section starts with the building that boosts it.
   await expect(upgrade("more_stone")).toHaveCount(0)
@@ -1239,34 +1240,38 @@ test("the game survives a reload", async ({ page }) => {
   await expect(tile(page, "1,0")).toContainText("Warehouse")
 })
 
-test("the three goals show up with the first upgrade, and open after spending relics", async ({ page }) => {
+test("the three goals show up one at a time, and open after spending relics", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await page.getByRole("spinbutton", { name: "relics" }).fill("50")
   await button(page, "Set relics").click()
   await button(page, "Shrine").click()
   const chart = page.locator('[data-upgrade="sea_chart"]')
   await expect(page.locator(".node")).toHaveCount(1)
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Blessing")
-  await button(page, "Set upgrade").click()
-  // Nobody has to look for them.
+  const setUpgrade = async (name: string) => {
+    await page.getByLabel("Upgrade", { exact: true }).selectOption(name)
+    await button(page, "Set upgrade").click()
+  }
   const bridge = page.locator('[data-upgrade="bridge"]')
   const pass = page.locator('[data-upgrade="mountain_pass"]')
-  for (const [goal, spent] of [[bridge, "1/30"], [pass, "1/80"], [chart, "1/180"]] as const) {
+  // Nobody has to look for them.
+  const waits = async (goal: typeof bridge, spent: string) => {
     await expect(goal).toBeInViewport({ ratio: 1 })
     await expect(goal).toHaveClass(/blocked/)
     await expect(goal).toHaveText(spent)
   }
+  await setUpgrade("Blessing")
+  await waits(bridge, "1/30")
+  await expect(pass).toHaveCount(0)
+  await setUpgrade("Bridge")
+  await waits(pass, "16/80")
+  await expect(chart).toHaveCount(0)
+  await setUpgrade("Mountain pass")
+  await waits(chart, "56/180")
   await chart.hover()
   const details = page.getByRole("tooltip")
   await expect(details).toContainText("With this you have won")
-  await expect(details).toContainText("Spend 180 relics on other upgrades first. So far: 1")
+  await expect(details).toContainText("Spend 180 relics on other upgrades first. So far: 56")
   await expect(details).toContainText("80 relics")
-  // This one costs 60, and counts as spent.
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Cathedrals")
-  await button(page, "Set upgrade").click()
-  await expect(bridge).toHaveClass(/affordable/)
-  await expect(bridge).toHaveText("0/1")
-  await expect(pass).toHaveClass(/blocked/)
 })
 
 test("the Sea chart wins the game, which goes on", async ({ page }) => {
