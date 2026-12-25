@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (54) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (55) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -202,7 +202,7 @@ Claude's, measured with bots. The full list is in `DESIGN.md` section 6, and wha
 | What | Before | Now | Why |
 |---|---|---|---|
 | Bridge, relics to spend first | 20 | 30 | Somebody who looks in three times a day had it by run 3 |
-| Temples | 7 and 9 relics | 8 and 10 | The pass took too long to pay for itself |
+| Ruins behind the peaks | 7 and 9 relics | 8 and 10 | The pass took too long to pay for itself |
 | Spyglass | 4 | 3 | Gives little |
 | Rumours | 5, 10 | 3, 6 | Gives little |
 | Swift horses | 30 | 20 | Weaker than the other late ones |
@@ -291,6 +291,7 @@ Measured on a screen of 390 × 844:
 | 42 | The tutorial should say what to do at the shrine. Hide the Sea chart behind the first upgrade. Mark the wood, stone and metal boosters as recommended, like the one in the middle, and highlight them | A step for those three, a golden edge around all four until you have them, and the tutorial's card no longer covers the shrine on a phone |
 | 43 | At the shrine, the long line to the supplies runs through the Sea chart | The Sea chart is one place farther left and the land section one farther down. The town hall and the surveyors have new places next to the supplies |
 | 44 | In the dev menu, separate the technical presets from those for steps in the progress | Two groups in the list: the steps of a game in order, and those for testing |
+| 54 | About `scouts`: take out old towns and temples for now, and small ruins too. Too many new things and details that Claude is likely to mistake for decisions later. Just ruins, all the same, and more for the eye if it's needed | One kind of ruins, with one name and picture. What they pay stayed as it was: more when farther away, and most across the river and behind the peaks |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.

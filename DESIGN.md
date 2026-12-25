@@ -133,7 +133,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **A river runs through the island**, from ocean to ocean, and cuts one side off. All of this water is connected. Shallow water, which counts as land, lies along the near bank. [decided: river, one side cut off; default: shallow water]
 - **A range of high peaks** cuts off the other side, so that at first you can only grow sideways. [decided] Nothing can be built on the peaks but a mountain pass.
 - At its nearest point the river is 3 tiles from the core, and the peaks are 4. Both always lie in the same place. [decided: not too far away; tune: numbers]
-- Both far sides are worth wanting: old towns lie across the river and temples behind the peaks. The nearest ruins are on your side, so the first reset works without crossing. [default]
+- Both far sides are worth wanting: the ruins there pay more. The nearest ruins are on your side, so the first reset works without crossing. [default]
 
 | | Stands on | Does |
 |---|---|---|
@@ -170,13 +170,14 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - There are eleven, always at the same distances but in other places every run. [default]
 - Most also have loose relics for scouts. You can claim ruins before the scouts have been there, and they stay until the scouts are done. [default]
 - The big map is there to give choices, and mostly for when you have many upgrades. A first run uses only a part of it. [decided]
+- **There is one kind of ruins,** with one name and one picture. [decided] What they pay depends on where they are: [default]
 
-| Kind | Where, in steps from the core | Relics [tune] | Loose, for scouts | Metal [tune] |
-|---|---|---|---|---|
-| Small ruins | 3 and 4 | 1, 2 | - | 800, 8,000 |
-| Ruins | 5 to 9 | 2 to 4 | 1, and 2 from 7 on | 50,000 to 1,000,000 |
-| Old towns | 5 and 7, across the river | 5, 6 | 1, 2 | 100,000 and 400,000 |
-| Temples | 6 and 8, behind the peaks | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
+| Where, in steps from the core | Relics [tune] | Loose, for scouts | Metal [tune] |
+|---|---|---|---|
+| 3 and 4 | 1, 2 | - | 800, 8,000 |
+| 5 to 9 | 2 to 4 | 1, and 2 from 7 on | 50,000 to 1,000,000 |
+| 5 and 7, across the river | 5, 6 | 1, 2 | 100,000 and 400,000 |
+| 6 and 8, behind the peaks | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
@@ -326,7 +327,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
-| Ruins | the metal pays for 1 or 2 relics at small ruins, 2 to 4 at ruins, 5 and 6 at old towns, 8 and 10 at temples. In `data/terrain.toml` |
+| Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the peaks. In `data/terrain.toml` |
 | Scouts | 2 minutes a step. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
 | Upgrade prices | in `data/upgrades.toml` |
 

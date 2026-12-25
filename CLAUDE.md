@@ -58,6 +58,7 @@ Two hooks watch this. A commit is refused if its files haven't passed `verify` a
 - Notes about balance go into `FEEDBACK.md`. Change numbers when the owner asks for it.
 - The owner judges results and reads `.md` files, not code. Report in plain words, short, with numbers that matter in the game.
 - They look in when they have time. Don't wait for small answers: pick the sensible option and say so. Send no notifications.
+- **Keep new things few.** Don't add kinds, names or pictures that the owner didn't ask for. Take the simplest version, and suggest the rest.
 - Never loosen a check or a balance target to make something pass. Ask.
 - Golden replays may be recorded again after a deliberate rule change. Find the exact cause first, and tell the owner why.
 - Old saves don't have to keep working. Say when a new game is needed.

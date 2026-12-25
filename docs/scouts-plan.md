@@ -2,7 +2,7 @@
 
 By Claude, 2026-12-25. Built from proposal A in [`scouting.md`](scouting.md) and the band (note 47 in `FEEDBACK.md`). The owner asked for this to be built, with a scout tech tree, and for a reviewed plan first. Two reviewers, both Claude too, went through it: one as a player, one against the code. The end says what changed.
 
-**[owner]** is the owner's word. Everything else is my choice, and all numbers are starting points until step 6. **Nothing is built yet.**
+**[owner]** is the owner's word. Everything else is my choice, and all numbers are starting points until step 6. It is all built now, but small ruins, old towns and temples are gone again: there is one kind of ruins (note 54 in `FEEDBACK.md`).
 
 ## What the player gets
 

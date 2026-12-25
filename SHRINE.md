@@ -15,8 +15,8 @@ Measured with the bots (2026-12-25, with scouts): about an hour or two for each 
 | 4 | 6 | 14 | the same, and ruins 5 steps away |
 | 5 | 20 | 34 | 6 hours: castle level 4, more ruins, churches |
 | 6 and 7 | 22 to 23 each | 79 | mostly churches |
-| 8 to 10 | 47 to 56 each | 231 | scouts, and the old towns across the river |
-| 11 to 13 | 69 to 80 each | 452 | the temples behind the peaks, and churches |
+| 8 to 10 | 47 to 56 each | 231 | scouts, and the ruins across the river |
+| 11 to 13 | 69 to 80 each | 452 | the ruins behind the peaks, and churches |
 | 14 and later | 73 to 103 each | 848 before run 18 | the same |
 
 The bots stop their first runs early. The owner's second run gave 23 relics in 4 hours, and the third 40 in 7.
@@ -112,8 +112,8 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 | Goal | Price | After spending | Should give |
 |---|---|---|---|
-| Bridge | 15 | 30 | The far bank, with two old towns worth 11 relics. 4 to 9 more in a run |
-| Mountain pass | 40 | 80 | The land behind the peaks, with two temples worth 18 relics. 5 to 11 more in a long run |
+| Bridge | 15 | 30 | The far bank, with two ruins worth 11 relics. 4 to 9 more in a run |
+| Mountain pass | 40 | 80 | The land behind the peaks, with two ruins worth 18 relics. 5 to 11 more in a long run |
 | Sea chart | 80 | 180 | You have won |
 
 What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs. The pass only does so in long ones.
