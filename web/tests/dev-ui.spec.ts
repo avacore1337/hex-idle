@@ -65,7 +65,7 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await tile(page, "-1,1").click()
   const claim = page.getByRole("listitem").filter({ has: button(page, "Claim") })
   const price = claim.locator("[data-amount]")
-  await expect(price).toHaveText([/130\.0 \/ 55\.00/, /130\.0 \/ 55\.00/])
+  await expect(price).toHaveText([/160\.0 \/ 55\.00/, /160\.0 \/ 55\.00/])
   await expect(price.first()).not.toHaveClass(/short/)
   await button(page, "Claim").click()
   await expect(tile(page, "-1,1")).toHaveClass(/owned/)
@@ -73,7 +73,10 @@ test("a player can claim, build and upgrade", async ({ page }) => {
   await button(page, "Claim").click()
   await expect(tile(page, "-1,0")).toHaveClass(/owned/)
 
-  // Two claims are nearly all there is to start with.
+  // Two claims and a lumberjack are nearly all there is to start with.
+  await selectOnly(page, "1,-1")
+  await button(page, "Lumberjack").click()
+  await expect(tile(page, "1,-1")).toContainText("Lumberjack")
   await selectOnly(page, "-1,1")
   await expect(button(page, "Lumberjack")).toBeDisabled()
   const lumberjack = page.getByRole("listitem").filter({ hasText: "Lumberjack" })

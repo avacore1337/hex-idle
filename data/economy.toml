@@ -1,7 +1,7 @@
 # Amounts are quoted decimals, in units. DESIGN.md section 5.
 
 # Pays for a lumberjack, a quarry, a warehouse and the first claim.
-starting_stock = { timber = "130", stone = "130" }
+starting_stock = { timber = "160", stone = "160" }
 core_income_per_second = { timber = "1", stone = "1" }
 base_cap = "330"
 # How many tiles away you can see from land you own.

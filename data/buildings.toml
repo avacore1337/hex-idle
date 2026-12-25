@@ -48,9 +48,12 @@ capacity = { food = "65" }
 [warehouse]
 name = "Warehouse"
 terrain = ["plains"]
-cost = { timber = "30", stone = "30" }
+# Steeper than other buildings. From about level 8 on, a level costs more than
+# fits, unless upgrades from the shrine make it cheaper or add room.
+cost = { timber = "60", stone = "60" }
+growth = { copies = "2.3", upgrade = "3.2" }
 capacity = { timber = "1200", stone = "1200", metal = "1200", food = "1200" }
-later_upgrades = { from_level = 3, cost = { metal = "60" } }
+later_upgrades = { from_level = 3, cost = { metal = "120" } }
 
 # Each level raises the income of every neighbouring building of one type.
 [lumber_mill]

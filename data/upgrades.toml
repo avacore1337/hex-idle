@@ -713,7 +713,8 @@ section = "storage"
 at = "-1,5"
 requires = "more_storage"
 costs = [1, 2, 4]
-effect = { discount = { building = "warehouse", percent = 20 } }
+# More than for other buildings, because warehouse levels get expensive faster.
+effect = { discount = { building = "warehouse", percent = 30 } }
 
 [mountain_warehouse]
 name = "Rock cellars"

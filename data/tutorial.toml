@@ -91,7 +91,7 @@ goal = { core_level = 3 }
 [[steps]]
 id = "ruins"
 title = "Ruins"
-text = "Most relics are in ruins. Two small ones are near your castle. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
+text = "Most relics are in ruins. Two of them are near your castle. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
 goal = { ruins = 2 }
 
 [[steps]]
@@ -142,7 +142,7 @@ goal = { build = { building = "lumber_mill" } }
 [[steps]]
 id = "scouts"
 title = "Your first scout"
-text = "It explores the island by itself, and digs loose relics out of ruins near the castle. They count once they are on your land. If you want to decide, select any tile that you can see and send the scout there. In the fog behind it, it goes on exploring."
+text = "Your scout explores the island and looks for relics in the ruins near your castle, all by itself. The relics count once it has carried them home. You can also send it somewhere yourself: select a tile and press \"Send a scout\"."
 when = { upgrade = "scouts" }
 
 [[steps]]
