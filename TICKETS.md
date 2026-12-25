@@ -6,7 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Next: the owner plays the balance rounds** of tickets 14 and 16. The open questions are in notes 30, 37 and 38 of `FEEDBACK.md`. After that, the first step of numbers in the game (note 39), if the owner likes it.
+**Next: the owner plays the balance rounds** of tickets 14, 16 and 17. The open questions are in notes 30, 37, 38, 40 and 41 of `FEEDBACK.md`. After that, the first step of numbers in the game (note 39), if the owner likes it.
 
 **Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
@@ -16,7 +16,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Two players, always the same.** One is always there, one looks in three times a day. The second is the target. The first is a check: being there all the time may be about twice as fast, not ten times.
 
-**Before changing numbers,** run `cargo xtask keep "<date> before <what>"`. The wiki page then shows that version next to the new one. Its charts in working time show at once which price sticks out.
+**Before changing numbers,** run `cargo xtask keep "<date> before <what>"`. The wiki page then shows that version next to the new one.
 
 **In this order**, because each step moves everything after it:
 1. Income and prices, until the first reset is right.
@@ -62,6 +62,16 @@ The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile 
 ### E4. Evaluate unattended work
 After ten supervised tickets. See `DECISIONS.md`.
 
+## Much later
+
+The owner's thoughts (2026-12-25), not plans. Talk about each with them before anything is built.
+
+### 18. Ruins and scouts
+Ruins are a bit simple now: you pay once and claim them. One idea is **scouts** that move around the map and can help claim tiles. Then the map could have many extra resources to find and be a lot bigger, with more interesting choices.
+
+### 19. Going back and forth between maps
+Players should switch between maps to gain the most, instead of leaving map 1 behind. It needs some kind of **wall:** whoever pushes through it on map 1 gains more there than on map 2, which is only a bit harder. How that works is open. It belongs with notes 4, 21 and 22 in `FEEDBACK.md`, about the way to island 2, and with question D12 below.
+
 ## Done
 
 | Ticket | What |
@@ -79,6 +89,7 @@ After ten supervised tickets. See `DECISIONS.md`.
 | 15 | A wiki page with all prices and numbers, with charts and a comparison with older versions |
 | 14 | Balance round: wood and stone as equals, weaker warehouses, a tavern that doesn't eat, and the castle as a warehouse. Results in `DESIGN.md`, section 6 |
 | 16 | One more building of the same kind costs ×2.3 instead of ×1.15, and eight upgrades for deep runs make prices rise more slowly |
+| 17 | Every level costs ×2.5 without a jump at level 2, bridges cost far more, and the wiki shows plain prices per level |
 | 4 | Dropped: decision 8 is firm |
 
 ## Design questions

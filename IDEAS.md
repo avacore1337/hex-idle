@@ -21,7 +21,7 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 
 ## Other sources of relics
 - **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see note 21 in `FEEDBACK.md`.
-- **An overhaul of ruins,** perhaps with more complex mechanics than paying once to claim them. Later.
+- **An overhaul of ruins:** ticket 18 in `TICKETS.md`, much later.
 
 ## Upgrades
 

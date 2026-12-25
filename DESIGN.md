@@ -105,7 +105,7 @@ Below the cap, income is 100%. Above it, income falls along a smooth curve, not 
 
 Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: about a twentieth of a warehouse of the same level]
 
-**A second warehouse should be worth its land.** [decided] A level more costs 2.1 times as much, but adds only 1.75 times as much room. From about level 5 on, a second warehouse gives more for the price than upgrading the first, and the tile is what it costs.
+**A second warehouse should be worth its land.** [decided] A level more costs 2.5 times as much, but adds only 2.1 times as much room. From about level 5 on, a second warehouse gives more for the price than upgrading the first, and the tile is what it costs.
 
 Caps are rounded down to whole units.
 
@@ -130,17 +130,17 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | | Stands on | Does |
 |---|---|---|
 | **Harbour** | river or ocean | Setting sail needs it, on top of the minimum number of relics. One per run |
-| **Bridge** | river | You can claim the land next to it, also on the other side. As many as you like |
+| **Bridge** | river | You can claim the land next to it, also on the other side. No limit, but each one costs far more |
 | **Ferries** | an upgrade, no building | With a harbour, you can claim any bank of the river, as far as the core reaches |
 
-- You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. It is also what limits bridges, so they need no limit of their own. [decided for the bridge; default: the harbour follows the same rule]
+- You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. [decided for the bridge; default: the harbour follows the same rule]
 - **You can surrender an empty tile**, which makes the next claim cheaper again. You get nothing back for it. [decided: undoing a choice; default: no refund] It must not cut off other land of yours. [decided] The land you start with and claimed ruins stay yours, or else the land on the way to ruins would only be borrowed. [default]
 - Water next to your land is never too far from the core, because the ocean lies beyond what any core reaches. [default]
 - Water that you own leads nowhere. Only from land or a bridge can you claim the next tile. [default]
 - The harbour needs core level 3, and is cheap compared to it: a goal, not another wait. It costs 3,000 timber and stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
-- The bridge is unlocked at the shrine for 8 relics. It costs 7,000 timber and stone and 850 metal, and has no levels. Each one costs 15% more than the last, on top of the claims. Where to put them is the choice. [decided: any number; default: price]
+- The bridge is unlocked at the shrine for 8 relics. It has no levels. There is no limit to how many you build, but each has to be a choice that matters. So the first one is a bit expensive for where you are, and each further one costs 4 to 10 times as much as the last. [decided] The first costs 20,000 timber and stone and 4,000 metal, a little more than castle level 3, and each next one ×6. [tune] With today's river nobody needs a second one. [the owner's guess]
 - A bridge has to lead to land that you can't claim yet, so you can't waste it. Destroying it doesn't take land away. [default]
-- Ferries are dearer, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save bridges and the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
+- Ferries are more expensive, and need the bridge upgrade. [default] After a bridge you can already expand along the far side, so ferries mostly save bridges and the claims in between. To be more than that, they also reach a few small islands off the coast, which a bridge never does. [default]
 - Later upgrades could let you start with a harbour, or give it more to do. [idea]
 
 ### Reset: setting sail
@@ -318,13 +318,13 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Harbour | 3,000 timber + 3,000 stone. No levels. Needs castle level 3 |
 | Food for higher levels | lumberjacks and quarries from level 4, starting at 50 food. Mines at 60 |
 | Next building of the same type | ×2.3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
-| Upgrade cost | The price of building it ×2.1 per level, and all of that ×2.5, so that new land comes before more levels. Not for churches. At most level 25 |
-| Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 1,200, level 2 adds 4,284, for 5,484 in total, and each further level adds ×1.75 more than the one before. That is about 49,000 at level 5 and 500,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
+| Upgrade cost | ×2.5 per level, from the price of building it. The same step every time, also to level 2. [decided: no odd jump; tune: how much] Not for churches. At most level 25 |
+| Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 1,200, and each further level adds ×2.1 what the one before added. That is about 43,000 at level 5 and 865,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one |
 | Upgrade prices | in `data/upgrades.toml` |
 
-**Warehouse capacity grows a little slower than its cost** (×1.75 and ×2.1). When both grew by 2.1, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. With 1.75 the bots still build 3 on about 50 tiles.
+**Warehouse capacity grows a little slower than its cost** (×2.1 and ×2.5). When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
 
 **One more of the same kind costs ×2.3.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
 
@@ -332,18 +332,18 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 ### What the bots show now
 
-Measured after ticket 16 (2026-12-25), when one more building of the same kind went from ×1.15 to ×2.3. A single run goes about as fast as before: 4 relics after 1h 19m instead of 1h 15m, 11 instead of 7 after 4 hours, and the same 24 after 12. The best plans that the searching bot finds for a first run are the same within a few minutes, with more boosters and fewer quarries.
+Measured after ticket 17 (2026-12-25), when every level began to cost ×2.5, without the extra step at level 2. Levels 2 to 6 are cheaper now, and those after that more expensive. So the start is quicker and long runs are a little slower: 4 relics after 1h 06m instead of 1h 19m, the same 24 after 12 hours, and 54 instead of 60 after 48. The searching bot needs 22 minutes for 4 relics instead of 26.
 
-**Many short runs in a row pay the simple bots more:** 641 relics in two days with the shortest runs instead of 460, and 301 instead of 259 with runs of 6 hours. The new upgrades have no part in that. Dearer copies keep these bots from buying the same thing again and again, so they play better.
+**Many short runs in a row** pay 514 relics in two days with the shortest runs, against 641 before, and runs of 6 hours 266 against 301.
 
 `cargo run --release -p hex-sim -- report` lets several bots play map 1 for two days and writes [`reports/pacing.md`](reports/pacing.md), with every target below. Run it again after changing numbers. What stands out:
 
-- **The way to map 2** takes a player who looks in three times a day 2 days and 6 runs, and somebody who never stops playing 14 hours and 8 runs. The target is 3 to 5 days. That is because the Sea chart costs only 20 relics after spending 40.
-- **The first run:** 4 relics after 79 minutes, from core level 3 and the two nearest ruins. In relics per hour, 20 relics after 6 hours are a little better, because the first church is cheap now.
+- **The way to map 2** takes a player who looks in three times a day 41 hours and 5 runs, and somebody who never stops playing 13 hours and 8 runs. The target is 3 to 5 days. That is because the Sea chart costs only 20 relics after spending 40.
+- **The first run:** 4 relics after 66 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour.
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
-- **Production-heavy play** is 15% faster to the first 4 relics, 67 minutes against 79. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
+- **Production-heavy play** is 17% faster to the first 4 relics, 55 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** is by far the slowest, because that bot values room more than income. Like the good player, it builds 3 warehouses.
-- **Churches** give more than half of the relics in every run longer than about 6 hours: 14 of 24 after 12 hours, and 50 of 60 after 48. Prices alone don't change that, see note 30 in `FEEDBACK.md`.
+- **Churches** give more than half of the relics in every run longer than about 6 hours: 14 of 24 after 12 hours, and 44 of 54 after 48. Prices alone don't change that, see note 30 in `FEEDBACK.md`.
 - **Boosters:** the bots end up with 0.2 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
 ### What went wrong before
@@ -357,12 +357,11 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 
 ### What still misses its target
 
-- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 50 minutes on average, and the target is at least an hour. It was exactly 1 hour before ticket 16.
-- **Map 2 comes too early:** after 2 days and 6 runs, not 3 to 5 days and 8 to 12 runs. The Sea chart's two numbers are for the owner to decide, once it is clear how fast relics come in.
-- **The best first reset** is after 6 hours with 20 relics, not after 60 to 120 minutes with 3 to 9. The cheaper first church did that (note 23). It is close: 4 relics after 79 minutes are nearly as good per hour.
+- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 58 minutes on average, and the target is at least an hour.
+- **Map 2 comes too early:** after 41 hours and 5 runs, not 3 to 5 days and 8 to 12 runs. The Sea chart's two numbers are for the owner to decide, once it is clear how fast relics come in.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
-- Only one of the first eight claims in run 4 is new compared to run 1, not three.
-- The careless bots need 4 to 5 times as long as the best one, and two of the five 8 and 9 times.
+- Only two of the first eight claims in run 4 are new compared to run 1, not three.
+- The careless bots need 5 to 6 times as long as the best one, and one of the five 14 times.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.
 

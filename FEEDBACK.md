@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (40) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (42) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -134,8 +134,21 @@ Nothing is built. The suggestion, in steps that each work alone:
 - **On a phone:** a page fills the screen, and a tap on a chart reads its values.
 - **The wiki page stays** for comparing versions of the balance, which players don't need.
 
+### 40. Why does level 2 cost an extra jump? (2026-12-25)
+**The owner:** I get that it might be for balance, but it's weird for the user, right?
+
+- **Built in ticket 17:** every level costs ×2.5 the one before, and warehouse room grows ×2.1 per level. Before, level 2 cost ×5.25 and each later one ×2.1, and room had a jump of its own.
+- **What changes:** levels 2 to 6 are cheaper, up to half the price for level 2, and later ones more expensive. The first ship comes about 13 minutes sooner for the bots. Warehouses hold less up to level 5 and more from level 6.
+- **To see when playing:** are the first levels too easy now, so that new land matters less (note 1)? Then ×2.6 or more is the next step, with fewer than 25 levels.
+
+### 41. Bridges must stay a choice that matters (2026-12-25)
+**The owner:** They should get more expensive fast. "As many as you like" was only about the old limit of one. The first should be a bit expensive for where the player is, and the next one 4 to 10 times as much. With today's water nobody will probably ever build a second one.
+
+- **Built in ticket 17:** the first costs 20,000 wood and stone and 4,000 metal instead of 7,000 and 850, and each next one ×6 instead of ×1.15.
+- **To see when playing:** is the far bank still worth it in the first run after buying the upgrade?
+
 ### Seen by the bots, not yet by the owner
-- **Dearer copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and get 16 to 40% more relics from many short runs. Players who already mix gain nothing.
+- **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
 - **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.
 - **Watermills are now better than the special boosters,** 12% per level against 10%, because smelters and windmills went down from 15%. They cost 25 relics and need shallow water, so that may be fine.
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.2 to 0.9 next to each producer, and the prices assume 2.
@@ -148,7 +161,7 @@ Nothing is built. The suggestion, in steps that each work alone:
 
 | # | The owner said | What came of it |
 |---|---|---|
-| 1 | Too many clicks in the first minutes. Upgrades could start dearer, so that new land matters more, and buying many at once would help | Dearer levels, and "Buy 5 levels". Then half as many levels, see 14. A run takes 130 to 210 clicks |
+| 1 | Too many clicks in the first minutes. Upgrades could start more expensive, so that new land matters more, and buying many at once would help | More expensive levels, and "Buy 5 levels". Then half as many levels, see 14. A run takes 130 to 210 clicks |
 | 2 | The lumber mill gets past 100% too early, which isn't tactical enough. Why is it better than the mason's yard? | Both give 10% per level with mirrored prices. So do the smelter and windmill since ticket 14 |
 | 3 | Buildings can stand in too many places at the start. Open that up bit by bit with upgrades | 11 upgrades for more places, from 1 to 20 relics |
 | 6 | The small symbols in the shrine are confusing. Stone and metal look too alike | One large, faint picture behind each section. Metal is a bar, relics a chest |
@@ -160,7 +173,7 @@ Nothing is built. The suggestion, in steps that each work alone:
 | 12 | The core is called the castle, and its level can hold back buildings. The harbour is so cheap that you want to reset too soon | The harbour needs castle level 3 |
 | 13 | The tutorial's level 5 warehouse is too strict. Then: never mind | Level 3, because levels are bigger now |
 | 14 | Fewer levels that each do more, about half as many | Each level adds twice the first one, and costs 2.1 times the one before |
-| 15 | Churches cost far too much. "I went for one church and then the ruin, and the ruin is so much better" | A quarter of the price, but the next one and each level get dearer faster. Then see 23 |
+| 15 | Churches cost far too much. "I went for one church and then the ruin, and the ruin is so much better" | A quarter of the price, but the next one and each level get more expensive faster. Then see 23 |
 | 16 | Why +15 this run? It seems to count old relics | The box says where each relic comes from |
 | 17 | Ruins count in the first runs, and the tutorial should say so. The castle shouldn't make them pointless: 1 relic per level from level 3 | 1, 2 and 3 relics for levels 3 to 5. The tutorial has a step for two ruins |
 | 18 | Each area of the shrine starts with its booster. Upgrades for boosters give 5% and double in price. Count on 2 boosters for each producer, 3 at best | Built like that. `SHRINE.md` has the prices |
