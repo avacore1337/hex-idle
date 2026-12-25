@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
 import { choices, claimPrice, claims, hasLevels, isBlocked, nextLevelReaches, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
-import { castle, pictures } from "./pictures"
+import { castle, looksLike, pictures } from "./pictures"
 
 export const SIZE = 40
 export const WIDTH = Math.sqrt(3) * SIZE
@@ -115,10 +115,12 @@ export const tiles = computed(() =>
       const level = core ? view.value.core.level : hasLevels(building) ? building?.level : undefined
       const bridge = building && choices.bridges.includes(building.building)
       const looks = bridge ? `${building.building}-${bridgeSide(q, r)}` : building?.building
-      const images = showPictures.value ? pictures(tile.terrain, core ? castle(view.value.core.level) : looks) : null
+      const terrain = looksLike(tile.terrain)
+      const images = showPictures.value ? pictures(terrain, core ? castle(view.value.core.level) : looks) : null
       return {
         id,
         ...tile,
+        terrain,
         r,
         x: WIDTH * (q + r / 2),
         y: 1.5 * SIZE * r * squash.value,

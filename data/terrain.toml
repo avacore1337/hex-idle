@@ -51,32 +51,22 @@ scouts_climb = true
 
 # The farther from the core, the better. `by_distance` has one entry for each
 # step, and the last one is also for everything beyond. maps.toml says how far
-# away each kind is, so the entries before that are never used.
+# away they are, so the entries before that are never used.
+#
+# To the player, all ruins are the same. Those across the river and behind the
+# peaks have an id of their own only because they pay more. The game gives every
+# id that starts with `ruins` the same picture.
 
-# For the first runs, near the castle.
-[small_ruins]
-name = "Small ruins"
-
-[small_ruins.ruins]
-becomes = "plains"
-by_distance = [
-    { relics = 1, cost = { metal = "800" } },
-    { relics = 1, cost = { metal = "800" } },
-    { relics = 1, cost = { metal = "800" } },
-    { relics = 2, cost = { metal = "8000" } },
-]
-
-# Between the river and the peaks, from 5 steps on.
 [ruins]
 name = "Ruins"
 
 [ruins.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 2, loose = 1, cost = { metal = "50000" } },
-    { relics = 2, loose = 1, cost = { metal = "50000" } },
-    { relics = 2, loose = 1, cost = { metal = "50000" } },
-    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 2, cost = { metal = "8000" } },
     { relics = 2, loose = 1, cost = { metal = "50000" } },
     { relics = 2, loose = 1, cost = { metal = "110000" } },
     { relics = 3, loose = 2, cost = { metal = "230000" } },
@@ -84,11 +74,11 @@ by_distance = [
     { relics = 4, loose = 2, cost = { metal = "1000000" } },
 ]
 
-# Across the river, 5 and 7 steps away.
-[old_town]
-name = "Old town"
+# 5 and 7 steps away.
+[ruins_across_river]
+name = "Ruins"
 
-[old_town.ruins]
+[ruins_across_river.ruins]
 becomes = "plains"
 by_distance = [
     { relics = 5, loose = 1, cost = { metal = "100000" } },
@@ -100,11 +90,11 @@ by_distance = [
     { relics = 6, loose = 2, cost = { metal = "400000" } },
 ]
 
-# Behind the peaks, 6 and 8 steps away.
-[temple]
-name = "Temple"
+# 6 and 8 steps away.
+[ruins_behind_peaks]
+name = "Ruins"
 
-[temple.ruins]
+[ruins_behind_peaks.ruins]
 becomes = "plains"
 by_distance = [
     { relics = 8, loose = 1, cost = { metal = "500000" } },

@@ -41,17 +41,17 @@ rings = [
 ]
 banks = { along = "river", terrain = "shallows", tiles = 4 }
 places = [
-    { terrain = "small_ruins", distance = 3 },
-    { terrain = "small_ruins", distance = 4 },
+    { terrain = "ruins", distance = 3 },
+    { terrain = "ruins", distance = 4 },
     { terrain = "ruins", distance = 5 },
     { terrain = "ruins", distance = 6 },
     { terrain = "ruins", distance = 7 },
     { terrain = "ruins", distance = 8 },
     { terrain = "ruins", distance = 9 },
-    { terrain = "old_town", distance = 5, beyond = "river" },
-    { terrain = "old_town", distance = 7, beyond = "river" },
-    { terrain = "temple", distance = 6, beyond = "high_peaks" },
-    { terrain = "temple", distance = 8, beyond = "high_peaks" },
+    { terrain = "ruins_across_river", distance = 5, beyond = "river" },
+    { terrain = "ruins_across_river", distance = 7, beyond = "river" },
+    { terrain = "ruins_behind_peaks", distance = 6, beyond = "high_peaks" },
+    { terrain = "ruins_behind_peaks", distance = 8, beyond = "high_peaks" },
 ]
 
 # Both from east to west.

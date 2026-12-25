@@ -148,14 +148,14 @@ when = { upgrade = "scouts" }
 [[steps]]
 id = "bridge"
 title = "Across the river"
-text = "Claim a tile of the river next to your land and build a bridge on it. The old towns on the other side hold more relics than any ruins over here."
+text = "Claim a tile of the river next to your land and build a bridge on it. The ruins on the other side hold more relics than any over here."
 when = { upgrade = "bridge" }
 goal = { build = { building = "bridge" } }
 
 [[steps]]
 id = "mountain_pass"
 title = "Over the mountains"
-text = "Claim high peaks next to your land and build a mountain pass there. Behind them are the temples, which hold more relics than anything else."
+text = "Claim high peaks next to your land and build a mountain pass there. The ruins behind them hold more relics than any others."
 when = { upgrade = "mountain_pass" }
 goal = { build = { building = "mountain_pass" } }
 

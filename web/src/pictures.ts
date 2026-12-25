@@ -47,6 +47,9 @@ export function scoutPicture(degrees: number | null): string {
   return file(`scout-${(step + SCOUT_HEADINGS) % SCOUT_HEADINGS}`) ?? ""
 }
 
+/** What a terrain looks like. All ruins look the same, wherever they are. */
+export const looksLike = (terrain: string) => (terrain.startsWith("ruins") ? "ruins" : terrain)
+
 /** `null` if a picture is missing, such as for a new building. */
 export function pictures(terrain: string, building?: string): Pictures | null {
   const base = file(`base-${terrain}`)

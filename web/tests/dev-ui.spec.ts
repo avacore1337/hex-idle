@@ -720,7 +720,7 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await selectOnly(page, "-3,2")
   const panel = page.getByRole("region", { name: "Selected tile" })
   const relics = panel.locator('[data-change="relics"]')
-  await expect(page.getByRole("heading", { name: "Small ruins" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Ruins", exact: true })).toBeVisible()
   // Before owning the land, too.
   await expect(relics).toContainText("9 → 10")
   await button(page, "Claim").click()

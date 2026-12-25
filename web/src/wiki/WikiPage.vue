@@ -133,8 +133,9 @@ const ruinRows = computed<Row[]>(() =>
     const before = old.value?.ruins.find(
       (other, step) => (other.kind ?? "ruins") === kind && (other.distance ?? step + 1) === steps,
     )
+    const wall = ruins.behind && (props.now.terrain[ruins.behind] ?? ruins.behind).toLowerCase()
     return {
-      name: `${props.now.terrain[kind] ?? kind}, ${steps} tiles from the castle`,
+      name: `${steps} tiles from the castle${wall ? `, behind the ${wall}` : ""}`,
       price: ruins,
       old: before,
       values: [

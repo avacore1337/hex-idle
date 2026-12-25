@@ -70,6 +70,8 @@ struct CastleLevel {
 struct Ruins {
     /// The id of the terrain.
     kind: String,
+    /// The terrain that cuts them off from the castle, if any.
+    behind: Option<String>,
     /// Steps from the castle.
     distance: u32,
     cost: Listed,
@@ -198,6 +200,7 @@ fn ruins(source: &SourceData) -> Vec<Ruins> {
     let playable = source.maps.values().filter(|spec| spec.name.is_some());
     let mut found = BTreeMap::new();
     for spec in playable {
+        let walls = crate::island::behind(spec);
         for (tile, terrain) in crate::map::generate(spec, spec.seed) {
             let Some(ruins) = &source.terrain[&terrain].ruins else {
                 continue;
@@ -207,6 +210,7 @@ fn ruins(source: &SourceData) -> Vec<Ruins> {
             let key = (distance, terrain.clone());
             found.entry(key).or_insert_with(|| Ruins {
                 kind: terrain.clone(),
+                behind: walls.get(&tile).copied().flatten().map(str::to_owned),
                 distance,
                 cost: only_some(&prize.cost),
                 relics: prize.relics,

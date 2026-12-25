@@ -109,27 +109,6 @@ export const sprites = {
   "building-mountain_pass-0": pass(0),
   "building-mountain_pass-1": pass(-60),
   "building-mountain_pass-2": pass(60),
-  "base-small_ruins": [grass],
-  "ground-small_ruins": [
-    ["shadow"],
-    ["building_destroyed", { scale: 0.75, at: [-0.1, -0.1] }],
-    ["rock_single_E", { scale: 1.4, at: [0.6, 0.35] }],
-    ["tree_single_A", { at: [-0.65, 0.25], scale: 1.1 }],
-  ],
-  "base-old_town": [grass],
-  "ground-old_town": [
-    ["shadow"],
-    ["building_destroyed", { scale: 0.75, at: [-0.4, -0.3] }],
-    ["building_destroyed", { scale: 0.7, at: [0.42, -0.2], turn: 130 }],
-    ["building_destroyed", { scale: 0.65, at: [0.05, 0.5], turn: 240 }],
-  ],
-  "base-temple": [rock],
-  "ground-temple": [
-    ["shadow"],
-    ["building_shrine_yellow", { scale: 1.35, at: [0, -0.05] }],
-    ["tools/torch_burnt", { at: [-0.62, 0.3], scale: 0.7 }],
-    ["tools/torch_burnt", { at: [0.62, 0.3], scale: 0.7 }],
-  ],
   "scout-foot": person,
   ...Object.fromEntries(
     Array.from({ length: SCOUT_HEADINGS }, (_, heading) => [`scout-${heading}`, rider((heading * 360) / SCOUT_HEADINGS)]),

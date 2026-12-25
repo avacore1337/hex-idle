@@ -61,7 +61,7 @@ export const walkers = computed((): Walker[] => {
 /** Where a scout is going, or is. */
 export const goal = (scout: Scout) => scout.path.at(-1) ?? scout.at
 
-/** Such as "Goes to the temple". */
+/** Such as "Goes to the ruins". */
 export function doing(scout: Scout): string {
   const terrain = view.value.tiles[goal(scout)]?.terrain ?? ""
   const place = (choices.terrain[terrain] ?? "").toLowerCase()

@@ -21,10 +21,7 @@ import { Voyage, findCourse } from "./voyage"
 const WATER = new Set(["river", "ocean", "shallows"])
 /** The colour of the sparks, for whatever has something to find. */
 const SPARKLING: Record<string, number> = {
-  small_ruins: 0x9fe8ff,
   ruins: 0x9fe8ff,
-  old_town: 0x9fe8ff,
-  temple: 0xffe08a,
 }
 /** Where smoke leaves the building, from the middle of the tile. The castle has a
  * number for its level. */
