@@ -379,7 +379,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <template v-else>
             <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>
           </template>
-          <p v-if="shown.hints.length > 0">Opens up more</p>
+          <p v-if="shown.hints.length > 0">Leads to more upgrades</p>
           <strong>
             {{ shown.cost === null ? "Complete" : relics(shown.cost) }}
             <template v-if="Number(shown.gold) > 0">and {{ amount(shown.gold, true) }} gold</template>

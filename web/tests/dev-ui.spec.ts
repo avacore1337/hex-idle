@@ -569,9 +569,9 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await button(page, "Set upgrade").click()
   await upgrade("gravel_pits").hover()
   await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
-  await expect(page.getByRole("tooltip")).not.toContainText("Opens up more")
+  await expect(page.getByRole("tooltip")).not.toContainText("Leads to more upgrades")
   await upgrade("supplies").hover()
-  await expect(page.getByRole("tooltip")).toContainText("Opens up more")
+  await expect(page.getByRole("tooltip")).toContainText("Leads to more upgrades")
 })
 
 test("buildings show what they would change", async ({ page }) => {
