@@ -314,7 +314,7 @@ export function waitFor(action: Action) {
 /** Whether the tutorial is about this action, so that its button stands out. */
 export function isWanted(type: Action["type"], what?: string): boolean {
   const { on, step } = tutorial.value
-  return on && step?.action === type && (step.what === null || what === undefined || step.what === what)
+  return on && step?.action === type && (step.what.length === 0 || what === undefined || step.what.includes(what))
 }
 
 /** Harbours and watchtowers don't, and those have no next one from the start. */

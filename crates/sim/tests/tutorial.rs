@@ -28,7 +28,7 @@ fn following_the_tutorial_leads_to_the_second_run() {
             game.dispatch(Action::DismissHint { step }).unwrap();
             continue;
         }
-        let what = step.what.unwrap_or_default();
+        let what = step.what.first().cloned().unwrap_or_default();
         let act = |tile: Hex| match step.action.unwrap() {
             "claim" => Action::Claim { tile },
             "claim_ruins" => Action::ClaimRuins { tile },

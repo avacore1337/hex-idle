@@ -69,6 +69,9 @@ pub struct Preset {
     /// Whether the tutorial is on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tutorial: bool,
+    /// Starts at the shrine, after setting sail.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub at_shrine: bool,
     /// The map's own seed if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u32>,
@@ -129,8 +132,6 @@ impl Preset {
             let upgrade = upgrade.clone();
             Cheat::SetUpgrade { upgrade, level }
         }));
-        cheats.extend(self.relics.map(|relics| Cheat::SetRelics { relics }));
-        cheats.extend(self.gold.map(|gold| Cheat::SetGold { gold }));
         cheats.extend(self.faith.map(|faith| Cheat::SetFaith { faith }));
         cheats.extend(self.core_level.map(|level| Cheat::SetCoreLevel { level }));
         cheats.extend(self.empty_tiles.iter().map(|&tile| Cheat::Own { tile }));
@@ -154,6 +155,10 @@ impl Preset {
             (None, Some(caps)) => cheats.push(Cheat::Fill { caps }),
             (None, None) => {}
         }
+        // Setting sail adds to both.
+        cheats.extend(self.at_shrine.then_some(Cheat::SetSail));
+        cheats.extend(self.relics.map(|relics| Cheat::SetRelics { relics }));
+        cheats.extend(self.gold.map(|gold| Cheat::SetGold { gold }));
         let actions = cheats.into_iter().map(|cheat| Action::Cheat { cheat });
         let tutorial = Action::SetTutorial { on: self.tutorial };
         for action in actions.chain([tutorial]) {
@@ -178,6 +183,7 @@ impl Game {
             description: "Exported from the dev UI.".to_owned(),
             map: run.map_id.clone(),
             tutorial: !self.state().meta.tutorial.off,
+            at_shrine: run.ended,
             seed: Some(run.seed),
             fill: None,
             empty_tiles: run.owned.iter().filter(empty).copied().collect(),

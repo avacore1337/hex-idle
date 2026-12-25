@@ -508,6 +508,43 @@ p {
   }
 }
 
+/* A golden edge and a glow behind a good upgrade to begin with. */
+.recommended {
+  position: absolute;
+  left: calc(var(--x) * var(--step));
+  top: calc(var(--y) * var(--step));
+  width: calc(var(--size) * 1.22);
+  height: calc(var(--size) * 1.22 * 1.1547);
+  translate: -50% -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 0 calc(var(--step) * 0.12) #ffc46b) drop-shadow(0 0 calc(var(--step) * 0.06) #ffc46b);
+}
+
+.recommended::before {
+  position: absolute;
+  inset: 0;
+  background: #ffc46b;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  content: "";
+}
+
+/* The shrine has no edge of its own, so it stands in the light. */
+.recommended.middle {
+  width: calc(var(--step) * 3.1);
+  height: calc(var(--step) * 2.7);
+  filter: none;
+}
+
+.recommended.middle::before {
+  background: radial-gradient(closest-side, #ffc46bcc 45%, #ffc46b00);
+  clip-path: none;
+}
+
+.good {
+  --status: #ffc46b;
+  color: #ffc46b;
+}
+
 /* The inside, which leaves a border in the colour of the status. */
 .node > span {
   position: absolute;
@@ -549,7 +586,7 @@ p {
   filter: brightness(0.92) saturate(0.95);
 }
 
-/* The way to the next island, for everybody to see from the start. */
+/* The way to the next island, which nobody may miss. */
 .node.goal {
   --size: calc(var(--step) * 1.05);
 }
@@ -835,6 +872,13 @@ p {
   border: 1px solid #ffc46b;
   border-radius: 8px;
   background: #15181cf2;
+}
+
+/* Beside the shrine, or below it on a phone. */
+.side .tutorial {
+  position: static;
+  width: auto;
+  margin-bottom: 14px;
 }
 
 /* Above the zoom buttons if there is no room beside them. */

@@ -46,10 +46,12 @@ pub struct Upgrade {
     pub gold: Vec<Amount>,
     /// What each level adds.
     pub effect: Effect,
-    /// The player must have spent this many relics at the shrine before. If so,
-    /// it is never hidden, because it is something to work towards.
+    /// The player must have spent this many relics at the shrine before.
     #[serde(default)]
     pub spend_first: u32,
+    /// A good one to begin with.
+    #[serde(default)]
+    pub recommended: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -324,6 +326,8 @@ pub struct UpgradeView {
     pub affordable: bool,
     /// What must be spent on others first. `None` once it has been.
     pub spend_first: Option<Spending>,
+    /// A good one to begin with, until you have it.
+    pub recommended: bool,
     /// Why it can't be bought now.
     pub problem: Option<Reason>,
 }
@@ -350,7 +354,7 @@ impl Game {
             let missing = |id: &&String| self.upgrade_level(id) == 0;
             let needs: Vec<&String> = upgrade.requires.iter().filter(missing).collect();
             let hidden = !needs.is_empty() && needs.len() == upgrade.requires.len();
-            if hidden && upgrade.spend_first == 0 {
+            if hidden {
                 return None;
             }
             let level = self.upgrade_level(id);
@@ -385,6 +389,7 @@ impl Game {
                 gold,
                 affordable: cost.is_some_and(|cost| cost <= wallet.relics) && gold <= wallet.gold,
                 spend_first: self.left_to_spend(upgrade),
+                recommended: upgrade.recommended && level == 0,
                 problem: self.check(&action).err(),
             })
         };

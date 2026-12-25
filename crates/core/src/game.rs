@@ -3007,9 +3007,9 @@ pub(crate) mod tests {
         data.maps.insert("far".to_owned(), far);
         let mut game = Game::new(data, "test", 1).unwrap();
         game.state.meta.relics = 9;
-        // Visible before anything it grows from is bought, also during a run.
+        // Hidden like any other, until something it grows from is bought.
+        assert!(!game.shrine().upgrades.contains_key("chart"));
         let left = |spent| Some(Spending { spent, needed: 2 });
-        assert_eq!(game.shrine().upgrades["chart"].spend_first, left(0));
         let map = "far".to_owned();
         let (start, chart) = (Action::StartRun { map }, buy("chart"));
 

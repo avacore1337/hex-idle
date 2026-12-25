@@ -14,8 +14,8 @@
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
 #
-# `spend_first` is how many relics must have been spent on others before. An
-# upgrade with it is never hidden.
+# `spend_first` is how many relics must have been spent on others before.
+# `recommended` ones stand out until you have them. The tutorial names them too.
 #
 # Effects: unlock, terrain, map, discount, boost, income, storage, core_warehouse,
 # core_warehouse_levels, starting_stock, free_claims, claim_discount, sight,
@@ -34,6 +34,7 @@
 [blessing]
 name = "Blessing"
 at = "0,0"
+recommended = true
 costs = [1]
 effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 } }
 
@@ -53,6 +54,7 @@ section = "wood"
 at = "0,-4"
 requires = "blessing"
 costs = [1]
+recommended = true
 effect = { unlock = "lumber_mill" }
 
 [wooded_slopes]
@@ -183,6 +185,7 @@ section = "stone"
 at = "3,-4"
 requires = "blessing"
 costs = [1]
+recommended = true
 effect = { unlock = "masons_yard" }
 
 [better_yards]
@@ -305,6 +308,7 @@ section = "metal"
 at = "5,-2"
 requires = "blessing"
 costs = [1]
+recommended = true
 effect = { unlock = "smelter" }
 
 [hill_smelter]
@@ -820,8 +824,8 @@ requires = "cathedrals"
 costs = [20, 40, 60]
 effect = { copy_growth = { buildings = ["church"], percent = 10 } }
 
-# The way to the second map. It stands next to the middle and is always visible,
-# so that nobody misses it.
+# The way to the second map. It stands next to the middle, and shows up with the
+# first upgrade, so that nobody misses it.
 
 [sea_chart]
 name = "Sea chart"

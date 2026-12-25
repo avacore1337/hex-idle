@@ -44,11 +44,13 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <HexMap v-if="plainMap" :class="{ covered: atShrine }" />
       <PixiMap v-else :class="{ covered: atShrine }" />
       <ShrineView v-if="atShrine" />
-      <TutorialCard />
+      <TutorialCard v-if="!view.ended" />
       <RescueCard v-if="rescued" />
       <AwayCard v-else />
     </div>
     <div class="side">
+      <!-- After setting sail it is about the upgrades, and on a phone it would cover them. -->
+      <TutorialCard v-if="view.ended" />
       <BonusSummary v-if="view.ended" />
       <template v-else>
         <ResourceTable />

@@ -37,6 +37,8 @@ pub enum Goal {
     Ruins(u32),
     Sailed(u32),
     Upgrade(String),
+    /// All of them, in any order.
+    Upgrades(Vec<String>),
     NewRun(u32),
     Map(String),
     Full,
@@ -98,8 +100,8 @@ pub struct StepView {
     pub progress: Option<(u32, u32)>,
     /// The kind of action that helps, such as `build`, as in [`Action`].
     pub action: Option<&'static str>,
-    /// Which building or upgrade that is about.
-    pub what: Option<String>,
+    /// Which building or upgrades that is about. Empty if it is any.
+    pub what: Vec<String>,
     /// Where on the map it can be done, whether or not it is affordable.
     pub tiles: Vec<Hex>,
 }
@@ -107,7 +109,7 @@ pub struct StepView {
 impl Goal {
     /// Whether it can only be reached at the shrine.
     fn is_for_the_shrine(&self) -> bool {
-        matches!(self, Goal::Upgrade(_) | Goal::NewRun(_))
+        matches!(self, Goal::NewRun(_)) || !self.upgrades().is_empty()
     }
 
     fn action(&self, game: &Game) -> Option<&'static str> {
@@ -118,17 +120,17 @@ impl Goal {
             Goal::Land(_) => Some("claim"),
             Goal::Ruins(_) => Some("claim_ruins"),
             Goal::Sailed(_) => Some("set_sail"),
-            Goal::Upgrade(_) => Some("buy_upgrade"),
+            Goal::Upgrade(_) | Goal::Upgrades(_) => Some("buy_upgrade"),
             Goal::NewRun(_) => Some("start_run"),
             Goal::Map(_) | Goal::Full => None,
         }
     }
 
-    fn what(&self) -> Option<&String> {
+    fn upgrades(&self) -> &[String] {
         match self {
-            Goal::Build(goal) => Some(&goal.building),
-            Goal::Upgrade(upgrade) => Some(upgrade),
-            _ => None,
+            Goal::Upgrade(upgrade) => std::slice::from_ref(upgrade),
+            Goal::Upgrades(upgrades) => upgrades,
+            _ => &[],
         }
     }
 }
@@ -162,13 +164,15 @@ impl GameData {
 
     fn check_goal(&self, goal: &Goal) -> Result<(), String> {
         let levels = self.economy.core_levels.len();
+        let mut upgrades = goal.upgrades().iter();
+        if let Some(id) = upgrades.find(|id| !self.upgrades.contains_key(*id)) {
+            return Err(format!("there is no upgrade called `{id}`"));
+        }
         match goal {
             Goal::Build(goal) if !self.buildings.contains_key(&goal.building) => {
                 Err(format!("there is no building called `{}`", goal.building))
             }
-            Goal::Upgrade(id) if !self.upgrades.contains_key(id) => {
-                Err(format!("there is no upgrade called `{id}`"))
-            }
+            Goal::Upgrades(ids) if ids.is_empty() => Err("names no upgrade".to_owned()),
             Goal::Map(id) if !self.maps.contains_key(id) => {
                 Err(format!("there is no map called `{id}`"))
             }
@@ -192,6 +196,21 @@ impl Game {
         }
     }
 
+    /// Those that a goal still needs.
+    fn missing<'a>(&'a self, goal: &'a Goal) -> impl Iterator<Item = &'a String> {
+        let upgrades = goal.upgrades().iter();
+        upgrades.filter(|id| self.upgrade_level(id) == 0)
+    }
+
+    /// Whether there aren't enough relics left for any of its upgrades. Then it
+    /// waits for the next visit, or nothing would say how to go on.
+    fn has_to_wait(&self, goal: &Goal) -> bool {
+        let buy = |id: &String| Action::BuyUpgrade {
+            upgrade: id.clone(),
+        };
+        !goal.upgrades().is_empty() && !self.missing(goal).any(|id| self.check(&buy(id)).is_ok())
+    }
+
     /// Hints come first. The shrine has its own steps.
     fn tutorial_step(&self) -> Option<&TutorialStep> {
         let ended = self.state().run.ended;
@@ -206,8 +225,9 @@ impl Game {
         });
         let next = || {
             open().find(|step| {
+                let fits = |goal: &Goal| goal.is_for_the_shrine() == ended;
                 let goal = step.goal.as_ref();
-                step.when.is_none() && goal.is_some_and(|g| g.is_for_the_shrine() == ended)
+                step.when.is_none() && goal.is_some_and(|g| fits(g) && !self.has_to_wait(g))
             })
         };
         hint.or_else(next)
@@ -225,7 +245,11 @@ impl Game {
             number: index.map(|index| (index + 1, lessons.len())),
             progress: goal.map(|goal| self.progress(goal)),
             action: goal.and_then(|goal| goal.action(self)),
-            what: goal.and_then(Goal::what).cloned(),
+            what: match goal {
+                Some(Goal::Build(goal)) => vec![goal.building.clone()],
+                Some(goal) => self.missing(goal).cloned().collect(),
+                None => Vec::new(),
+            },
             tiles: goal.map(|goal| self.places(goal)).unwrap_or_default(),
         }
     }
@@ -264,7 +288,10 @@ impl Game {
             Goal::CoreLevel(level) => (run.core_level.into(), (*level).into()),
             Goal::Ruins(needed) => (count(run.claimed_ruins.len()), *needed),
             Goal::Sailed(needed) => (meta.sailed, *needed),
-            Goal::Upgrade(id) => (self.upgrade_level(id).min(1).into(), 1),
+            Goal::Upgrade(_) | Goal::Upgrades(_) => {
+                let all = goal.upgrades().len();
+                (count(all - self.missing(goal).count()), count(all))
+            }
             Goal::NewRun(needed) => (if run.ended { 0 } else { meta.sailed }, *needed),
             Goal::Map(id) => ((run.map_id == *id).into(), 1),
             Goal::Full => {
@@ -383,9 +410,12 @@ impl Game {
                 land.retain(|&tile| Some(left(tile)) == least);
                 land
             }
-            Goal::Sailed(_) | Goal::Upgrade(_) | Goal::NewRun(_) | Goal::Map(_) | Goal::Full => {
-                Vec::new()
-            }
+            Goal::Sailed(_)
+            | Goal::Upgrade(_)
+            | Goal::Upgrades(_)
+            | Goal::NewRun(_)
+            | Goal::Map(_)
+            | Goal::Full => Vec::new(),
         }
     }
 
@@ -475,7 +505,7 @@ mod tests {
         assert_eq!(step.id, "lumberjack");
         assert_eq!(step.number, Some((1, 5)));
         assert_eq!((step.action, step.progress), (Some("build"), Some((0, 1))));
-        assert_eq!(step.what.as_deref(), Some("lumberjack"));
+        assert_eq!(step.what, ["lumberjack"]);
         // It has to be claimed first in this data.
         assert!(step.tiles.contains(&FOREST), "{:?}", step.tiles);
 
@@ -523,6 +553,39 @@ mod tests {
         let map = "first".to_owned();
         game.dispatch(Action::StartRun { map }).unwrap();
         assert_eq!(shown(&game), "lumberjack");
+    }
+
+    #[test]
+    fn several_upgrades_in_any_order_as_far_as_the_relics_go() {
+        let steps = STEPS.replace(
+            "upgrade = \"lumber_mill\"",
+            "upgrades = [\"lumber_mill\", \"smelter\", \"more_stone\"]",
+        );
+        let data = test_data().with_tutorial(&steps).unwrap();
+        let price = |id: &str| data.upgrades[id].costs[0];
+        let relics = price("smelter") + price("more_stone");
+        let mut game = Game::new(data.clone(), "first", 1).unwrap();
+        game.state_mut().run.ended = true;
+        game.state_mut().meta.sailed = 1;
+        game.state_mut().meta.relics = relics;
+        let buy = |upgrade: &str| Action::BuyUpgrade {
+            upgrade: upgrade.to_owned(),
+        };
+        game.dispatch(buy("smelter")).unwrap();
+        let step = game.tutorial().step.unwrap();
+        assert_eq!(
+            (step.id.as_str(), step.progress),
+            ("blessing", Some((1, 3)))
+        );
+        assert_eq!(step.what, ["lumber_mill", "more_stone"]);
+        // Without relics the next step says how to go on.
+        game.dispatch(buy("more_stone")).unwrap();
+        assert_eq!(shown(&game), "new_run");
+        // The next visit goes on where this one stopped.
+        game.state_mut().meta.relics = price("lumber_mill");
+        assert_eq!(game.tutorial().step.unwrap().what, ["lumber_mill"]);
+        game.dispatch(buy("lumber_mill")).unwrap();
+        assert_eq!(shown(&game), "new_run");
     }
 
     #[test]

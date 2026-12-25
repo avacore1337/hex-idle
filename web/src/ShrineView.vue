@@ -81,6 +81,8 @@ const nodes = computed(() => {
   })
 })
 
+const recommended = computed(() => nodes.value.filter((node) => node.recommended))
+
 // For the tiles of upgrades, the first ring around them, and the second.
 const DARK = [0.55, 0.44, 0.2]
 const LIT = [0.95, 0.72, 0.3]
@@ -234,6 +236,8 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <template v-if="!view.ended">You can buy upgrades after setting sail.</template>
         </p>
         <p class="legend">
+          <!-- Always there, or the upgrades would move when the last one is bought. -->
+          <span class="good">★ Recommended</span>
           <span class="affordable">Can buy</span>
           <span class="expensive">Too expensive</span>
           <span class="complete">Complete</span>
@@ -318,6 +322,15 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           class="flash"
           :style="{ '--x': flash.x, '--y': flash.y, '--arm': flash.colour }"
         />
+        <!-- A golden edge, which has to lie behind because upgrades are cut out. -->
+        <div
+          v-for="node in recommended"
+          :key="node.id"
+          class="recommended"
+          :class="{ middle: node.isMiddle }"
+          :data-recommended="node.id"
+          :style="{ '--x': node.x, '--y': node.y }"
+        />
         <button
           v-for="node in nodes"
           :key="node.id"
@@ -325,7 +338,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           :class="[node.status, { owned: node.level > 0, middle: node.isMiddle, goal: node.isGoal, wanted: isWanted('buy_upgrade', node.id) }]"
           :style="{ '--x': node.x, '--y': node.y, '--arm': node.colour }"
           :data-upgrade="node.id"
-          :aria-label="node.name"
+          :aria-label="node.recommended ? `${node.name}, recommended` : node.name"
           :aria-disabled="!node.canBuy"
           @pointerenter="hover($event, node.id)"
           @pointerleave="hover($event, '')"
@@ -348,6 +361,7 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           <h3>
             {{ shown.name }} <span>{{ shown.level }}/{{ shown.max_level }}</span>
           </h3>
+          <p v-if="shown.recommended" class="good">★ Recommended</p>
           <template v-if="shown.now && shown.next">
             <p v-for="line in effectLines(shown.now)" :key="line">Now: {{ line }}</p>
             <p v-for="line in effectLines(shown.next)" :key="line">Next: {{ line }}</p>

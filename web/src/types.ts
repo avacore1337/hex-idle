@@ -199,9 +199,9 @@ export interface Tutorial {
     number: [number, number] | null
     /** How much of the goal is done, and how much it takes. */
     progress: [number, number] | null
-    /** The type of the action that helps, and which building or upgrade it is about. */
+    /** The type of the action that helps, and which building or upgrades it is about. Empty if it is any. */
     action: Action["type"] | null
-    what: string | null
+    what: string[]
     tiles: string[]
   } | null
 }
@@ -260,6 +260,8 @@ export interface Upgrade {
   leads_to: string[]
   /** The relics that must be spent on others first, until they are. */
   spend_first: { spent: number; needed: number } | null
+  /** A good one to begin with, until you have it. */
+  recommended: boolean
   /** What each level adds. */
   effect: Effect
   /** What the levels you have add up to, and with one more. */

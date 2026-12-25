@@ -16,6 +16,8 @@
 #   { ruins = 1 }          claimed ruins in this run
 #   { sailed = 1 }         how often the player has set sail, ever
 #   { upgrade = "blessing" }
+#   { upgrades = ["lumber_mill", "smelter"] }  all of them, in any order. Waits
+#                          for the next visit if the relics run out
 #   { new_run = 1 }        started another run after setting sail this often
 #   { map = "coast" }      playing on this map
 #   "full"                 more of something in store than fits
@@ -107,13 +109,19 @@ goal = { sailed = 1 }
 [[steps]]
 id = "blessing"
 title = "The shrine"
-text = "Relics buy upgrades here, and they work in every run from now on. Start in the middle: that one speeds up everything, and all others grow from it."
+text = "Relics buy upgrades here, and they work in every run from now on. Those with a golden edge are recommended. Start in the middle: that one speeds up everything, and all others grow from it."
 goal = { upgrade = "blessing" }
+
+[[steps]]
+id = "boosters"
+title = "Three to start with"
+text = "Now buy the three with a golden edge: the lumber mill, the mason's yard and the smelter. Each unlocks a building that raises the income of the lumberjacks, quarries or mines next to it. Point at an upgrade, or tap it, to see what it does."
+goal = { upgrades = ["lumber_mill", "masons_yard", "smelter"] }
 
 [[steps]]
 id = "new_run"
 title = "And again"
-text = "Spend the rest of your relics as you like, or save them. Then start a new run. It will go faster, but the next ship also wants more relics."
+text = "If you have relics left, spend them as you like or save them. Then start a new run with the button at the top. It will go faster, but the next ship also wants more relics."
 goal = { new_run = 1 }
 
 # Hints
