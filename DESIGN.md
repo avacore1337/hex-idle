@@ -362,10 +362,10 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 
 ### What still misses its target
 
-- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs.
+- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs. The owner is fine with this (note 50 in `FEEDBACK.md`).
 - **Careless play is slower than before:** 6 to 10 times as long as the best bot for the first 4 relics, and it was 5 to 6 times on the smaller island, with one at 14. The target is 4. Expensive land far away isn't the reason: without it they are no faster. With only five of them, part of it may be chance.
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
-- **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double.
+- **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double. The owner is fine with this too.
 - **The bridge comes a little early** for whoever looks in three times a day: mostly after run 4, and the plan was run 5 to 7.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.

@@ -207,11 +207,15 @@ Claude's, measured with bots. The full list is in `DESIGN.md` section 6, and wha
 | Rumours | 5, 10 | 3, 6 | Gives little |
 | Swift horses | 30 | 20 | Weaker than the other late ones |
 
-**Questions for the owner:**
-- **Short runs again and again pay best** for somebody who never leaves: 44 minutes each, and 843 relics in two days against 545 with runs of an hour. Raising the least number of relics to set sail above 9 would help, but you wanted that to only nudge (note 20). Is it a problem at all?
-- **A scout in run 4 is strong:** 41 relics after 8 hours instead of 30. Does run 4 feel too generous, or like a good reward?
+**The owner's answers:** a good base.
+- **Short runs again and again pay best** for somebody who never leaves: 44 minutes each, and 843 relics in two days against 545 with runs of an hour. **Fine as it is.**
+- **Orders bring only a fifth more** once you have the first scout upgrades. **Fine,** because people will want to send scouts themselves anyway. An idea: scouts with an order are a little faster than those on their own. The owner wants to test the feel first, so it isn't built.
+
+**The owner is going to test:**
+- **A scout in run 4 is strong:** 41 relics after 8 hours instead of 30. The owner takes this as a sign to look into how it feels.
+
+**Still open:**
 - **Loose relics run out after about 4 hours.** A second or third scout only brings them sooner. Should ruins hold more, or is it fine that scouts are for the start of a run?
-- **Are orders worth the clicks** once you have the first scout upgrades? The bots get only a fifth more from them.
 - **Careless play became slower,** 6 to 10 times the best instead of 5 to 6. Watch whether you ever feel lost on the larger island.
 
 ### Seen by the bots, not yet by the owner
