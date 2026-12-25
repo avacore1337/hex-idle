@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (56) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (57) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -245,6 +245,22 @@ Measured on a screen of 390 × 844:
 - 4 upgrades lose their purpose: the quarry, the mine, the smelter and the warehouse on bare mountain. With note 52 that makes up to 9 fewer, so do both in one round, with a balance check.
 - The pass gets untinted mountains.
 - It needs a new game.
+
+### 56. In general: warehouses are still way too powerful (2026-12-25)
+**The owner:** they still seem way too powerful. Weren't they made much more expensive?
+
+**No, they were made to hold less, and a part of that was given back.** What one warehouse at level 9 costs in all, in wood and the same in stone, and how much it holds:
+
+| | Costs | Holds |
+|---|---|---|
+| Before ticket 14, in today's amounts | 54,000 | about 1,460,000 |
+| After ticket 14 (note 28) | 54,000 | 498,000 |
+| Now, since ticket 17 (note 40) | 76,000 | 865,000 |
+
+- "×2.3 for each further copy" (note 37) is only about level 1. A third warehouse starts at 159 instead of 30, and its levels cost the same as those of the first.
+- **The next level costs only a small part of what fits already:** 6% for level 5, 8% for level 7 and 11% for level 9. So it is never a choice.
+- **Suggestion, not decided:** each level of a warehouse costs ×3 the one before instead of ×2.5. Then those are 12%, 24% and 48%, and level 9 costs 295,000 in all. Level 3 goes from 188 to 270, so the first run hardly changes. A second warehouse at level 9 would give almost as much room as level 10 on the first, for half the price. That makes land the choice, as in note 28.
+- **To watch:** the castle's own warehouse and the storage upgrades get better in comparison, because they don't pay for levels.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
