@@ -232,8 +232,19 @@ Measured on a screen of 390 × 844:
 - Suggestion: hills are for stone and metal, so keep the first 4 and the smelter. Take away the other 5 upgrades, or move them to other land. That leaves 5 holes in the shrine, and fewer places for late runs, so it needs a balance check.
 - Folding the locked ones (note 51) makes the menu shorter, but doesn't make hills any clearer.
 
-### 53. About `scouts`: where does the picture of the high peaks come from? (2026-12-25)
-**The owner** asked. It is put together from KayKit's Medieval Hexagon Pack, like the rest: two of its mountains on top of each other, tinted to look like snow, with two of its clouds, on a grass tile tinted grey. The recipe is `ground-high_peaks` in `web/art/recipes.mjs`. Open: does the owner like how it looks?
+### 53. About `scouts`: the high peaks stand out in a bad way (2026-12-25)
+**The owner:**
+- The other pictures share a style, so don't change KayKit's models more than needed.
+- Prefers something simpler, such as using the bare mountain instead. It is rather useless early in the game and has no clear role.
+- **Hold off with the changes for now.**
+
+**How it is now:** two of KayKit's mountains on top of each other, tinted like snow, with two clouds, on a tile tinted grey. The mountain pass has the same tint. The bare mountain is one of those mountains, unchanged. It is about 9% of the land that is shared out by chance, and only the watchtower can stand there without an upgrade for the place.
+
+**Suggestion, not decided:** the bare mountain becomes the wall, and high peaks go away as a terrain. Then it has one clear role: it is in the way until you build a pass.
+- Bare mountains elsewhere on the island become other land, or the same picture would sometimes be a wall and sometimes not.
+- 4 upgrades lose their purpose: the quarry, the mine, the smelter and the warehouse on bare mountain. With note 52 that makes up to 9 fewer, so do both in one round, with a balance check.
+- The pass gets untinted mountains.
+- It needs a new game.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
