@@ -340,14 +340,14 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 Measured after ticket 18 (2026-12-25), with the larger island, scouts and three goals. `cargo run --release -p hex-sim -- report` lets several bots play and writes [`reports/pacing.md`](reports/pacing.md), with the targets below. `cargo run --release -p hex-sim --example balance` measures scouts and goals on the 20 islands. Run both again after changing numbers. What stands out:
 
-- **The way to winning** takes players who look in three times a day 13 to 15 runs and 4½ to 5 days, and one of the five 13 runs and nearly 7 days. Somebody who never stops playing needs 24 or 25 runs and 26 to 29 hours.
-- **The goals,** looking in three times a day: the bridge before run 5, the pass after run 7 to 9, the Sea chart at the end.
-- **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 62 relics without either, 67 with the bridge, 78 with both. In 4 hours it is 36, 40 and 45. So each of them earns its price back in about 4 long runs.
+- **The way to winning** takes players who look in three times a day 12 to 16 runs and 4 to 5½ days. Somebody who never stops playing needs 27 runs and 24 to 27 hours.
+- **The goals,** looking in three times a day: the bridge after run 4 or 5, the pass after run 7 to 9, the Sea chart at the end.
+- **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 63 relics without either, 68 with the bridge, 79 with both. In 4 hours it is 36, 42 and 47. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.
 - **Scouts help most at the start of a run.** One scout with orders brings 7 relics in 4 hours, and 3 without orders. After about 4 hours, everything within reach has been fetched, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
-- **The first run:** 4 relics after 67 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour. The searching bot, which knows the whole map, needs 26.
+- **The first run:** 4 relics after 66 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour. The searching bot, which knows the whole map, needs 26.
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
-- **Production-heavy play** is 15% faster to the first 4 relics, 57 minutes against 67. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
-- **Storage-heavy play** is by far the slowest, because that bot values room more than income. Like the good player, it builds 3 warehouses.
+- **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
+- **Storage-heavy play** is by far the slowest, because that bot values room more than income. It builds 7 warehouses, and the good player 3.
 - **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. Prices alone don't change that, see note 30 in `FEEDBACK.md`.
 - **Boosters:** the bots end up with 0.2 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
@@ -362,12 +362,11 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 
 ### What still misses its target
 
-- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 53 minutes on average, and the target is at least an hour. With every scout upgrade, runs of an hour pay best on the 20 islands.
+- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs.
 - **Careless play is slower than before:** 6 to 10 times as long as the best bot for the first 4 relics, and it was 5 to 6 times on the smaller island, with one at 14. The target is 4. Expensive land far away isn't the reason: without it they are no faster. With only five of them, part of it may be chance.
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
 - **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double.
-- **The bridge comes a little early** for whoever looks in three times a day: before run 5, and the plan was run 5 to 7.
-- In the first hour, the good player once waits 5 minutes and 5 seconds for a purchase.
+- **The bridge comes a little early** for whoever looks in three times a day: mostly after run 4, and the plan was run 5 to 7.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.

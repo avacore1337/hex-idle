@@ -6,7 +6,7 @@ The numbers are in `data/upgrades.toml`. [`reports/news.md`](reports/news.md) sh
 
 ## How many relics there are
 
-Measured with the bots (2026-12-25, with scouts): about an hour or two for each of the first three runs, and 6 hours after that. They buy everything in turn. Whoever saves for the goals has won after about 240 relics.
+Measured with the bots (2026-12-25, with scouts): about an hour or two for each of the first three runs, and 6 hours after that. They buy everything in turn. Whoever saves for the goals has won after about 260 relics.
 
 | Before run | Relics to spend | In all so far | Where they come from |
 |---|---|---|---|
@@ -14,10 +14,10 @@ Measured with the bots (2026-12-25, with scouts): about an hour or two for each 
 | 3 | 4 | 8 | the same, in an hour |
 | 4 | 6 | 14 | the same, and ruins 5 steps away |
 | 5 | 20 | 34 | 6 hours: castle level 4, more ruins, churches |
-| 6 and 7 | 23 to 25 each | 82 | mostly churches |
-| 8 to 10 | 41 to 50 each | 219 | scouts, and the old towns across the river |
-| 11 to 13 | 60 to 79 each | 431 | the temples behind the peaks, and churches |
-| 14 and later | 66 to 98 each | 738 before run 18 | the same |
+| 6 and 7 | 22 to 23 each | 79 | mostly churches |
+| 8 to 10 | 47 to 56 each | 231 | scouts, and the old towns across the river |
+| 11 to 13 | 69 to 80 each | 452 | the temples behind the peaks, and churches |
+| 14 and later | 73 to 103 each | 848 before run 18 | the same |
 
 The bots stop their first runs early. The owner's second run gave 23 relics in 4 hours, and the third 40 in 7.
 
@@ -44,7 +44,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 **The bots build worse layouts than this.** They end up with 0.2 to 0.9 boosters next to each producer. If players do too, these upgrades are too expensive. If they get to three, they are cheap.
 
-**So the bots can't check these prices.** In [`reports/upgrades.md`](reports/upgrades.md), most upgrades save them a few percent or nothing, and unlocking a booster doesn't make their next run faster at all. The Blessing is clearly worth it (37% sooner to castle level 3), and so are Supplies and Full holds (10% and 38%). Land rights (13%) and Town hall (16% sooner to level 4) show their worth too. For the rest, this list is reasoning, and your playing is the test.
+**So the bots can't check these prices.** In [`reports/upgrades.md`](reports/upgrades.md), most upgrades save them a few percent or nothing, and unlocking a booster doesn't make their next run faster at all. The Blessing is clearly worth it (38% sooner to castle level 3), and so are Supplies and Full holds (11% and 20%). Land rights (12%) and Town hall (18% sooner to level 4) show their worth too. For the rest, this list is reasoning, and your playing is the test.
 
 ## The list
 
@@ -114,9 +114,9 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 |---|---|---|---|
 | Bridge | 15 | 30 | The far bank, with two old towns worth 11 relics. 4 to 9 more in a run |
 | Mountain pass | 40 | 80 | The land behind the peaks, with two temples worth 18 relics. 5 to 11 more in a long run |
-| Sea chart | 80 | 160 | You have won |
+| Sea chart | 80 | 180 | You have won |
 
-What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs.
+What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs. The pass only does so in long ones.
 
 ### Scouts
 
@@ -128,15 +128,15 @@ All of them cost 211 relics together. The gains are measured with somebody who g
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
 | Own judgement | 3, 8 | Nothing if you give orders. For whoever doesn't |
-| Second scout | 12 | 3 to 5 relics in the first 2 hours, 1 after 4 |
+| Second scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |
 | Trails | 8, 16 | Cheaper land where a scout has walked: 4 relics in 4 hours |
-| Third scout | 25 | 2 to 3 relics in the first 2 hours, nothing after 4 |
-| Swift horses | 20 | 1 to 2 relics in the first 2 hours |
+| Third scout | 25 | 1 to 2 relics in the first 2 hours, nothing after 4 |
+| Swift horses | 20 | 1 relic in the first hour |
 | Deep digging | 20, 40 | 10 relics in 4 hours. The best one late |
 
-**Do those about prices favour deep runs?** Yes. All of them together bring the bots to 10 relics 15% sooner (2 minutes), and to 30 or 60 relics 31% sooner (19 and 49 minutes). Standard plans save 21 to 31% and Old maps about 16%. Parishes and the villages save the bots nothing on the larger island. A varied town has few of each kind, so the villages are for whoever wants many of one. [`reports/deep.md`](reports/deep.md) has the numbers.
+**Do those about prices favour deep runs?** Yes. All of them together bring the bots to 10 relics hardly any sooner, and to 30 or 60 relics 39% sooner (22 and 61 minutes). Standard plans save 23 to 29% and Old maps 16 to 19%. Parishes save 28% on the way to 30 relics and nothing to 60. The villages save 8% at most. A varied town has few of each kind, so the villages are for whoever wants many of one. [`reports/deep.md`](reports/deep.md) has the numbers.
 
 ## What to watch when playing
 

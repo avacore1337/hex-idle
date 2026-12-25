@@ -11,7 +11,7 @@ From `cargo xtask profile <what>`, 10 seconds each. They differ by some percent 
 | What | Before | Now | Most of the time goes to |
 |---|---|---|---|
 | `page`: what the page asks for at every update, on a full map | 3,100 updates per second | 1,500 | writing the whole map as text, and reading each tile |
-| `bot`: the simple bot | 0.39 games of 12 hours per second | 0.29 | trying out every possible purchase, about 75% |
+| `bot`: the simple bot | 0.39 games of 12 hours per second | 0.25, also because it thinks more often now | trying out every possible purchase, about 75% |
 | `search`: the searching bot | 1,300 plans per second | 1,340 | counting tick by tick until it can pay, and adding up income and storage |
 | `time`: time that passes on a full map | 78 days per second | 36 | the soft cap, 99% |
 

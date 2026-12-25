@@ -202,13 +202,13 @@ Claude's, measured with bots. The full list is in `DESIGN.md` section 6, and wha
 | What | Before | Now | Why |
 |---|---|---|---|
 | Bridge, relics to spend first | 20 | 30 | Somebody who looks in three times a day had it by run 3 |
-| Sea chart, relics to spend first | 180 | 160 | It took 15 runs, and the plan is 12 to 14 |
 | Temples | 7 and 9 relics | 8 and 10 | The pass took too long to pay for itself |
 | Spyglass | 4 | 3 | Gives little |
 | Rumours | 5, 10 | 3, 6 | Gives little |
 | Swift horses | 30 | 20 | Weaker than the other late ones |
 
 **Questions for the owner:**
+- **Short runs again and again pay best** for somebody who never leaves: 44 minutes each, and 843 relics in two days against 545 with runs of an hour. Raising the least number of relics to set sail above 9 would help, but you wanted that to only nudge (note 20). Is it a problem at all?
 - **A scout in run 4 is strong:** 41 relics after 8 hours instead of 30. Does run 4 feel too generous, or like a good reward?
 - **Loose relics run out after about 4 hours.** A second or third scout only brings them sooner. Should ruins hold more, or is it fine that scouts are for the start of a run?
 - **Are orders worth the clicks** once you have the first scout upgrades? The bots get only a fifth more from them.
