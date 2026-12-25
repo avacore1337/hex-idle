@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (51) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (54) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -217,6 +217,23 @@ Claude's, measured with bots. The full list is in `DESIGN.md` section 6, and wha
 **Still open:**
 - **Loose relics run out after about 4 hours.** A second or third scout only brings them sooner. Should ruins hold more, or is it fine that scouts are for the start of a run?
 - **Careless play became slower,** 6 to 10 times the best instead of 5 to 6. Watch whether you ever feel lost on the larger island.
+
+### 51. In general: the tutorial and the building menu are too big on a phone (2026-12-25)
+**The owner:** especially the tutorial, and the building menu a bit too.
+
+Measured on a screen of 390 × 844:
+- **The tutorial's card** is 157 high and covers more than half of the map that is visible, including land next to the castle. A smaller one could be a single line with the task, which opens for the rest, with "Hide tutorial" inside.
+- **The building menu** for hills at the start of a game is 1,057 high, more than the whole screen. 8 of its 10 buildings are locked, and those take about 70% of it. Locked ones could fold into one line, such as "8 more from the shrine", and prices could stand side by side.
+
+### 52. In general: too many things can be built on hills (2026-12-25)
+**The owner:** hills have too many things you can build there.
+
+- **10 buildings in all.** 4 without an upgrade for the place: the quarry, the mine, the mason's yard and the watchtower. 6 with one: the farm (6 relics), the smelter (7), the warehouse (10), the church (12), the windmill (16) and the lumber mill (25).
+- Suggestion: hills are for stone and metal, so keep the first 4 and the smelter. Take away the other 5 upgrades, or move them to other land. That leaves 5 holes in the shrine, and fewer places for late runs, so it needs a balance check.
+- Folding the locked ones (note 51) makes the menu shorter, but doesn't make hills any clearer.
+
+### 53. About `scouts`: where does the picture of the high peaks come from? (2026-12-25)
+**The owner** asked. It is put together from KayKit's Medieval Hexagon Pack, like the rest: two of its mountains on top of each other, tinted to look like snow, with two of its clouds, on a grass tile tinted grey. The recipe is `ground-high_peaks` in `web/art/recipes.mjs`. Open: does the owner like how it looks?
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
