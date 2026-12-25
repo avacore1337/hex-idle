@@ -1,6 +1,7 @@
 //! Native tools around the simulation.
 
 pub mod bots;
+pub mod islands;
 pub mod news;
 mod parquet;
 pub mod report;

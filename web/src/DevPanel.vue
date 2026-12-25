@@ -26,6 +26,7 @@ const building = ref("warehouse")
 const level = ref(1)
 const coreLevel = ref(2)
 const relics = ref(10)
+const sailed = ref(1)
 const upgrade = ref(Object.keys(choices.upgrades)[0] ?? "")
 const upgradeLevel = ref(1)
 const step = ref(choices.tutorial[0]?.[0] ?? "")
@@ -135,6 +136,9 @@ const breaks = {
         <button @click="cheat({ type: 'reveal_all' })">Reveal map</button>
         <button @click="cheat({ type: 'own', tile: selected })">Own {{ selected }}</button>
         <button @click="cheat({ type: 'set_sail' })">End run</button>
+        <button title="Only for scouts, time passes until one brings something home" @click="cheat({ type: 'hurry_scouts' })">
+          Hurry scouts
+        </button>
       </div>
       <div class="row">
         <select v-model="building" aria-label="Building">
@@ -154,6 +158,12 @@ const breaks = {
       <div class="row">
         <label>relics <input v-model.number="relics" type="number" min="0" /></label>
         <button @click="cheat({ type: 'set_relics', relics })">Set relics</button>
+      </div>
+      <div class="row">
+        <label title="Decides which island the next run gets">
+          runs so far <input v-model.number="sailed" type="number" min="0" />
+        </label>
+        <button @click="cheat({ type: 'set_sailed', runs: sailed })">Set runs</button>
       </div>
       <div class="row">
         <label>gold at the shrine <input v-model.trim="broughtGold" size="7" /></label>

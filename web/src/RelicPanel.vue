@@ -3,7 +3,7 @@ import { computed, nextTick, useTemplateRef, watch } from "vue"
 import BonusSummary from "./BonusSummary.vue"
 import InfoBox from "./InfoBox.vue"
 import { icon } from "./pictures"
-import { amount, dispatch, duration, isWanted, resources, view, visiting } from "./game"
+import { amount, dispatch, duration, isWanted, resources, shortly, view, visiting } from "./game"
 import { asking, earned, tooEarly } from "./sailing"
 
 const relics = computed(() => view.value.relics)
@@ -38,6 +38,10 @@ watch(asking, async (now) => {
           <dd>+{{ relics.from_churches }}</dd>
           <dt>{{ count(relics.ruins, "ruin", "ruins") }}</dt>
           <dd>+{{ relics.from_ruins }}</dd>
+          <template v-if="view.scouts">
+            <dt>Scouts</dt>
+            <dd>+{{ relics.from_scouts }}, {{ view.scouts.in_bags }} on the way</dd>
+          </template>
           <dt>Faith</dt>
           <dd>+{{ relics.from_faith }} for {{ amount(relics.faith) }}</dd>
           <dt>This run</dt>
@@ -62,6 +66,12 @@ watch(asking, async (now) => {
       <template v-if="Number(view.stock.gold) > 0">
         The {{ amount(view.stock.gold) }} gold in your store comes home with you.
       </template>
+      <strong v-if="view.scouts?.in_bags">
+        Your scouts still carry {{ count(view.scouts.in_bags, "relic", "relics") }}, which you would lose.
+        <template v-if="view.scouts.home_in_ticks !== null">
+          Home in {{ shortly(view.scouts.home_in_ticks) }}.
+        </template>
+      </strong>
       <span class="row">
         <button @click="dispatch({ type: 'set_sail' })">Yes, set sail</button>
         <button @click="asking = false">Not yet</button>

@@ -30,10 +30,10 @@ const STORAGE_LEVELS: [(&str, f64); 6] = [
 ];
 const RUN_MINUTES: [u64; 9] = [30, 60, 120, 180, 240, 360, 480, 720, 1440];
 const CARELESS_PLAYERS: u64 = 5;
-/// Two players who play until they can go to the second map.
-const ACTIVE_CAREER: &str = "goes to map 2, always there";
-const CASUAL_CAREER: &str = "goes to map 2, three visits a day";
-/// The upgrade that leads there.
+/// Two players who play until they have won.
+const ACTIVE_CAREER: &str = "wins, always there";
+const CASUAL_CAREER: &str = "wins, three visits a day";
+/// The upgrade that wins the game.
 const GOAL: &str = "sea_chart";
 /// How many times as long as the others they play.
 const CAREER: u64 = 4;
@@ -174,7 +174,7 @@ impl Page<'_> {
     }
 
     fn careers(&self, out: &mut String) {
-        out.push_str("## From the first run to map 2\n\nThese players sail when relics come in more slowly than before, and buy the cheapest upgrades until they can save for the Sea chart. Each run is its length and its relics.\n\n| Player | Can go to map 2 after | Runs | The first runs |\n|---|---|---|---|\n");
+        out.push_str("## From the first run to winning\n\nThese players sail when relics come in more slowly than before, and buy the cheapest upgrades until they can save for the Sea chart. Each run is its length and its relics.\n\n| Player | Wins after | Runs | The first runs |\n|---|---|---|---|\n");
         for (name, who) in [
             (ACTIVE_CAREER, "always there"),
             (CASUAL_CAREER, "three visits a day"),
@@ -237,7 +237,7 @@ impl Page<'_> {
         out.push_str("## Where the good player's relics come from\n\n| After | Core | Ruins | Churches | Timber/s | Stone/s | Metal/s | Food/s |\n|---|---|---|---|---|---|---|---|\n");
         for hours in [1, 2, 4, 8, 12, 24, 48] {
             if let Some(s) = self.at(self.log(GOOD), hours * HOUR) {
-                let churches = s.relics - s.from_core - s.from_ruins;
+                let churches = s.relics - s.from_core - s.from_ruins - s.from_scouts;
                 let _ = writeln!(
                     out,
                     "| {hours}h | {} | {} | {churches} | {} | {} | {} | {} |",
@@ -340,7 +340,7 @@ impl Page<'_> {
             None => (self.ticks * CAREER >= 5 * day).then_some(false),
         };
         all.push((
-            "A player who looks in three times a day can go to map 2 after 3 to 5 days",
+            "A player who looks in three times a day wins after 3 to 5 days",
             maybe(career.finished),
             judge(&|time| (3 * day..=5 * day).contains(&time)),
         ));
@@ -554,6 +554,7 @@ impl Report {
                 ("relics", whole(&|s| s.relics.into())),
                 ("relics_from_core", whole(&|s| s.from_core.into())),
                 ("relics_from_ruins", whole(&|s| s.from_ruins.into())),
+                ("relics_from_scouts", whole(&|s| s.from_scouts.into())),
                 ("tiles", whole(&|s| s.tiles as u64)),
                 ("core_level", whole(&|s| s.core_level.into())),
                 ("timber", decimal(&|s| s.stock.timber)),

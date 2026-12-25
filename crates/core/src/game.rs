@@ -7,10 +7,11 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::income::{per_second, per_tick, percent_of, soft_cap};
+use crate::scouts::Scouts;
 use crate::tutorial::Progress;
 use crate::{
-    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Map, PerResource, Ruins, RuinsPrize,
-    Spending, Step, generate,
+    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Loose, Map, PerResource, Ruins, RuinsPrize,
+    ScoutsView, Spending, Step, Victory, generate,
 };
 
 #[derive(Clone, Debug)]
@@ -62,6 +63,12 @@ pub(crate) struct Meta {
     /// The run that replaces a lost one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) restart: Option<Restart>,
+    /// The ticks of all runs before this one.
+    #[serde(default, skip_serializing_if = "is_none_yet")]
+    pub(crate) played: u64,
+    /// Stays, even if the upgrade that gave it is taken away.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) won: Option<Victory>,
 }
 
 /// What is kept from run to run and buys upgrades.
@@ -105,7 +112,7 @@ pub(crate) struct Restart {
 }
 
 impl Meta {
-    fn new(data: &GameData) -> Meta {
+    pub(crate) fn new(data: &GameData) -> Meta {
         Meta {
             refunds: data.economy.refunds,
             ..Meta::default()
@@ -127,6 +134,11 @@ impl Meta {
 
 fn is_zero(number: &u32) -> bool {
     *number == 0
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde wants it like this.
+fn is_none_yet(ticks: &u64) -> bool {
+    *ticks == 0
 }
 
 /// Replaced by a new one after setting sail.
@@ -156,6 +168,8 @@ pub(crate) struct Run {
     /// can be replayed.
     pub(crate) start: Meta,
     pub(crate) steps: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Scouts::is_none")]
+    pub(crate) scouts: Scouts,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -194,6 +208,15 @@ pub enum Action {
     },
     /// Earns relics and leaves ordinary land. Only on land you own.
     ClaimRuins {
+        tile: Hex,
+    },
+    /// Sends a scout there. Without a free one, the order waits.
+    OrderScout {
+        tile: Hex,
+    },
+    /// The same for all known ruins with loose relics, as many as can wait.
+    OrderRuins,
+    CancelOrder {
         tile: Hex,
     },
     /// Ends the run and collects its relics.
@@ -244,6 +267,11 @@ pub enum Reason {
         /// The level that reaches it.
         core_level: u16,
     },
+    /// Free claims have to be used first, and this isn't within their distance.
+    FreeLandFirst {
+        left: usize,
+        within: u32,
+    },
     /// The terrain can't be claimed.
     Blocked,
     /// The core can't be built on or destroyed.
@@ -280,6 +308,17 @@ pub enum Reason {
     KeptForGood,
     /// There can only be one of these in a run.
     OnlyOne,
+    NoScouts,
+    /// No scout can walk there.
+    NoWay,
+    AlreadyOrdered,
+    NotOrdered,
+    /// No more than this many orders can wait.
+    TooManyOrders {
+        most: u32,
+    },
+    /// No known ruins have loose relics that aren't ordered yet.
+    NothingLoose,
     /// The run has ended, and the next one hasn't started.
     RunEnded,
     /// Only possible between runs.
@@ -304,6 +343,11 @@ pub struct TileView {
     pub terrain: String,
     pub owned: bool,
     pub building: Option<BuildingView>,
+    /// What there is for scouts.
+    pub loose: Option<Loose>,
+    /// Its ruins have been claimed, also if scouts still have something to
+    /// fetch there.
+    pub claimed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -351,6 +395,8 @@ pub struct Diff {
     /// Land that is too far for the core, but near a watchtower. Also places
     /// that the player can't see, or that aren't on the map.
     pub watched: BTreeSet<Hex>,
+    /// `None` without scouts.
+    pub scouts: Option<ScoutsView>,
     pub tiles: BTreeMap<Hex, TileView>,
 }
 
@@ -366,6 +412,8 @@ pub struct Relics {
     pub from_churches: u32,
     /// What setting sail now gives for the ruins you claimed.
     pub from_ruins: u32,
+    /// What scouts have brought home in this run.
+    pub from_scouts: u32,
     /// What setting sail now gives for the level of the core.
     pub from_core: u32,
     /// How many of each those are.
@@ -389,6 +437,7 @@ impl Relics {
     fn without_faith(&self) -> u32 {
         self.from_churches
             .saturating_add(self.from_ruins)
+            .saturating_add(self.from_scouts)
             .saturating_add(self.from_core)
     }
 }
@@ -397,8 +446,18 @@ impl Relics {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Preview {
     pub cost: PerResource<Amount>,
+    /// For land that the core doesn't reach.
+    pub far: Option<Far>,
     pub before: Totals,
     pub after: Totals,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Far {
+    /// Beyond the reach of the core and the watchtowers.
+    pub steps: u16,
+    /// How many times the price of near land it costs because of that.
+    pub times: Amount,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -523,21 +582,27 @@ impl Game {
             ended: waits,
             start,
             steps: Vec::new(),
+            scouts: Scouts::default(),
         };
         let mut game = Game {
             data,
             state: State { meta, run },
             bonuses,
         };
-        // The map may have changed since the last run on it.
+        // The map may have changed since the last run on it, or is another one
+        // each time.
         let map = &game.state.run.map;
+        let spec = game.data.maps.get(map_id);
+        let is_new = spec.is_some_and(crate::MapSpec::is_dealt_anew);
         if let Some(revealed) = game.state.meta.revealed.get_mut(map_id) {
-            revealed.retain(|tile| map.contains_key(tile));
+            revealed.retain(|tile| !is_new && map.contains_key(tile));
         }
         game.take(Hex::CENTRE);
         for tile in given {
             game.take(tile);
         }
+        game.hear_rumours();
+        game.wake_scouts(0);
         game
     }
 
@@ -555,6 +620,10 @@ impl Game {
     #[cfg(test)]
     pub(crate) fn state_mut(&mut self) -> &mut State {
         &mut self.state
+    }
+
+    pub(crate) fn scouts_mut(&mut self) -> &mut Scouts {
+        &mut self.state.run.scouts
     }
 
     pub(crate) fn state(&self) -> &State {
@@ -602,18 +671,83 @@ impl Game {
         if unowned.all(|&tile| self.is_closed(tile)) {
             return None;
         }
-        // The core and the land you start with weren't claimed.
-        let claims = self.state.run.owned.len() - 1 - self.state.run.given.len();
-        // Free claims don't make the others more expensive.
-        match claims.checked_sub(self.bonuses.free_claims as usize) {
-            Some(paid) => {
-                let cost = self.data.tables.claim.entry_or_last(paid)?;
-                let growth = self.data.costs.claim.growth;
-                let cost = grown_slower(&cost, growth, self.bonuses.claim_growth, paid);
-                Some(less(&cost, self.bonuses.claim_discount))
-            }
-            None => Some(PerResource::default()),
+        if self.free_claims_left() > 0 {
+            return Some(PerResource::default());
         }
+        self.paid_claim_cost(self.claims())
+    }
+
+    /// The core and the land you start with weren't claimed.
+    fn claims(&self) -> usize {
+        self.state.run.owned.len() - 1 - self.state.run.given.len()
+    }
+
+    fn free_claims_left(&self) -> usize {
+        (self.bonuses.free_claims as usize).saturating_sub(self.claims())
+    }
+
+    /// The price of a claim that isn't free, within the core's reach, after this
+    /// many others.
+    fn paid_claim_cost(&self, claims: usize) -> Option<PerResource<Amount>> {
+        // Free claims don't make the others more expensive.
+        let paid = claims.saturating_sub(self.bonuses.free_claims as usize);
+        let cost = self.data.tables.claim.entry_or_last(paid)?;
+        let growth = self.data.costs.claim.growth;
+        let cost = grown_slower(&cost, growth, self.bonuses.claim_growth, paid);
+        Some(less(&cost, self.bonuses.claim_discount))
+    }
+
+    /// What claiming this tile costs after claiming this many others first,
+    /// whether or not it is possible.
+    pub fn claim_cost_of(&self, tile: Hex, others: usize) -> Option<PerResource<Amount>> {
+        let near = self.data.economy.free_claims_within;
+        let can_be_free = near.is_none_or(|near| tile.distance(Hex::CENTRE) <= near);
+        if self.free_claims_left() > others && can_be_free {
+            return Some(PerResource::default());
+        }
+        let cost = self.paid_claim_cost(self.claims().saturating_add(others))?;
+        match self.data.economy.distance_growth {
+            Some(growth) => Some(grown(&cost, growth, self.steps_beyond(tile))),
+            None => Some(cost),
+        }
+    }
+
+    /// How far beyond the reach of the core and the watchtowers a tile is.
+    /// Water next to your land is never too far, because the ocean is around
+    /// everything.
+    pub(crate) fn steps_beyond(&self, tile: Hex) -> u16 {
+        let distance = tile.distance(Hex::CENTRE);
+        let reach = self.core().claim_distance;
+        if distance <= reach || self.is_blocked(tile) {
+            return 0;
+        }
+        let towers = self.state.run.buildings.iter().filter_map(|(at, placed)| {
+            let tower = self.data.buildings[&placed.building].watchtower.as_ref()?;
+            (at.distance(tile) <= tower.near).then_some(tower.farther)
+        });
+        let mut reach = reach.saturating_add(towers.max().unwrap_or(0));
+        if self.state.run.scouts.walked.contains(&tile) {
+            reach = reach.saturating_add(self.bonuses.scouts.trails);
+        }
+        u16::try_from(distance.saturating_sub(reach)).unwrap_or(u16::MAX)
+    }
+
+    /// Whether free claims have to be used before this tile can be claimed.
+    fn waits_for_free_claims(&self, tile: Hex) -> Option<Reason> {
+        let within = self.data.economy.free_claims_within?;
+        let left = self.free_claims_left();
+        if left == 0 || tile.distance(Hex::CENTRE) <= within {
+            return None;
+        }
+        // Unless there is nothing left to use them on.
+        let near = self.state.run.map.keys().filter(|other| {
+            other.distance(Hex::CENTRE) <= within
+                && !self.state.run.owned.contains(other)
+                && !self.is_blocked(**other)
+        });
+        let mut near = near.filter(|other| self.is_next_to_yours(**other));
+        near.next()?;
+        Some(Reason::FreeLandFirst { left, within })
     }
 
     /// Cost of a new building. `building` must exist in the data.
@@ -767,6 +901,13 @@ impl Game {
             Action::Destroy { tile } => self.destroy_price(*tile),
             Action::Surrender { tile } => self.surrender_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
+            Action::OrderScout { tile } => self.check_order(*tile).map(|()| PerResource::default()),
+            Action::OrderRuins if self.state.run.scouts.crew.is_empty() => Err(Reason::NoScouts),
+            Action::OrderRuins if self.ruins_to_order().is_empty() => Err(Reason::NothingLoose),
+            Action::OrderRuins => Ok(PerResource::default()),
+            Action::CancelOrder { tile } => {
+                self.check_cancel(*tile).map(|()| PerResource::default())
+            }
             Action::SetSail => self.check_sail().map(|()| PerResource::default()),
             Action::BuyUpgrade { upgrade } => {
                 self.check_upgrade(upgrade).map(|()| PerResource::default())
@@ -788,7 +929,7 @@ impl Game {
             Action::Claim { tile } => {
                 let open =
                     self.is_revealed(*tile) && !run.owned.contains(tile) && !self.is_closed(*tile);
-                open.then(|| self.claim_cost())?
+                open.then(|| self.claim_cost_of(*tile, 0))?
             }
             Action::Build { tile, building } => {
                 let free = self.is_revealed(*tile)
@@ -810,9 +951,19 @@ impl Game {
             _ => None,
         }?;
         let mut changed = self.without_history();
-        changed.apply(action.clone());
+        changed.perform(action.clone());
+        let far = match (action, self.data.economy.distance_growth) {
+            (Action::Claim { tile }, Some(growth)) => {
+                let steps = self.steps_beyond(*tile);
+                let one = PerResource::default().map(|_: Amount| Amount::ONE);
+                let times = grown(&one, growth, steps).timber;
+                (steps > 0).then_some(Far { steps, times })
+            }
+            _ => None,
+        };
         Some(Preview {
             cost,
+            far,
             before: self.totals(),
             after: changed.totals(),
         })
@@ -842,6 +993,7 @@ impl Game {
                     ended: run.ended,
                     start: Meta::default(),
                     steps: Vec::new(),
+                    scouts: run.scouts.clone(),
                 },
             },
             bonuses: self.bonuses.clone(),
@@ -881,6 +1033,13 @@ impl Game {
     /// Does an action that has been checked and paid for. Returns the tiles
     /// that may have changed.
     fn apply(&mut self, action: Action) -> Vec<Hex> {
+        let mut changed = self.perform(action);
+        changed.extend(self.wake_scouts(self.state.run.tick));
+        changed
+    }
+
+    /// The same without scouts reacting to it.
+    fn perform(&mut self, action: Action) -> Vec<Hex> {
         match action {
             Action::Claim { tile } => self.take(tile),
             Action::Build { tile, building } => {
@@ -923,6 +1082,17 @@ impl Game {
                 self.state.run.claimed_ruins.insert(tile);
                 vec![tile]
             }
+            Action::OrderScout { tile } => self.order_scout(tile),
+            Action::OrderRuins => {
+                let mut changed = Vec::new();
+                for tile in self.ruins_to_order() {
+                    if self.check_order(tile).is_ok() {
+                        changed.extend(self.order_scout(tile));
+                    }
+                }
+                changed
+            }
+            Action::CancelOrder { tile } => self.cancel_order(tile),
             Action::SetSail => {
                 let relics = self.relics();
                 let earned = relics.without_faith().saturating_add(relics.from_faith);
@@ -939,17 +1109,24 @@ impl Game {
                     gold: self.gold_price(&action),
                 };
                 self.state.meta.spent = self.state.meta.spent.plus(price);
+                if matches!(self.data.upgrades[upgrade].effect, Effect::Win(_)) {
+                    let runs = self.state.meta.sailed;
+                    let ticks = self.state.meta.played.saturating_add(self.state.run.tick);
+                    let now = Victory { runs, ticks };
+                    self.state.meta.won.get_or_insert(now);
+                }
                 let level = self.upgrade_level(upgrade).saturating_add(1);
                 self.set_upgrade(upgrade.clone(), level);
                 Vec::new()
             }
             Action::StartRun { map } => {
                 let mut meta = std::mem::take(&mut self.state.meta);
+                meta.played = meta.played.saturating_add(self.state.run.tick);
                 let spec = &self.data.maps[&map];
-                let mut seed = spec.seed;
+                let mut seed = spec.seed_after(meta.sailed);
                 if let Some(restart) = &mut meta.restart {
                     restart.waits = false;
-                    if restart.map == map {
+                    if restart.map == map && spec.uses(restart.seed) {
                         seed = restart.seed;
                     }
                 }
@@ -1007,6 +1184,7 @@ impl Game {
                 revealed.extend(&all);
                 all
             }
+            Cheat::HurryScouts => self.hurry_scouts(),
             Cheat::Own { tile } => self.take(tile),
             Cheat::JumpInTutorial { step } => {
                 let steps = self.data.tutorial.steps.iter();
@@ -1035,6 +1213,10 @@ impl Game {
             }
             Cheat::SetFaith { faith } => {
                 self.state.run.faith = faith;
+                Vec::new()
+            }
+            Cheat::SetSailed { runs } => {
+                self.state.meta.sailed = runs;
                 Vec::new()
             }
             Cheat::SetUpgrade { upgrade, level } => {
@@ -1116,6 +1298,7 @@ impl Game {
         let faith = self.faith_per_tick().micros().saturating_mul(ticks);
         let faith = Amount::from_micros(faith).unwrap_or(Amount::MAX);
         self.state.run.faith = self.state.run.faith.saturating_add(faith);
+        self.move_scouts(tick);
         self.state.run.tick = tick;
         self.state.run.stock = stock.minus(&cost);
         self.apply(action.clone());
@@ -1172,15 +1355,16 @@ impl Game {
     /// Lets time pass, one tick at a time. A tick's income depends on the
     /// stock at its start.
     pub fn advance(&mut self, ticks: u32) -> Diff {
-        self.pass_time(ticks);
-        self.diff([])
+        let changed = self.pass_time(ticks);
+        self.diff(changed)
     }
 
-    pub(crate) fn pass_time(&mut self, ticks: u32) {
+    /// Returns the tiles that scouts have changed.
+    pub(crate) fn pass_time(&mut self, ticks: u32) -> Vec<Hex> {
         if self.state.run.ended {
-            return;
+            return Vec::new();
         }
-        // Only actions change these.
+        // Only actions change these. Nothing that scouts do matters to them.
         let income = self.full_income();
         let cap = self.cap();
         let market = self.market();
@@ -1197,7 +1381,10 @@ impl Game {
         let faith = self.faith_per_tick().micros().saturating_mul(ticks.into());
         let faith = Amount::from_micros(faith).unwrap_or(Amount::MAX);
         self.state.run.faith = self.state.run.faith.saturating_add(faith);
-        self.state.run.tick = self.state.run.tick.saturating_add(u64::from(ticks));
+        let end = self.state.run.tick.saturating_add(u64::from(ticks));
+        let changed = self.move_scouts(end);
+        self.state.run.tick = end;
+        changed
     }
 
     pub(crate) fn data(&self) -> &GameData {
@@ -1271,7 +1458,7 @@ impl Game {
     }
 
     /// What there is, and what setting sail now would add.
-    fn relics(&self) -> Relics {
+    pub(crate) fn relics(&self) -> Relics {
         let mut from_churches: u32 = 0;
         for placed in self.state.run.buildings.values() {
             if self.data.buildings[&placed.building]
@@ -1319,6 +1506,7 @@ impl Game {
             needed: self.data.economy.sail.after(self.state.meta.sailed),
             from_churches,
             from_ruins,
+            from_scouts: self.state.run.scouts.home,
             from_core: self.core().relics,
             churches: self.churches(),
             ruins: self.state.run.claimed_ruins.len(),
@@ -1363,18 +1551,22 @@ impl Game {
         if self.is_closed(tile) {
             return Err(Reason::Blocked);
         }
-        let distance = tile.distance(Hex::CENTRE);
-        // The ocean is farther away than any core reaches, but a harbour can
-        // stand there. Next to your land, water is never too far.
-        let reached = distance <= self.core().claim_distance || self.is_blocked(tile);
-        if !reached && !self.watched().contains(&tile) {
-            let core_level = self.core_level_reaching(distance);
+        if let Some(upgrade) = self.opened_by_upgrade(tile) {
+            return Err(Reason::Locked { upgrade });
+        }
+        // Otherwise it only costs more.
+        let has_limit = self.data.economy.distance_growth.is_none();
+        if has_limit && self.steps_beyond(tile) > 0 {
+            let core_level = self.core_level_reaching(tile.distance(Hex::CENTRE));
             return Err(Reason::TooFar { core_level });
         }
         if !self.is_next_to_yours(tile) {
             return Err(Reason::NotAdjacent);
         }
-        let cost = self.claim_cost();
+        if let Some(reason) = self.waits_for_free_claims(tile) {
+            return Err(reason);
+        }
+        let cost = self.claim_cost_of(tile, 0);
         Ok(cost.expect("an unowned tile exists, and the data has a cost for every tile"))
     }
 
@@ -1436,14 +1628,19 @@ impl Game {
         Some(ruins.prize(tile.distance(Hex::CENTRE)))
     }
 
-    fn ruins_at_start(&self, tile: Hex) -> Option<&Ruins> {
+    pub(crate) fn ruins_at_start(&self, tile: Hex) -> Option<&Ruins> {
         self.data.terrain[&self.state.run.map[&tile]].ruins.as_ref()
     }
 
-    /// What the tile is now.
+    /// What the tile is now. Ruins stay until they are claimed and scouts have
+    /// nothing left to fetch either.
     pub(crate) fn terrain(&self, tile: Hex) -> &String {
         match self.ruins_at_start(tile) {
-            Some(ruins) if self.state.run.claimed_ruins.contains(&tile) => &ruins.becomes,
+            Some(ruins)
+                if self.state.run.claimed_ruins.contains(&tile) && !self.has_loose(tile) =>
+            {
+                &ruins.becomes
+            }
             _ => &self.state.run.map[&tile],
         }
     }
@@ -1721,12 +1918,42 @@ impl Game {
         self.is_blocked(tile) && !buildings.any(|b| b.on_water() && b.terrain.contains(terrain))
     }
 
+    /// The upgrade without which there is nothing to do with this tile, because
+    /// it isn't land and everything that stands on it is locked.
+    fn opened_by_upgrade(&self, tile: Hex) -> Option<String> {
+        if !self.is_blocked(tile) {
+            return None;
+        }
+        let terrain = &self.state.run.map[&tile];
+        let mut needed = None;
+        for (id, building) in &self.data.buildings {
+            if !building.on_water() {
+                continue;
+            }
+            match self.fits(terrain, id) {
+                Ok(()) => return None,
+                Err(Reason::Locked { upgrade }) => needed = Some(upgrade),
+                Err(_) => {}
+            }
+        }
+        needed
+    }
+
     /// Not land.
     pub(crate) fn is_blocked(&self, tile: Hex) -> bool {
         self.data.terrain[&self.state.run.map[&tile]].blocked
     }
 
-    fn is_revealed(&self, tile: Hex) -> bool {
+    pub(crate) fn is_owned_tile(&self, tile: Hex) -> bool {
+        self.state.run.owned.contains(&tile)
+    }
+
+    pub(crate) fn has_bridge(&self, tile: Hex) -> bool {
+        let placed = self.state.run.buildings.get(&tile);
+        placed.is_some_and(|placed| self.is_bridge(&placed.building))
+    }
+
+    pub(crate) fn is_revealed(&self, tile: Hex) -> bool {
         self.state
             .meta
             .revealed
@@ -1748,7 +1975,10 @@ impl Game {
 
     /// Returns the tiles that weren't visible before.
     fn reveal_around(&mut self, tile: Hex) -> Vec<Hex> {
-        let sight = self.sight();
+        self.reveal_within(tile, self.sight())
+    }
+
+    pub(crate) fn reveal_within(&mut self, tile: Hex, sight: u32) -> Vec<Hex> {
         let revealed = self
             .state
             .meta
@@ -1793,6 +2023,7 @@ impl Game {
                 .map(|id| (id.clone(), self.build_cost(id)))
                 .collect(),
             watched: self.watched(),
+            scouts: self.scouts_view(),
             tiles: self.tile_views(changed),
         }
     }
@@ -1812,6 +2043,8 @@ impl Game {
                         adds: self.town_hall_adds(tile, placed),
                         upgrade_cost: self.upgrade_cost(placed),
                     }),
+                    loose: self.loose(tile),
+                    claimed: self.state.run.claimed_ruins.contains(&tile),
                 };
                 (tile, view)
             })
@@ -2606,6 +2839,7 @@ pub(crate) mod tests {
         let ruins = data.terrain.get_mut("ruins").unwrap().ruins.as_mut();
         let prize = |relics, timber| RuinsPrize {
             relics,
+            loose: 0,
             cost: units(timber, 0),
         };
         ruins.unwrap().by_distance = vec![prize(1, 10), prize(5, 70)];
@@ -3425,6 +3659,132 @@ pub(crate) mod tests {
         let new = visible(&game);
         let new: Vec<_> = new.iter().filter(|id| !start.contains(id)).collect();
         assert_eq!(new, ["mountain_quarry", "much_more_stone"]);
+    }
+
+    /// Plains, where the castle reaches one step and each one more doubles the
+    /// price.
+    fn game_with_far_land() -> Game {
+        let mut game = game(same(1_000_000));
+        let economy = &mut Arc::make_mut(&mut game.data).economy;
+        economy.distance_growth = Some(units(2, 0).timber);
+        economy.core_levels[0].claim_distance = 1;
+        game
+    }
+
+    #[test]
+    fn far_land_costs_more_with_each_step() {
+        let mut game = game_with_far_land();
+        let near = game.claim_cost_of(EAST, 0).unwrap();
+        assert_eq!(game.claim_cost_of(FAR_EAST, 0), Some(near.plus(&near)));
+        // The price of the first claim after one more.
+        let next = game.claim_cost_of(SOUTH, 1).unwrap();
+        assert_eq!(
+            game.dispatch(Action::Claim { tile: EAST })
+                .unwrap()
+                .claim_cost,
+            Some(next.clone())
+        );
+
+        let before = game.stock().clone();
+        let claim = Action::Claim { tile: FAR_EAST };
+        let cost = game.preview(&claim).unwrap().cost;
+        assert_eq!(cost, next.plus(&next));
+        game.dispatch(claim).unwrap();
+        assert_eq!(*game.stock(), before.minus(&cost));
+    }
+
+    #[test]
+    fn a_watchtower_makes_land_near_it_one_step_nearer() {
+        let mut game = game_with_far_land();
+        let near = game.claim_cost_of(FAR_EAST, 0).unwrap();
+        let data = Arc::make_mut(&mut game.data);
+        data.buildings.get_mut("warehouse").unwrap().watchtower = Some(crate::Watchtower {
+            near: 1,
+            farther: 1,
+        });
+        game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        game.dispatch(build(EAST, "warehouse")).unwrap();
+        let west = Hex { q: -2, r: 0 };
+        let [here, there] = [FAR_EAST, west].map(|tile| game.claim_cost_of(tile, 0).unwrap());
+        assert_eq!(here.plus(&here), there);
+        assert!(here.timber < near.timber);
+    }
+
+    #[test]
+    fn free_claims_come_first_and_only_near_the_castle() {
+        let mut game = game_with_far_land();
+        Arc::make_mut(&mut game.data).economy.free_claims_within = Some(1);
+        game.bonuses.free_claims = 2;
+        let free = PerResource::default();
+        let price = |game: &Game, tile| game.claim_cost_of(tile, 0).unwrap();
+        assert_eq!(price(&game, EAST), free);
+        assert_ne!(price(&game, FAR_EAST), free);
+        // The third one costs something.
+        assert_eq!(game.claim_cost_of(SOUTH, 1), Some(free.clone()));
+        assert_ne!(game.claim_cost_of(SOUTH, 2), Some(free));
+
+        game.dispatch(Action::Claim { tile: EAST }).unwrap();
+        let first = Reason::FreeLandFirst { left: 1, within: 1 };
+        assert_rejected(&mut game, FAR_EAST, first);
+        game.dispatch(Action::Claim { tile: SOUTH }).unwrap();
+        game.dispatch(Action::Claim { tile: FAR_EAST }).unwrap();
+    }
+
+    #[test]
+    fn free_claims_without_land_for_them_block_nothing() {
+        let mut game = game_with_far_land();
+        Arc::make_mut(&mut game.data).economy.free_claims_within = Some(1);
+        for tile in Hex::CENTRE.neighbours() {
+            game.dispatch(Action::Claim { tile }).unwrap();
+        }
+        game.bonuses.free_claims = 9;
+        game.dispatch(Action::Claim { tile: FAR_EAST }).unwrap();
+    }
+
+    #[test]
+    fn every_run_is_on_the_next_island_and_starts_in_the_dark() {
+        let mut data = test_data();
+        data.maps.get_mut("first").unwrap().later_seeds = vec![5, 6];
+        let mut game = Game::new(data, "first", 1).unwrap();
+        let mut maps = BTreeSet::new();
+        for seed in [1, 5, 6, 5] {
+            assert_eq!(game.seed(), seed);
+            maps.insert(game.state.run.map.clone());
+            // Only what you see from the castle.
+            assert_eq!(game.tiles().len(), 7);
+            game.dispatch(Action::Claim { tile: EAST })
+                .unwrap_or_else(|_| {
+                    game.advance(1000);
+                    game.dispatch(Action::Claim { tile: EAST }).unwrap()
+                });
+            assert!(game.tiles().len() > 7);
+            game.state.meta.relics = 1;
+            game.dispatch(Action::SetSail).unwrap();
+            let map = "first".to_owned();
+            game.dispatch(Action::StartRun { map }).unwrap();
+        }
+        assert_eq!(maps.len(), 3);
+    }
+
+    #[test]
+    fn peaks_are_worth_nothing_before_their_upgrade() {
+        let mut game = game(same(1_000_000));
+        let data = Arc::make_mut(&mut game.data);
+        let mut peaks = data.terrain["water"].clone();
+        peaks.blocked = true;
+        data.terrain.insert("peaks".to_owned(), peaks);
+        // A building that has to be unlocked.
+        let pass = data.buildings.get_mut("lumber_mill").unwrap();
+        pass.terrain = vec!["peaks".to_owned()];
+        (pass.bridge, pass.boosts) = (true, None);
+        game.state.run.map.insert(EAST, "peaks".to_owned());
+        let upgrade = "lumber_mill".to_owned();
+        let locked = Reason::Locked {
+            upgrade: upgrade.clone(),
+        };
+        assert_rejected(&mut game, EAST, locked);
+        game.state.meta.upgrades.insert(upgrade, 1);
+        game.dispatch(Action::Claim { tile: EAST }).unwrap();
     }
 
     #[test]

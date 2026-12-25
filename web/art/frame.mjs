@@ -13,6 +13,10 @@ export const SHIP = { left: -0.74, right: 0.74, top: 0.93, bottom: -0.55 }
  * the right, and the next ones turn towards the viewer. */
 export const HEADINGS = 48
 
+/** A scout alone, on foot or on a horse, and the ways that the horse looks. */
+export const SCOUT = { left: -0.5, right: 0.5, top: 0.75, bottom: -0.25 }
+export const SCOUT_HEADINGS = 16
+
 /** The windmill's sails, seen from straight ahead. On the map they are pressed
  * flat, turn around their middle, and go where the hub is. */
 const SAILS_SIZE = 0.6
@@ -22,6 +26,7 @@ export const WINDMILL = { scale: 1.1, hub: { y: 0.957, z: 0.332 } }
 /** Most pictures show a whole tile. */
 export function frameOf(name) {
   if (name.startsWith("ship-")) return SHIP
+  if (name.startsWith("scout-")) return SCOUT
   if (name === "part-windmill-sails") return SAILS
   return FRAME
 }

@@ -1,28 +1,34 @@
 # `tiles` includes the core. `rings` are the fixed tiles around it: 6 in the
 # first ring, 12 in the second, and so on, each starting in the east and going
-# counterclockwise. The remaining tiles are shared out by the weights in `mix`,
-# then shuffled using `seed`. `fixed` tiles then replace what is in their
-# place. `start` is the land next to the core that every run starts with.
+# counterclockwise. `start` is the land next to the core that every run starts
+# with. `sea` surrounds the island, on top of `tiles`.
 #
-# `sea` surrounds the island, on top of `tiles`. A `river` runs from coast to
-# coast and cuts off the side that the tile `beyond` is on. Its course depends on
-# the seed, but it always comes within `distance` tiles of the core, and never
-# touches `rings`, `fixed` or `start`. `shallow_banks` tiles on the near bank
-# become `shallows`.
+# `walls` run from coast to coast, always in the same place, and cut the island
+# into parts. `places` are somewhere on the ring at their `distance`, `beyond` the
+# wall of that terrain or else on the side of the core. All other land is shared
+# out by the weights in `mix`, for each ring of each part by itself, so that every
+# island has the same at each distance. `banks` replaces some land along a wall.
 #
-# To look at a layout, or try other seeds:
+# The first run has the layout of `seed`, and later ones those of `later_seeds`,
+# in turns. Not every seed is good, so take them from this list:
+#   cargo run --release -p hex-sim -- islands first
+# How fast the first run is on each, because some are much slower:
+#   cargo run --release -p hex-sim --example seeds
+# To look at some:
 #   cargo run -p hex-sim -- map first 1 2 3
+#
+# A map without walls shares out all land at once, and may have `fixed` tiles and
+# a `river` whose course depends on the seed.
 
 # Players can only choose maps with a `name`.
 
 [first]
 name = "Home island"
-tiles = 127
-seed = 1
+tiles = 271
+seed = 36
+later_seeds = [2, 5, 7, 12, 17, 26, 29, 30, 32, 33, 34, 35, 40, 42, 46, 52, 55, 57, 58, 60]
 core_terrain = "plains"
-fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins" }
 sea = "ocean"
-river = { terrain = "river", distance = 3, beyond = "6,-3", shallows = "shallows", shallow_banks = 4 }
 start = ["1,-1", "0,-1", "1,0"]
 rings = [
     ["plains", "forest", "hills", "plains", "forest", "fields"],
@@ -33,6 +39,35 @@ rings = [
         "forest", "plains", "hills",
     ],
 ]
+banks = { along = "river", terrain = "shallows", tiles = 4 }
+places = [
+    { terrain = "small_ruins", distance = 3 },
+    { terrain = "small_ruins", distance = 4 },
+    { terrain = "ruins", distance = 5 },
+    { terrain = "ruins", distance = 6 },
+    { terrain = "ruins", distance = 7 },
+    { terrain = "ruins", distance = 8 },
+    { terrain = "ruins", distance = 9 },
+    { terrain = "old_town", distance = 5, beyond = "river" },
+    { terrain = "old_town", distance = 7, beyond = "river" },
+    { terrain = "temple", distance = 6, beyond = "high_peaks" },
+    { terrain = "temple", distance = 8, beyond = "high_peaks" },
+]
+
+# Both from east to west.
+[[first.walls]]
+terrain = "river"
+course = [
+    "5,4", "4,4", "3,4", "3,3", "2,3", "1,3", "0,3", "-1,3", "-2,3", "-3,3",
+    "-4,3", "-5,4", "-6,4", "-7,5", "-8,5", "-9,5",
+]
+
+[[first.walls]]
+terrain = "high_peaks"
+course = [
+    "9,-4", "8,-4", "7,-4", "6,-4", "6,-5", "5,-5", "4,-5", "4,-4", "3,-4",
+    "2,-4", "1,-4", "0,-4", "-1,-4", "-1,-5", "-2,-5", "-3,-5", "-4,-5",
+]
 
 [first.mix]
 plains = 15
@@ -42,37 +77,6 @@ hills = 15
 forested_hills = 12
 rich_mountain = 10
 mountain = 8
-
-# The Sea chart in upgrades.toml leads here. It is the only map with gold, and
-# more of it is shallow water. A starting point: it hasn't been balanced yet.
-[coast]
-name = "The coast"
-tiles = 127
-seed = 1
-core_terrain = "plains"
-fixed = { "3,-3" = "ruins", "-4,3" = "ruins", "1,4" = "ruins", "6,-3" = "ruins", "-1,3" = "gold_vein", "4,-1" = "gold_vein", "-5,2" = "gold_vein", "2,3" = "gold_vein", "-2,-3" = "gold_vein" }
-sea = "ocean"
-river = { terrain = "river", distance = 3, beyond = "6,-3", shallows = "shallows", shallow_banks = 4 }
-start = ["1,-1", "0,-1", "1,0"]
-rings = [
-    ["plains", "forest", "hills", "plains", "shallows", "fields"],
-    [
-        "plains", "forest", "plains",
-        "forested_hills", "hills", "fields",
-        "rich_mountain", "plains", "shallows",
-        "shallows", "plains", "shallows",
-    ],
-]
-
-[coast.mix]
-plains = 20
-fields = 14
-forest = 14
-hills = 8
-forested_hills = 6
-rich_mountain = 5
-mountain = 3
-shallows = 18
 
 [test]
 tiles = 20

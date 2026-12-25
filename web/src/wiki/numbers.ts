@@ -53,8 +53,10 @@ export interface Wiki {
   growth: { claim: string; room: string; first_room: string; faith: string }
   claims: Price[]
   faith: string[]
-  /** Older versions have no `distance`, and one entry for each step from 1 on. */
-  ruins: (Price & { distance?: number; relics: number })[]
+  /** Older versions have only one kind and don't name it, or have no `distance` and one entry
+   * for each step from 1 on. */
+  ruins: (Price & { kind?: string; distance?: number; relics: number; loose?: number })[]
+  scouts?: { step_ticks: number; dig_ticks: number; range: number; sight: number; orders: number; far: number }
   buildings: Record<string, Building>
   upgrades: Record<string, Upgrade>
   terrain: Record<string, string>

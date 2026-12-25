@@ -398,6 +398,14 @@ fn new_run(
 ) -> Opened {
     meta.refunds = data.economy.refunds;
     meta.cheated = part(save, "/meta/cheated").unwrap_or_default();
+    let ticks: Option<u64> = part(save, "/run/tick");
+    let before: Option<u64> = part(save, "/meta/played");
+    // The lost run counts too.
+    meta.played = before
+        .unwrap_or(0)
+        .saturating_add(ticks.unwrap_or(0))
+        .min(1 << 60);
+    meta.won = part(save, "/meta/won");
     let tutorial = save.get("meta").map(|meta| part_or_none(meta, "/tutorial"));
     meta.tutorial = tutorial.flatten().unwrap_or_else(|| Progress {
         // Not from the first step again after many runs.
@@ -413,14 +421,16 @@ fn new_run(
     } else {
         (open_map(&data).to_owned(), None)
     };
-    let seed = seed.unwrap_or(data.maps[&map].seed);
+    let spec = &data.maps[&map];
+    let seed = seed.filter(|seed| spec.uses(*seed));
+    // At the shrine, the next run would be on the next island.
+    let seed = seed.unwrap_or_else(|| spec.seed_after(meta.sailed));
     meta.restart = Some(Restart {
         map: map.clone(),
         seed,
         stock: line.produced.clone(),
         waits,
     });
-    let spec = &data.maps[&map];
     let (layout, given) = (generate(spec, seed), spec.start.clone());
     let game = Game::on_map(data.clone(), &map, seed, layout, given, meta);
 

@@ -123,6 +123,13 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.preview(&action))?)
     }
 
+    /// What sending a scout to a tile now would take and bring, or `null` if
+    /// none can go there.
+    pub fn trip(&self, tile: &str) -> Result<String, JsError> {
+        let tile = serde_json::from_value(tile.into())?;
+        Ok(serde_json::to_string(&self.0.trip(tile))?)
+    }
+
     /// The highest level of the building on a tile that you can pay for now, or
     /// `undefined` without a building.
     #[wasm_bindgen(js_name = affordableLevel)]

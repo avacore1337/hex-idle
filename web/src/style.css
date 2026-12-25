@@ -274,6 +274,26 @@ p {
   pointer-events: none;
 }
 
+.loose circle {
+  fill: #15181cbf;
+  stroke: #9fe8ff;
+}
+
+.overlay .loose text {
+  fill: #9fe8ff;
+  font-size: 9.5px;
+  stroke: none;
+}
+
+/* The way that a scout still has to go, in dots. */
+.scout path {
+  fill: none;
+  stroke: #fffc;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 8;
+}
+
 .overlay text {
   fill: #fff;
   font-size: 10.5px;
@@ -858,6 +878,46 @@ p {
 
 .relics .ask {
   margin: 4px 0;
+}
+
+.scouts {
+  margin-bottom: 16px;
+}
+
+.scouting {
+  margin: 12px 0;
+}
+
+.scouting p {
+  margin: 0 0 4px;
+}
+
+.scouts summary {
+  cursor: pointer;
+}
+
+.scouts summary .small-icon {
+  margin: 0 2px;
+  vertical-align: middle;
+}
+
+.scouts summary span,
+.scouts .row span {
+  color: #a9b1b9;
+}
+
+.scouts ul {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scouts li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 3px 0;
 }
 
 /* Tutorial */

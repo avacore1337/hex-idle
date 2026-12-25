@@ -1,6 +1,6 @@
 // Buildings and upgrades in words, for the game and the wiki. Needs no running
 // game: the callers bring the names and numbers, which come from the core.
-import type { Effect, Resource } from "./types"
+import type { Effect, Resource, Scouting } from "./types"
 
 /** By id. */
 export interface Names {
@@ -37,7 +37,7 @@ export function doesLines({ boost, trade, bridge, hall, tower }: Does, names: Na
   if (bridge) lines.push("Lets you claim the land next to it, also on the other side")
   if (hall) lines.push(`+${hall}% to all income per level, for each different type of building next to it`)
   if (tower) {
-    lines.push(`Land up to ${tower.near} tiles from it can be claimed ${tower.farther} tile farther from the castle`)
+    lines.push(`Land up to ${tower.near} tiles from it has the price of land ${tower.farther} tile nearer to the castle`)
   }
   return lines
 }
@@ -49,6 +49,7 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   const lines: string[] = []
   if (effect.unlock) lines.push(`Unlocks the ${building(effect.unlock).toLowerCase()}`)
   if (effect.map) lines.push("Leads to a new island")
+  if (effect.win) lines.push("With this you have won")
   if (effect.terrain) {
     const terrain = names.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
     lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)
@@ -97,6 +98,23 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   if (effect.level_growth) {
     lines.push(`Each level of a building raises the price of the next ${effect.level_growth}% less`)
   }
+  return [...lines, ...scoutLines(effect.scouts ?? {})]
+}
+
+function scoutLines(scouts: Scouting): string[] {
+  const lines: string[] = []
+  const steps = (number: number) => `${number} ${number === 1 ? "step" : "steps"}`
+  const { crew, walking, digging, sight, range, bag, rumours, trails, far_relics: far } = scouts
+  if (crew) lines.push(`${crew} ${crew === 1 ? "scout" : "scouts"} to explore the island and fetch relics from ruins`)
+  if (walking) lines.push(`Scouts walk ${walking}% faster`)
+  if (digging) lines.push(`Scouts dig ${digging}% faster`)
+  if (sight) lines.push(`Scouts see ${steps(sight)} further`)
+  if (range) lines.push(`By themselves, scouts also fetch from ruins ${steps(range)} farther away`)
+  if (bag) lines.push(`Scouts carry ${bag + 1} relics at a time`)
+  if (rumours) lines.push(`${rumours} more ruins are on the map from the start`)
+  if (trails) lines.push(`Land where a scout has walked counts as ${steps(trails)} nearer for its price`)
+  if (scouts.climbing) lines.push("Scouts can cross high peaks")
+  if (far) lines.push(`${far} more loose ${far === 1 ? "relic" : "relics"} in ruins that are far away`)
   return lines
 }
 

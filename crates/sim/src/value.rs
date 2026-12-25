@@ -192,7 +192,7 @@ fn saved(before: f64, after: f64, limit: f64) -> String {
 
 /// Everything that costs less, and what it grows from.
 fn bought_before(data: &GameData, id: &str, cost: u32) -> Levels {
-    // Nobody has gold before the second map.
+    // Gold would only come from a second map.
     let costs_gold = |upgrade: &Upgrade| upgrade.gold_cost(0) > Amount::ZERO;
     let with_gold = costs_gold(&data.upgrades[id]);
     let mut levels = Levels::new();

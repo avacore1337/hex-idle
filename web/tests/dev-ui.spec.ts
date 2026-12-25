@@ -28,10 +28,10 @@ async function relicsAndUpgrades(page: Page) {
 /** So that a ship can come. Leaves the core selected. */
 async function placeHarbour(page: Page) {
   await button(page, "Reveal map").click()
-  await tile(page, "3,-1").click()
+  await tile(page, "0,3").click()
   await page.getByLabel("Building", { exact: true }).selectOption("Harbour")
   await page.getByLabel("level", { exact: true }).fill("1")
-  await button(page, "Place on 3,-1").click()
+  await button(page, "Place on 0,3").click()
   await tile(page, "0,0").click()
 }
 
@@ -187,7 +187,7 @@ test("the tutorial goes on at the shrine", async ({ page }) => {
     await page.locator(`[data-upgrade="${upgrade}"]`).click()
   }
   await expect(card).toContainText("And again")
-  await button(page, "Start a new run").click()
+  await button(page, "Next island").click()
   // Only a hint is left, about the first of those.
   await expect(card).toContainText("Good neighbours")
   await button(page, "Got it").click()
@@ -226,7 +226,7 @@ test("the tutorial and golden edges say what to buy first", async ({ page }) => 
   await button(page, "Set relics").click()
   await expect(card).toContainText("And again")
   await expect(golden).toHaveCount(2)
-  await expect(button(page, "Start a new run")).toHaveClass(/wanted/)
+  await expect(button(page, "Next island")).toHaveClass(/wanted/)
 })
 
 test("time runs at the chosen speed and stops when paused", async ({ page }) => {
@@ -266,7 +266,7 @@ test("presets along the game come first, in order, and those for testing apart",
   const group = (label: string) => page.getByLabel("Preset").locator(`optgroup[label="${label}"] option`)
   const steps = await group("Steps of the game").allTextContents()
   expect(steps.slice(0, 2)).toEqual(["fresh_start", "first_warehouse"])
-  expect(steps.at(-1)).toBe("deep_run")
+  expect(steps.at(-1)).toBe("before_winning")
   await expect(group("For testing").filter({ hasText: "cap" })).toHaveCount(3)
 })
 
@@ -321,7 +321,7 @@ test("the map only moves when the player moves it", async ({ page }) => {
   }
   const before = await place()
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(169)
+  await expect(page.locator(".tile")).toHaveCount(331)
   expect(await place()).toEqual(before)
 
   // Dragging moves the map and doesn't select the tile below.
@@ -482,8 +482,9 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on bare mountain")
 
-  // Each section shows what it is about.
-  await expect(page.locator("[data-symbol]")).toHaveCount(7)
+  // Each section shows what it is about. Storage and scouts grow from land.
+  await expect(page.locator("[data-symbol]")).toHaveCount(6)
+  await expect(page.locator('[data-symbol="storage"]')).toHaveCount(0)
   // The ground covers the empty tiles too.
   const tiles = await page.locator(".ground-tile").count()
   expect(tiles).toBeGreaterThan(3 * (await page.locator("[data-upgrade]").count()))
@@ -493,7 +494,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await page.reload()
   await expect(page.locator(".flight")).toHaveCount(0)
   await expect(shrine).toContainText(/3 relics\s+to spend/)
-  await button(page, "Start a new run").click()
+  await button(page, "Next island").click()
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator(".total strong")).toHaveText("3")
@@ -544,13 +545,13 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await sail.click()
   await button(page, "Yes, set sail").click()
 
-  // Only the one in the middle, with a line to each of the seven sections and
-  // to the Sea chart.
+  // Only the one in the middle, with a line to each of four sections and to the
+  // first goal. The other goals show up with it.
   const upgrade = (id: string) => page.locator(`[data-upgrade="${id}"]`)
   await expect(page.locator("[data-upgrade]")).toHaveCount(1)
-  await expect(page.locator(".hint")).toHaveCount(8)
+  await expect(page.locator(".hint")).toHaveCount(5)
   await upgrade("blessing").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(9)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(8)
   await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
   // A section starts with the building that boosts it.
   await expect(upgrade("more_stone")).toHaveCount(0)
@@ -635,7 +636,7 @@ test.describe("on a small touch screen", () => {
     await expect(upgrade("more_stone")).toContainText("0/5")
 
     // The whole button works, also its lower edge.
-    const start = button(page, "Start a new run")
+    const start = button(page, "Next island")
     const height = (await start.boundingBox())?.height ?? 0
     await start.click({ position: { x: 20, y: height - 3 } })
     await expect(page.getByRole("region", { name: "Shrine" })).toHaveCount(0)
@@ -658,19 +659,20 @@ test("every resource has an icon next to its name", async ({ page }) => {
   }
 })
 
-test("the core's level decides how far you can claim", async ({ page }) => {
+test("land beyond the core's reach costs more, until its level goes up", async ({ page }) => {
   await startPreset(page, "before_sailing")
   const panel = page.getByRole("region", { name: "Selected tile" })
   await button(page, "Reveal map").click()
-  await selectOnly(page, "1,2")
+  await selectOnly(page, "3,0")
   await button(page, "Claim").click()
-  // A red line shows the limit, but not while looking at land within it.
+  // A red line shows the reach, but not while looking at land within it.
   const reach = page.locator(".reach:not(.next)")
   await expect(reach).toHaveCount(0)
-  await tile(page, "1,3").click()
+  await selectOnly(page, "4,0")
   await expect(reach).toBeVisible()
-  await expect(panel).toContainText("Too far away. Needs castle level 3.")
-  await expect(button(page, "Claim")).toBeDisabled()
+  await expect(panel).toContainText("1 tile beyond the castle's reach, so it costs 2.5 times as much.")
+  await selectOnly(page, "0,5")
+  await expect(panel).toContainText("2 tiles beyond the castle's reach, so it costs 6.25 times as much.")
 
   await tile(page, "0,0").click()
   await expect(panel).toContainText("Level 2 of 5")
@@ -684,8 +686,9 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(page.locator(".reach.next")).toBeVisible()
   await expect(tile(page, "0,4")).toHaveClass(/opening/)
   await expect(tile(page, "0,5")).not.toHaveClass(/opening/)
-  // Water stays out of reach.
-  await expect(opening.filter({ hasText: ": Water" })).toHaveCount(0)
+  // The river and the peaks aren't land.
+  await expect(tile(page, "1,3")).not.toHaveClass(/opening/)
+  await expect(tile(page, "0,-4")).not.toHaveClass(/opening/)
   for (const name of ["timber", "stone", "metal", "food"]) {
     await page.getByLabel(name).fill("20000")
   }
@@ -700,8 +703,9 @@ test("the core's level decides how far you can claim", async ({ page }) => {
   await expect(tile(page, "0,0")).toContainText("Castle level 3")
   // It grows from 7 to 9 tiles across.
   await expect.poll(async () => (await width()) / before).toBeCloseTo(9 / 7, 1)
-  await selectOnly(page, "1,3")
+  await selectOnly(page, "4,0")
   await expect(button(page, "Claim")).toBeEnabled()
+  await expect(panel).not.toContainText("beyond the castle's reach")
 
   await page.getByLabel("castle level").fill("5")
   await button(page, "Set castle level").click()
@@ -713,10 +717,10 @@ test("the core's level decides how far you can claim", async ({ page }) => {
 
 test("ruins are claimed for relics and become plains", async ({ page }) => {
   await startPreset(page, "before_sailing")
-  await selectOnly(page, "3,-3")
+  await selectOnly(page, "-3,2")
   const panel = page.getByRole("region", { name: "Selected tile" })
   const relics = panel.locator('[data-change="relics"]')
-  await expect(page.getByRole("heading", { name: "Ruins" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Small ruins" })).toBeVisible()
   // Before owning the land, too.
   await expect(relics).toContainText("9 → 10")
   await button(page, "Claim").click()
@@ -731,17 +735,18 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await expect(button(page, "Claim ruins")).toHaveCount(0)
 })
 
-test("ruins farther away give more relics", async ({ page }) => {
+test("ruins farther away give more relics, most of all behind the river and the peaks", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "Reveal map").click()
+  await button(page, "Zoom out").click()
   await page.getByLabel("castle level").fill("5")
   await button(page, "Set castle level").click()
   const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
   for (const [id, change] of [
-    ["3,-3", "12 → 13"],
-    ["-4,3", "12 → 14"],
-    ["1,4", "12 → 16"],
-    ["6,-3", "12 → 20"],
+    ["-3,2", "12 → 13"],
+    ["-1,-3", "12 → 14"],
+    ["-1,5", "12 → 17"],
+    ["6,-6", "12 → 19"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)
@@ -751,7 +756,7 @@ test("ruins farther away give more relics", async ({ page }) => {
 test("cheats", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await button(page, "Reveal map").click()
-  await expect(page.locator(".tile")).toHaveCount(169)
+  await expect(page.locator(".tile")).toHaveCount(331)
   await button(page, "2× cap").click()
   await expect(stock(page, "metal")).toContainText("660.0 / 330.0")
 
@@ -861,21 +866,20 @@ test("a broken run costs only the run", async ({ page }) => {
 
 for (const what of ["The shrine", "The whole save"]) {
   test(`all relics come back: ${what}`, async ({ page }) => {
-    await startPreset(page, "second_island")
+    await startPreset(page, "at_the_peaks")
     await button(page, "+1 h").click()
     const { relics, spent } = await relicsAndUpgrades(page)
     await button(page, what).click()
     const card = rescueCard(page)
     await expect(card).toContainText("Your relics are back")
     await expect(card).toContainText(`relics ${relics + spent.relics}`)
-    await expect(card).toContainText("buy “Sea chart” again")
     await button(page, "Continue").click()
     const after = await relicsAndUpgrades(page)
     expect(after.relics).toBe(relics + spent.relics)
     expect(after.upgrades).toEqual({})
 
     // The next run has what the old one had produced.
-    await button(page, "Start a new run").click()
+    await button(page, "Next island").click()
     await expect(stock(page, "timber")).toContainText("K")
   })
 }
@@ -896,7 +900,7 @@ test("a broken lifeline does no harm, and is made again", async ({ page }) => {
 test("when everything is broken, it says so and keeps the text", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "End run").click()
-  await button(page, "Start a new run").click()
+  await button(page, "Next island").click()
   await button(page, "Everything").click()
   const card = rescueCard(page)
   await expect(card).toContainText("Nothing in it could be saved")
@@ -911,7 +915,7 @@ test("when everything is broken, it says so and keeps the text", async ({ page }
 test("a new game doesn't replace the copy that the card offers", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "End run").click()
-  await button(page, "Start a new run").click()
+  await button(page, "Next island").click()
   const copy = () => page.evaluate(() => localStorage.getItem("hex-idle-dev-sailed"))
   const before = await copy()
   await button(page, "Everything").click()
@@ -1235,7 +1239,7 @@ test("the game survives a reload", async ({ page }) => {
   await expect(tile(page, "1,0")).toContainText("Warehouse")
 })
 
-test("the Sea chart shows up with the first upgrade, and opens after spending relics", async ({ page }) => {
+test("the three goals show up with the first upgrade, and open after spending relics", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await page.getByRole("spinbutton", { name: "relics" }).fill("50")
   await button(page, "Set relics").click()
@@ -1244,20 +1248,97 @@ test("the Sea chart shows up with the first upgrade, and opens after spending re
   await expect(page.locator(".node")).toHaveCount(1)
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Blessing")
   await button(page, "Set upgrade").click()
-  // Nobody has to look for it.
-  await expect(chart).toBeInViewport({ ratio: 1 })
-  await expect(chart).toHaveClass(/blocked/)
-  await expect(chart).toHaveText("1/40")
+  // Nobody has to look for them.
+  const bridge = page.locator('[data-upgrade="bridge"]')
+  const pass = page.locator('[data-upgrade="mountain_pass"]')
+  for (const [goal, spent] of [[bridge, "1/20"], [pass, "1/80"], [chart, "1/180"]] as const) {
+    await expect(goal).toBeInViewport({ ratio: 1 })
+    await expect(goal).toHaveClass(/blocked/)
+    await expect(goal).toHaveText(spent)
+  }
   await chart.hover()
   const details = page.getByRole("tooltip")
-  await expect(details).toContainText("Leads to a new island")
-  await expect(details).toContainText("Spend 40 relics on other upgrades first. So far: 1")
-  await expect(details).toContainText("20 relics")
+  await expect(details).toContainText("With this you have won")
+  await expect(details).toContainText("Spend 180 relics on other upgrades first. So far: 1")
+  await expect(details).toContainText("80 relics")
   // This one costs 60, and counts as spent.
   await page.getByLabel("Upgrade", { exact: true }).selectOption("Cathedrals")
   await button(page, "Set upgrade").click()
-  await expect(chart).toHaveClass(/affordable/)
-  await expect(chart).toHaveText("0/1")
+  await expect(bridge).toHaveClass(/affordable/)
+  await expect(bridge).toHaveText("0/1")
+  await expect(pass).toHaveClass(/blocked/)
+})
+
+test("the Sea chart wins the game, which goes on", async ({ page }) => {
+  await startPreset(page, "before_winning")
+  const shrine = page.getByRole("region", { name: "Shrine" })
+  await expect(shrine).not.toContainText("You have won")
+  await page.locator('[data-upgrade="sea_chart"]').click()
+  await expect(shrine).toContainText("You have won, after 13 runs")
+  const card = page.getByRole("region", { name: "You have won" })
+  await expect(card).toContainText("after 13 runs")
+  await button(page, "Continue").click()
+  await expect(card).toHaveCount(0)
+  await button(page, "Show again").click()
+  await expect(card).toBeVisible()
+  await button(page, "Continue").click()
+  await button(page, "Next island").click()
+  await expect(tile(page, "0,0")).toBeVisible()
+})
+
+test("a scout explores, and fetches relics when it is sent", async ({ page }) => {
+  await startPreset(page, "first_scout")
+  const scouts = page.getByRole("region", { name: "Scouts" })
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await expect(scouts).toContainText("Explores")
+  await expect(page.locator(".scout")).toHaveCount(1)
+  await expect(button(page, "Send to all known ruins")).toBeDisabled()
+  const before = await page.locator("[data-tile]").count()
+  await button(page, "+1 h").click()
+  expect(await page.locator("[data-tile]").count()).toBeGreaterThan(before)
+
+  // Somewhere on the map are ruins with loose relics.
+  const ruins = page.locator(".overlay:has(.loose)")
+  await button(page, "Reveal map").click()
+  await expect(ruins.first()).toBeAttached()
+  await selectOnly(page, "-2,0")
+  await button(page, "Send a scout").click()
+  await expect(panel).toContainText("A scout has the order to go here")
+  await button(page, "Take back the order").click()
+  await expect(panel).toContainText(/There in about \d+m|Brings 1 relic home/)
+
+  await button(page, "Send to all known ruins").click()
+  await expect(scouts).toContainText("3 / 3 orders waiting")
+  const relics = page.getByRole("region", { name: "Relics" })
+  await relics.locator(".total").hover()
+  const fetched = relics.locator("dt:text-is('Scouts') + dd")
+  const count = Number((await fetched.textContent())?.match(/\+(\d+)/)?.[1])
+  await button(page, "Hurry scouts").click()
+  await relics.locator(".total").hover()
+  await expect(fetched).toContainText(`+${count + 1},`)
+})
+
+test("without scouts, nothing is said about them", async ({ page }) => {
+  await startPreset(page, "mid_run")
+  await expect(page.getByRole("region", { name: "Scouts" })).toHaveCount(0)
+  await expect(button(page, "Send a scout")).toHaveCount(0)
+})
+
+test("a mountain pass crosses the high peaks", async ({ page }) => {
+  await startPreset(page, "at_the_peaks")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await selectOnly(page, "0,-4")
+  await expect(panel).toContainText("Only a mountain pass leads to the land behind")
+  await button(page, "Claim").click()
+  // The peaks alone lead nowhere.
+  await selectOnly(page, "0,-5")
+  await expect(button(page, "Claim")).toBeDisabled()
+  await tile(page, "0,-4").click()
+  await button(page, "3× cap").click()
+  await button(page, "Mountain pass").click()
+  await expect(panel).toContainText("You can claim the land next to it")
+  await selectOnly(page, "0,-5")
+  await expect(button(page, "Claim")).toBeEnabled()
 })
 
 test("the shrine says what a new building does", async ({ page }) => {
@@ -1269,7 +1350,7 @@ test("the shrine says what a new building does", async ({ page }) => {
   const details = page.getByRole("tooltip")
   await page.locator('[data-upgrade="tavern"]').hover()
   await expect(details).toContainText("Unlocks the tavern")
-  await expect(details).toContainText("Each lumberjack, quarry, mine, farm and fishing docks next to it makes +6% per level")
+  await expect(details).toContainText("Each lumberjack, quarry, mine and farm next to it makes +6% per level")
   await expect(details).toContainText("Stands on plains and fields")
   await expect(details).not.toContainText("gold")
   await page.locator('[data-upgrade="town_hall"]').hover()
@@ -1324,24 +1405,27 @@ test("the shrine can be dragged and zoomed without buying anything", async ({ pa
 
 test("a harbour stands on the river, and the ship leaves from there", async ({ page }) => {
   await startPreset(page, "mid_run")
+  // The first run may end with the fewest relics.
+  await page.getByLabel("runs so far").fill("0")
+  await button(page, "Set runs").click()
   await button(page, "3× cap").click()
   await page.getByLabel("castle level").fill("5")
   await button(page, "Set castle level").click()
   const panel = page.getByRole("region", { name: "Selected tile" })
-  await tile(page, "3,-1").click()
+  await tile(page, "-1,3").click()
   await expect(panel).toContainText("River")
   await expect(panel).toContainText("You need a harbour to set sail")
   // Clicking the plus may have claimed it already.
   const claim = panel.getByRole("button", { name: "Claim", exact: true })
   if (await claim.count()) await claim.click()
   await button(page, "Harbour").click()
-  await expect(panel).toContainText("3,-1 · Harbour")
-  await expect(tile(page, "3,-1").locator("title")).toHaveText(/Harbour$/)
+  await expect(panel).toContainText("-1,3 · Harbour")
+  await expect(tile(page, "-1,3").locator("title")).toHaveText(/Harbour$/)
   // The water next to it has no room for another.
-  await tile(page, "3,0").click()
+  await tile(page, "-2,3").click()
   if (await claim.count()) await claim.click()
   await expect(panel).toContainText("You already have one.")
-  await tile(page, "3,-1").click()
+  await tile(page, "-1,3").click()
   await panel.getByRole("button", { name: "Set sail" }).click()
   await expect(page.locator(".ask")).toContainText("End this run for 3 relics?")
 })
@@ -1349,23 +1433,23 @@ test("a harbour stands on the river, and the ship leaves from there", async ({ p
 test("a bridge opens the land across the river", async ({ page }) => {
   await startPreset(page, "at_the_river")
   const panel = page.getByRole("region", { name: "Selected tile" })
-  await selectOnly(page, "4,-1")
+  await selectOnly(page, "-3,4")
   await expect(button(page, "Claim")).toBeDisabled()
-  await selectOnly(page, "3,-1")
+  await selectOnly(page, "-2,3")
   await button(page, "Claim").click()
   // The water alone leads nowhere.
-  await selectOnly(page, "4,-1")
+  await selectOnly(page, "-3,4")
   await expect(button(page, "Claim")).toBeDisabled()
-  await tile(page, "3,-1").click()
+  await tile(page, "-2,3").click()
   await button(page, "Bridge").click()
-  await expect(panel).toContainText("You can claim the land next to the bridge")
+  await expect(panel).toContainText("You can claim the land next to it, also on the other side")
   // Only a harbour sends you home.
   await expect(panel.getByRole("button", { name: "Set sail" })).toHaveCount(0)
-  await selectOnly(page, "4,-1")
+  await selectOnly(page, "-3,4")
   await button(page, "Claim").click()
-  await tile(page, "3,-1").click()
+  await tile(page, "-2,3").click()
   await button(page, "Destroy").click()
-  await tile(page, "4,-1").click()
+  await tile(page, "-3,4").click()
   await expect(button(page, "Farm")).toBeEnabled()
 })
 
@@ -1378,7 +1462,7 @@ test("land can be given back, but not if that cuts off other land", async ({ pag
   await expect(surrender).toBeEnabled()
   await surrender.click()
   await expect(button(page, "Claim")).toBeVisible()
-  // The only way to the river, once it is empty.
+  // The only way to the forest beyond it, once it is empty.
   await selectOnly(page, "2,0")
   await expect(surrender).toHaveCount(0)
   await button(page, "Destroy").click()
@@ -1406,31 +1490,15 @@ test("a town hall, a tavern and a watchtower say what they do", async ({ page })
   await button(page, "3× cap").click()
   await selectOnly(page, "-4,1")
   await expect(button(page, "Claim")).toBeEnabled()
+  await expect(panel).not.toContainText("beyond the castle's reach")
   await tile(page, "0,1").click()
   await button(page, "Destroy").click()
   // The empty field offers a tavern, but gold comes much later.
-  await expect(panel).toContainText("Each lumberjack, quarry, mine, farm")
+  await expect(panel).toContainText("Each lumberjack, quarry, mine and farm")
   await expect(panel).not.toContainText("gold")
 })
 
-test("gold comes home and buys upgrades", async ({ page }) => {
-  await startPreset(page, "second_island")
-  await expect(page.locator('[data-resource="gold"]')).toBeVisible()
-  await page.getByLabel("castle level").fill("5")
-  await button(page, "Set castle level").click()
-  await placeHarbour(page)
-  await button(page, "Set").click()
-  await page.getByRole("button", { name: /^Set sail/ }).click()
-  await expect(page.locator(".ask")).toContainText("gold in your store comes home")
-  await button(page, "Yes, set sail").click()
-  const shrine = page.getByRole("region", { name: "Shrine" })
-  await expect(shrine).toContainText("4.000K gold")
-  await zoomOut(page)
-  await page.locator('[data-upgrade="gold_pans"]').click()
-  await expect(shrine).toContainText("3.800K gold")
-})
-
-test("gold isn't mentioned before the second map", async ({ page }) => {
+test("gold isn't mentioned", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await expect(page.locator('[data-resource="timber"]')).toBeVisible()
   await expect(page.locator('[data-resource="gold"]')).toHaveCount(0)
@@ -1443,7 +1511,7 @@ async function openPixiMap(page: Page) {
   page.on("console", (line) => line.type() === "error" && problems.push(line.text()))
   // Without a graphics card, a large picture takes long.
   await page.setViewportSize({ width: 1150, height: 420 })
-  await startPreset(page, "second_island")
+  await startPreset(page, "at_the_peaks")
   await button(page, "Performance mode").click()
   const map = page.locator('.canvas[data-ready="true"]')
   await expect(map.locator("canvas")).toBeVisible()
@@ -1514,7 +1582,7 @@ test("a harbour waits for castle level 3, and the castle says so", async ({ page
   await startPreset(page, "mid_run")
   await button(page, "Reveal map").click()
   const panel = page.getByRole("region", { name: "Selected tile" })
-  await selectOnly(page, "3,-1")
+  await selectOnly(page, "-1,3")
   await expect(panel).toContainText("Needs castle level 3.")
   await tile(page, "0,0").click()
   await expect(panel).toContainText("Allows the harbour")

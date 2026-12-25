@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hex_core::{
-    Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, TICKS_PER_SECOND,
-    TileView,
+    Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, ScoutsView,
+    Shrine, TICKS_PER_SECOND, TileView,
 };
 
 use crate::{Random, possible_actions};
@@ -96,6 +96,8 @@ pub struct Taste {
     /// How much more it values room than `storage` says, while saving for
     /// something that gives relics.
     pub room_for_prizes: f64,
+    /// Sends scouts to all known ruins, instead of leaving it to them.
+    pub gives_orders: bool,
 }
 
 impl Taste {
@@ -110,6 +112,7 @@ impl Taste {
         foresight: 0.03,
         grows_to: 11,
         room_for_prizes: 4.2,
+        gives_orders: true,
     };
 }
 
@@ -122,6 +125,7 @@ impl Default for Taste {
             foresight: 0.6,
             grows_to: 8,
             room_for_prizes: 3.0,
+            gives_orders: true,
         }
     }
 }
@@ -160,6 +164,7 @@ pub struct Sample {
     pub can_sail: bool,
     pub from_core: u32,
     pub from_ruins: u32,
+    pub from_scouts: u32,
     pub income: PerResource<Amount>,
     pub cap: PerResource<Amount>,
     pub stock: PerResource<Amount>,
@@ -329,7 +334,7 @@ pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
     bot.log
 }
 
-impl Bot<'_> {
+impl<'a> Bot<'a> {
     fn now(&self) -> u64 {
         self.before + self.game.tick()
     }
@@ -455,14 +460,14 @@ impl Bot<'_> {
         let water = (tiles.iter())
             .filter(|(tile, info)| info.owned && is_water(tile))
             .count();
-        let mut placed = tiles.values().filter_map(|info| info.building.as_ref());
-        let crosses = placed.any(|placed| is_bridge(&placed.building));
-        let bridge = bridge(self.data, &self.game.shrine().fits).is_some();
-        let room = water < 1 + usize::from(bridge);
+        let placed = tiles.values().filter_map(|info| info.building.as_ref());
+        let placed: BTreeSet<&String> = placed.map(|placed| &placed.building).collect();
+        let bridges = bridges(self.data, &self.game.shrine().fits);
+        let room = water < 1 + bridges.len();
         actions.retain(|action| match action {
             Action::Destroy { .. } | Action::Surrender { .. } => false,
             Action::Claim { tile } => room || !is_water(tile),
-            Action::Build { building, .. } => !crosses || !is_bridge(building),
+            Action::Build { building, .. } => !placed.contains(building) || !is_bridge(building),
             _ => true,
         });
     }
@@ -557,6 +562,10 @@ impl Bot<'_> {
         self.game
             .advance(u32::try_from(step).expect("at most a minute"));
         if self.game.tick().is_multiple_of(MINUTE) && step > 0 {
+            if self.here && self.taste.gives_orders {
+                // Without scouts or known ruins it isn't possible.
+                let _ = self.game.dispatch(Action::OrderRuins);
+            }
             let relics = self.sample();
             if self.here && self.wants_to_sail(relics) {
                 self.sail(relics);
@@ -586,19 +595,46 @@ impl Bot<'_> {
                     || rate < SLOWING * self.best_rate && !self.core_is_near()
             }
         };
-        wants && self.ruins().is_none()
+        // Nobody leaves right before a scout comes home.
+        let soon = |scouts: ScoutsView| scouts.home_in_ticks.is_some_and(|t| t <= 10 * MINUTE);
+        wants && self.ruins().is_none() && !self.game.view().scouts.is_some_and(soon)
     }
 
     /// Whether the relics of this run are enough to buy the goal, with what
     /// must be spent before it.
     fn gets(&self, goal: &str, relics: u32) -> bool {
-        let view = self.game.view();
         let shrine = self.game.shrine();
-        shrine.upgrades.get(goal).is_some_and(|upgrade| {
-            let first = upgrade.spend_first.map_or(0, |s| s.needed - s.spent);
-            let cost = upgrade.cost.unwrap_or(u32::MAX);
-            view.relics.owned + relics >= cost.saturating_add(first)
-        })
+        let Some(upgrade) = shrine.upgrades.get(goal) else {
+            return false;
+        };
+        let spent = upgrade.spend_first.map_or(u32::MAX / 2, |s| s.spent);
+        let have = self.game.view().relics.owned + relics;
+        let mut needed = 0;
+        for id in self.steps_to(goal, &shrine) {
+            let upgrade = &self.data.upgrades[id];
+            needed += upgrade.spend_first.saturating_sub(spent + needed);
+            needed += upgrade.costs[0];
+        }
+        have >= needed
+    }
+
+    /// What is missing for a goal, the first one to buy first, and at the end
+    /// the goal itself.
+    fn steps_to(&self, goal: &str, shrine: &Shrine) -> Vec<&'a str> {
+        let has = |id: &str| shrine.upgrades.get(id).is_some_and(|u| u.level > 0);
+        let mut steps = Vec::new();
+        let mut open = vec![goal.to_owned()];
+        while let Some(id) = open.pop() {
+            let Some((id, upgrade)) = self.data.upgrades.get_key_value(&id) else {
+                continue;
+            };
+            if !has(id) && !steps.contains(&id.as_str()) {
+                steps.push(id.as_str());
+                open.extend(upgrade.requires.iter().cloned());
+            }
+        }
+        steps.reverse();
+        steps
     }
 
     /// Whether the next core level fits in the store, is worth the wait, and
@@ -635,6 +671,7 @@ impl Bot<'_> {
             can_sail: self.game.check(&Action::SetSail).is_ok(),
             from_core: view.relics.from_core,
             from_ruins: view.relics.from_ruins,
+            from_scouts: view.relics.from_scouts,
             income: view.income_per_second,
             cap: view.cap,
             stock: view.stock,
@@ -679,18 +716,12 @@ impl Bot<'_> {
     fn next_upgrade(&mut self) -> Option<String> {
         let shrine = self.game.shrine();
         if let Sailing::Towards(goal) | Sailing::Onwards { goal, .. } = self.plan.sailing
-            && let Some(upgrade) = shrine.upgrades.get(goal)
-            && upgrade.spend_first.is_none()
-            && upgrade.level == 0
-        {
             // First what it still requires, then the goal itself. Nothing else
-            // may use up the relics.
-            let missing = upgrade.requires.iter();
-            let next = missing
-                .filter(|id| shrine.upgrades.get(*id).is_some_and(|u| u.level == 0))
-                .min_by_key(|id| shrine.upgrades[*id].cost)
-                .map_or(goal, String::as_str);
-            let next_one = &shrine.upgrades[next];
+            // may use up the relics, once enough was spent on others.
+            && let Some(next) = self.steps_to(goal, &shrine).first().copied()
+            && let Some(next_one) = shrine.upgrades.get(next)
+            && next_one.spend_first.is_none()
+        {
             let possible = next_one.affordable && next_one.problem.is_none();
             let saves = !matches!(self.plan.sailing, Sailing::Onwards { saves: false, .. });
             if possible || saves {
@@ -990,7 +1021,7 @@ impl Options {
                         view,
                         &fits,
                         Action::Build { tile, building },
-                        claim.clone(),
+                        claim.clone().map(|claim| (claim, tile)),
                     );
                 }
             }
@@ -999,7 +1030,8 @@ impl Options {
         options
     }
 
-    /// `first` has to be bought before `action`, and becomes the next step.
+    /// `first`, the claim of a tile, has to be bought before `action`, and
+    /// becomes the next step.
     #[allow(clippy::too_many_arguments)]
     fn add(
         &mut self,
@@ -1009,7 +1041,7 @@ impl Options {
         view: &Diff,
         fits: &Fits,
         action: Action,
-        first: Option<Action>,
+        first: Option<(Action, Hex)>,
     ) {
         let building = match &action {
             Action::Build { building, tile } => Some((building.clone(), *tile)),
@@ -1020,11 +1052,11 @@ impl Options {
         };
         let mut cost = preview.cost;
         let step = match first {
-            Some(first) => {
-                let Some(price) = view.claim_cost.as_ref() else {
+            Some((first, tile)) => {
+                let Some(price) = game.claim_cost_of(tile, 0) else {
                     return;
                 };
-                cost = cost.plus(price);
+                cost = cost.plus(&price);
                 first
             }
             None => action,
@@ -1082,9 +1114,10 @@ impl Options {
     /// The land on the way to the ruins counts towards their price, and so does
     /// a bridge.
     fn add_ruins(&mut self, data: &GameData, game: &Game, view: &Diff, fits: &Fits) {
-        let bridge = bridge(data, fits);
-        // Water on the way always gets a bridge.
-        let crosses = |tile: &Hex| data.terrain[&view.tiles[tile].terrain].blocked;
+        let bridges = bridges(data, fits);
+        let none = Bridges::new();
+        // Water and peaks on the way always get a bridge.
+        let crosses = |tile: &Hex| bridges.get(&view.tiles[tile].terrain).cloned();
         for (&tile, info) in &view.tiles {
             if data.terrain[&info.terrain].ruins.is_none() {
                 continue;
@@ -1094,30 +1127,44 @@ impl Options {
                 continue;
             };
             // The way by land, and a shorter one with a new bridge.
-            let by_land = path(data, view, tile, false);
-            let over_water = bridge.as_ref().and_then(|_| path(data, view, tile, true));
-            let shorter = over_water.filter(|way| by_land.as_ref() != Some(way));
+            let by_land = path(data, view, tile, &none);
+            let over_water = (!bridges.is_empty()).then(|| path(data, view, tile, &bridges));
+            let shorter = over_water
+                .flatten()
+                .filter(|way| by_land.as_ref() != Some(way));
             for path in by_land.into_iter().chain(shorter) {
                 let steps = path.iter().flat_map(|&tile| {
                     let claim = (!view.tiles[&tile].owned).then_some(Action::Claim { tile });
-                    let building = bridge.clone().filter(|_| crosses(&tile));
-                    let build = building.map(|building| Action::Build { tile, building });
+                    let build = crosses(&tile).map(|building| Action::Build { tile, building });
                     claim.into_iter().chain(build)
                 });
                 let steps: Vec<Action> = steps.collect();
+                // Free claims have to be used up first.
+                let refused = steps.first().is_some_and(|step| {
+                    let check = game.check(step);
+                    !matches!(check, Ok(_) | Err(Reason::CannotAfford { .. }))
+                });
+                if refused {
+                    continue;
+                }
                 let mut cost = preview.cost.clone();
                 let income = &preview.before.income_per_second;
                 let mut fullest = fill(&cost, &view.cap);
+                let mut claims = 0;
                 for (index, step) in steps.iter().enumerate() {
                     let price = match step {
-                        Action::Build { building, .. } => view.build_costs.get(building),
-                        _ => view.claim_cost.as_ref(),
+                        Action::Build { building, .. } => view.build_costs.get(building).cloned(),
+                        Action::Claim { tile } => {
+                            claims += 1;
+                            game.claim_cost_of(*tile, claims - 1)
+                        }
+                        _ => None,
                     };
                     let price = price.expect("there is a price for whatever is left to buy");
-                    cost = cost.plus(price);
+                    cost = cost.plus(&price);
                     // Only the first step has to be paid now.
                     if index == 0 {
-                        fullest = fullest.max(fill(price, &view.cap));
+                        fullest = fullest.max(fill(&price, &view.cap));
                     }
                 }
                 self.prizes.push(Choice {
@@ -1139,23 +1186,27 @@ impl Options {
 /// What fits on each terrain.
 type Fits = BTreeMap<String, Vec<Fit>>;
 
-/// The bridge, if it is unlocked.
-fn bridge(data: &GameData, fits: &Fits) -> Option<String> {
-    let (id, info) = data.buildings.iter().find(|(_, b)| b.bridge)?;
-    let mut fits = fits.get(&info.terrain[0])?.iter();
-    fits.any(|fit| fit.building == *id && fit.needs.is_none())
-        .then(|| id.clone())
+/// What crosses each kind of terrain.
+type Bridges = BTreeMap<String, String>;
+
+/// Those that are unlocked.
+fn bridges(data: &GameData, fits: &Fits) -> Bridges {
+    let is_bridge = |fit: &&Fit| fit.needs.is_none() && data.buildings[&fit.building].bridge;
+    let found = fits.iter().filter_map(|(terrain, fits)| {
+        let fit = fits.iter().find(is_bridge)?;
+        Some((terrain.clone(), fit.building.clone()))
+    });
+    found.collect()
 }
 
 /// The land to claim to own `goal`, nearest to yours first. `None` if there is
-/// no way, as far as the player can see. With `over_water`, one of them
-/// can be river, for a new bridge.
-fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec<Hex>> {
-    let can_stand = |info: &TileView| {
-        let mut bridges = data.buildings.values().filter(|b| b.bridge);
-        // A harbour may be in the way.
-        info.building.is_none() && bridges.any(|b| b.terrain.contains(&info.terrain))
-    };
+/// no way, as far as the player can see. One of the tiles can be for one of these
+/// bridges.
+fn path(data: &GameData, view: &Diff, goal: Hex, bridges: &Bridges) -> Option<Vec<Hex>> {
+    // A harbour may be in the way.
+    let can_stand =
+        |info: &TileView| info.building.is_none() && bridges.contains_key(&info.terrain);
+    let has_limit = data.economy.distance_growth.is_none();
     let is_bridge = |info: &TileView| {
         let placed = info.building.as_ref();
         placed.is_some_and(|b| data.buildings[&b.building].bridge)
@@ -1173,7 +1224,7 @@ fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec
         let mut next = Vec::new();
         for place in edge {
             let (tile, crossed) = place;
-            if tile.distance(Hex::CENTRE) > view.core.claim_distance {
+            if has_limit && tile.distance(Hex::CENTRE) > view.core.claim_distance {
                 continue;
             }
             for neighbour in tile.neighbours() {
@@ -1191,7 +1242,7 @@ fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec
                     }
                     return Some(path);
                 }
-                let open = !water || over_water && !crossed && can_stand(info);
+                let open = !water || !crossed && can_stand(info);
                 let other = (neighbour, crossed || water);
                 if open && seen.insert(other) {
                     came_from.insert(other, place);
@@ -1207,7 +1258,8 @@ fn path(data: &GameData, view: &Diff, goal: Hex, over_water: bool) -> Option<Vec
 /// What setting sail would give.
 pub fn worth(view: &Diff) -> u32 {
     let relics = &view.relics;
-    relics.from_core + relics.from_ruins + relics.from_churches + relics.from_faith
+    let found = relics.from_ruins + relics.from_scouts;
+    relics.from_core + found + relics.from_churches + relics.from_faith
 }
 
 pub(crate) fn units(amount: Amount) -> f64 {

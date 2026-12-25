@@ -6,6 +6,7 @@ use std::fmt;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use crate::island::{behind, deal};
 use crate::map::{positions, river_course};
 use crate::upgrades::{self, Upgrades, one_or_more};
 use crate::{Amount, Hex, TICKS_PER_SECOND};
@@ -172,6 +173,16 @@ pub struct Economy {
     /// Raising this gives everybody their relics and gold back to spend again.
     #[serde(default)]
     pub refunds: u32,
+    /// Each step beyond the reach of the core makes land this many times more
+    /// expensive. Without it, nothing out there can be claimed.
+    #[serde(default)]
+    pub distance_growth: Option<Amount>,
+    /// Free claims are only for land this near to the core, and have to be used
+    /// before anything farther away. Without it, they are for any land.
+    #[serde(default)]
+    pub free_claims_within: Option<u32>,
+    #[serde(default)]
+    pub scouts: crate::ScoutRules,
 }
 
 fn same() -> u16 {
@@ -222,6 +233,12 @@ pub struct Terrain {
     /// Can be seen but not claimed.
     #[serde(default)]
     pub blocked: bool,
+    /// Scouts cross it, although it is blocked.
+    #[serde(default)]
+    pub scouts_cross: bool,
+    /// The same, but they need an upgrade for it.
+    #[serde(default)]
+    pub scouts_climb: bool,
     /// What can be claimed here once you own the land.
     pub ruins: Option<Ruins>,
 }
@@ -242,6 +259,9 @@ pub struct RuinsPrize {
     /// What setting sail gives for having claimed them.
     pub relics: u32,
     pub cost: PerResource<Amount>,
+    /// Relics that scouts can carry home, on top of that.
+    #[serde(default)]
+    pub loose: u32,
 }
 
 impl Ruins {
@@ -279,11 +299,73 @@ pub struct MapSpec {
     /// Runs from coast to coast, instead of what the mix gives.
     #[serde(default)]
     pub river: Option<River>,
+    /// Makes every run after the first one have another layout: the seeds of the
+    /// second, the third and so on, over and over.
+    #[serde(default)]
+    pub later_seeds: Vec<u32>,
+    /// Cut the island into parts, always in the same place. Then the mix is
+    /// dealt out ring by ring in each part.
+    #[serde(default)]
+    pub walls: Vec<Wall>,
+    /// Terrain at a fixed distance, but anywhere on that ring.
+    #[serde(default)]
+    pub places: Vec<Place>,
+    #[serde(default)]
+    pub banks: Option<Banks>,
     /// Terrain all around the island, on top of `tiles`.
     #[serde(default)]
     pub sea: Option<String>,
     /// Relative share of each terrain id among the remaining tiles.
     pub mix: BTreeMap<String, u16>,
+}
+
+impl MapSpec {
+    /// The seed for a run after setting sail this often.
+    pub fn seed_after(&self, sailed: u32) -> u32 {
+        let Some(later) = sailed.checked_sub(1).filter(|_| self.is_dealt_anew()) else {
+            return self.seed;
+        };
+        self.later_seeds[later as usize % self.later_seeds.len()]
+    }
+
+    /// Whether every run has another layout.
+    pub fn is_dealt_anew(&self) -> bool {
+        !self.later_seeds.is_empty()
+    }
+
+    /// Whether a run on this map can have this seed. A map that stays the same
+    /// takes any, for testing.
+    pub(crate) fn uses(&self, seed: u32) -> bool {
+        !self.is_dealt_anew() || seed == self.seed || self.later_seeds.contains(&seed)
+    }
+}
+
+/// A river or a mountain range, from coast to coast.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wall {
+    pub terrain: String,
+    pub course: BTreeSet<Hex>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    pub terrain: String,
+    /// Steps from the core.
+    pub distance: u32,
+    /// Behind the wall of this terrain, or else on the side of the core.
+    #[serde(default)]
+    pub beyond: Option<String>,
+}
+
+/// Replaces some land along a wall, on the side of the core.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Banks {
+    pub along: String,
+    pub terrain: String,
+    pub tiles: u16,
 }
 
 /// The seed decides its course.
@@ -602,6 +684,15 @@ impl Economy {
         if self.later_levels == 0 {
             return Err(err("later_levels", "must be at least 1"));
         }
+        if self
+            .distance_growth
+            .is_some_and(|growth| growth.micros() < Amount::UNIT)
+        {
+            return Err(err("distance_growth", "must be at least 1"));
+        }
+        if self.free_claims_within == Some(0) {
+            return Err(err("free_claims_within", "must be at least 1"));
+        }
         if self.sail.most < self.sail.first {
             return Err(err("sail.most", "must be at least `first`"));
         }
@@ -881,7 +972,9 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
         let places = positions(map.tiles.into());
         let farthest = places.last().map_or(0, |t| t.distance(Hex::CENTRE));
         let reach = data.economy.core_levels.last();
-        if reach.is_none_or(|level| level.claim_distance < farthest) {
+        if data.economy.distance_growth.is_none()
+            && reach.is_none_or(|level| level.claim_distance < farthest)
+        {
             let problem = format!(
                 "reaches {farthest} tiles away, farther than claim_distance in economy.toml"
             );
@@ -938,6 +1031,67 @@ fn validate_maps(data: &SourceData) -> Result<(), DataError> {
                 "must have a weight above 0",
             ));
         }
+        validate_parts(id, map, &places, data)?;
+    }
+    Ok(())
+}
+
+/// Walls, and what is dealt out between them.
+fn validate_parts(
+    id: &str,
+    map: &MapSpec,
+    land: &[Hex],
+    data: &SourceData,
+) -> Result<(), DataError> {
+    let file = DataFiles::MAPS;
+    let err = |name: &str, problem: &str| {
+        let field = format!("{id}.{name}");
+        Err(DataError::new(file, field, problem))
+    };
+    if map.walls.is_empty() {
+        if !map.places.is_empty() || map.banks.is_some() {
+            return err("walls", "is missing, and `places` and `banks` need it");
+        }
+        return Ok(());
+    }
+    if map.river.is_some() || !map.fixed.is_empty() {
+        return err("walls", "can't be combined with `river` or `fixed`");
+    }
+    let rings = u32::try_from(map.rings.len()).unwrap_or(u32::MAX);
+    let mut taken = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    for wall in &map.walls {
+        let field = format!("{id}.walls");
+        check_terrain(file, &field, &wall.terrain, &data.terrain)?;
+        if !data.terrain[&wall.terrain].blocked {
+            return err("walls", "must be blocked, or it wouldn't cut anything off");
+        }
+        if !names.insert(&wall.terrain) {
+            return err("walls", "has the same terrain twice");
+        }
+        for tile in &wall.course {
+            if !land.contains(tile) || tile.distance(Hex::CENTRE) <= rings || !taken.insert(tile) {
+                let problem = format!("`{tile}` isn't free land");
+                return err("walls", &problem);
+            }
+        }
+    }
+    let behind: BTreeSet<Option<&str>> = behind(map).into_values().collect();
+    if behind.len() != map.walls.len() + 1 {
+        return err("walls", "must each cut off a part of the island");
+    }
+    for place in &map.places {
+        check_terrain(file, &format!("{id}.places"), &place.terrain, &data.terrain)?;
+    }
+    if let Some(banks) = &map.banks {
+        let field = format!("{id}.banks.terrain");
+        check_terrain(file, &field, &banks.terrain, &data.terrain)?;
+        if !names.contains(&banks.along) {
+            return err("banks.along", "isn't one of the walls");
+        }
+    }
+    if deal(map, map.seed).is_none() {
+        return err("places", "don't all have room");
     }
     Ok(())
 }

@@ -3,8 +3,8 @@ import { computed, ref, watch } from "vue"
 import { check, describe, shrine, view } from "./game"
 
 export const earned = computed(() => {
-  const { from_core, from_churches, from_ruins, from_faith } = view.value.relics
-  return from_core + from_churches + from_ruins + from_faith
+  const { from_core, from_churches, from_ruins, from_scouts, from_faith } = view.value.relics
+  return from_core + from_churches + from_ruins + from_scouts + from_faith
 })
 
 /** Why this run can't end yet. */

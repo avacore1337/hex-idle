@@ -26,6 +26,8 @@ pub enum Cheat {
         caps: Amount,
     },
     RevealAll,
+    /// Only for scouts, time passes until one brings something home.
+    HurryScouts,
     SetRelics {
         relics: u32,
     },
@@ -35,6 +37,11 @@ pub enum Cheat {
     },
     SetFaith {
         faith: Amount,
+    },
+    /// How many runs came before, which decides the next island. This run stays
+    /// where it is.
+    SetSailed {
+        runs: u32,
     },
     SetCoreLevel {
         level: u16,
@@ -76,9 +83,15 @@ pub struct Preset {
     /// Starts at the shrine, after setting sail.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub at_shrine: bool,
-    /// The map's own seed if left out.
+    /// How many runs came before.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub sailed: u32,
+    /// The one that a run after so many others has if left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seed: Option<u32>,
+    /// All land without anything of its own gets a building of this level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub all_land: Option<u16>,
     /// Sets the stock to this many times the cap, instead of `stock`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<Amount>,
@@ -128,10 +141,13 @@ impl Preset {
 
     pub fn start(&self, data: GameData) -> Result<Game, String> {
         let spec = data.maps.get(&self.map);
-        let seed = self.seed.or(spec.map(|s| s.seed)).unwrap_or(0);
+        let own = spec.map(|spec| spec.seed_after(self.sailed));
+        let seed = self.seed.or(own).unwrap_or(0);
         let mut game = Game::new(data, &self.map, seed).map_err(|e| e.to_string())?;
 
         let mut cheats: Vec<Cheat> = Vec::new();
+        let sailed = Some(self.sailed).filter(|&runs| runs > 0);
+        cheats.extend(sailed.map(|runs| Cheat::SetSailed { runs }));
         cheats.extend(self.upgrades.iter().map(|(upgrade, &level)| {
             let upgrade = upgrade.clone();
             Cheat::SetUpgrade { upgrade, level }
@@ -150,6 +166,15 @@ impl Preset {
                 building: building.clone(),
                 level,
             }));
+        }
+        if let Some(level) = self.all_land {
+            let used: Vec<Hex> = self
+                .buildings
+                .values()
+                .flat_map(BTreeMap::keys)
+                .copied()
+                .collect();
+            cheats.extend(game.on_all_land(level, &used));
         }
         match (&self.stock, self.fill) {
             (Some(_), Some(_)) => return Err("needs either `stock` or `fill`, not both".into()),
@@ -173,7 +198,47 @@ impl Preset {
     }
 }
 
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde wants it like this.
+fn is_zero(number: &u32) -> bool {
+    *number == 0
+}
+
 impl Game {
+    /// Puts a building on all land except for these tiles, and takes what is in
+    /// ruins. Neighbours get different ones, as far as the terrain allows.
+    fn on_all_land(&self, level: u16, except: &[Hex]) -> Vec<Cheat> {
+        let mut cheats = Vec::new();
+        for (&tile, terrain) in &self.state().run.map {
+            if tile == Hex::CENTRE || self.is_blocked(tile) || except.contains(&tile) {
+                continue;
+            }
+            let mut terrain = terrain;
+            if let Some(ruins) = &self.data().terrain[terrain].ruins {
+                cheats.push(Cheat::Own { tile });
+                let action = Box::new(Action::ClaimRuins { tile });
+                cheats.push(Cheat::Free { action });
+                terrain = &ruins.becomes;
+            }
+            let buildings = self.data().buildings.iter();
+            let fits: Vec<&String> = buildings
+                .filter(|(_, b)| {
+                    b.terrain.contains(terrain) && b.has_levels() && b.town_hall.is_none()
+                })
+                .map(|(id, _)| id)
+                .collect();
+            let turn = usize::try_from((tile.q + 2 * tile.r).rem_euclid(60)).unwrap_or(0);
+            cheats.push(match fits.get(turn % fits.len().max(1)) {
+                Some(building) => Cheat::Place {
+                    tile,
+                    building: (*building).clone(),
+                    level,
+                },
+                None => Cheat::Own { tile },
+            });
+        }
+        cheats
+    }
+
     /// The current situation in the format of `presets.toml`.
     pub fn to_preset(&self, name: &str) -> String {
         let run = &self.state().run;
@@ -189,7 +254,10 @@ impl Game {
             map: run.map_id.clone(),
             tutorial: !self.state().meta.tutorial.off,
             at_shrine: run.ended,
+            // Setting sail counts once more.
+            sailed: self.state().meta.sailed - u32::from(run.ended),
             seed: Some(run.seed),
+            all_land: None,
             fill: None,
             empty_tiles: run.owned.iter().filter(empty).copied().collect(),
             claimed_ruins: run.claimed_ruins.iter().copied().collect(),
@@ -278,7 +346,11 @@ impl Game {
             | Cheat::RevealAll
             | Cheat::SetRelics { .. }
             | Cheat::SetGold { .. }
-            | Cheat::SetFaith { .. } => Ok(()),
+            | Cheat::SetFaith { .. }
+            | Cheat::SetSailed { .. } => Ok(()),
+            Cheat::HurryScouts if self.scouts_view().is_none() => Err(Reason::NoScouts),
+            Cheat::HurryScouts if self.state().run.ended => Err(Reason::RunEnded),
+            Cheat::HurryScouts => Ok(()),
             Cheat::SetSail if self.state().run.ended => Err(Reason::RunEnded),
             Cheat::SetSail => Ok(()),
             Cheat::SetUpgrade { upgrade, level } => {

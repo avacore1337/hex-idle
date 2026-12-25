@@ -287,7 +287,8 @@ fn check_state(data: &GameData, state: &State) -> Result<(), LoadError> {
             "impossible building level",
         )?;
     }
-    Ok(())
+    let problem = Game::scouts_problem(data, run);
+    check(problem.is_none(), problem.unwrap_or_default())
 }
 
 #[cfg(test)]

@@ -2,12 +2,28 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::island::deal;
 use crate::{Hex, MapSpec, River};
 
 /// The terrain id of every tile.
 pub type Map = BTreeMap<Hex, String>;
 
 pub fn generate(spec: &MapSpec, seed: u32) -> Map {
+    let mut map = match spec.walls.is_empty() {
+        true => scatter(spec, seed),
+        false => deal(spec, seed).expect("the data was checked for room"),
+    };
+    if let Some(sea) = &spec.sea {
+        let coast: BTreeSet<Hex> = map.keys().flat_map(|tile| tile.neighbours()).collect();
+        for tile in coast {
+            map.entry(tile).or_insert_with(|| sea.clone());
+        }
+    }
+    map
+}
+
+/// Land where only chance decides what is where.
+fn scatter(spec: &MapSpec, seed: u32) -> Map {
     let mut terrain = vec![spec.core_terrain.as_str()];
     terrain.extend(spec.rings.iter().flatten().map(String::as_str));
     let mut random = share_out(&spec.mix, usize::from(spec.tiles) - terrain.len());
@@ -20,12 +36,6 @@ pub fn generate(spec: &MapSpec, seed: u32) -> Map {
     map.extend(spec.fixed.clone());
     if let Some(river) = &spec.river {
         add_river(&mut map, spec, river, seed);
-    }
-    if let Some(sea) = &spec.sea {
-        let coast: BTreeSet<Hex> = map.keys().flat_map(|tile| tile.neighbours()).collect();
-        for tile in coast {
-            map.entry(tile).or_insert_with(|| sea.clone());
-        }
     }
     map
 }
@@ -60,7 +70,7 @@ fn is_free(spec: &MapSpec, tile: Hex) -> bool {
 }
 
 /// Every tile that can be reached from the core without crossing these.
-fn connected(map: &Map, without: &BTreeSet<Hex>) -> BTreeSet<Hex> {
+pub(crate) fn connected(map: &Map, without: &BTreeSet<Hex>) -> BTreeSet<Hex> {
     let mut reached = BTreeSet::from([Hex::CENTRE]);
     let mut queue = vec![Hex::CENTRE];
     while let Some(hex) = queue.pop() {
@@ -192,7 +202,7 @@ pub(crate) fn positions(count: usize) -> Vec<Hex> {
 
 /// Terrain for `tiles` tiles, in the exact proportions of the mix. Tiles left
 /// over from rounding down go to the types that lost the most.
-fn share_out(mix: &BTreeMap<String, u16>, tiles: usize) -> Vec<&str> {
+pub(crate) fn share_out(mix: &BTreeMap<String, u16>, tiles: usize) -> Vec<&str> {
     let tiles = tiles as u64;
     let total: u64 = mix.values().map(|&w| u64::from(w)).sum();
     let mut shares: Vec<(&str, u64, u64)> = mix
@@ -221,7 +231,7 @@ fn share_out(mix: &BTreeMap<String, u16>, tiles: usize) -> Vec<&str> {
 }
 
 /// Fisher-Yates.
-fn shuffle<T>(items: &mut [T], state: &mut u64) {
+pub(crate) fn shuffle<T>(items: &mut [T], state: &mut u64) {
     let mut unswapped = items.len();
     for bound in (2..=items.len() as u64).rev() {
         let pick = next_random(state) % bound;
@@ -256,7 +266,11 @@ mod tests {
             rings: Vec::new(),
             fixed: BTreeMap::new(),
             start: BTreeSet::new(),
+            later_seeds: Vec::new(),
             river: None,
+            walls: Vec::new(),
+            places: Vec::new(),
+            banks: None,
             sea: None,
             mix: mix.iter().map(|&(id, w)| (id.to_owned(), w)).collect(),
         }

@@ -79,6 +79,7 @@ fn main() {
                             foresight: m(k.foresight),
                             grows_to: (m(f64::from(k.grows_to)).round() as u16).clamp(1, 12),
                             room_for_prizes: m(k.room_for_prizes),
+                            gives_orders: true,
                         };
                         let value = score(storage, taste);
                         let mut top = top.lock().unwrap();

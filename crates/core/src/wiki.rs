@@ -9,7 +9,7 @@ use crate::data::{
     Boost, Building, BuildingTable, Economy, PerResource, SourceData, Tables, Terrains, TownHall,
     Trades, Watchtower,
 };
-use crate::{Amount, DataError, DataFiles, Effect, GameData, Hex, Upgrade};
+use crate::{Amount, DataError, DataFiles, Effect, GameData, Hex, ScoutRules, Upgrade};
 
 /// Higher levels exist, but no run gets there.
 const LEVELS: u16 = 15;
@@ -34,6 +34,7 @@ pub struct Wiki {
     faith: Vec<Amount>,
     /// Those that a map really has, from near to far.
     ruins: Vec<Ruins>,
+    scouts: ScoutRules,
     buildings: BTreeMap<String, WikiBuilding>,
     upgrades: BTreeMap<String, WikiUpgrade>,
     /// Name by id.
@@ -67,10 +68,14 @@ struct CastleLevel {
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 struct Ruins {
+    /// The id of the terrain.
+    kind: String,
     /// Steps from the castle.
     distance: u32,
     cost: Listed,
     relics: u32,
+    /// What scouts find there.
+    loose: u32,
 }
 
 #[derive(Serialize)]
@@ -176,6 +181,7 @@ impl Wiki {
             claims: claims.map(|cost| price(&cost)).collect(),
             faith: faith.filter_map(|m| Amount::from_micros(*m)).collect(),
             ruins: ruins(&source),
+            scouts: economy.scouts.clone(),
             buildings: buildings(&source, &tables),
             upgrades: source
                 .upgrades
@@ -198,10 +204,13 @@ fn ruins(source: &SourceData) -> Vec<Ruins> {
             };
             let distance = tile.distance(Hex::CENTRE);
             let prize = ruins.prize(distance);
-            found.entry(distance).or_insert_with(|| Ruins {
+            let key = (distance, terrain.clone());
+            found.entry(key).or_insert_with(|| Ruins {
+                kind: terrain.clone(),
                 distance,
                 cost: only_some(&prize.cost),
                 relics: prize.relics,
+                loose: prize.loose,
             });
         }
     }

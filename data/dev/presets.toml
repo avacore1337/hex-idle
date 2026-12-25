@@ -3,7 +3,9 @@
 #
 # `stage` is its place in the progress of a game. The menu lists those first, in
 # that order. Leave it out if the preset is only for testing something.
-# `buildings` gives a level for each tile. `empty_tiles` are owned but empty.
+# `sailed` is how many runs came before, which also decides the island.
+# `buildings` gives a level for each tile. `all_land` puts something of that level
+# on all other land. `empty_tiles` are owned but empty.
 # `fill` sets the stock to that many times the cap; `stock` sets exact amounts.
 
 [fresh_start]
@@ -54,7 +56,7 @@ fill = "2.9"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1 }
 
 [stuck.buildings]
-lumberjack = { "1,-1" = 7, "-1,1" = 7, "1,-2" = 7, "2,0" = 7, "-2,2" = 7, "-1,2" = 7, "0,-3" = 7, "-2,-1" = 7, "-3,2" = 7, "-2,3" = 7, "0,-4" = 7 }
+lumberjack = { "1,-1" = 7, "-1,1" = 7, "1,-2" = 7, "2,0" = 7, "-2,2" = 7, "-1,2" = 7, "0,-3" = 7, "-2,-1" = 7, "-3,2" = 7, "-3,1" = 7, "-4,2" = 7 }
 mine = { "0,-1" = 5, "2,-1" = 5, "0,-2" = 5 }
 lumber_mill = { "1,0" = 5, "0,1" = 5 }
 smelter = { "-1,0" = 4, "1,1" = 4 }
@@ -63,6 +65,7 @@ smelter = { "-1,0" = 4, "1,1" = 4 }
 stage = 5
 description = "Most of the land near the castle, with some of every building."
 map = "first"
+sailed = 1
 core_level = 2
 fill = "0.5"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1 }
@@ -77,7 +80,7 @@ smelter = { "2,-2" = 2, "-1,-1" = 1 }
 warehouse = { "1,0" = 3, "-1,0" = 2 }
 
 [town]
-description = "A town hall with five different neighbours, a tavern, a mason's yard, and a watchtower that reaches one step farther."
+description = "A town hall with five different neighbours, a tavern, a mason's yard, and a watchtower that makes land one step farther away cheap."
 map = "first"
 core_level = 2
 fill = "0.8"
@@ -97,26 +100,17 @@ warehouse = { "-1,-1" = 3, "0,2" = 2 }
 [everything_built]
 description = "Every piece of land has a level 10 building, and there is a harbour. Only upgrades are left."
 map = "first"
-claimed_ruins = ["-4,3", "1,4", "3,-3", "6,-3"]
 core_level = 5
 fill = "1"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1 }
-
-[everything_built.buildings]
-church = { "-4,3" = 10, "1,4" = 10, "3,-3" = 10, "6,-3" = 10 }
-fishing_docks = { "2,1" = 10, "3,-5" = 10, "3,-4" = 10, "3,3" = 10 }
-harbour = { "3,-1" = 1 }
-lumber_mill = { "-6,2" = 10, "-6,6" = 10, "-4,-2" = 10, "-4,-1" = 10, "-3,0" = 10, "-2,1" = 10, "-1,-1" = 10, "-1,5" = 10, "-1,6" = 10, "0,4" = 10, "1,0" = 10, "2,-3" = 10, "2,2" = 10, "5,-1" = 10 }
-lumberjack = { "-6,0" = 10, "-6,5" = 10, "-5,1" = 10, "-4,2" = 10, "-4,4" = 10, "-4,6" = 10, "-3,-1" = 10, "-3,2" = 10, "-3,6" = 10, "-2,-2" = 10, "-2,-1" = 10, "-2,2" = 10, "-2,3" = 10, "-2,4" = 10, "-1,1" = 10, "-1,2" = 10, "0,-4" = 10, "0,-3" = 10, "1,-5" = 10, "1,-2" = 10, "1,-1" = 10, "1,3" = 10, "2,-5" = 10, "2,-4" = 10, "2,-1" = 10, "2,0" = 10, "2,3" = 10, "2,4" = 10, "3,-2" = 10, "3,2" = 10, "5,-5" = 10, "5,-4" = 10, "5,-3" = 10, "5,0" = 10, "6,-4" = 10, "6,-1" = 10 }
-mine = { "-6,1" = 10, "-5,2" = 10, "-4,1" = 10, "-3,1" = 10, "-2,-4" = 10, "-2,5" = 10, "-1,-4" = 10, "0,-5" = 10, "0,-1" = 10, "1,-6" = 10, "5,-2" = 10 }
-quarry = { "-6,4" = 10, "-5,3" = 10, "-4,0" = 10, "-3,4" = 10, "-3,5" = 10, "-2,0" = 10, "-1,3" = 10, "0,-2" = 10, "0,5" = 10, "1,5" = 10, "6,-5" = 10, "6,0" = 10 }
-smelter = { "-5,5" = 10, "-3,-3" = 10, "-3,3" = 10, "-2,6" = 10, "-1,-3" = 10, "0,-6" = 10, "0,3" = 10, "0,6" = 10, "1,1" = 10, "1,2" = 10, "6,-2" = 10 }
-warehouse = { "-6,3" = 10, "-5,-1" = 10, "-5,0" = 10, "-5,4" = 10, "-5,6" = 10, "-4,5" = 10, "-3,-2" = 10, "-2,-3" = 10, "-1,-5" = 10, "-1,-2" = 10, "-1,0" = 10, "-1,4" = 10, "0,1" = 10, "0,2" = 10, "1,-4" = 10, "1,-3" = 10, "2,-6" = 10, "2,-2" = 10, "3,1" = 10, "4,-1" = 10, "5,-6" = 10, "5,1" = 10, "6,-6" = 10 }
+all_land = 10
+buildings = { harbour = { "-1,3" = 1 } }
 
 [before_sailing]
 stage = 6
 description = "Two churches and some faith: a good moment to set sail."
 map = "first"
+sailed = 1
 core_level = 2
 fill = "0.8"
 faith = "200"
@@ -124,7 +118,7 @@ upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, masons_yard = 1, mo
 
 [before_sailing.buildings]
 church = { "0,2" = 3, "-2,1" = 2 }
-harbour = { "3,-1" = 1 }
+harbour = { "-1,3" = 1 }
 lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }
 lumber_mill = { "0,1" = 2 }
 quarry = { "0,-1" = 3, "-2,2" = 2 }
@@ -132,10 +126,33 @@ mine = { "2,-1" = 2, "0,-2" = 2 }
 smelter = { "2,-2" = 2, "-1,-1" = 1 }
 warehouse = { "1,0" = 3, "-1,0" = 2 }
 
+[first_scout]
+stage = 8
+description = "The start of the first run with a scout."
+map = "first"
+sailed = 4
+stock = { timber = "1830", stone = "1830" }
+upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, more_timber = 3, more_stone = 2, more_metal = 1, supplies = 1, longer_sight = 1, scouts = 1 }
+
+[many_scouts]
+description = "Three scouts on horses with every upgrade, and land that is worth something."
+map = "first"
+sailed = 10
+core_level = 3
+fill = "0.9"
+upgrades = { blessing = 1, supplies = 3, longer_sight = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, scouts = 1, good_boots = 3, sharp_spades = 3, spyglass = 1, own_judgement = 2, second_scout = 1, large_packs = 1, rumours = 2, trails = 2, climbing_gear = 1, third_scout = 1, deep_digging = 2, swift_horses = 1 }
+
+[many_scouts.buildings]
+lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }
+quarry = { "0,-1" = 3, "-2,2" = 2 }
+mine = { "2,-1" = 2, "0,-2" = 2 }
+warehouse = { "1,0" = 3, "-1,0" = 2 }
+
 [at_the_river]
-stage = 7
+stage = 9
 description = "Castle level 3, land up to the river, and enough to build a bridge."
 map = "first"
+sailed = 5
 core_level = 3
 fill = "0.9"
 upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, supplies = 1, bridge = 1 }
@@ -147,6 +164,24 @@ quarry = { "0,-1" = 3, "-2,2" = 2 }
 mine = { "2,-1" = 2, "0,-2" = 2 }
 warehouse = { "1,0" = 3, "-1,0" = 3, "2,-2" = 3 }
 
+[at_the_peaks]
+stage = 11
+description = "Castle level 4, land up to the high peaks, a bridge over the river, and enough to build a mountain pass."
+map = "first"
+sailed = 9
+core_level = 4
+fill = "0.9"
+upgrades = { blessing = 1, more_timber = 5, more_stone = 5, more_metal = 3, more_food = 2, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, supplies = 3, bridge = 1, mountain_pass = 1 }
+
+[at_the_peaks.buildings]
+bridge = { "-1,3" = 1 }
+lumberjack = { "1,-1" = 6, "-1,1" = 6, "2,0" = 5, "-1,2" = 5 }
+lumber_mill = { "0,1" = 5 }
+quarry = { "0,-1" = 6, "-2,2" = 5, "0,-3" = 4 }
+mine = { "2,-1" = 5, "0,-2" = 5 }
+farm = { "1,1" = 4 }
+warehouse = { "1,0" = 6, "-1,0" = 6, "2,-2" = 5 }
+
 [first_shrine]
 stage = 4
 description = "The first time at the shrine, with the 4 relics of a first run and the tutorial."
@@ -156,9 +191,10 @@ at_shrine = true
 relics = 4
 
 [later_run]
-stage = 8
+stage = 7
 description = "The start of a later run, with a few upgrades and relics to spend after it."
 map = "first"
+sailed = 3
 stock = { timber = "3530", stone = "3530" }
 relics = 5
 upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, core_warehouse = 1, supplies = 2, free_claims = 1 }
@@ -167,16 +203,16 @@ upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, mo
 stage = 10
 description = "The start of a late run, with the upgrades for deep runs in reach: they make prices rise more slowly."
 map = "first"
+sailed = 7
 stock = { timber = "21000", stone = "21000" }
 relics = 200
 upgrades = { blessing = 1, supplies = 3, big_supplies = 1, cheap_core = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, steady_timber = 3, steady_stone = 3, steady_metal = 3, steady_food = 3, steady_storage = 2, much_more_timber = 1, much_more_stone = 1, much_more_metal = 1, much_more_food = 1, much_more_storage = 1, cheaper_churches = 5, more_relics = 2, cathedrals = 1, wood_villages = 1, old_maps = 1 }
 
-[second_island]
-stage = 9
-description = "The first run on the coast, with gold to find. Some relics and gold are left to spend after it."
-map = "coast"
-stock = { timber = "21000", stone = "21000", metal = "5000", food = "3300" }
-relics = 60
-gold = "3000"
-core_level = 3
-upgrades = { blessing = 1, supplies = 3, big_supplies = 1, sea_chart = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, watermill = 1, steady_timber = 2, steady_stone = 2, steady_metal = 2 }
+[before_winning]
+stage = 12
+description = "At the shrine, with the relics for the Sea chart."
+map = "first"
+sailed = 12
+at_shrine = true
+relics = 90
+upgrades = { blessing = 1, supplies = 3, big_supplies = 1, bridge = 1, mountain_pass = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, steady_timber = 2, steady_stone = 2, steady_metal = 2 }

@@ -1,0 +1,577 @@
+use std::sync::Arc;
+
+use super::*;
+use crate::game::Meta;
+use crate::game::tests::test_data;
+use crate::{Action, DataFiles, Effect, GameData, Map, RuinsPrize, Upgrade, generate};
+
+/// What each level of the upgrades in these tests gives. Their ids are the
+/// names of the fields.
+fn one_level() -> [(&'static str, Scouting); 10] {
+    let none = Scouting::default;
+    [
+        ("crew", Scouting { crew: 1, ..none() }),
+        (
+            "walking",
+            Scouting {
+                walking: 100,
+                ..none()
+            },
+        ),
+        (
+            "digging",
+            Scouting {
+                digging: 100,
+                ..none()
+            },
+        ),
+        ("sight", Scouting { sight: 1, ..none() }),
+        ("range", Scouting { range: 1, ..none() }),
+        ("bag", Scouting { bag: 1, ..none() }),
+        (
+            "rumours",
+            Scouting {
+                rumours: 1,
+                ..none()
+            },
+        ),
+        (
+            "trails",
+            Scouting {
+                trails: 1,
+                ..none()
+            },
+        ),
+        (
+            "climbing",
+            Scouting {
+                climbing: 1,
+                ..none()
+            },
+        ),
+        (
+            "far_relics",
+            Scouting {
+                far_relics: 1,
+                ..none()
+            },
+        ),
+    ]
+}
+
+/// 10 ticks for a step and 100 for the first relic. Ruins have one loose relic,
+/// `rich` ones have two, and setting sail is always possible.
+fn data() -> GameData {
+    let mut data = test_data();
+    data.economy.sight = 1;
+    data.economy.core_levels[0].claim_distance = 2;
+    data.economy.sail = crate::SailMinimum::default();
+    data.economy.scouts = ScoutRules {
+        step_ticks: 10,
+        dig_ticks: 100,
+        ..ScoutRules::default()
+    };
+    let mut river = data.terrain["water"].clone();
+    river.scouts_cross = true;
+    let mut peaks = data.terrain["water"].clone();
+    peaks.scouts_climb = true;
+    let mut ruins = data.terrain["ruins"].clone();
+    let mut rich = ruins.clone();
+    let prize = |loose| RuinsPrize {
+        relics: 1,
+        loose,
+        cost: crate::PerResource::default(),
+    };
+    ruins.ruins.as_mut().unwrap().by_distance = vec![prize(1)];
+    rich.ruins.as_mut().unwrap().by_distance = vec![prize(2)];
+    for (id, terrain) in [
+        ("river", river),
+        ("peaks", peaks),
+        ("ruins", ruins),
+        ("rich", rich),
+    ] {
+        data.terrain.insert(id.to_owned(), terrain);
+    }
+    data.upgrades = one_level()
+        .into_iter()
+        .map(|(id, scouts)| {
+            let upgrade = Upgrade {
+                name: id.to_owned(),
+                at: Hex::CENTRE,
+                section: String::new(),
+                requires: Vec::new(),
+                shown_with: None,
+                costs: vec![1; 5],
+                gold: Vec::new(),
+                effect: Effect::Scouts(scouts),
+                spend_first: 0,
+                recommended: false,
+            };
+            (id.to_owned(), upgrade)
+        })
+        .collect();
+    data
+}
+
+fn east(steps: i32) -> Hex {
+    Hex { q: steps, r: 0 }
+}
+
+/// A strip of land with the core on `c`. `.` is land, `~` river, `^` peaks, `R`
+/// and `T` are ruins with one and two loose relics.
+fn strip(land: &str, upgrades: &[(&str, u16)]) -> Game {
+    let core = i32::try_from(land.find('c').unwrap()).unwrap();
+    let map: Map = (0..)
+        .zip(land.chars())
+        .map(|(at, tile)| {
+            let terrain = match tile {
+                '~' => "river",
+                '^' => "peaks",
+                'R' => "ruins",
+                'T' => "rich",
+                _ => "plains",
+            };
+            (east(at - core), terrain.to_owned())
+        })
+        .collect();
+    let data = Arc::new(data());
+    let mut meta = Meta::new(&data);
+    for (id, level) in upgrades {
+        meta.upgrades.insert((*id).to_owned(), *level);
+    }
+    Game::on_map(data, "test", 1, map, BTreeSet::new(), meta)
+}
+
+const ONE: &[(&str, u16)] = &[("crew", 1)];
+
+fn view(game: &Game) -> ScoutsView {
+    game.scouts_view().unwrap()
+}
+
+fn doing(game: &Game) -> Vec<Doing> {
+    view(game).crew.iter().map(|scout| scout.doing).collect()
+}
+
+fn order(game: &mut Game, tile: Hex) -> Result<(), Reason> {
+    game.dispatch(Action::OrderScout { tile }).map(|_| ())
+}
+
+#[test]
+fn without_the_upgrade_there_are_none() {
+    let mut game = strip("c..R..", &[]);
+    game.advance(10_000);
+    assert_eq!(game.scouts_view(), None);
+    assert!(game.scouts().is_none());
+    assert_eq!(game.loose(east(3)), None);
+    assert_eq!(order(&mut game, east(1)), Err(Reason::NoScouts));
+    assert_eq!(
+        game.dispatch(Action::OrderRuins).err(),
+        Some(Reason::NoScouts)
+    );
+}
+
+#[test]
+fn a_scout_walks_to_the_nearest_dark_place_until_there_is_none() {
+    let mut game = strip("c......", ONE);
+    assert_eq!(doing(&game), [Doing::Explore]);
+    game.advance(9);
+    assert!(!game.is_revealed(east(2)));
+    let diff = game.advance(1);
+    assert!(diff.tiles.contains_key(&east(2)));
+    game.advance(39);
+    assert!(!game.is_revealed(east(6)));
+    game.advance(1);
+    assert!(game.is_revealed(east(6)));
+    assert_eq!(doing(&game), [Doing::Idle]);
+}
+
+#[test]
+fn loose_relics_count_when_they_are_home() {
+    let mut game = strip("c.R", ONE);
+    // Seen from the first tile, dug after 20 to 120, home after 140.
+    game.advance(119);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    game.advance(20);
+    assert_eq!((view(&game).in_bags, view(&game).home), (1, 0));
+    assert_eq!(view(&game).home_in_ticks, Some(1));
+    assert_eq!(game.relics().from_scouts, 0);
+    game.advance(1);
+    assert_eq!((view(&game).in_bags, view(&game).home), (0, 1));
+    assert_eq!(game.relics().from_scouts, 1);
+    assert_eq!(game.loose(east(2)), Some(Loose { left: 0, all: 1 }));
+    assert_eq!(doing(&game), [Doing::Idle]);
+}
+
+#[test]
+fn the_second_relic_of_a_ruin_takes_twice_as_long() {
+    let mut game = strip("c.T", ONE);
+    game.advance(140);
+    assert_eq!(view(&game).home, 1);
+    // Two steps, 200 ticks and two steps.
+    game.advance(239);
+    assert_eq!(view(&game).home, 1);
+    game.advance(1);
+    assert_eq!(view(&game).home, 2);
+}
+
+#[test]
+fn a_larger_bag_takes_both_at_once() {
+    let mut game = strip("c.T", &[("crew", 1), ("bag", 1)]);
+    game.advance(20 + 100 + 200 + 19);
+    assert_eq!((view(&game).in_bags, view(&game).home), (2, 0));
+    game.advance(1);
+    assert_eq!(view(&game).home, 2);
+    // From two ruins that are close to each other.
+    let mut game = strip("c.RR", &[("crew", 1), ("bag", 1)]);
+    game.advance(20 + 100 + 10 + 100 + 30);
+    assert_eq!(view(&game).home, 2);
+}
+
+#[test]
+fn speed_makes_both_parts_of_a_trip_shorter() {
+    let mut game = strip("c.R", &[("crew", 1), ("walking", 1), ("digging", 1)]);
+    game.advance(5 + 5 + 50 + 9);
+    assert_eq!(view(&game).home, 0);
+    game.advance(1);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn a_scout_goes_only_so_far_by_itself() {
+    let far = "c......R";
+    let mut game = strip(far, ONE);
+    game.advance(10_000);
+    assert_eq!((view(&game).home, doing(&game)), (0, vec![Doing::Idle]));
+    // It goes there if told to.
+    order(&mut game, east(7)).unwrap();
+    game.advance(10_000);
+    assert_eq!(view(&game).home, 1);
+    // Or with the upgrade.
+    let mut game = strip(far, &[("crew", 1), ("range", 1)]);
+    game.advance(10_000);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn far_ruins_can_have_more() {
+    let upgrades = [("crew", 1), ("far_relics", 2)];
+    let game = strip("c.....RR", &upgrades);
+    assert_eq!(game.loose(east(6)), Some(Loose { left: 1, all: 1 }));
+    assert_eq!(game.loose(east(7)), Some(Loose { left: 3, all: 3 }));
+}
+
+#[test]
+fn an_order_into_the_fog_decides_where_to_explore() {
+    for side in [-1, 1] {
+        let mut game = strip("......c......", ONE);
+        order(&mut game, east(side)).unwrap();
+        // At most one step back first, and then it stays on that side.
+        game.advance(80);
+        assert!(game.is_revealed(east(6 * side)));
+        assert!(!game.is_revealed(east(-4 * side)));
+    }
+}
+
+#[test]
+fn rivers_can_be_crossed_and_peaks_only_with_gear() {
+    let mut game = strip("c.~.R", ONE);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 1);
+
+    let mut game = strip("c.^.R", ONE);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 0);
+    assert!(!game.is_revealed(east(3)));
+    assert_eq!(order(&mut game, east(2)), Err(Reason::NoWay));
+    assert_eq!(game.trip(east(2)), None);
+    let mut game = strip("c.^.R", &[("crew", 1), ("climbing", 1)]);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn two_scouts_never_do_the_same_thing() {
+    let mut game = strip("R.c.R", &[("crew", 2)]);
+    game.advance(140);
+    assert_eq!(view(&game).home, 2);
+    // Only one goes for the last ruin.
+    let mut game = strip("c.R", &[("crew", 2)]);
+    game.advance(60);
+    assert_eq!(doing(&game), [Doing::Dig, Doing::Idle]);
+}
+
+#[test]
+fn orders_wait_for_a_free_scout_and_can_be_taken_back() {
+    let mut game = strip("c.R......", ONE);
+    game.advance(50);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    for steps in [0, 1, 3] {
+        order(&mut game, east(steps)).unwrap();
+    }
+    assert_eq!(view(&game).orders, [east(0), east(1), east(3)]);
+    assert_eq!(order(&mut game, east(1)), Err(Reason::AlreadyOrdered));
+    assert_eq!(
+        order(&mut game, east(2)),
+        Err(Reason::TooManyOrders { most: 3 })
+    );
+    assert_eq!(order(&mut game, east(7)), Err(Reason::Hidden));
+
+    let cancel = |tile| Action::CancelOrder { tile };
+    game.dispatch(cancel(east(1))).unwrap();
+    assert_eq!(
+        game.dispatch(cancel(east(1))).err(),
+        Some(Reason::NotOrdered)
+    );
+    assert_eq!(view(&game).orders, [east(0), east(3)]);
+    // Home at 140, where the first order is done at once.
+    game.advance(90);
+    assert_eq!(view(&game).crew[0].order, Some(east(3)));
+    game.dispatch(cancel(east(3))).unwrap();
+    assert_eq!(view(&game).crew[0].order, None);
+    game.advance(1000);
+    assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Idle]));
+}
+
+#[test]
+fn an_order_for_ruins_lasts_until_nothing_loose_is_left() {
+    let mut game = strip("T......c.", &[("crew", 1), ("sight", 6)]);
+    game.advance(10);
+    game.dispatch(Action::OrderRuins).unwrap();
+    assert_eq!(
+        game.dispatch(Action::OrderRuins).err(),
+        Some(Reason::NothingLoose)
+    );
+    game.advance(300);
+    assert_eq!(view(&game).home, 1);
+    assert_eq!(view(&game).crew[0].order, Some(east(-7)));
+    game.advance(1000);
+    assert_eq!(view(&game).home, 2);
+    assert_eq!(view(&game).crew[0].order, None);
+}
+
+#[test]
+fn the_estimate_for_a_trip_is_right() {
+    let mut game = strip("cR", ONE);
+    let trip = game.trip(east(1)).unwrap();
+    assert_eq!((trip.ticks, trip.relics), (110, 1));
+    // The scout is on its way already, so it goes on from the next tile.
+    game.advance(trip.ticks.try_into().unwrap());
+    assert_eq!(view(&game).home, 0);
+    game.advance(10);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn a_scout_looks_for_other_land_if_its_goal_is_given_up() {
+    let mut game = strip("c..R", ONE);
+    game.state_mut().run.owned.insert(east(1));
+    game.advance(30 + 100 + 10);
+    assert_eq!(view(&game).crew[0].path, [east(1)]);
+    game.state_mut().run.owned.remove(&east(1));
+    game.advance(10);
+    assert_eq!((view(&game).in_bags, view(&game).home), (1, 0));
+    game.advance(10);
+    assert_eq!((view(&game).in_bags, view(&game).home), (0, 1));
+}
+
+#[test]
+fn what_is_in_the_bag_is_lost_when_setting_sail() {
+    let mut game = strip("c.RR", ONE);
+    game.advance(140 + 30 + 100);
+    assert_eq!((view(&game).in_bags, view(&game).home), (1, 1));
+    assert_eq!(game.state().meta.relics, 0);
+    game.dispatch(Action::SetSail).unwrap();
+    assert_eq!(game.state().meta.relics, 1);
+    // Nobody walks between runs.
+    let scouts = game.scouts().clone();
+    game.advance(1000);
+    assert_eq!(*game.scouts(), scouts);
+}
+
+#[test]
+fn ruins_stay_until_both_parts_are_gone() {
+    let mut game = strip("c.R", ONE);
+    game.state_mut().run.claimed_ruins.insert(east(2));
+    game.advance(119);
+    assert_eq!(game.terrain(east(2)), "ruins");
+    let diff = game.advance(1);
+    assert_eq!(diff.tiles[&east(2)].terrain, "plains");
+}
+
+#[test]
+fn rumours_show_the_nearest_ruins_from_the_start() {
+    let game = strip("R....c...R.R", &[("crew", 1), ("rumours", 2)]);
+    assert!(game.is_revealed(east(4)));
+    assert!(game.is_revealed(east(-5)));
+    assert!(!game.is_revealed(east(6)));
+}
+
+#[test]
+fn land_on_a_trail_counts_as_nearer() {
+    let steps = |upgrades| {
+        let mut game = strip("c.....", upgrades);
+        game.advance(1000);
+        // The scout has never been on the last one.
+        [4, 5].map(|tile| game.steps_beyond(east(tile)))
+    };
+    let [near, far] = steps(&[("crew", 1)]);
+    assert_eq!(steps(&[("crew", 1), ("trails", 1)]), [near - 1, far]);
+}
+
+/// The data of the game as it is now. What is tested with it holds for any
+/// numbers.
+fn shipped() -> GameData {
+    GameData::parse(DataFiles {
+        economy: include_str!("../../../../data/economy.toml"),
+        terrain: include_str!("../../../../data/terrain.toml"),
+        buildings: include_str!("../../../../data/buildings.toml"),
+        maps: include_str!("../../../../data/maps.toml"),
+        upgrades: include_str!("../../../../data/upgrades.toml"),
+        costs: include_str!("../../../../data/costs.toml"),
+        tables: include_str!("../../../../data/tables.toml"),
+    })
+    .unwrap()
+}
+
+/// With every upgrade for scouts.
+fn on_island(data: &Arc<GameData>, seed: u32) -> Game {
+    let map = generate(&data.maps["first"], seed);
+    let mut meta = Meta::new(data);
+    for (id, upgrade) in &data.upgrades {
+        if matches!(upgrade.effect, Effect::Scouts(_)) {
+            let most = upgrade.costs.len().try_into().unwrap();
+            meta.upgrades.insert(id.clone(), most);
+        }
+    }
+    Game::on_map(data.clone(), "first", seed, map, BTreeSet::new(), meta)
+}
+
+const A_WEEK: u32 = 7 * 24 * 60 * 60 * 10;
+
+#[test]
+fn everything_is_found_and_fetched_in_the_end() {
+    let data = Arc::new(shipped());
+    let first = &data.maps["first"];
+    for seed in first
+        .later_seeds
+        .iter()
+        .take(4)
+        .copied()
+        .chain([first.seed])
+    {
+        let mut game = on_island(&data, seed);
+        assert_eq!(view(&game).crew.len(), 3);
+        for _ in 0..20 {
+            game.advance(A_WEEK / 20);
+            let _ = game.dispatch(Action::OrderRuins);
+        }
+        let map = game.state().run.map.clone();
+        let mut all = 0;
+        for (tile, terrain) in &map {
+            if !data.terrain[terrain].blocked {
+                assert!(game.is_revealed(*tile), "{tile:?} on island {seed}");
+            }
+            if let Some(loose) = game.loose(*tile) {
+                assert_eq!(loose.left, 0, "{tile:?} on island {seed}");
+                all += loose.all;
+            }
+        }
+        assert_eq!(view(&game).home, all);
+        assert_eq!(doing(&game), [Doing::Idle; 3]);
+    }
+}
+
+#[test]
+fn it_does_not_matter_in_how_many_pieces_time_passes() {
+    let data = Arc::new(shipped());
+    let orders = |game: &mut Game| {
+        let _ = game.dispatch(Action::OrderRuins);
+        // Any tile that is visible, a different one each time.
+        let tick = usize::try_from(game.state().run.tick).unwrap();
+        let tiles: Vec<Hex> = game.tiles().into_keys().collect();
+        let _ = order(game, tiles[tick % tiles.len()]);
+    };
+    let mut random: u32 = 1;
+    let mut next = |below: u32| {
+        random ^= random << 13;
+        random ^= random >> 17;
+        random ^= random << 5;
+        random % below
+    };
+    for round in 0..12 {
+        let seed = data.maps["first"].later_seeds[round];
+        let mut whole = on_island(&data, seed);
+        let mut split = on_island(&data, seed);
+        for _ in 0..6 {
+            let ticks = 1 + next(40_000);
+            whole.advance(ticks);
+            let mut left = ticks;
+            while left > 0 {
+                // Mostly large pieces, and some of a single tick.
+                let most = if next(3) == 0 { 2 } else { 9000 };
+                let piece = next(most).min(left - 1) + 1;
+                split.advance(piece);
+                left -= piece;
+            }
+            assert_eq!(whole.scouts(), split.scouts());
+            orders(&mut whole);
+            orders(&mut split);
+        }
+        assert_eq!(whole.save(), split.save());
+        // On the way, in the middle of something.
+        let loaded = Game::load(data.clone(), &whole.save()).unwrap();
+        assert_eq!(loaded.scouts(), whole.scouts());
+        let replayed = whole.replay().play(data.clone()).unwrap();
+        assert_eq!(replayed.state_hash(), whole.state_hash());
+    }
+}
+
+#[cfg(feature = "dev")]
+#[test]
+fn hurrying_brings_one_thing_home_without_time_passing() {
+    let hurry = || Action::Cheat {
+        cheat: crate::Cheat::HurryScouts,
+    };
+    let mut game = strip("c.T", ONE);
+    game.advance(7);
+    for home in [1, 2] {
+        game.dispatch(hurry()).unwrap();
+        assert_eq!((view(&game).home, game.state().run.tick), (home, 7));
+    }
+    // Nothing is left to do.
+    game.dispatch(hurry()).unwrap();
+    assert_eq!((view(&game).home, doing(&game)), (2, vec![Doing::Idle]));
+    assert_eq!(
+        strip("c.", &[]).dispatch(hurry()).err(),
+        Some(Reason::NoScouts)
+    );
+}
+
+#[test]
+fn damaged_scouts_are_noticed() {
+    let data = Arc::new(shipped());
+    let mut game = on_island(&data, data.maps["first"].seed);
+    game.advance(5000);
+    assert_eq!(Game::scouts_problem(&data, &game.state().run), None);
+    let good = game.scouts().clone();
+    let damage: [fn(&mut Scouts); 4] = [
+        |scouts| scouts.crew[0].at = east(99),
+        |scouts| scouts.orders.push(east(99)),
+        |scouts| {
+            scouts.crew[0].task = Task::Walk {
+                why: Why::Go,
+                path: Vec::new(),
+                next: 9999,
+            };
+        },
+        |scouts| {
+            scouts.dug.insert(Hex::CENTRE, 1);
+        },
+    ];
+    for change in damage {
+        let mut scouts = good.clone();
+        change(&mut scouts);
+        *game.scouts_mut() = scouts;
+        assert!(Game::load(data.clone(), &game.save()).is_err());
+    }
+}

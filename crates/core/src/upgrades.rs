@@ -7,7 +7,11 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::data::{Buildings, Economy, Maps, Terrains};
 use crate::game::Treasure;
 use crate::income::percent_of;
-use crate::{Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason};
+use crate::{
+    Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason, Scouting,
+};
+
+const MOST_SCOUTS: u32 = 10;
 
 /// Accepts `"a"` as well as `["a", "b"]`.
 pub(crate) fn one_or_more<'de, D: Deserializer<'de>>(source: D) -> Result<Vec<String>, D::Error> {
@@ -39,6 +43,9 @@ pub struct Upgrade {
     /// until one of them is bought.
     #[serde(default, deserialize_with = "one_or_more")]
     pub requires: Vec<String>,
+    /// Shows up with this one already, although it needs `requires`.
+    #[serde(default)]
+    pub shown_with: Option<String>,
     /// The price of each level, in relics.
     pub costs: Vec<u32>,
     /// What each level costs in gold on top of that. Empty if none does.
@@ -62,6 +69,8 @@ pub enum Effect {
     Terrain(ExtraTerrain),
     /// A map that can't be chosen without this.
     Map(String),
+    /// The game is won. It goes on afterwards.
+    Win(bool),
     /// In percent, on all income of a resource.
     Income(PerResource<u32>),
     /// In percent, on buildings that only store.
@@ -93,6 +102,7 @@ pub enum Effect {
     ClaimGrowth(u32),
     /// The same for the levels of all buildings.
     LevelGrowth(u32),
+    Scouts(Scouting),
 }
 
 /// Lets a building stand on terrain where it normally can't.
@@ -144,6 +154,7 @@ pub struct Bonuses {
     pub copy_growth: BTreeMap<String, u32>,
     pub claim_growth: u32,
     pub level_growth: u32,
+    pub scouts: Scouting,
 }
 
 impl Upgrade {
@@ -177,9 +188,11 @@ impl Effect {
         let times = |value: u32| value.saturating_mul(levels.into());
         let off = |percent: u32| (0..levels).fold(0, |all, _| off_the_rest(all, percent));
         match self {
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::CoreWarehouse(_) => {
-                self.clone()
-            }
+            Effect::Unlock(_)
+            | Effect::Terrain(_)
+            | Effect::Map(_)
+            | Effect::Win(_)
+            | Effect::CoreWarehouse(_) => self.clone(),
             Effect::Income(percent) => Effect::Income(percent.zip(percent, |p, _| times(p))),
             Effect::Storage(percent) => Effect::Storage(times(*percent)),
             Effect::StartingStock(stock) => {
@@ -211,6 +224,7 @@ impl Effect {
             }),
             Effect::ClaimGrowth(percent) => Effect::ClaimGrowth(times(*percent)),
             Effect::LevelGrowth(percent) => Effect::LevelGrowth(times(*percent)),
+            Effect::Scouts(scouting) => Effect::Scouts(scouting.times(levels)),
         }
     }
 }
@@ -237,8 +251,8 @@ impl Bonuses {
             Effect::Terrain(extra) => {
                 self.terrain.insert(extra.clone());
             }
-            // The shrine lists the maps themselves.
-            Effect::Map(_) => {}
+            // The shrine lists the maps themselves, and says that you have won.
+            Effect::Map(_) | Effect::Win(_) => {}
             Effect::Income(percent) => {
                 self.income = self.income.zip(percent, u32::saturating_add);
             }
@@ -272,6 +286,7 @@ impl Bonuses {
             }
             Effect::ClaimGrowth(percent) => add(&mut self.claim_growth, percent),
             Effect::LevelGrowth(percent) => add(&mut self.level_growth, percent),
+            Effect::Scouts(scouting) => self.scouts.add(scouting),
         }
     }
 }
@@ -291,6 +306,15 @@ pub struct Shrine {
     pub maps: BTreeMap<String, String>,
     /// By terrain id. Buildings that can never stand there are left out.
     pub fits: BTreeMap<String, Vec<Fit>>,
+    pub won: Option<Victory>,
+}
+
+/// The first time that the game was won.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Victory {
+    pub runs: u32,
+    /// All runs together.
+    pub ticks: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -354,7 +378,8 @@ impl Game {
             let missing = |id: &&String| self.upgrade_level(id) == 0;
             let needs: Vec<&String> = upgrade.requires.iter().filter(missing).collect();
             let hidden = !needs.is_empty() && needs.len() == upgrade.requires.len();
-            if hidden {
+            let shown = upgrade.shown_with.iter().any(|id| !missing(&id));
+            if hidden && !shown {
                 return None;
             }
             let level = self.upgrade_level(id);
@@ -445,6 +470,7 @@ impl Game {
                 .expect("the data has a map that is open from the start")
                 .to_owned(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
+            won: self.state().meta.won,
         }
     }
 
@@ -524,6 +550,11 @@ pub(crate) fn validate(
         if !upgrade.gold.is_empty() && upgrade.gold.len() != upgrade.costs.len() {
             return err("gold", "needs a price for each level, like `costs`".into());
         }
+        if let Some(with) = &upgrade.shown_with
+            && !upgrades.contains_key(with)
+        {
+            return err("shown_with", format!("there is no upgrade `{with}`"));
+        }
         let mut before: Vec<&String> = upgrade.requires.iter().collect();
         let mut next = 0;
         while let Some(&required) = before.get(next) {
@@ -567,7 +598,11 @@ pub(crate) fn validate(
             {
                 "names a building without room"
             }
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::CoreWarehouse(_)
+            Effect::Unlock(_)
+            | Effect::Terrain(_)
+            | Effect::Map(_)
+            | Effect::Win(_)
+            | Effect::CoreWarehouse(_)
                 if !once =>
             {
                 "can only have one level"
@@ -590,6 +625,8 @@ pub(crate) fn validate(
                 let discounts = [&total.claim_discount, &total.core_discount];
                 if total.discount.values().chain(discounts).any(|&p| p >= 100) {
                     "makes something free"
+                } else if total.scouts.crew > MOST_SCOUTS {
+                    "adds up to too many scouts"
                 } else if total
                     .copy_growth
                     .values()

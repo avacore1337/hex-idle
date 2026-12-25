@@ -3,13 +3,15 @@
 # `costs` has one price in relics per level, so its length is the highest level.
 # `gold` has one price in gold per level, on top of the relics.
 # `requires` is what it grows from: one upgrade, or a list if it needs several.
-# It stays hidden until you have at least one level of one of them.
+# It stays hidden until you have at least one level of one of them, or of the one
+# in `shown_with`.
 # `at` is its place on a hex grid. The central one is at "0,0", and all others
 # are at most 5 steps from what they require. `section` gives the colour.
 #
 # Each section has clusters: a first one next to the middle, and one or two
 # farther out that are clearly more expensive. In most of them, everything grows
-# from one upgrade. Leave a free place between clusters.
+# from one upgrade. Leave a free place between clusters. Only a few lines should
+# leave the middle, and none may run through another upgrade.
 #
 # Every level adds the same `effect`, and levels add up. Percentages for the same
 # thing from different upgrades add up too.
@@ -17,10 +19,12 @@
 # `spend_first` is how many relics must have been spent on others before.
 # `recommended` ones stand out until you have them. The tutorial names them too.
 #
-# Effects: unlock, terrain, map, discount, boost, income, storage, core_warehouse,
+# Effects: unlock, terrain, map, win, discount, boost, income, storage, core_warehouse,
 # core_warehouse_levels, starting_stock, free_claims, claim_discount, sight,
 # core_discount, faith, relics_per_church, trade, copy_growth, claim_growth,
-# level_growth. Free claims don't raise the price of later ones.
+# level_growth, scouts. Free claims don't raise the price of later ones.
+# `scouts` can have: crew, walking and digging (percent), sight, range, bag,
+# rumours, trails, climbing, far_relics.
 #
 # The last three take some percent off what each building, claim or level adds to
 # the price of the next: with 20, ×1.5 becomes ×1.4. They are meant for deep runs,
@@ -36,7 +40,148 @@ name = "Blessing"
 at = "0,0"
 recommended = true
 costs = [1]
-effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 } }
+effect = { income = { timber = 50, stone = 50, metal = 50, food = 50 } }
+
+# The three goals, one after the other. All three show up with the first upgrade,
+# so that nobody misses them.
+
+[bridge]
+name = "Bridge"
+section = "voyage"
+at = "-2,1"
+requires = "blessing"
+costs = [15]
+spend_first = 20
+effect = { unlock = "bridge" }
+
+[mountain_pass]
+name = "Mountain pass"
+section = "voyage"
+at = "-3,1"
+requires = "bridge"
+shown_with = "blessing"
+costs = [40]
+spend_first = 80
+effect = { unlock = "mountain_pass" }
+
+[sea_chart]
+name = "Sea chart"
+section = "voyage"
+at = "-4,1"
+requires = "mountain_pass"
+shown_with = "blessing"
+costs = [80]
+spend_first = 180
+effect = { win = true }
+
+# Scouts
+
+[scouts]
+name = "Scouts"
+section = "scouts"
+at = "-7,1"
+requires = "longer_sight"
+shown_with = "supplies"
+recommended = true
+costs = [5]
+spend_first = 8
+effect = { scouts = { crew = 1 } }
+
+[good_boots]
+name = "Good boots"
+section = "scouts"
+at = "-8,2"
+requires = "scouts"
+costs = [2, 4, 7]
+effect = { scouts = { walking = 25 } }
+
+[sharp_spades]
+name = "Sharp spades"
+section = "scouts"
+at = "-8,3"
+requires = "scouts"
+costs = [2, 4, 7]
+effect = { scouts = { digging = 35 } }
+
+[spyglass]
+name = "Spyglass"
+section = "scouts"
+at = "-7,0"
+requires = "scouts"
+costs = [4]
+effect = { scouts = { sight = 1 } }
+
+[own_judgement]
+name = "Own judgement"
+section = "scouts"
+at = "-7,2"
+requires = "scouts"
+costs = [3, 8]
+effect = { scouts = { range = 1 } }
+
+[second_scout]
+name = "Second scout"
+section = "scouts"
+at = "-10,2"
+requires = "scouts"
+costs = [12]
+effect = { scouts = { crew = 1 } }
+
+[large_packs]
+name = "Large packs"
+section = "scouts"
+at = "-11,3"
+requires = "second_scout"
+costs = [8]
+effect = { scouts = { bag = 1 } }
+
+[rumours]
+name = "Rumours"
+section = "scouts"
+at = "-9,1"
+requires = "second_scout"
+costs = [5, 10]
+effect = { scouts = { rumours = 2 } }
+
+[trails]
+name = "Trails"
+section = "scouts"
+at = "-10,3"
+requires = "second_scout"
+costs = [8, 16]
+effect = { scouts = { trails = 1 } }
+
+[climbing_gear]
+name = "Climbing gear"
+section = "scouts"
+at = "-11,2"
+requires = "second_scout"
+costs = [8]
+effect = { scouts = { climbing = 1 } }
+
+[third_scout]
+name = "Third scout"
+section = "scouts"
+at = "-10,-1"
+requires = "second_scout"
+costs = [25]
+effect = { scouts = { crew = 1 } }
+
+[deep_digging]
+name = "Deep digging"
+section = "scouts"
+at = "-11,-1"
+requires = "third_scout"
+costs = [20, 40]
+effect = { scouts = { far_relics = 1 } }
+
+[swift_horses]
+name = "Swift horses"
+section = "scouts"
+at = "-11,0"
+requires = "third_scout"
+costs = [30]
+effect = { scouts = { walking = 50 } }
 
 # Wood
 
@@ -92,7 +237,7 @@ effect = { discount = { building = "lumberjack", percent = 20 } }
 [tree_planting]
 name = "Tree planting"
 section = "wood"
-at = "-1,-3"
+at = "-2,-4"
 requires = "cheap_lumberjacks"
 costs = [18]
 effect = { terrain = { building = "lumberjack", terrain = "plains" } }
@@ -108,8 +253,8 @@ effect = { income = { timber = 40 } }
 [field_mill]
 name = "Field sawmills"
 section = "wood"
-at = "1,-8"
-requires = "lumber_mill"
+at = "3,-8"
+requires = "steady_timber"
 costs = [20]
 effect = { terrain = { building = "lumber_mill", terrain = "fields" } }
 
@@ -207,7 +352,7 @@ effect = { discount = { building = "quarry", percent = 20 } }
 [rich_quarry]
 name = "Mountain paths"
 section = "stone"
-at = "5,-6"
+at = "5,-5"
 requires = "more_stone"
 costs = [2]
 effect = { terrain = { building = "quarry", terrain = "rich_mountain" } }
@@ -330,7 +475,7 @@ effect = { boost = { building = "smelter", percent = 5 } }
 [forest_mine]
 name = "Hidden shafts"
 section = "metal"
-at = "4,-1"
+at = "6,-2"
 requires = "more_metal"
 costs = [2]
 effect = { terrain = { building = "mine", terrain = "forested_hills" } }
@@ -420,7 +565,7 @@ effect = { income = { food = 25 } }
 [tavern]
 name = "Tavern"
 section = "food"
-at = "2,4"
+at = "1,4"
 requires = "more_food"
 costs = [2]
 effect = { unlock = "tavern" }
@@ -429,14 +574,14 @@ effect = { unlock = "tavern" }
 name = "Windmill"
 section = "food"
 at = "2,2"
-requires = "blessing"
+requires = "smelter"
 costs = [1]
 effect = { unlock = "windmill" }
 
 [field_windmill]
 name = "Open skies"
 section = "food"
-at = "3,1"
+at = "1,2"
 requires = "windmill"
 costs = [4]
 effect = { terrain = { building = "windmill", terrain = "fields" } }
@@ -500,8 +645,8 @@ effect = { terrain = { building = "farm", terrain = "hills" } }
 [hill_windmill]
 name = "Ridge mills"
 section = "food"
-at = "4,5"
-requires = "windmill"
+at = "4,6"
+requires = "steady_food"
 costs = [16]
 effect = { terrain = { building = "windmill", terrain = "hills" } }
 
@@ -543,7 +688,7 @@ effect = { copy_growth = { buildings = ["farm", "windmill", "watermill", "tavern
 name = "Taller shelves"
 section = "storage"
 at = "-2,5"
-requires = "blessing"
+requires = "supplies"
 costs = [1, 2, 3, 5, 8]
 effect = { storage = 40 }
 
@@ -559,7 +704,7 @@ effect = { terrain = { building = "warehouse", terrain = "fields" } }
 [core_warehouse]
 name = "Castle cellars"
 section = "storage"
-at = "-3,5"
+at = "-3,6"
 requires = "more_storage"
 costs = [1]
 effect = { core_warehouse = "warehouse" }
@@ -575,7 +720,7 @@ effect = { discount = { building = "warehouse", percent = 20 } }
 [mountain_warehouse]
 name = "Rock cellars"
 section = "storage"
-at = "-3,6"
+at = "-1,4"
 requires = "more_storage"
 costs = [6]
 effect = { terrain = { building = "warehouse", terrain = "mountain" } }
@@ -592,7 +737,7 @@ effect = { terrain = { building = "warehouse", terrain = "hills" } }
 name = "Sorted stacks"
 section = "storage"
 at = "-5,8"
-requires = "more_storage"
+requires = "core_warehouse"
 costs = [6, 9, 13, 18, 24]
 effect = { storage = 60 }
 
@@ -640,7 +785,7 @@ effect = { copy_growth = { buildings = ["warehouse", "market"], percent = 15 } }
 name = "Market"
 section = "storage"
 at = "-4,8"
-requires = "more_storage"
+requires = "core_warehouse"
 costs = [30]
 effect = { unlock = "market" }
 
@@ -694,18 +839,10 @@ requires = "longer_sight"
 costs = [14]
 effect = { unlock = "watchtower" }
 
-[bridge]
-name = "Bridge"
-section = "land"
-at = "-6,5"
-requires = "supplies"
-costs = [8]
-effect = { unlock = "bridge" }
-
 [free_claims]
 name = "Land rights"
 section = "land"
-at = "-4,4"
+at = "-6,5"
 requires = "supplies"
 costs = [1, 3, 6, 12, 20]
 effect = { free_claims = 1 }
@@ -713,7 +850,7 @@ effect = { free_claims = 1 }
 [cheap_claims]
 name = "Surveyors"
 section = "land"
-at = "-3,3"
+at = "-7,6"
 requires = "free_claims"
 costs = [3, 5, 8, 12]
 effect = { claim_discount = 10 }
@@ -756,14 +893,14 @@ effect = { level_growth = 5 }
 name = "Volunteers"
 section = "faith"
 at = "-4,-1"
-requires = "blessing"
+requires = "lumber_mill"
 costs = [1, 2, 4, 7, 11]
 effect = { discount = { building = "church", percent = 10 } }
 
 [more_faith]
 name = "Choirs"
 section = "faith"
-at = "-3,-2"
+at = "-5,-1"
 requires = "cheaper_churches"
 costs = [2, 3, 5, 8, 12]
 effect = { faith = 25 }
@@ -824,71 +961,3 @@ requires = "cathedrals"
 costs = [20, 40, 60]
 effect = { copy_growth = { buildings = ["church"], percent = 10 } }
 
-# The way to the second map. It stands next to the middle, and shows up with the
-# first upgrade, so that nobody misses it.
-
-[sea_chart]
-name = "Sea chart"
-section = "voyage"
-at = "-3,1"
-requires = "blessing"
-costs = [20]
-spend_first = 40
-effect = { map = "coast" }
-
-# The second wave: beyond the Sea chart, for relics and gold from the coast.
-# These are starting points, not balanced yet.
-
-[gold_pans]
-name = "Gold pans"
-section = "sea"
-at = "-7,1"
-requires = "sea_chart"
-costs = [5, 8, 12, 18, 25]
-gold = ["200", "1000", "4000", "15000", "50000"]
-effect = { income = { gold = 25 } }
-
-[fishing_docks]
-name = "Fishing docks"
-section = "sea"
-at = "-7,0"
-requires = "gold_pans"
-costs = [10]
-gold = ["300"]
-effect = { unlock = "fishing_docks" }
-
-[cheap_gold_mines]
-name = "Deep shafts"
-section = "sea"
-at = "-8,2"
-requires = "gold_pans"
-costs = [10, 16, 25]
-gold = ["500", "2000", "8000"]
-effect = { discount = { building = "gold_mine", percent = 20 } }
-
-[royal_charter]
-name = "Royal charter"
-section = "sea"
-at = "-8,1"
-requires = "gold_pans"
-costs = [20, 30, 45, 70, 100]
-gold = ["1000", "4000", "15000", "50000", "150000"]
-effect = { income = { timber = 50, stone = 50, metal = 50, food = 50, gold = 50 } }
-
-[prospectors]
-name = "Prospectors"
-section = "sea"
-at = "-9,2"
-requires = ["royal_charter", "cheap_gold_mines"]
-costs = [40]
-gold = ["5000"]
-effect = { terrain = { building = "gold_mine", terrain = "rich_mountain" } }
-
-[treasure_chambers]
-name = "Treasure chambers"
-section = "sea"
-at = "-8,0"
-requires = "gold_pans"
-costs = [25, 40, 60]
-gold = ["2000", "10000", "40000"]
-effect = { storage = 200 }

@@ -1,5 +1,5 @@
 // The pictures of terrain and buildings. web/art explains how they are made.
-import { FRAME, HEADINGS, SAILS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
+import { FRAME, HEADINGS, SAILS, SCOUT, SCOUT_HEADINGS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
 
 const files = import.meta.glob<string>("./art/*.webp", {
   eager: true,
@@ -11,7 +11,7 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|ground|site|building|part|ship)-/.test(name))
+  .filter(([name]) => /\/(base|ground|site|building|part|ship|scout|icon-relics)[-.]/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {
@@ -38,6 +38,13 @@ export const windmill = {
 export function shipPicture(degrees: number): string {
   const step = Math.round((degrees * HEADINGS) / 360) % HEADINGS
   return file(`ship-${(step + HEADINGS) % HEADINGS}`) ?? ""
+}
+
+/** A scout on a horse that looks this way, or on foot. */
+export function scoutPicture(degrees: number | null): string {
+  if (degrees === null) return file("scout-foot") ?? ""
+  const step = Math.round((degrees * SCOUT_HEADINGS) / 360) % SCOUT_HEADINGS
+  return file(`scout-${(step + SCOUT_HEADINGS) % SCOUT_HEADINGS}`) ?? ""
 }
 
 /** `null` if a picture is missing, such as for a new building. */
@@ -72,6 +79,9 @@ const onMap = ({ left, right, top, bottom }: Omit<typeof FRAME, "tilt">) => ({
 })
 export const FRAME_ON_TILE = onMap(FRAME)
 export const SHIP_ON_MAP = onMap(SHIP)
+export const SCOUT_ON_MAP = onMap(SCOUT)
+/** The relics over a scout who brings some. */
+export const BAG = { x: -6, y: -36, width: 12, height: 12 }
 
 const tilt = (TILT * Math.PI) / 180
 /** Where the middle of the sails is on the windmill's tile, and how flat they

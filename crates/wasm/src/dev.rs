@@ -46,6 +46,8 @@ struct Choices {
     bridges: Vec<String>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
+    /// The ids of terrain that isn't land.
+    blocked: Vec<String>,
     /// By upgrade id, also those that the shrine still hides.
     upgrades: BTreeMap<String, UpgradeChoice>,
     /// Id and title of the tutorial's steps, in order.
@@ -153,6 +155,12 @@ impl WasmGame {
                 .buildings
                 .into_iter()
                 .map(|(id, b)| (id, b.name))
+                .collect(),
+            blocked: data
+                .terrain
+                .iter()
+                .filter(|(_, t)| t.blocked)
+                .map(|(id, _)| id.clone())
                 .collect(),
             terrain: data
                 .terrain

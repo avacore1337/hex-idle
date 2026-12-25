@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use hex_core::{Action, Amount, Game, GameData, Preset, Saved};
+use hex_core::{Action, Amount, Cheat, Effect, Game, GameData, Saved};
 
 /// From before anybody counted what was spent, so today's prices decide.
 const BEFORE_THE_LIFELINE: &str = include_str!("../../core/tests/saves/format-4.json");
@@ -63,10 +63,19 @@ fn a_big_change_to_the_shrine_gives_relics_back() {
 
 #[test]
 fn a_map_that_is_locked_again_is_named() {
-    let presets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/dev/presets.toml");
-    let presets = Preset::parse_all(&std::fs::read_to_string(presets).unwrap()).unwrap();
-    let game = presets["second_island"].start(data()).unwrap();
-    let opened = Game::open(data(), "broken", Some(&game.lifeline()));
+    let mut data = data();
+    let mut coast = data.maps["first"].clone();
+    coast.name = Some("The coast".to_owned());
+    data.maps.insert("coast".to_owned(), coast);
+    let chart = data.upgrades.get_mut("sea_chart").unwrap();
+    chart.effect = Effect::Map("coast".to_owned());
+    let game = Game::new(data.clone(), "coast", 36).unwrap();
+    let mut game = Game::load(data.clone(), &game.save()).unwrap();
+    let upgrade = "sea_chart".to_owned();
+    let cheat = Cheat::SetUpgrade { upgrade, level: 1 };
+    game.dispatch(Action::Cheat { cheat }).unwrap();
+    game.advance(6000);
+    let opened = Game::open(data, "broken", Some(&game.lifeline()));
     let rescued = opened.rescued.unwrap();
     let locked = rescued.locked.unwrap();
     assert_eq!((&*locked.map, &*locked.upgrade), ("The coast", "Sea chart"));

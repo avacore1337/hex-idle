@@ -2,7 +2,10 @@
 # `blocked` terrain isn't land: you can claim it for a harbour or a bridge, but
 # can't go on from there without a bridge.
 # `ruins` can be claimed once per run after claiming the land. That costs extra,
-# gives relics when setting sail, and leaves another terrain.
+# gives relics when setting sail, and leaves another terrain. `loose` relics are
+# for scouts: nobody else gets them, and they don't need the land.
+# `scouts_cross` lets scouts walk over blocked terrain, and `scouts_climb` only
+# with an upgrade.
 
 [plains]
 name = "Plains"
@@ -29,6 +32,7 @@ name = "Rich mountain"
 [river]
 name = "River"
 blocked = true
+scouts_cross = true
 
 # All around every island.
 [ocean]
@@ -39,22 +43,76 @@ blocked = true
 [shallows]
 name = "Shallow water"
 
-# Only on the second map.
-[gold_vein]
-name = "Gold vein"
+# A pass crosses it.
+[high_peaks]
+name = "High peaks"
+blocked = true
+scouts_climb = true
 
+# The farther from the core, the better. `by_distance` has one entry for each
+# step, and the last one is also for everything beyond. maps.toml says how far
+# away each kind is, so the entries before that are never used.
+
+# For the first runs, near the castle.
+[small_ruins]
+name = "Small ruins"
+
+[small_ruins.ruins]
+becomes = "plains"
+by_distance = [
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 1, cost = { metal = "800" } },
+    { relics = 2, cost = { metal = "8000" } },
+]
+
+# Between the river and the peaks, from 5 steps on.
 [ruins]
 name = "Ruins"
 
-# The farther from the core, the better. One entry for each step, and the last
-# one is also for everything beyond. Map 1 has ruins from 3 steps on.
 [ruins.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 1, cost = { metal = "170" } },
-    { relics = 1, cost = { metal = "170" } },
-    { relics = 1, cost = { metal = "800" } },
-    { relics = 2, cost = { metal = "8000" } },
-    { relics = 4, cost = { metal = "60000" } },
-    { relics = 8, cost = { metal = "800000" } },
+    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 2, loose = 1, cost = { metal = "50000" } },
+    { relics = 2, loose = 1, cost = { metal = "110000" } },
+    { relics = 3, loose = 2, cost = { metal = "230000" } },
+    { relics = 4, loose = 2, cost = { metal = "480000" } },
+    { relics = 4, loose = 2, cost = { metal = "1000000" } },
+]
+
+# Across the river, 5 and 7 steps away.
+[old_town]
+name = "Old town"
+
+[old_town.ruins]
+becomes = "plains"
+by_distance = [
+    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 1, cost = { metal = "200000" } },
+    { relics = 6, loose = 2, cost = { metal = "400000" } },
+]
+
+# Behind the peaks, 6 and 8 steps away.
+[temple]
+name = "Temple"
+
+[temple.ruins]
+becomes = "plains"
+by_distance = [
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 7, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "900000" } },
+    { relics = 9, loose = 2, cost = { metal = "1500000" } },
 ]

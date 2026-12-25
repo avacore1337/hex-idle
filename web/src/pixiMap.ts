@@ -13,12 +13,19 @@ import {
   UniformGroup,
   defaultFilterVert,
 } from "pixi.js"
-import { ARROW, BUILDING_SIZE, SIZE, type MapTile } from "./mapTiles"
-import { FRAME_ON_TILE, SAILS_ON_TILE, SHIP_ON_MAP, shipPicture, windmill } from "./pictures"
+import { ARROW, BUILDING_SIZE, LOOSE, SIZE, type MapTile } from "./mapTiles"
+import { BAG, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SHIP_ON_MAP, icon, scoutPicture, shipPicture, windmill } from "./pictures"
+import type { Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
 
 const WATER = new Set(["river", "ocean", "shallows"])
-const SPARKLING = new Set(["gold_vein", "ruins"])
+/** The colour of the sparks, for whatever has something to find. */
+const SPARKLING: Record<string, number> = {
+  small_ruins: 0x9fe8ff,
+  ruins: 0x9fe8ff,
+  old_town: 0x9fe8ff,
+  temple: 0xffe08a,
+}
 /** Where smoke leaves the building, from the middle of the tile. The castle has a
  * number for its level. */
 const CHIMNEYS: Record<string, [number, number]> = {
@@ -187,6 +194,10 @@ export class PixiMap {
   private nextPuff = 0
   private nextSparkle = 0
   private ship: { voyage: Voyage; course: string[]; sprite: Sprite; light: number; nextWake: number } | null = null
+  private readonly crew: Container[] = []
+  private readonly ways = new Graphics()
+  /** What was shown last. */
+  private scouts = { key: "[]", home: 0, carried: [] as boolean[] }
   private nextVoyage = 10
   private squash = 1
   private changed = true
@@ -235,7 +246,7 @@ export class PixiMap {
     })
     this.water.filters = [filter]
     this.world.addChild(this.bases, this.water, this.lines, this.wake, this.things, this.clouds)
-    this.world.addChild(this.effects, this.overlay)
+    this.world.addChild(this.ways, this.effects, this.overlay)
     this.app.stage.addChild(this.world)
     for (let index = 0; index < 5; index++) {
       const cloud = new Container()
@@ -307,8 +318,8 @@ export class PixiMap {
       left.delete(tile.id)
       const before = this.nodes.get(tile.id)
       const chosen = tile.id === lines.selected
-      const { state, opening, upgradable, wanted, border, images } = tile
-      const key = JSON.stringify([state, opening, upgradable, wanted, border, images, tile.lines, chosen, lines.squash])
+      const { state, opening, upgradable, wanted, border, images, loose } = tile
+      const key = JSON.stringify([state, opening, upgradable, wanted, border, images, loose?.left, tile.lines, chosen, lines.squash])
       if (before?.key === key) continue
       const level = tile.level ?? 0
       if (before) this.remove(tile.id, before)
@@ -333,6 +344,68 @@ export class PixiMap {
     this.checkShip()
     this.showWater(tiles, lines)
     this.showReach(lines)
+  }
+
+  /** `home` is how many relics they have brought. */
+  showScouts(walkers: Walker[], home: number) {
+    const before = this.scouts
+    // The same ones, with a pair of parts for each.
+    while (this.crew.length > walkers.length) this.crew.pop()?.destroy({ children: true })
+    while (this.crew.length < walkers.length) {
+      const scout = new Container()
+      const bag = new Sprite({ texture: Texture.from(icon("relics") ?? "") })
+      bag.setSize(BAG.width, BAG.height)
+      bag.position.set(BAG.x, BAG.y)
+      scout.addChild(new Sprite(), bag)
+      this.things.addChild(scout)
+      this.crew.push(scout)
+    }
+    walkers.forEach((walker, index) => {
+      const scout = this.crew[index]
+      const [body, bag] = (scout?.children ?? []) as Sprite[]
+      if (!scout || !body || !bag) return
+      body.texture = Texture.from(scoutPicture(walker.heading))
+      body.setSize(SCOUT_ON_MAP.width, SCOUT_ON_MAP.height)
+      body.position.set(SCOUT_ON_MAP.x, SCOUT_ON_MAP.y)
+      bag.visible = walker.carries
+      scout.position.set(walker.x, walker.y)
+      // In front of whatever is on its tile.
+      scout.zIndex = (walker.y / (1.5 * SIZE * this.squash)) * 10_000 + 3000 + walker.x
+    })
+    const key = JSON.stringify(walkers.map(({ x, y, carries }) => [Math.round(x * 2), Math.round(y * 2), carries]))
+    if (key !== before.key) {
+      this.changed = true
+      this.ways.clear()
+      for (const { way } of walkers) this.drawWay(way)
+    }
+    // A new game has another number, too, but seldom exactly one or two more.
+    const brought = home - before.home
+    if (this.animated && before.key !== "[]" && brought > 0 && brought <= 3) {
+      walkers.forEach((walker, index) => {
+        if (before.carried[index] && !walker.carries) {
+          for (let puff = 0; puff < 8; puff++) {
+            const angle = (puff / 8) * 2 * Math.PI
+            this.puff(walker.x, walker.y - 8, Math.cos(angle) * 16, Math.sin(angle) * 11, 1.2, 0x9fe8ff, 0.7)
+          }
+        }
+      })
+    }
+    this.scouts = { key, home, carried: walkers.map(({ carries }) => carries) }
+  }
+
+  /** In dots that stay where they are while the scout comes closer. */
+  private drawWay(way: Walker["way"]) {
+    let left = 0
+    way.slice(1).forEach(([x, y], index) => {
+      const [fromX = x, fromY = y] = way[index] ?? []
+      const length = Math.hypot(x - fromX, y - fromY)
+      for (; left < length; left += 8) {
+        const done = left / length
+        this.ways.circle(fromX + (x - fromX) * done, fromY + (y - fromY) * done, 1.2)
+      }
+      left -= length
+    })
+    this.ways.fill({ color: 0xffffff, alpha: 0.8 })
   }
 
   private remove(id: string, node: Node) {
@@ -406,19 +479,29 @@ export class PixiMap {
       arrow.path(new GraphicsPath(ARROW.path)).stroke({ width: 2, color: 0x7ddc6a, cap: "round", join: "round" })
       overlay.addChild(arrow)
     }
-    tile.lines.forEach((line, index) => {
-      const text = new Text({
-        text: `${line}`,
-        // Sharp up to a zoom of about 3.
+    // Sharp up to a zoom of about 3.
+    const write = (text: string, fill: string, fontSize: number, outline: number) =>
+      new Text({
+        text,
         resolution: 4,
-        anchor: { x: 0.5, y: 0.8 },
         style: {
-          fill: "#ffffff",
+          fill,
           fontFamily: "system-ui, sans-serif",
-          fontSize: 10.5,
-          stroke: { color: "#000000", alpha: 0.6, width: 3, join: "round" },
+          fontSize,
+          stroke: { color: "#000000", alpha: 0.6, width: outline, join: "round" },
         },
       })
+    if (tile.loose?.left) {
+      const mark = new Graphics({ x: LOOSE.x, y: LOOSE.y }).circle(0, 0, 6.5).fill({ color: 0x15181c, alpha: 0.75 })
+      mark.stroke({ width: 1, color: 0x9fe8ff })
+      const number = write(`${tile.loose.left}`, "#9fe8ff", 9.5, 0)
+      number.anchor.set(0.5)
+      mark.addChild(number)
+      overlay.addChild(mark)
+    }
+    tile.lines.forEach((line, index) => {
+      const text = write(`${line}`, "#ffffff", 10.5, 3)
+      text.anchor.set(0.5, 0.8)
       text.y = (tile.images ? 14 : -5) + 12 * index
       overlay.addChild(text)
     })
@@ -618,10 +701,10 @@ export class PixiMap {
   }
 
   private sparkle() {
-    const places = this.tiles.filter((tile) => tile.images && SPARKLING.has(tile.terrain) && !tile.building)
+    const places = this.tiles.filter((tile) => tile.images && tile.terrain in SPARKLING && !tile.building)
     const tile = places[Math.floor(Math.random() * places.length)]
     if (!tile) return
-    const color = tile.terrain === "ruins" ? 0x9fe8ff : 0xffe08a
+    const color = SPARKLING[tile.terrain] ?? 0xffffff
     const star = new Graphics()
     star.star(0, 0, 4, 6, 1.2).fill(color)
     star.blendMode = "add"

@@ -259,6 +259,7 @@ impl Places {
             .expect("a run has started");
         let fits = all.shrine().fits;
         let farthest = data.economy.core_levels.iter().map(|l| l.claim_distance);
+        // Land beyond that can be had too, but hardly anybody builds that far out.
         let farthest = farthest.max().unwrap_or(0);
         let (mut tiles, mut ruins) = (Vec::new(), Vec::new());
         for (tile, info) in all.tiles() {

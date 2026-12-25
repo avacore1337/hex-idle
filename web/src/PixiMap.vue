@@ -8,6 +8,7 @@ import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
+import { walkers } from "./scouts"
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -58,6 +59,8 @@ watch(
     }),
   { immediate: true },
 )
+
+watchEffect(() => map.value?.showScouts(walkers.value, view.value.scouts?.home ?? 0))
 
 /** The tile under the mouse, if there is one. */
 function tileAt(event: MouseEvent): string | null {

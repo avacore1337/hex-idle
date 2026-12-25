@@ -9,10 +9,35 @@ sight = 2
 # Each level of a building after the first makes this many times as much as the
 # first one.
 later_levels = 2
+# Each step beyond the reach of the castle makes land this many times as
+# expensive.
+distance_growth = "2.5"
+# Free claims are only for land this near to the castle, and have to be used
+# before you claim anything farther away.
+free_claims_within = 2
 # Raise this by 1 after a big change to the shrine. Everybody who has upgrades
 # then gets all relics and gold back to spend again. Their run starts over with
 # what it had produced.
-refunds = 1
+refunds = 2
+
+# Scouts only exist with upgrades. There are 10 ticks in a second.
+[scouts]
+# For walking one tile: 2 minutes.
+step_ticks = 1200
+# For the first loose relic of a ruin: 10 minutes. The second takes twice as
+# long, the third three times, and so on.
+dig_ticks = 6000
+# How far from the castle the ruins may be that they go to by themselves.
+range = 6
+# How far they see.
+sight = 1
+# How many orders can wait, for each scout.
+orders = 3
+# How many steps a scout goes out of its way for another ruin. Also how near
+# ruins must be to one that was sent into the fog.
+detour = 3
+# From this many steps on, "Deep digging" finds more.
+far = 7
 
 # A run must be worth this many relics before it can end: `first` the first time
 # and `more` on top of that each time, up to `most`.
@@ -23,9 +48,9 @@ most = 9
 
 # The core. Every run starts with the first level. `cost` is for going to that
 # level, and the rest replaces what the level before gave:
-# `claim_distance` is how many tiles away from the core you can claim land,
-# `income` is added to all income, in percent, and `relics` is what setting sail
-# gives. The last level must reach the edge of every map.
+# `claim_distance` is how many tiles away from the core you can claim land for the
+# normal price, `income` is added to all income, in percent, and `relics` is what
+# setting sail gives.
 [[core_levels]]
 claim_distance = 2
 

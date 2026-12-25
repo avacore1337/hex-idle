@@ -10,6 +10,7 @@ impl Amount {
     /// Millionths in one unit.
     pub const UNIT: i64 = 1_000_000;
     pub const ZERO: Amount = Amount(0);
+    pub const ONE: Amount = Amount(Amount::UNIT);
     /// The largest amount the game allows: 1e12 units.
     pub const MAX: Amount = Amount(1_000_000_000_000 * Amount::UNIT);
 

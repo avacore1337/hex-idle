@@ -19,7 +19,7 @@
 #   { upgrades = ["lumber_mill", "smelter"] }  all of them, in any order. Waits
 #                          for the next visit if the relics run out
 #   { new_run = 1 }        started another run after setting sail this often
-#   { map = "coast" }      playing on this map
+#   { map = "first" }      playing on this map
 #   "full"                 more of something in store than fits
 
 [[steps]]
@@ -55,7 +55,7 @@ goal = { any_building = 2 }
 [[steps]]
 id = "core_2"
 title = "The castle"
-text = "Select the castle in the middle. Its level decides how far away you can claim land, and it raises all income. Upgrade it to level 2. If the price is more than you can store, make room with warehouses."
+text = "Select the castle in the middle. Its level decides how far away land has its normal price, and it raises all income. Upgrade it to level 2. If the price is more than you can store, make room with warehouses."
 goal = { core_level = 2 }
 
 [[steps]]
@@ -85,13 +85,13 @@ goal = { build = { building = "mine", level = 3 } }
 [[steps]]
 id = "core_3"
 title = "The first relics"
-text = "Upgrade the castle to level 3. It gives your first relic, reaches farther, and allows a harbour. Relics are the only thing that you keep."
+text = "Upgrade the castle to level 3. It gives your first relic, makes land farther away cheaper, and allows a harbour. Relics are the only thing that you keep."
 goal = { core_level = 3 }
 
 [[steps]]
 id = "ruins"
 title = "Ruins"
-text = "Most relics are in ruins. Two of them are within reach now. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
+text = "Most relics are in ruins. Two small ones are near your castle. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
 goal = { ruins = 2 }
 
 [[steps]]
@@ -121,7 +121,7 @@ goal = { upgrades = ["lumber_mill", "masons_yard", "smelter"] }
 [[steps]]
 id = "new_run"
 title = "And again"
-text = "If you have relics left, spend them as you like or save them. Then start a new run with the button at the top. It will go faster, but the next ship also wants more relics."
+text = "If you have relics left, spend them as you like or save them. Then start a new run with the button at the top. It is on another island, and it will go faster, but the next ship also wants more relics."
 goal = { new_run = 1 }
 
 # Hints
@@ -140,6 +140,26 @@ when = { upgrade = "lumber_mill" }
 goal = { build = { building = "lumber_mill" } }
 
 [[steps]]
+id = "scouts"
+title = "Your first scout"
+text = "It explores the island by itself, and digs loose relics out of ruins near the castle. They count once they are on your land. If you want to decide, select any tile that you can see and send the scout there. In the fog behind it, it goes on exploring."
+when = { upgrade = "scouts" }
+
+[[steps]]
+id = "bridge"
+title = "Across the river"
+text = "Claim a tile of the river next to your land and build a bridge on it. The old towns on the other side hold more relics than any ruins over here."
+when = { upgrade = "bridge" }
+goal = { build = { building = "bridge" } }
+
+[[steps]]
+id = "mountain_pass"
+title = "Over the mountains"
+text = "Claim high peaks next to your land and build a mountain pass there. Behind them are the temples, which hold more relics than anything else."
+when = { upgrade = "mountain_pass" }
+goal = { build = { building = "mountain_pass" } }
+
+[[steps]]
 id = "church"
 title = "Churches"
 text = "A church gives relics for each of its levels, and slowly makes faith, which turns into more relics. It is very expensive, so it is for long runs. It needs plains."
@@ -152,10 +172,3 @@ title = "Markets"
 text = "A market sells some of what you have too much of, and buys what you have room for. You get only half as much for it, but otherwise it would be lost."
 when = { upgrade = "market" }
 goal = { build = { building = "market" } }
-
-[[steps]]
-id = "gold"
-title = "Gold"
-text = "This coast has veins of gold. Build a gold mine on one. Whatever gold is in your store when you set sail comes home with you, and the shrine has new upgrades for it, beyond the Sea chart."
-when = { map = "coast" }
-goal = { build = { building = "gold_mine" } }

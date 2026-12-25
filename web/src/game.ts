@@ -16,6 +16,7 @@ import {
   type Result,
   type Shrine,
   type Tile,
+  type Trip,
   type Tutorial,
   type View,
 } from "./types"
@@ -142,6 +143,8 @@ export const shrine = shallowRef(readShrine())
 export const tutorial = shallowRef(readTutorial())
 /** Whether the player is looking at the shrine during a run. */
 export const visiting = ref(false)
+/** Whether the card about having won is open. */
+export const showWon = ref(false)
 /** Relics that the last run brought, until the shrine has shown them arrive. */
 export const arriving = ref(0)
 
@@ -177,6 +180,7 @@ function replace(create: () => Game): boolean {
   message.value = ""
   selected.value = "0,0"
   visiting.value = false
+  showWon.value = false
   arriving.value = 0
   readNews()
   keepStored = false
@@ -254,6 +258,13 @@ export function preview(action: Action): Preview | null {
   return JSON.parse(game.preview(JSON.stringify(action)))
 }
 
+/** What sending a scout there now would take. */
+export function trip(tile: string): Trip | null {
+  // The scouts move with every tick.
+  void view.value
+  return JSON.parse(game.trip(tile))
+}
+
 /** The highest level of a building that the stock pays for now. */
 export function affordableLevel(tile: string): number {
   // The stock and every action replace this.
@@ -279,7 +290,9 @@ export function dispatch(action: Action) {
       selected.value = "0,0"
     }
   }
+  const wonBefore = shrine.value.won
   shrine.value = readShrine()
+  if (!wonBefore && shrine.value.won) showWon.value = true
   refresh()
   if ("Ok" in result && action.type === "set_sail") {
     arriving.value = view.value.relics.owned - relicsBefore
@@ -321,8 +334,8 @@ export function isWanted(type: Action["type"], what?: string): boolean {
 export const hasLevels = (building: Tile["building"]) =>
   building !== null && (building.level > 1 || building.upgrade_cost !== null)
 
-/** Only a bridge leads to the land beyond it, even when it is yours. */
-export const isWater = (terrain: string) => terrain === "river" || terrain === "ocean"
+/** Water and peaks. Only a bridge leads to the land beyond, even when it is yours. */
+export const isBlocked = (terrain: string) => choices.blocked.includes(terrain)
 
 /** Your buildings, and the castle, whose next level you can pay for now. */
 export const upgradable = computed(() => {
@@ -351,7 +364,12 @@ const missingText = (missing: Cost) =>
     .map(([resource, value]) => `${amount(value, true)} ${resource}`)
     .join(", ")
 
-const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "not_enough_gold" | "too_far" | "core_too_low" | "too_few_relics" | "too_few_spent">, string> = {
+const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_enough_relics" | "not_enough_gold" | "too_far" | "free_land_first" | "core_too_low" | "too_few_relics" | "too_few_spent" | "too_many_orders">, string> = {
+  no_scouts: "You have no scouts.",
+  no_way: "No scout can get there.",
+  already_ordered: "A scout already has this order.",
+  not_ordered: "No scout has this order.",
+  nothing_loose: "No known ruins have loose relics without an order.",
   hidden: "This tile is hidden.",
   already_owned: "You already own this.",
   not_owned: "You don't own this tile.",
@@ -389,12 +407,16 @@ export function describe(reason: Reason): string {
       return `Missing ${amount(reason.missing, true)} gold.`
     case "too_far":
       return `Too far away. Needs castle level ${reason.core_level}.`
+    case "free_land_first":
+      return `Use your ${reason.left} free ${reason.left === 1 ? "claim" : "claims"} first, at most ${reason.within} steps from the castle.`
     case "core_too_low":
       return `Needs castle level ${reason.core_level}.`
     case "too_few_relics":
       return `A ship comes once this run is worth ${reason.needed} relics.`
     case "too_few_spent":
       return `Spend ${reason.needed} relics on other upgrades first.`
+    case "too_many_orders":
+      return `Only ${reason.most} orders can wait.`
     default:
       return reasons[reason.type]
   }
@@ -406,6 +428,16 @@ export function duration(ticks: number): string {
   const rest = [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
   const [h, m, s] = rest.map((value) => String(value).padStart(2, "0"))
   return `${Math.floor(seconds / 86_400)}d ${h}h ${m}m ${s}s`
+}
+
+/** Such as 1h 05m or 4m 09s, without what is 0 in front. */
+export function shortly(ticks: number): string {
+  const seconds = Math.ceil(ticks / TICKS_PER_SECOND)
+  const two = (value: number) => String(value).padStart(2, "0")
+  const minutes = Math.floor(seconds / 60)
+  return seconds >= 3600
+    ? `${Math.floor(seconds / 3600)}h ${two(minutes % 60)}m`
+    : `${minutes}m ${two(seconds % 60)}s`
 }
 
 /** Stops this tab if a newer one took over. */
@@ -463,6 +495,9 @@ interface Seen {
   tick: number
   stock: Cost
   from_faith: number
+  /** Relics that scouts had brought, and how many tiles were on the map. */
+  from_scouts?: number
+  tiles?: number
 }
 /** What the player missed, until they have read it. */
 export const away = shallowRef<{ before: Seen; after: View } | null>(null)
@@ -480,8 +515,9 @@ function lookAway() {
   looking = false
   // Then what came in before is still unread, or the tab was hidden already.
   if (seen) return
-  const { tick, stock, relics } = view.value
-  seen = { at: last, tick, stock, from_faith: relics.from_faith }
+  const { tick, stock, relics, tiles } = view.value
+  const { from_faith, from_scouts } = relics
+  seen = { at: last, tick, stock, from_faith, from_scouts, tiles: Object.keys(tiles).length }
   if (!elsewhere.value && !keepStored) storage.setItem(SEEN_KEY, JSON.stringify(seen))
 }
 

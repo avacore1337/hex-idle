@@ -12,6 +12,8 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
 
   check [data folder]     validate the game data
   map <id> [seed]...      print a map, by default with its own seed
+  islands <id>            list the first good layouts of a map, for its
+                          `seed` and `later_seeds`
   replay <file> [data folder]
                           play a replay, or the run in an exported save, and
                           print the end state
@@ -50,6 +52,7 @@ fn main() -> ExitCode {
         ["replay", file] => replay(file, "data"),
         ["replay", file, dir] => replay(file, dir),
         ["map", id, ref seeds @ ..] => print_maps(id, seeds),
+        ["islands", id] => islands(id),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -239,6 +242,22 @@ fn print_maps(id: &str, seeds: &[&str]) -> Result<(), String> {
             short(&terrain),
             data.terrain[&terrain].name
         );
+    }
+    Ok(())
+}
+
+fn islands(id: &str) -> Result<(), String> {
+    let data = load("data")?;
+    let spec = data
+        .maps
+        .get(id)
+        .ok_or_else(|| format!("error: there is no map called `{id}`"))?;
+    println!("good: {:?}", hex_sim::islands::good(&data, id, 40));
+    let used = std::iter::once(&spec.seed).chain(&spec.later_seeds);
+    for &seed in used {
+        if let Some(problem) = hex_sim::islands::problem(&data, id, seed) {
+            println!("{seed}, used now: {problem}");
+        }
     }
     Ok(())
 }

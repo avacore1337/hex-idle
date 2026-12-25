@@ -73,7 +73,7 @@ fn stretch(data: &GameData, log: &Log, out: &mut String) {
         let opens = match event.action {
             "buy_upgrade" => matches!(
                 data.upgrades[&event.what].effect,
-                Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_)
+                Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::Win(_)
             ),
             "build" => true,
             _ => false,
@@ -261,7 +261,7 @@ fn at_shrine(data: &GameData, log: &Log, run: u32, seen: &mut BTreeSet<String>) 
         let upgrade = &data.upgrades[&event.what];
         let opens = matches!(
             upgrade.effect,
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_)
+            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::Win(_)
         );
         found.push(mark(&upgrade.name, opens));
     }

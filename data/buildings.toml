@@ -45,27 +45,11 @@ cost = { timber = "35", stone = "17" }
 produces_per_second = { food = "0.6" }
 capacity = { food = "65" }
 
-# Gold is for the shrine: what is in store when you set sail comes home.
-[gold_mine]
-name = "Gold mine"
-terrain = ["gold_vein"]
-cost = { timber = "3500", stone = "3500", metal = "1300" }
-produces_per_second = { gold = "0.1" }
-capacity = { gold = "40" }
-later_upgrades = { from_level = 4, cost = { food = "8300" } }
-
-[fishing_docks]
-name = "Fishing docks"
-terrain = ["shallows"]
-cost = { timber = "100", stone = "50" }
-produces_per_second = { food = "0.8" }
-capacity = { food = "65" }
-
 [warehouse]
 name = "Warehouse"
 terrain = ["plains"]
 cost = { timber = "30", stone = "30" }
-capacity = { timber = "1200", stone = "1200", metal = "1200", food = "1200", gold = "1200" }
+capacity = { timber = "1200", stone = "1200", metal = "1200", food = "1200" }
 later_upgrades = { from_level = 3, cost = { metal = "60" } }
 
 # Each level raises the income of every neighbouring building of one type.
@@ -106,7 +90,7 @@ boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 12 }
 name = "Tavern"
 terrain = ["plains", "fields"]
 cost = { timber = "30", stone = "30", food = "140" }
-boosts = { building = ["lumberjack", "quarry", "mine", "farm", "fishing_docks", "gold_mine"], percent = 6 }
+boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 6 }
 
 # Raises all income, by `percent` per level for each different type of building
 # next to it. One per run. The first level is cheap, because the plains near the
@@ -143,13 +127,21 @@ harbour = true
 core_level = 3
 
 # Lets you claim the land next to it, also on the other side of the river. It has
-# no levels. The other side is 4 tiles away, which takes core level 3.
+# no levels.
 [bridge]
 name = "Bridge"
 terrain = ["river"]
 # A little more than castle level 3, which you have just paid for by then.
 cost = { timber = "20000", stone = "20000", metal = "4000" }
 # You may build any number, but each one has to be a choice that matters.
+growth = { copies = "6", upgrade = "1" }
+bridge = true
+
+# The same for the high peaks, and the second big goal. 5 times the price.
+[mountain_pass]
+name = "Mountain pass"
+terrain = ["high_peaks"]
+cost = { timber = "100000", stone = "100000", metal = "20000" }
 growth = { copies = "6", upgrade = "1" }
 bridge = true
 

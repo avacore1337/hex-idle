@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { check, choices, claims, hasLevels, isWater, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
+import { choices, claims, hasLevels, isBlocked, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
 import { castle, pictures } from "./pictures"
 
 export const SIZE = 40
@@ -35,19 +35,18 @@ function bridgeSide(q: number, r: number): number {
   const isLand = (side: number) => {
     const [dq, dr] = SIDES[side % 6] ?? [0, 0]
     const terrain = view.value.tiles[`${q + dq},${r + dr}`]?.terrain
-    return terrain !== undefined && !isWater(terrain)
+    return terrain !== undefined && !isBlocked(terrain)
   }
   const banks = [0, 1, 2].map((side) => Number(isLand(side)) + Number(isLand(side + 3)))
   return banks.indexOf(Math.max(...banks))
 }
 
-/** Whether the core or a tile that it doesn't reach is selected. */
+/** Whether the core or land that costs more because of its distance is selected. */
 export const showReach = computed(() => {
   // Every action replaces this, and only actions change the answer.
   void shrine.value
   if (selected.value === "0,0") return true
-  const result = check({ type: "claim", tile: selected.value })
-  return "Err" in result && result.Err.type === "too_far"
+  return preview({ type: "claim", tile: selected.value })?.far != null
 })
 
 export const reach = computed(() =>
@@ -64,23 +63,26 @@ export const nextReach = computed(() =>
   next.value && around(next.value.claim_distance, new Set(next.value.watched)),
 )
 
-/** The land that the next level would open up. */
+/** Steps from the core. */
+const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
+
+/** The land that has its normal price only from the next level on. */
 const opening = computed(() => {
   const found = new Set<string>()
   if (next.value === null) return found
-  const level = view.value.core.level + 1
-  const watched = new Set(next.value.watched)
-  for (const tile of Object.keys(view.value.tiles)) {
-    const result = check({ type: "claim", tile })
-    if (!("Err" in result) || result.Err.type !== "too_far") continue
-    if (result.Err.core_level <= level || watched.has(tile)) found.add(tile)
+  const [now, then] = [view.value.core.claim_distance, next.value.claim_distance]
+  const [watched, watchedThen] = [new Set(view.value.watched), new Set(next.value.watched)]
+  for (const [id, { owned, terrain }] of Object.entries(view.value.tiles)) {
+    if (owned || isBlocked(terrain)) continue
+    const [q = 0, r = 0] = id.split(",").map(Number)
+    const isNear = (reach: number, more: Set<string>) => away(q, r) <= reach || more.has(id)
+    if (isNear(then, watchedThen) && !isNear(now, watched)) found.add(id)
   }
   return found
 })
 
 /** A line around all land up to this far from the core, and what is watched. */
 function around(limit: number, watched = new Set<string>()): string {
-  const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
   const inside = (q: number, r: number) => away(q, r) <= limit || watched.has(`${q},${r}`)
   // As far as anything watched can be.
   const most = Math.max(limit, ...[...watched].map((id) => {
@@ -104,6 +106,9 @@ function around(limit: number, watched = new Set<string>()): string {
 
 /** Where the arrow is on a building that you can upgrade, and its shape. */
 export const ARROW = { x: 21, y: -13, path: "M-3.6 1.6L0 -2.2L3.6 1.6" }
+
+/** Where the number of loose relics is on ruins. */
+export const LOOSE = { x: -21, y: -13 }
 
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87

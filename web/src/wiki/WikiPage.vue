@@ -129,12 +129,18 @@ const castleRows = computed<Row[]>(() =>
 const ruinRows = computed<Row[]>(() =>
   props.now.ruins.map((ruins, index) => {
     const steps = ruins.distance ?? index + 1
-    const before = old.value?.ruins.find((other, step) => (other.distance ?? step + 1) === steps)
+    const kind = ruins.kind ?? "ruins"
+    const before = old.value?.ruins.find(
+      (other, step) => (other.kind ?? "ruins") === kind && (other.distance ?? step + 1) === steps,
+    )
     return {
-      name: `${steps} tiles from the castle`,
+      name: `${props.now.terrain[kind] ?? kind}, ${steps} tiles from the castle`,
       price: ruins,
       old: before,
-      values: [{ now: String(ruins.relics), old: before && String(before.relics) }],
+      values: [
+        { now: String(ruins.relics), old: before && String(before.relics) },
+        { now: String(ruins.loose ?? 0), old: before && String(before.loose ?? 0) },
+      ],
     }
   }),
 )
@@ -142,10 +148,12 @@ const claimRows = computed<Row[]>(() =>
   props.now.claims.map((price, index) => ({ name: index + 1, price, old: old.value?.claims[index] })),
 )
 
+const minutes = (ticks: number) => ticks / 600
+
 // The shrine.
 const SECTIONS: Record<string, string> = {
   wood: "Wood", stone: "Stone", metal: "Metal", food: "Food", storage: "Storage", land: "Land",
-  faith: "Faith", voyage: "Sea chart", sea: "Beyond the sea",
+  faith: "Faith", voyage: "Goals", scouts: "Scouts", sea: "Beyond the sea",
 }
 const names = computed(() => ({
   buildings: Object.fromEntries(Object.entries(props.now.buildings).map(([id, { name }]) => [id, name])),
@@ -280,7 +288,16 @@ const roomAt = (wiki: Wiki, index: number) =>
         </p>
         <CostTable what="Level" :rows="castleRows" :gives="['All income', 'Land up to', 'Relics', 'Room as a warehouse']" />
         <h3>Ruins</h3>
-        <CostTable what="On the map" :rows="ruinRows" :gives="['Relics']" />
+        <CostTable what="On the map" :rows="ruinRows" :gives="['Relics', 'For scouts']" />
+        <template v-if="now.scouts">
+          <h3>Scouts</h3>
+          <p>
+            A scout walks one tile in {{ minutes(now.scouts.step_ticks) }} minutes, and sees {{ now.scouts.sight }} step around
+            it. The first relic of a ruin takes {{ minutes(now.scouts.dig_ticks) }} minutes to dig out, the second twice as long,
+            the third three times, and so on. By itself it goes to ruins up to {{ now.scouts.range }} tiles from the castle, and
+            {{ now.scouts.orders }} orders can wait for each scout. Ruins count as far away from {{ now.scouts.far }} tiles on.
+          </p>
+        </template>
       </section>
       <section class="card">
         <h3>Land</h3>

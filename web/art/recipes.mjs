@@ -7,7 +7,7 @@
 // which leaves room for a building, and then `building-*`. They are separate so
 // that the ring around the selected tile can lie on the ground, behind things.
 
-import { HEADINGS, WINDMILL } from "./frame.mjs"
+import { HEADINGS, SCOUT_HEADINGS, WINDMILL } from "./frame.mjs"
 
 /** Six walls around the tile with a small tower on each corner. `far` is how
  * far the walls are from the middle, and `tower` how large the towers are. */
@@ -67,7 +67,73 @@ const island = {
   castle: tile(MIDDLE, grass, ["building_castle_blue", { scale: 0.75, at: [0, -0.25] }], ["building_shrine_blue", { scale: 0.9, at: [0, 0.7] }]),
 }
 
+const snow = { tint: "#e9f1fb" }
+
+/** A road between two peaks. `turn` is 0 for a way from west to east, and goes
+ * counterclockwise. */
+const pass = (turn) => {
+  const out = (way, far) => {
+    const angle = ((turn + way) * Math.PI) / 180
+    return [Math.cos(angle) * far, -Math.sin(angle) * far]
+  }
+  return [
+    ["shadow"],
+    ["hex_road_A", { y: 0.01, turn, tint: "#b4bdc8" }],
+    ["mountain_B", { at: out(90, 0.58), scale: 0.5, ...snow }],
+    ["mountain_C", { at: out(-90, 0.6), scale: 0.45, ...snow }],
+    ["flag_blue", { at: out(35, 0.32), scale: 2.4 }],
+  ]
+}
+
+/** On foot, or on a horse that looks this way. 0 is to the right, and they go on
+ * towards the viewer. */
+const person = [["unit_blue_full", { scale: 2.1 }], ["sack", { at: [-0.16, -0.05], scale: 1.6 }]]
+const rider = (heading) => [
+  ["horse_C", { scale: 1.1, turn: 90 - heading }],
+  ["horse_saddle", { scale: 1.1, turn: 90 - heading }],
+  ["unit_blue_full", { scale: 1.5, y: 0.22 }],
+]
+
 export const sprites = {
+  "base-high_peaks": [["hex_grass", { tint: "#b4bdc8" }]],
+  "ground-high_peaks": [
+    ["shadow"],
+    ["mountain_A", { scale: 1.05, at: [0, 0.02], ...snow }],
+    ["mountain_C", { scale: 0.7, at: [0.05, -0.05], y: 0.75, ...snow }],
+    ["cloud_big", { scale: 0.55, at: [0.3, 0.35], y: 1.05 }],
+    ["cloud_small", { scale: 0.6, at: [-0.5, 0.2], y: 0.95 }],
+  ],
+  // A pass stands here, with peaks of its own.
+  "site-high_peaks": [["shadow"]],
+  // One for each direction, like the bridge.
+  "building-mountain_pass-0": pass(0),
+  "building-mountain_pass-1": pass(-60),
+  "building-mountain_pass-2": pass(60),
+  "base-small_ruins": [grass],
+  "ground-small_ruins": [
+    ["shadow"],
+    ["building_destroyed", { scale: 0.75, at: [-0.1, -0.1] }],
+    ["rock_single_E", { scale: 1.4, at: [0.6, 0.35] }],
+    ["tree_single_A", { at: [-0.65, 0.25], scale: 1.1 }],
+  ],
+  "base-old_town": [grass],
+  "ground-old_town": [
+    ["shadow"],
+    ["building_destroyed", { scale: 0.75, at: [-0.4, -0.3] }],
+    ["building_destroyed", { scale: 0.7, at: [0.42, -0.2], turn: 130 }],
+    ["building_destroyed", { scale: 0.65, at: [0.05, 0.5], turn: 240 }],
+  ],
+  "base-temple": [rock],
+  "ground-temple": [
+    ["shadow"],
+    ["building_shrine_yellow", { scale: 1.35, at: [0, -0.05] }],
+    ["tools/torch_burnt", { at: [-0.62, 0.3], scale: 0.7 }],
+    ["tools/torch_burnt", { at: [0.62, 0.3], scale: 0.7 }],
+  ],
+  "scout-foot": person,
+  ...Object.fromEntries(
+    Array.from({ length: SCOUT_HEADINGS }, (_, heading) => [`scout-${heading}`, rider((heading * 360) / SCOUT_HEADINGS)]),
+  ),
   "base-plains": [grass],
   "base-fields": [soil],
   "base-forest": [grass],
@@ -76,7 +142,6 @@ export const sprites = {
   "base-mountain": [rock],
   "base-rich_mountain": [rock],
   "base-ruins": [grass],
-  "base-gold_vein": [soil],
   "base-river": [["hex_water", {}]],
   "base-ocean": [["hex_water", { tint: "#8fb4e8" }]],
   "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
@@ -104,16 +169,6 @@ export const sprites = {
     gold(-0.62, 0.1, 0.62, 0.12),
     gold(0.1, 0.12, 0.92, 0.12),
     gold(0.72, 0.12, 0.55, 0.13),
-  ],
-  "ground-gold_vein": [
-    ["shadow"],
-    ["hills_B", { scale: 1, tint: "#d8b27a" }],
-    gold(-0.5, 0.35, 0.35, 0.2),
-    gold(0.05, 0.6, 0.1, 0.24),
-    gold(0.5, 0.3, 0.45, 0.2),
-    gold(0.0, 0.15, 0.8, 0.17),
-    gold(-0.65, 0.2, -0.2, 0.16),
-    gold(0.65, 0.35, -0.2, 0.17),
   ],
   "ground-ruins": [["shadow"], ["building_destroyed", { scale: 1.25 }]],
   "ground-river": [["shadow"]],
@@ -149,13 +204,6 @@ export const sprites = {
     ["shadow"],
     ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],
     ["hill_single_A", { at: [0.5, -0.5], scale: 0.9, tint: "#e8c890" }],
-  ],
-  "site-gold_vein": [
-    ["shadow"],
-    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#d8b27a" }],
-    gold(-0.65, 0.12, 0.15, 0.15),
-    gold(0.68, 0.12, -0.1, 0.15),
-    gold(0.55, 0.12, 0.6, 0.13),
   ],
   "site-forested_hills": [
     ["shadow"],
@@ -212,13 +260,6 @@ export const sprites = {
     ["rock_single_E", { scale: 1.5, at: [0.55, -0.15] }],
   ],
   "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
-  "building-gold_mine": [
-    ["shadow"],
-    ["building_mine_yellow", { scale: 0.88 }],
-    gold(-0.35, 0.12, 0.78, 0.15),
-    gold(-0.1, 0.1, 0.88, 0.12),
-  ],
-  "building-fishing_docks": [["building_docks_blue", { scale: 1 }], ["boat", { at: [0.55, 0.55], scale: 1.4, turn: 30 }]],
   "building-harbour": [["building_shipyard_blue", { scale: 0.95, at: [-0.1, -0.1] }], ["boat", { at: [0.6, 0.55], scale: 1.4, turn: 60 }]],
   // One for each direction, see `bridgeSide` in mapTiles.ts.
   "building-bridge-0": [["building_bridge_A", { turn: 60 }]],
@@ -271,7 +312,7 @@ export const sprites = {
   "scene-food": [["resources/Food_Apple_Red", { scale: 4.4 }]],
   "scene-storage": [["resources/Containers_Crate_Large", { scale: 1.1 }]],
   "scene-land": [["tools/map", { scale: 1.1 }]],
-  "scene-sea": [["anchor", { scale: 9 }]],
+  "scene-scouts": [["tools/compass_base", { scale: 2.6, lean: 30, y: 0.2 }]],
   "scene-faith": [["tools/journal_open", { y: 0.4, scale: 1.8, lean: 40 }]],
 
   // One for each upgrade in upgrades.toml. They fill a small round space.
@@ -384,12 +425,23 @@ export const sprites = {
   "icon-timber": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
   "icon-metal": [["resources/Iron_Bar", { scale: 3, turn: 30, tint: "#9cc4ff" }]],
-  "upgrade-gold_pans": [["bucket_water", { at: [-0.3, 0.1], scale: 3.4 }], gold(0.4, 0.2, 0.5, 0.24), gold(0.1, 0.15, 0.8, 0.18)],
-  "upgrade-fishing_docks": [["building_docks_blue", { scale: 1.1 }]],
-  "upgrade-cheap_gold_mines": [["building_mine_yellow", { scale: 0.95 }]],
-  "upgrade-royal_charter": [["building_castle_yellow", { scale: 0.72 }]],
-  "upgrade-prospectors": [["mountain_B", { scale: 0.85 }], gold(-0.45, 0.42, 0.42, 0.2), gold(0.32, 0.5, 0.5, 0.22), gold(0.1, 0.12, 0.9, 0.18)],
-  "upgrade-treasure_chambers": [["building_tower_base_yellow", { scale: 1.2, at: [0, -0.1] }], gold(-0.4, 0.15, 0.7, 0.2), gold(0.05, 0.15, 0.85, 0.22), gold(0.45, 0.15, 0.65, 0.18)],
+  "icon-scout": [["unit_blue_full", { scale: 5.5, at: [0, 0.35] }]],
+
+  // The way over the mountains, and scouts.
+  "upgrade-mountain_pass": [["mountain_C", { scale: 0.62, at: [-0.45, -0.25], ...snow }], ["mountain_B", { scale: 0.55, at: [0.5, 0], ...snow }], ["flag_blue", { at: [0, 0.55], scale: 4 }]],
+  "upgrade-scouts": [["unit_blue_full", { scale: 4.6, at: [0, 0.3] }]],
+  "upgrade-good_boots": [["hex_road_A", { scale: 0.72 }], ["unit_blue_full", { scale: 2.8, at: [0.1, 0.1] }]],
+  "upgrade-sharp_spades": [["building_dirt", { scale: 0.7 }], ["tools/shovel", { at: [0.15, 0.4], y: 0.3, scale: 1.2, lean: 55, roll: -20 }]],
+  "upgrade-spyglass": [["tools/magnifying_glass", { at: [0, 0.4], y: 0.3, scale: 2, lean: 40, roll: 25 }]],
+  "upgrade-own_judgement": [["tools/compass_base", { scale: 2.4, lean: 25, y: 0.2 }]],
+  "upgrade-second_scout": [["unit_blue_full", { scale: 3.6, at: [-0.35, 0] }], ["unit_blue_full", { scale: 3.6, at: [0.35, 0.4] }]],
+  "upgrade-large_packs": [["sack", { scale: 4.6, at: [-0.3, 0] }], ["sack", { scale: 4.6, at: [0.3, 0.35], turn: 30 }]],
+  "upgrade-rumours": [["tools/map_rolled", { scale: 1.2, at: [-0.15, 0.1], turn: 35 }], ["building_destroyed", { scale: 0.5, at: [0.4, 0.5] }]],
+  "upgrade-trails": [["hex_road_A", { scale: 0.72, turn: 60 }], ["flag_blue", { scale: 3.4, at: [0.25, 0.3] }]],
+  "upgrade-climbing_gear": [["mountain_C", { scale: 0.7, at: [0, -0.25], ...snow }], ["tools/rope_bundle_B", { scale: 0.9, at: [0.2, 0.65], y: 0.1 }]],
+  "upgrade-third_scout": [["unit_blue_full", { scale: 3.2, at: [-0.45, 0.35] }], ["unit_blue_full", { scale: 3.2, at: [0, -0.15] }], ["unit_blue_full", { scale: 3.2, at: [0.45, 0.35] }]],
+  "upgrade-deep_digging": [["building_destroyed", { scale: 0.8, at: [0, -0.1] }], ["tools/lantern", { scale: 0.9, at: [0.45, 0.65] }]],
+  "upgrade-swift_horses": [["horse_C", { scale: 3.2, turn: 55, at: [0, 0.25] }], ["horse_saddle", { scale: 3.2, turn: 55, at: [0, 0.25] }]],
   "icon-gold": [gold(-0.35, 0.3, 0.2, 0.42), gold(0.4, 0.25, 0.1, 0.36), gold(0.1, 0.2, 0.7, 0.34)],
   "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
   "icon-relics": [["resources/Gems_Chest", { scale: 1.15, at: [0, 0.2] }]],

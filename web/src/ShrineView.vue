@@ -11,7 +11,7 @@ import { FRAME } from "../art/frame.mjs"
 import { introduction } from "./buildings"
 import { useCamera } from "./camera"
 import { effectLines } from "./effects"
-import { amount, arriving, dispatch, freePurchases, isWanted, resources, shrine, view, visiting } from "./game"
+import { amount, arriving, dispatch, duration, freePurchases, isWanted, resources, showWon, shrine, view, visiting } from "./game"
 import { HEXAGON, middle, mix, position, surroundings, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
@@ -24,9 +24,9 @@ const SECTIONS: Record<string, string> = {
   storage: "#b98a4e",
   land: "#d6c43c",
   faith: "#a06fd8",
-  sea: "#3fb5b0",
-  // Only the Sea chart, between the middle and what lies beyond the sea.
+  // The bridge, the mountain pass and the Sea chart.
   voyage: "#3fb5b0",
+  scouts: "#5b86d6",
 }
 const MIDDLE = "#ffc46b"
 
@@ -212,7 +212,7 @@ const flash = computed(() => nodes.value.find(({ id }) => id === bought.value.id
 const starts = computed(() => {
   const { maps, next_map } = shrine.value
   const names = Object.entries(maps)
-  if (names.length < 2) return { [next_map]: "Start a new run" }
+  if (names.length < 2) return { [next_map]: "Next island" }
   return Object.fromEntries(names.map(([id, name]) => [id, `Start on ${name}`]))
 })
 
@@ -234,6 +234,11 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           </template>
           to spend.
           <template v-if="!view.ended">You can buy upgrades after setting sail.</template>
+        </p>
+        <p v-if="shrine.won" class="won">
+          ★ You have won, after {{ shrine.won.runs }} {{ shrine.won.runs === 1 ? "run" : "runs" }} and
+          {{ duration(shrine.won.ticks) }}.
+          <button class="small" @click="showWon = true">Show again</button>
         </p>
         <p class="legend">
           <!-- Always there, or the upgrades would move when the last one is bought. -->

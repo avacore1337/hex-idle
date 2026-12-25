@@ -6,6 +6,8 @@ export type Cost = Record<Resource, string>
 
 export type Action =
   | { type: "claim" | "claim_ruins" | "upgrade" | "destroy" | "surrender"; tile: string }
+  | { type: "order_scout" | "cancel_order"; tile: string }
+  | { type: "order_ruins" }
   | { type: "upgrade_to"; tile: string; level: number }
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
@@ -20,9 +22,11 @@ export type Cheat =
   | { type: "set_stock"; stock: Cost }
   | { type: "fill"; caps: string }
   | { type: "reveal_all" }
+  | { type: "hurry_scouts" }
   | { type: "set_sail" }
   | { type: "set_relics"; relics: number }
   | { type: "set_gold"; gold: string }
+  | { type: "set_sailed"; runs: number }
   | { type: "set_upgrade"; upgrade: string; level: number }
   | { type: "set_core_level"; level: number }
   | { type: "jump_in_tutorial"; step: string }
@@ -35,10 +39,17 @@ export type Reason =
   | { type: "not_enough_relics"; missing: number }
   | { type: "not_enough_gold"; missing: string }
   | { type: "too_far"; core_level: number }
+  | { type: "free_land_first"; left: number; within: number }
   | { type: "core_too_low"; core_level: number }
   | { type: "too_few_relics" | "too_few_spent"; needed: number }
+  | { type: "too_many_orders"; most: number }
   | {
       type:
+        | "no_scouts"
+        | "no_way"
+        | "already_ordered"
+        | "not_ordered"
+        | "nothing_loose"
         | "hidden"
         | "already_owned"
         | "not_owned"
@@ -69,11 +80,51 @@ export interface Tile {
   terrain: string
   owned: boolean
   building: { building: string; level: number; boost: number; adds: number; upgrade_cost: Cost | null } | null
+  /** Relics that scouts can fetch, once there are scouts. */
+  loose: { left: number; all: number } | null
+  /** Its ruins have been claimed. Scouts may still have something to fetch. */
+  claimed: boolean
+}
+
+export interface Scout {
+  /** The last tile it reached. */
+  at: string
+  doing: "idle" | "explore" | "fetch" | "go" | "carry" | "dig"
+  /** The tiles that are left to walk. */
+  path: string[]
+  /** Until it reaches the first of them, or is done digging. */
+  next_in_ticks: number | null
+  /** Until the end of its way, or until it is done digging. */
+  done_in_ticks: number | null
+  bag: number
+  order: string | null
+}
+
+export interface Scouts {
+  crew: Scout[]
+  /** Those that wait, the next one first. */
+  orders: string[]
+  most_orders: number
+  /** For walking one tile. */
+  step_ticks: number
+  /** Relics that this run has brought home. */
+  home: number
+  /** Those that would be lost by setting sail now. */
+  in_bags: number
+  /** Until the last of those is home. */
+  home_in_ticks: number | null
+}
+
+/** What sending a scout somewhere takes, there and back, and what it brings. */
+export interface Trip {
+  ticks: number
+  relics: number
 }
 
 export interface View {
   /** Land that is too far for the core, but near a watchtower. */
   watched: string[]
+  scouts: Scouts | null
   /** What the markets do per second, not counted in the income. */
   trade: { sold: Cost; bought: Cost } | null
   tick: number
@@ -90,6 +141,7 @@ export interface View {
     /** What setting sail now would add. */
     from_churches: number
     from_ruins: number
+    from_scouts: number
     from_core: number
     /** How many of each those are. */
     churches: number
@@ -134,6 +186,8 @@ export interface Totals {
 
 export interface Preview {
   cost: Cost
+  /** For land beyond the castle's reach: how far, and how many times as expensive. */
+  far: { steps: number; times: string } | null
   before: Totals
   after: Totals
 }
@@ -184,6 +238,8 @@ export interface Choices {
   watchtowers: Record<string, { near: number; farther: number }>
   bridges: string[]
   terrain: Record<string, string>
+  /** Terrain that isn't land. */
+  blocked: string[]
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>
   /** Id and title of each step, in order. */
@@ -226,6 +282,7 @@ export interface ForBuildings {
 export interface Effect {
   unlock?: string
   map?: string
+  win?: boolean
   terrain?: ExtraTerrain
   income?: Record<Resource, number>
   storage?: number
@@ -246,6 +303,27 @@ export interface Effect {
   copy_growth?: ForBuildings
   claim_growth?: number
   level_growth?: number
+  scouts?: Scouting
+}
+
+/** Each effect names only what it changes. */
+export interface Scouting {
+  /** How many more there are. */
+  crew?: number
+  /** Speed, in percent. */
+  walking?: number
+  digging?: number
+  sight?: number
+  /** How much farther away they fetch by themselves. */
+  range?: number
+  bag?: number
+  /** Ruins that show from the start. */
+  rumours?: number
+  /** How much nearer land counts where one has walked. */
+  trails?: number
+  climbing?: number
+  /** More loose relics in ruins that are far away. */
+  far_relics?: number
 }
 
 export interface Upgrade {
@@ -283,7 +361,7 @@ export interface Shrine {
   /** Where all upgrades are, also the hidden ones. Never changes. */
   layout: Record<string, { at: string; section: string; requires: string[] }>
   /** All bought upgrades together. */
-  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "discount" | "boost" | "copy_growth">> & {
+  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "win" | "discount" | "boost" | "copy_growth">> & {
     /** By building id. */
     copy_growth: Record<string, number>
     discount: Record<string, number>
@@ -297,4 +375,6 @@ export interface Shrine {
   maps: Record<string, string>
   /** By terrain. `needs` is the upgrade that must be bought first. */
   fits: Record<string, { building: string; needs: string | null; makes_gold: boolean }[]>
+  /** The first time that the game was won, with all runs together. */
+  won: { runs: number; ticks: number } | null
 }

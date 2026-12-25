@@ -11,12 +11,14 @@ import {
   freePurchases,
   hasLevels,
   isWanted,
-  isWater,
+  isBlocked,
   planningCore,
   preview,
   resources,
   selected,
+  shortly,
   shrine,
+  trip,
   tutorial,
   view,
   waitFor,
@@ -77,7 +79,37 @@ const several = computed((): Option[] => {
   return cost ? [{ key: "several", label: `Buy ${to - level} levels`, action, cost }] : []
 })
 
-const water = computed(() => isWater(tile.value?.terrain ?? ""))
+const blocked = computed(() => isBlocked(tile.value?.terrain ?? ""))
+/** Whether a harbour could stand here. */
+const water = computed(() => blocked.value && fitting.value.some(({ id }) => id === "harbour"))
+
+/** For land that the castle doesn't reach. */
+const far = computed(() => {
+  void shrine.value
+  return preview({ type: "claim", tile: selected.value })?.far ?? null
+})
+
+const plural = (relics: number) => (relics === 1 ? "relic" : "relics")
+/** Sending a scout here, or taking the order back. */
+const scouting = computed(() => {
+  const id = selected.value
+  if (!view.value.scouts || id === "0,0") return null
+  const cancel: Action = { type: "cancel_order", tile: id }
+  if ("Ok" in check(cancel)) {
+    return { label: "Take back the order", action: cancel, possible: true, text: "A scout has the order to go here." }
+  }
+  const action: Action = { type: "order_scout", tile: id }
+  const result = check(action)
+  const takes = trip(id)
+  let text = "Err" in result ? describe(result.Err) : ""
+  if (!text && takes) {
+    const time = shortly(takes.ticks)
+    text = takes.relics > 0
+      ? `Brings ${takes.relics} ${plural(takes.relics)} home in about ${time}.`
+      : `There in about ${time}. Then it explores from here.`
+  }
+  return { label: "Send a scout", action, possible: "Ok" in result, text }
+})
 
 const builds = computed((): Option[] =>
   fitting.value.map(({ id: building, name, cost }) => ({
@@ -148,8 +180,8 @@ onUnmounted(stopPlanning)
   <section v-if="tile" class="tile-panel" aria-label="Selected tile">
     <h2>{{ selected === "0,0" ? "Castle" : choices.terrain[tile.terrain] }}</h2>
     <p v-if="selected === '0,0'">
-      Level {{ view.core.level }} of {{ view.core.max_level }} · you can claim land up to
-      {{ view.core.claim_distance }} tiles away
+      Level {{ view.core.level }} of {{ view.core.max_level }} · reaches land up to
+      {{ view.core.claim_distance }} tiles away, and what is farther costs more
     </p>
     <p v-else>
       {{ selected }}
@@ -160,10 +192,15 @@ onUnmounted(stopPlanning)
         <template v-if="tile.building.adds">· +{{ tile.building.adds }}% to all income</template>
       </template>
     </p>
-    <template v-if="water">
+    <p v-if="far">
+      {{ far.steps }} {{ far.steps === 1 ? "tile" : "tiles" }} beyond the castle's reach, so it costs
+      {{ Number(far.times) }} times as much.
+    </p>
+    <template v-if="blocked">
       <p v-if="tile.building && choices.bridges.includes(tile.building.building)">
-        You can claim the land next to the bridge. What you claimed stays yours without it.
+        You can claim the land next to it, also on the other side. What you claimed stays yours without it.
       </p>
+      <p v-else-if="!water">Nobody can live up here. Only a mountain pass leads to the land behind.</p>
       <p v-else-if="tile.building" class="row">
         <button :disabled="tooEarly !== ''" @click="asking = true">Set sail</button>
         <span>{{ tooEarly || `The ship is ready, for ${earned} relics.` }}</span>
@@ -217,7 +254,25 @@ onUnmounted(stopPlanning)
         </li>
       </ul>
     </template>
-    <template v-else-if="!tile.owned">
+    <section v-if="scouting" class="scouting">
+      <p v-if="tile.loose">
+        {{ tile.loose.left }} of {{ tile.loose.all }} loose {{ plural(tile.loose.all) }} left. Only scouts can fetch
+        them, and they don't need the land.
+        <template v-if="tile.claimed">You can build here once they are gone.</template>
+      </p>
+      <p v-else-if="ruins">No loose relics here, so nothing for scouts.</p>
+      <div class="row">
+        <button
+          :class="{ wanted: wanted(scouting.action) }"
+          :disabled="!scouting.possible"
+          @click="dispatch(scouting.action)"
+        >
+          {{ scouting.label }}
+        </button>
+        <span>{{ scouting.text }}</span>
+      </div>
+    </section>
+    <template v-if="!ruins && !tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
         <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">

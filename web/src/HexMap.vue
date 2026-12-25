@@ -2,10 +2,11 @@
 import { computed } from "vue"
 import { useCamera } from "./camera"
 import { selected } from "./game"
-import { ARROW, BUILDING_SIZE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
-import { FRAME_ON_TILE } from "./pictures"
+import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
+import { BAG, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
+import { walkers } from "./scouts"
 
 const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -113,6 +114,10 @@ function select(event: MouseEvent, tile: string) {
           <circle r="6" />
           <path :d="ARROW.path" />
         </g>
+        <g v-if="tile.loose?.left" class="loose" :transform="`translate(${LOOSE.x} ${LOOSE.y})`">
+          <circle r="6.5" />
+          <text y="3.6">{{ tile.loose.left }}</text>
+        </g>
         <text
           v-for="(line, index) in tile.lines"
           :key="index"
@@ -120,6 +125,20 @@ function select(event: MouseEvent, tile: string) {
         >
           {{ line }}
         </text>
+      </g>
+      <g v-for="(scout, index) in walkers" :key="`scout ${index}`" class="overlay scout">
+        <path v-if="scout.way.length" :d="`M${scout.way.map((point) => point.join(' ')).join('L')}`" />
+        <image
+          :href="scoutPicture(scout.heading)"
+          v-bind="SCOUT_ON_MAP"
+          :transform="`translate(${scout.x} ${scout.y})`"
+        />
+        <image
+          v-if="scout.carries"
+          :href="icon('relics')"
+          v-bind="BAG"
+          :transform="`translate(${scout.x} ${scout.y})`"
+        />
       </g>
     </svg>
     <PlusPrice :price="price" :style="priceStyle" />

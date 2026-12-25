@@ -8,9 +8,11 @@ import RelicPanel from "./RelicPanel.vue"
 import RescueCard from "./RescueCard.vue"
 import ResourceTable from "./ResourceTable.vue"
 import ShrineView from "./ShrineView.vue"
+import ScoutPanel from "./ScoutPanel.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
-import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, rescued, tutorial, view, visiting } from "./game"
+import WonCard from "./WonCard.vue"
+import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, rescued, showWon, tutorial, view, visiting } from "./game"
 import { storage } from "./storage"
 
 // Not loaded in performance mode, because Pixi is large.
@@ -46,6 +48,7 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <ShrineView v-if="atShrine" />
       <TutorialCard v-if="!view.ended" />
       <RescueCard v-if="rescued" />
+      <WonCard v-else-if="showWon" />
       <AwayCard v-else />
     </div>
     <div class="side">
@@ -55,6 +58,7 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <template v-else>
         <ResourceTable />
         <RelicPanel />
+        <ScoutPanel />
         <TilePanel />
       </template>
       <p class="message" role="status">{{ message }}</p>

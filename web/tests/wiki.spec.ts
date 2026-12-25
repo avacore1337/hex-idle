@@ -21,7 +21,7 @@ test("the wiki shows today's prices, and those of older versions", async ({ page
 
   await page.getByLabel("Only what changed").check()
   await expect(page.locator('[data-upgrade="supplies"]')).toBeVisible()
-  await expect(page.locator('[data-upgrade="blessing"]')).toHaveCount(0)
+  await expect(page.locator('[data-upgrade="more_timber"]')).toHaveCount(0)
   await page.getByLabel("Compare with").selectOption("2026-12-25 before ticket 17")
   await expect(lumberjack).toBeVisible()
   await expect(page.locator('[data-building="harbour"]')).toHaveCount(0)
