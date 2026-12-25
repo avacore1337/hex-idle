@@ -10,13 +10,21 @@ use crate::{WasmGame, embedded_data};
 
 const PRESETS: &str = include_str!("../../../data/dev/presets.toml");
 
+#[derive(Serialize)]
+struct PresetChoice {
+    id: String,
+    description: String,
+    /// Its place in the progress of a game, or nothing if it is for testing.
+    stage: Option<u16>,
+}
+
 /// What the dev UI can choose from.
 #[derive(Serialize)]
 struct Choices {
     /// Seed by map id.
     maps: BTreeMap<String, u32>,
-    /// Description by preset name.
-    presets: BTreeMap<String, String>,
+    /// Those along a game in order, and then those for testing.
+    presets: Vec<PresetChoice>,
     /// Name by building id.
     buildings: BTreeMap<String, String>,
     /// By building id, for those that raise the income of their neighbours.
@@ -86,7 +94,15 @@ impl WasmGame {
     #[wasm_bindgen(js_name = devChoices)]
     pub fn dev_choices() -> Result<String, JsError> {
         let data = embedded_data()?;
-        let presets = Preset::parse_all(PRESETS)?.into_iter();
+        let mut presets: Vec<PresetChoice> = Preset::parse_all(PRESETS)?
+            .into_iter()
+            .map(|(id, preset)| PresetChoice {
+                id,
+                description: preset.description,
+                stage: preset.stage,
+            })
+            .collect();
+        presets.sort_by_key(|preset| preset.stage.unwrap_or(u16::MAX));
         let steps = data.tutorial.steps.into_iter();
         let buildings = data.buildings.clone();
         let choices = Choices {
@@ -113,7 +129,7 @@ impl WasmGame {
                 })
                 .collect(),
             maps: data.maps.into_iter().map(|(id, m)| (id, m.seed)).collect(),
-            presets: presets.map(|(id, p)| (id, p.description)).collect(),
+            presets,
             boosts: data
                 .buildings
                 .iter()

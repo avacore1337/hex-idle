@@ -886,6 +886,12 @@ p {
   .tutorial {
     bottom: 56px;
   }
+
+  /* No first upgrade is in this corner of the shrine. */
+  .shrine .camera {
+    right: 12px;
+    left: auto;
+  }
 }
 
 .tutorial h2 {

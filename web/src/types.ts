@@ -166,7 +166,8 @@ export interface Rescued {
 
 export interface Choices {
   maps: Record<string, number>
-  presets: Record<string, string>
+  /** Those along a game in order, and then those for testing, without a stage. */
+  presets: { id: string; description: string; stage: number | null }[]
   buildings: Record<string, string>
   /** What a building adds to each neighbour of one type, per level. */
   boosts: Record<string, { buildings: string[]; percent: number }>

@@ -262,6 +262,14 @@ test("time passing leaves the dev panel's controls alone", async ({ page }) => {
   await expect(page.locator("body")).not.toHaveAttribute("data-touched")
 })
 
+test("presets along the game come first, in order, and those for testing apart", async ({ page }) => {
+  const group = (label: string) => page.getByLabel("Preset").locator(`optgroup[label="${label}"] option`)
+  const steps = await group("Steps of the game").allTextContents()
+  expect(steps.slice(0, 2)).toEqual(["fresh_start", "first_warehouse"])
+  expect(steps.at(-1)).toBe("deep_run")
+  await expect(group("For testing").filter({ hasText: "cap" })).toHaveCount(3)
+})
+
 test("soft cap presets show the promised income", async ({ page }) => {
   for (const [preset, expected] of [
     ["at_cap", "100%"],

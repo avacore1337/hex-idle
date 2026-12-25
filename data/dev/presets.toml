@@ -1,15 +1,19 @@
 # Situations to start from in the dev UI. The dev UI can also write these:
 # use "Export preset", paste the result here and give it a good description.
 #
+# `stage` is its place in the progress of a game. The menu lists those first, in
+# that order. Leave it out if the preset is only for testing something.
 # `buildings` gives a level for each tile. `empty_tiles` are owned but empty.
 # `fill` sets the stock to that many times the cap; `stock` sets exact amounts.
 
 [fresh_start]
+stage = 1
 description = "A new game."
 map = "first"
 tutorial = true
 
 [first_warehouse]
+stage = 2
 description = "One lumberjack and one warehouse, as after the tutorial."
 map = "first"
 tutorial = true
@@ -35,6 +39,7 @@ fill = "3"
 buildings = { lumberjack = { "1,-1" = 1 }, quarry = { "0,-1" = 1 }, warehouse = { "1,0" = 1 } }
 
 [before_metal]
+stage = 3
 description = "The next warehouse level costs metal, and there is no mine yet."
 map = "first"
 fill = "1"
@@ -55,6 +60,7 @@ lumber_mill = { "1,0" = 5, "0,1" = 5 }
 smelter = { "-1,0" = 4, "1,1" = 4 }
 
 [mid_run]
+stage = 5
 description = "Most of the land near the castle, with some of every building."
 map = "first"
 core_level = 2
@@ -108,6 +114,7 @@ smelter = { "-5,5" = 10, "-3,-3" = 10, "-3,3" = 10, "-2,6" = 10, "-1,-3" = 10, "
 warehouse = { "-6,3" = 10, "-5,-1" = 10, "-5,0" = 10, "-5,4" = 10, "-5,6" = 10, "-4,5" = 10, "-3,-2" = 10, "-2,-3" = 10, "-1,-5" = 10, "-1,-2" = 10, "-1,0" = 10, "-1,4" = 10, "0,1" = 10, "0,2" = 10, "1,-4" = 10, "1,-3" = 10, "2,-6" = 10, "2,-2" = 10, "3,1" = 10, "4,-1" = 10, "5,-6" = 10, "5,1" = 10, "6,-6" = 10 }
 
 [before_sailing]
+stage = 6
 description = "Two churches and some faith: a good moment to set sail."
 map = "first"
 core_level = 2
@@ -126,6 +133,7 @@ smelter = { "2,-2" = 2, "-1,-1" = 1 }
 warehouse = { "1,0" = 3, "-1,0" = 2 }
 
 [at_the_river]
+stage = 7
 description = "Castle level 3, land up to the river, and enough to build a bridge."
 map = "first"
 core_level = 3
@@ -140,6 +148,7 @@ mine = { "2,-1" = 2, "0,-2" = 2 }
 warehouse = { "1,0" = 3, "-1,0" = 3, "2,-2" = 3 }
 
 [first_shrine]
+stage = 4
 description = "The first time at the shrine, with the 4 relics of a first run and the tutorial."
 map = "first"
 tutorial = true
@@ -147,6 +156,7 @@ at_shrine = true
 relics = 4
 
 [later_run]
+stage = 8
 description = "The start of a later run, with a few upgrades and relics to spend after it."
 map = "first"
 stock = { timber = "3530", stone = "3530" }
@@ -154,6 +164,7 @@ relics = 5
 upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, core_warehouse = 1, supplies = 2, free_claims = 1 }
 
 [deep_run]
+stage = 10
 description = "The start of a late run, with the upgrades for deep runs in reach: they make prices rise more slowly."
 map = "first"
 stock = { timber = "21000", stone = "21000" }
@@ -161,6 +172,7 @@ relics = 200
 upgrades = { blessing = 1, supplies = 3, big_supplies = 1, cheap_core = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, steady_timber = 3, steady_stone = 3, steady_metal = 3, steady_food = 3, steady_storage = 2, much_more_timber = 1, much_more_stone = 1, much_more_metal = 1, much_more_food = 1, much_more_storage = 1, cheaper_churches = 5, more_relics = 2, cathedrals = 1, wood_villages = 1, old_maps = 1 }
 
 [second_island]
+stage = 9
 description = "The first run on the coast, with gold to find. Some relics and gold are left to spend after it."
 map = "coast"
 stock = { timber = "21000", stone = "21000", metal = "5000", food = "3300" }

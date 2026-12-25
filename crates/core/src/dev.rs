@@ -65,6 +65,10 @@ pub enum Cheat {
 #[serde(deny_unknown_fields)]
 pub struct Preset {
     pub description: String,
+    /// Its place in the progress of a game, counted from 1. Without one it is
+    /// only for testing something.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<u16>,
     pub map: String,
     /// Whether the tutorial is on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -181,6 +185,7 @@ impl Game {
         let empty = |tile: &&Hex| **tile != Hex::CENTRE && !run.buildings.contains_key(tile);
         let preset = Preset {
             description: "Exported from the dev UI.".to_owned(),
+            stage: None,
             map: run.map_id.clone(),
             tutorial: !self.state().meta.tutorial.off,
             at_shrine: run.ended,

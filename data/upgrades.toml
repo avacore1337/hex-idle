@@ -665,7 +665,7 @@ effect = { trade = 5 }
 [supplies]
 name = "Supplies"
 section = "land"
-at = "-5,3"
+at = "-5,4"
 requires = "blessing"
 costs = [1, 2, 3]
 effect = { starting_stock = { timber = "1700", stone = "1700" } }
@@ -673,7 +673,7 @@ effect = { starting_stock = { timber = "1700", stone = "1700" } }
 [longer_sight]
 name = "Lookouts"
 section = "land"
-at = "-5,2"
+at = "-5,3"
 requires = "supplies"
 costs = [2]
 effect = { sight = 1 }
@@ -681,7 +681,7 @@ effect = { sight = 1 }
 [town_hall]
 name = "Town hall"
 section = "land"
-at = "-4,2"
+at = "-5,5"
 requires = "supplies"
 costs = [5]
 effect = { unlock = "town_hall" }
@@ -697,7 +697,7 @@ effect = { unlock = "watchtower" }
 [bridge]
 name = "Bridge"
 section = "land"
-at = "-6,4"
+at = "-6,5"
 requires = "supplies"
 costs = [8]
 effect = { unlock = "bridge" }
@@ -705,7 +705,7 @@ effect = { unlock = "bridge" }
 [free_claims]
 name = "Land rights"
 section = "land"
-at = "-4,3"
+at = "-4,4"
 requires = "supplies"
 costs = [1, 3, 6, 12, 20]
 effect = { free_claims = 1 }
@@ -713,7 +713,7 @@ effect = { free_claims = 1 }
 [cheap_claims]
 name = "Surveyors"
 section = "land"
-at = "-5,4"
+at = "-3,3"
 requires = "free_claims"
 costs = [3, 5, 8, 12]
 effect = { claim_discount = 10 }
@@ -721,7 +721,7 @@ effect = { claim_discount = 10 }
 [big_supplies]
 name = "Full holds"
 section = "land"
-at = "-8,4"
+at = "-8,5"
 requires = "supplies"
 costs = [6, 10, 15]
 effect = { starting_stock = { timber = "18000", stone = "18000" } }
@@ -729,7 +729,7 @@ effect = { starting_stock = { timber = "18000", stone = "18000" } }
 [cheap_core]
 name = "Master builders"
 section = "land"
-at = "-8,5"
+at = "-8,6"
 requires = "big_supplies"
 costs = [10, 16, 25]
 effect = { core_discount = 15 }
@@ -737,7 +737,7 @@ effect = { core_discount = 15 }
 [old_maps]
 name = "Old maps"
 section = "land"
-at = "-9,5"
+at = "-9,6"
 requires = "big_supplies"
 costs = [25, 50, 100]
 effect = { claim_growth = 5 }
@@ -745,7 +745,7 @@ effect = { claim_growth = 5 }
 [standard_plans]
 name = "Standard plans"
 section = "land"
-at = "-8,6"
+at = "-8,7"
 requires = "cheap_core"
 costs = [30, 60, 120]
 effect = { level_growth = 5 }
@@ -830,7 +830,7 @@ effect = { copy_growth = { buildings = ["church"], percent = 10 } }
 [sea_chart]
 name = "Sea chart"
 section = "voyage"
-at = "-2,1"
+at = "-3,1"
 requires = "blessing"
 costs = [20]
 spend_first = 40

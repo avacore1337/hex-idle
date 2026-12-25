@@ -10,8 +10,11 @@ import type { Cheat } from "./types"
 
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
 
-
-const preset = ref(Object.keys(choices.presets)[0] ?? "")
+const preset = ref(choices.presets[0]?.id ?? "")
+const presets = {
+  "Steps of the game": choices.presets.filter(({ stage }) => stage !== null),
+  "For testing": choices.presets.filter(({ stage }) => stage === null),
+}
 const map = ref("first")
 const seed = ref("")
 const newGame = () => game.newGame(map.value, seed.value === "" ? undefined : Number(seed.value))
@@ -87,11 +90,13 @@ const breaks = {
       <legend>Presets</legend>
       <div class="row">
         <select v-model="preset" aria-label="Preset">
-          <option v-for="(_, name) in choices.presets" :key="name">{{ name }}</option>
+          <optgroup v-for="(group, name) in presets" :key="name" :label="name">
+            <option v-for="{ id } in group" :key="id">{{ id }}</option>
+          </optgroup>
         </select>
         <button @click="game.startPreset(preset)">Start</button>
       </div>
-      <p>{{ choices.presets[preset] }}</p>
+      <p>{{ choices.presets.find(({ id }) => id === preset)?.description }}</p>
     </fieldset>
 
     <fieldset>
