@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (37) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (40) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -21,8 +21,7 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 **The owner:** Have upgrades that suit both players who push one run for long, and those who rush, such as a faster start. Upgrades that change how fast prices rise are welcome too.
 
 - **For rushers:** more starting stock, free claims, a higher castle at the start, or double income for the first 10 minutes. Little use in a long run.
-- **For long runs:** prices that rise more slowly, more storage, or every fifth level counting double. Little use in the first hour.
-- Slower price rises get stronger the longer a run lasts, so take small steps and measure them in long runs.
+- **For long runs:** prices that rise more slowly (built, see note 38), more storage, or every fifth level counting double. Little use in the first hour.
 - `IDEAS.md` has a list. Of these, starting stock and free claims exist. A higher castle did, and was worse than starting stock (note 31).
 
 ### 21. A clear goal: the way to island 2 (2026-12-24)
@@ -107,7 +106,36 @@ The castle can hold back buildings, as it does with the harbour. The church coul
 - **A reason for castle level 5,** now that the Sea chart doesn't need it.
 - **The Sea chart's 20 and 40.** A bot that looks in three times a day can go to the coast after not quite 2 days and 5 runs. The target is 3 to 5 days.
 
+### 37. More of the same kind stays cheap forever (2026-12-25)
+**The owner:** The base cost for standard buildings grows so slowly that it's never relevant. You shouldn't always be able to fill all the land you can afford with buildings of the same type. So the cost has to grow much faster than land.
+
+- **Built in ticket 16:** one more of the same kind costs ×2.3 instead of ×1.15. Land stays at ×1.26. The 5th lumberjack costs 28 times the first one instead of 1.7 times, and the 8th 340 times instead of 2.7.
+- **To see when playing:** does it make you mix, or does it only feel like a punishment? Is a second and third warehouse still worth it (note 28)?
+- If it is too much, 2.0 is the next softer step. Below 1.8 it stops to matter.
+
+### 38. Upgrades that change how prices grow (2026-12-25)
+**The owner:** There should be more upgrades in the shrine that alter the growth curves. For people who do deep runs. They don't need to matter much in shallow ones.
+
+- **Built in ticket 16:** eight of them, listed in `SHRINE.md`. Together they save 18% of the time to 10 relics and 37% to 60.
+- **Open:** the four for villages save little by themselves. Are they tempting, or should they be one upgrade for all kinds?
+
+### 39. The wiki's numbers inside the game (2026-12-25)
+**The owner:** How can we tie the wiki data into the game? I really like what Factorio and Oxygen Not Included have. We have less fluff and more number charts though.
+
+Nothing is built. The suggestion, in steps that each work alone:
+
+1. **Numbers where you decide.** The box of a building gets a "Numbers" part that opens: its price and income for the next levels as a small chart, with a dot where you are, and how long the next level takes to pay for itself. With your own upgrades and boosters counted in, which the wiki can't do. The same for land and for "one more of this kind".
+2. **A book that knows what you look at.** Like the database in Oxygen Not Included: one key or a "?" on any building, resource, terrain or upgrade opens its page over the game. Each page is numbers, charts and links: made by, used for, boosted by, stands on, unlocked by. Every name is a link, and there is a way back and a search. The wiki's cards become these pages.
+3. **It fills as you play.** Only what you have seen has a page. The rest are "?", so it hides gold and the coast until then, and shows that there is more to find.
+4. **Your own history,** like Factorio's production graphs: income, relics and stock over this run, with lines for the last runs. The most useful one is relics per hour, because it shows when to set sail.
+5. **What if:** pick two upgrades or buildings and see their curves together.
+
+- **Start with 1 and 2.** They reuse the charts and wording of the wiki page. 4 needs a new thing to save, about a point per minute.
+- **On a phone:** a page fills the screen, and a tap on a chart reads its values.
+- **The wiki page stays** for comparing versions of the balance, which players don't need.
+
 ### Seen by the bots, not yet by the owner
+- **Dearer copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and get 16 to 40% more relics from many short runs. Players who already mix gain nothing.
 - **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.
 - **Watermills are now better than the special boosters,** 12% per level against 10%, because smelters and windmills went down from 15%. They cost 25 relics and need shallow water, so that may be fine.
 - **Boosters matter little in short runs:** 20 to 40% with the best plans found. Bots have 0.2 to 0.9 next to each producer, and the prices assume 2.

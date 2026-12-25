@@ -6,7 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Next: the owner plays the balance round** of ticket 14. Its open questions are in note 30 of `FEEDBACK.md`.
+**Next: the owner plays the balance rounds** of tickets 14 and 16. The open questions are in notes 30, 37 and 38 of `FEEDBACK.md`. After that, the first step of numbers in the game (note 39), if the owner likes it.
 
 **Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Ferries (7f) and the way to island 2 (notes 4, 21 and 22 in `FEEDBACK.md`) wait until the owner takes them up.
 
@@ -78,6 +78,7 @@ After ten supervised tickets. See `DECISIONS.md`.
 | 13 | A broken save gives back relics, gold and what the run had produced. How it works is in `DESIGN.md`, section 4 |
 | 15 | A wiki page with all prices and numbers, with charts and a comparison with older versions |
 | 14 | Balance round: wood and stone as equals, weaker warehouses, a tavern that doesn't eat, and the castle as a warehouse. Results in `DESIGN.md`, section 6 |
+| 16 | One more building of the same kind costs ×2.3 instead of ×1.15, and eight upgrades for deep runs make prices rise more slowly |
 | 4 | Dropped: decision 8 is firm |
 
 ## Design questions

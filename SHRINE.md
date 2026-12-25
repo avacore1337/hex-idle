@@ -100,10 +100,17 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Giant saws, Master carvers, Blast furnaces, Tower mills | 40, 80, 160 | The last +5%. For whoever builds around boosters |
 | Grand vaults | 10, 15, 25 | Two levels more each, so about 3 times its room. In the end one big warehouse that takes no land |
 | Guilds | 25, 40 | 10% off, on top of the earlier discounts |
+| Forest villages, Quarry towns, Mining towns, Farming villages | 10, 20, 40 | The next building of the same kind costs ×2.1, ×1.9 and at last ×1.7 instead of ×2.3. The first one costs the same. Room to specialise in a deep run |
+| Storage yards | 6, 10, 15 | The same for warehouses and markets. Nothing for somebody who never leaves |
+| Parishes | 20, 40, 60 | The next church costs ×3.25, ×3 and at last ×2.75 instead of ×3.5 |
+| Old maps | 25, 50, 100 | Land gets dearer by 24.7% each time, then 23.4%, then 22.1%, instead of 26%. The 25th claim is 22% cheaper with one level, the 50th 40% |
+| Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.05 instead of ×2.1 at first. The strongest of these: a quarter less time to 60 relics with all three |
 | Watermill | 25 | A booster on water, where nothing else fits |
 | Market | 30 | Uses what would be lost above the cap |
 | Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches |
 | Everything that costs gold | 5 to 100, and gold | For the coast. Not balanced yet |
+
+**Do those about prices favour deep runs?** Yes. All of them together bring the bots to 10 relics 18% sooner (4 minutes), and to 60 relics 37% sooner (76 minutes). Old maps and Standard plans do most of it. The villages save 8% at most, because a varied town has few of each kind: they are for whoever wants many of one. [`reports/deep.md`](reports/deep.md) has the numbers.
 
 ## What to watch when playing
 

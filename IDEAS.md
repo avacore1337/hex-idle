@@ -47,11 +47,8 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
-| **Bigger villages** | The price of the next building of a type rises more slowly. For long runs | small |
-| **Standard plans** | The price of the next level of a building rises more slowly. For long runs | small |
-| **Old maps** | The price of the next claim rises more slowly. For long runs | small |
 
-Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long, like the three about prices. [decided]
+Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
 
 ### Special ones
 - **A capstone for each section:** one upgrade at the far end that changes a rule instead of a number. Wood: lumber mills reach two tiles. Stone: quarries also store other things. Faith: the first church of a run is free. Land: you start with six tiles instead of three.
