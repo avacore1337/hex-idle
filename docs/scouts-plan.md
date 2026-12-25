@@ -33,7 +33,7 @@ By Claude, 2026-12-25. Built from proposal A in [`scouting.md`](scouting.md) and
 
 ### Land
 - **Distance is a price, not a wall:** each step beyond the castle's reach costs 2.5 times as much. A watchtower still adds a step of reach near it.
-- **Free claims waive only the normal price,** not what the distance adds. Otherwise a line across the island would be free in the first second.
+- **Free claims come first, and only in the first two circles** around the castle. [owner] While you have any left, land farther out can't be claimed yet, and says why. After that, everything has its full price.
 - The panel and the plus show the real price of that tile. The red line around the castle's reach stays, and now means "from here on it gets expensive".
 
 ### Ruins
@@ -153,6 +153,12 @@ All on one branch, `scouts`. Each step ends with a commit that passes `cargo xta
 
 **8. Finish.** `DESIGN.md`, `DECISIONS.md` (3: same map every run, 30: hard limit by castle level), `SHRINE.md`, `TICKETS.md`. The code-review skill, fixes, push, and a preview link. **Not merged** until the owner says so.
 
+**9. A larger balance pass,** once everything is in and reviewed. [owner]
+- Hours of the searching bot and the career bots on the real thing, instead of quick checks.
+- **The shrine as well:** what each upgrade costs and gives, and where it stands. Upgrades may move.
+- **Fewer directions to start in from the middle.** [owner: too many right now] Count them, choose the few that a new player should see first, and hang the others farther out.
+- Look at the new tree on a computer and a phone, and review again what changed.
+
 ## Not in this
 
 Different things in ruins (metal, food, maps), roads, better land, desert, real river banks. All stay as ideas.
@@ -163,7 +169,7 @@ Different things in ruins (metal, food, maps), roads, better land, desert, real 
 
 | Found | Changed |
 |---|---|
-| **Land for free:** the upgrade for free claims made any distance free | It waives only the normal price |
+| **Land for free:** the upgrade for free claims made any distance free | Free claims must be used first, in the first two circles (the owner's choice) |
 | **The order of vaults was a trap:** the same four could cost twice as much | The price depends only on the place |
 | **The goals took 370 relics,** far too many for 14 runs | 260, and a table of relics per run first |
 | **The bridge gave too little,** as scouts cross the river anyway | Old towns give 11 relics together |

@@ -187,7 +187,12 @@ Nothing is built. What the band does to the scouting proposal is in [`docs/scout
 - **Map 2 stays out of any equation.** For now it is the player "winning". We keep notes on what to do there, for when we build the expansion.
 - **Build it, with scouts and the new bigger map.** The scouts' part of the shrine has to matter: more than one, moving faster, digging faster and so on.
 
-[`docs/scouts-plan.md`](docs/scouts-plan.md) is the plan, reviewed twice. Nothing is built yet.
+[`docs/scouts-plan.md`](docs/scouts-plan.md) is the plan, reviewed twice. It is being built on the branch `scouts`. What had been built for map 2 is in [`docs/expansion.md`](docs/expansion.md).
+
+### 49. Too many directions from the middle of the shrine (2026-12-25)
+**The owner:** once the island and the scouts are in and reviewed, spend some time on a bigger balance pass, also of the upgrades at the shrine, and move things around if needed. **Too many directions start from the middle right now.**
+
+It is step 9 of the plan: 10 lines leave the middle today, 7 sections and 3 goals.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
