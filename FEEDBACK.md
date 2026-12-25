@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (55) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (56) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -287,11 +287,12 @@ Measured on a screen of 390 × 844:
 | 33 | When unlocking a building, I have no idea what it will do. The tavern and the town hall are a mystery | The shrine says what each building does and where it stands. The map already did for boosters, now in the same words |
 | 34 | Faith is a kind of resource, so I want to see at least x/y | A line with the other resources: faith towards the next relic, with the time until then in its box |
 | 35 | What's the balance thought on taverns? It seems complex | They no longer eat. Building and upgrading them costs mostly food, which gives food a use |
-| 36 | Nobody may miss the Sea chart. Visible from the start, locked behind relics spent, and cheaper, maybe 20 | Next to the middle, larger than the others. 20 relics, once 40 were spent on others. Castle level 5 is no longer needed, so that level needs a better reason of its own (note 30). Since note 42 it shows up with the first upgrade |
+| 36 | Nobody may miss the Sea chart. Visible from the start, locked behind relics spent, and cheaper, maybe 20 | Next to the middle, larger than the others. 20 relics, once 40 were spent on others. Castle level 5 is no longer needed, so that level needs a better reason of its own (note 30). Now it is the last of three goals that show up one at a time (note 55) |
 | 42 | The tutorial should say what to do at the shrine. Hide the Sea chart behind the first upgrade. Mark the wood, stone and metal boosters as recommended, like the one in the middle, and highlight them | A step for those three, a golden edge around all four until you have them, and the tutorial's card no longer covers the shrine on a phone |
 | 43 | At the shrine, the long line to the supplies runs through the Sea chart | The Sea chart is one place farther left and the land section one farther down. The town hall and the surveyors have new places next to the supplies |
 | 44 | In the dev menu, separate the technical presets from those for steps in the progress | Two groups in the list: the steps of a game in order, and those for testing |
 | 54 | About `scouts`: take out old towns and temples for now, and small ruins too. Too many new things and details that Claude is likely to mistake for decisions later. Just ruins, all the same, and more for the eye if it's needed | One kind of ruins, with one name and picture. What they pay stayed as it was: more when farther away, and most across the river and behind the peaks |
+| 55 | About `scouts`: the three goals at the shrine shouldn't always show. One at a time, with a line between them like all other upgrades | The mountain pass shows up once you have the bridge, and the Sea chart once you have the pass. They stand farther apart, in an arc around the middle, because there was no room for a line. This replaces what note 36 says about seeing the Sea chart from the start |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
