@@ -6,6 +6,7 @@ import {
   affordableLevel,
   check,
   choices,
+  claimPrice,
   describe,
   dispatch,
   freePurchases,
@@ -84,10 +85,7 @@ const blocked = computed(() => isBlocked(tile.value?.terrain ?? ""))
 const water = computed(() => blocked.value && fitting.value.some(({ id }) => id === "harbour"))
 
 /** For land that the castle doesn't reach. */
-const far = computed(() => {
-  void shrine.value
-  return preview({ type: "claim", tile: selected.value })?.far ?? null
-})
+const far = computed(() => claimPrice(selected.value)?.far ?? null)
 
 const plural = (relics: number) => (relics === 1 ? "relic" : "relics")
 /** Sending a scout here, or taking the order back. */
@@ -129,9 +127,7 @@ const actions = computed((): Option[] => {
   const { owned, building } = tile.value
   if (!owned) {
     const action: Action = { type: "claim", tile: id }
-    // Every action replaces this, and only actions change the price.
-    void shrine.value
-    return [{ label: "Claim", action, cost: preview(action)?.cost }]
+    return [{ label: "Claim", action, cost: claimPrice(id)?.cost }]
   }
   if (building) {
     const destroy: Option = { label: "Destroy", action: { type: "destroy", tile: id } }

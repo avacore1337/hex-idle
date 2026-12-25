@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use hex_core::{
     Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, ScoutsView,
-    Shrine, TICKS_PER_SECOND, TileView,
+    Shrine, TICKS_PER_SECOND, TileView, Upgrade,
 };
 
 use crate::{Random, possible_actions};
@@ -162,6 +162,9 @@ pub struct Sample {
     /// What setting sail would give now.
     pub relics: u32,
     pub can_sail: bool,
+    /// Whether the core is high enough for a harbour. Bots that never sail
+    /// don't build one.
+    pub harbour_allowed: bool,
     pub from_core: u32,
     pub from_ruins: u32,
     pub from_scouts: u32,
@@ -334,6 +337,13 @@ pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
     bot.log
 }
 
+/// What a bot buys next.
+struct Goal {
+    action: Action,
+    /// Whether it is still saving for something that gives relics.
+    is_saving: bool,
+}
+
 impl<'a> Bot<'a> {
     fn now(&self) -> u64 {
         self.before + self.game.tick()
@@ -346,7 +356,7 @@ impl<'a> Bot<'a> {
     fn play_until(&mut self, storage: f64, end: u64) {
         while self.now() < end && !self.is_over() {
             match self.goal(storage) {
-                Some(action) => {
+                Some(Goal { action, is_saving }) => {
                     let run = self.run;
                     while self.now() < end && !self.is_over() && self.run == run {
                         if self.buy(&action) {
@@ -354,6 +364,10 @@ impl<'a> Bot<'a> {
                             break;
                         }
                         self.wait(self.ticks_until(&action));
+                        if is_saving {
+                            // By now it may have something to spare.
+                            break;
+                        }
                     }
                 }
                 None => {
@@ -388,7 +402,7 @@ impl<'a> Bot<'a> {
         while !self.is_over() {
             self.here = true;
             if self.run <= eager_runs {
-                while self.goal(storage).is_some_and(|action| self.buy(&action)) {
+                while (self.goal(storage)).is_some_and(|goal| self.buy(&goal.action)) {
                     self.wait(CLICK);
                 }
                 self.wait(MINUTE);
@@ -595,9 +609,10 @@ impl<'a> Bot<'a> {
                     || rate < SLOWING * self.best_rate && !self.core_is_near()
             }
         };
-        // Nobody leaves right before a scout comes home.
+        // Nobody leaves right before a scout comes home, or ruins can be claimed.
         let soon = |scouts: ScoutsView| scouts.home_in_ticks.is_some_and(|t| t <= 10 * MINUTE);
-        wants && self.ruins().is_none() && !self.game.view().scouts.is_some_and(soon)
+        let ruins = || self.way_to_ruins(self.taste.least_patience);
+        wants && ruins().is_none() && !self.game.view().scouts.is_some_and(soon)
     }
 
     /// Whether the relics of this run are enough to buy the goal, with what
@@ -669,6 +684,10 @@ impl<'a> Bot<'a> {
             tick: view.tick,
             relics,
             can_sail: self.game.check(&Action::SetSail).is_ok(),
+            harbour_allowed: {
+                let mut harbours = self.data.buildings.values().filter(|b| b.harbour);
+                harbours.all(|harbour| view.core.level >= harbour.core_level)
+            },
             from_core: view.relics.from_core,
             from_ruins: view.relics.from_ruins,
             from_scouts: view.relics.from_scouts,
@@ -728,23 +747,43 @@ impl<'a> Bot<'a> {
                 return possible.then(|| next.to_owned());
             }
         }
+        // Then what the shrine recommends, and saves for it as well.
+        if let (Style::Planner { .. }, Sailing::Towards(_)) = (self.plan.style, self.plan.sailing) {
+            let open = |(id, upgrade): &(&String, &Upgrade)| {
+                let shown = shrine.upgrades.get(*id);
+                upgrade.recommended
+                    && shown.is_some_and(|u| u.level == 0 && u.spend_first.is_none())
+            };
+            let next = self.data.upgrades.iter().filter(open);
+            if let Some((id, _)) = next.min_by_key(|(_, upgrade)| upgrade.costs[0])
+                && let Some(step) = self.steps_to(id, &shrine).first().copied()
+                && let Some(shown) = shrine.upgrades.get(step)
+                && shown.spend_first.is_none()
+            {
+                let possible = shown.affordable && shown.problem.is_none();
+                return possible.then(|| step.to_owned());
+            }
+        }
         let mut options: Vec<(u32, String)> = Vec::new();
-        for (id, upgrade) in shrine.upgrades {
-            if let (true, None, Some(cost)) = (upgrade.affordable, upgrade.problem, upgrade.cost) {
-                options.push((cost, id));
+        for (id, upgrade) in &shrine.upgrades {
+            if let (true, None, Some(cost)) = (upgrade.affordable, &upgrade.problem, upgrade.cost) {
+                options.push((cost, id.clone()));
             }
         }
         if let Sailing::Onwards { .. } = self.plan.sailing {
             // Something new to do first, and then a mix.
-            let opens = |id: &str| {
-                let effect = &self.data.upgrades[id].effect;
-                matches!(effect, Effect::Unlock(_) | Effect::Terrain(_))
-            };
+            let opens = |id: &str| opens(&self.data.upgrades[id].effect);
             let bought = self.log.events.iter().rev();
             let has_new = bought
                 .take_while(|event| event.run == self.run && event.action == "buy_upgrade")
                 .any(|event| opens(&event.what));
-            options.sort_by_key(|(cost, id)| (has_new || !opens(id), *cost, id.clone()));
+            let recommended = |id: &str| {
+                let upgrade = &shrine.upgrades[id];
+                upgrade.recommended
+            };
+            options.sort_by_key(|(cost, id)| {
+                (!recommended(id), has_new || !opens(id), *cost, id.clone())
+            });
         } else {
             options.sort();
         }
@@ -820,9 +859,13 @@ impl<'a> Bot<'a> {
     }
 
     /// What to buy next, even if that means waiting.
-    fn goal(&self, storage: f64) -> Option<Action> {
+    fn goal(&self, storage: f64) -> Option<Goal> {
+        let buy = |action| Goal {
+            action,
+            is_saving: false,
+        };
         if let Some(harbour) = self.harbour() {
-            return Some(self.ruins().unwrap_or(harbour));
+            return Some(buy(self.ruins().unwrap_or(harbour)));
         }
         let view = self.game.view();
         let options = Options::new(&self.taste, self.data, &self.game, &view);
@@ -830,11 +873,32 @@ impl<'a> Bot<'a> {
 
         let patience = self.patience();
         let mut prizes: Vec<&Choice> = options.prizes.iter().collect();
-        prizes.retain(|prize| prize.seconds <= patience);
+        prizes.retain(|prize| prize.is_worth_it(patience));
         let per_relic = |prize: &Choice| prize.seconds / prize.value;
         prizes.sort_by(|a, b| per_relic(a).total_cmp(&per_relic(b)));
         if let Some(prize) = prizes.iter().copied().find(allowed) {
-            return Some(prize.action.clone());
+            if self.game.check(&prize.action).is_ok() {
+                return Some(buy(prize.action.clone()));
+            }
+            // While it saves, it buys whatever the prize doesn't need.
+            let stock = self.game.stock();
+            let spare = |option: &&Choice| {
+                let all = stock.each().into_iter().zip(option.cost.each());
+                let mut all = all.zip(prize.cost.each());
+                all.all(|(((_, have), (_, price)), (_, needed))| {
+                    *price == Amount::ZERO || price.micros() + needed.micros() <= have.micros()
+                })
+            };
+            let score = |option: &Choice| (option.value + storage * option.room) / option.seconds;
+            let growth = options.growth.iter().filter(spare);
+            let growth = growth.filter(|option| self.game.check(&option.action).is_ok());
+            let best = growth
+                .filter(|option| score(option) > 0.0)
+                .max_by(|a, b| score(a).total_cmp(&score(b)));
+            return Some(Goal {
+                action: best.unwrap_or(prize).action.clone(),
+                is_saving: true,
+            });
         }
 
         // A prize that doesn't fit in the store is a reason for more room.
@@ -855,7 +919,16 @@ impl<'a> Bot<'a> {
                 .filter(|option| option.room > 0.0)
                 .min_by(|a, b| a.seconds.total_cmp(&b.seconds))
         };
-        best.or_else(room).map(|option| option.action.clone())
+        best.or_else(room).map(|option| buy(option.action.clone()))
+    }
+}
+
+/// Whether an upgrade is something new to do, and not just more of the same.
+pub(crate) fn opens(effect: &Effect) -> bool {
+    match effect {
+        Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::Win(_) => true,
+        Effect::Scouts(scouts) => scouts.crew > 0,
+        _ => false,
     }
 }
 
@@ -874,6 +947,8 @@ fn wishes(game: &Game, data: &GameData) -> Vec<Action> {
 
 struct Choice {
     action: Action,
+    /// Of everything that it takes, not only of the action.
+    cost: PerResource<Amount>,
     /// The price, in seconds of income for each resource added up.
     seconds: f64,
     /// The highest price compared to the cap for that resource. Infinite if
@@ -884,6 +959,17 @@ struct Choice {
     value: f64,
     /// How much the caps grow, where 1 doubles all of them.
     room: f64,
+    is_ruins: bool,
+}
+
+impl Choice {
+    /// Whether a prize takes at most this many seconds, and for ruins this many
+    /// for each relic. Otherwise nobody would ever cross the river, although
+    /// that pays best.
+    fn is_worth_it(&self, patience: f64) -> bool {
+        let times = if self.is_ruins { self.value } else { 1.0 };
+        self.seconds <= patience * times.max(1.0)
+    }
 }
 
 /// What a new building gives and costs, at the level with the most for its price.
@@ -1080,6 +1166,7 @@ impl Options {
             None => (value, seconds),
         };
         let choice = Choice {
+            is_ruins: matches!(step, Action::ClaimRuins { .. }),
             action: step,
             seconds,
             fill: if comes_in(&cost, view, &before.income_per_second) {
@@ -1096,12 +1183,14 @@ impl Options {
                 }
                 grown(&before.cap, &cap, 1.0) / 4.0
             },
+            cost,
         };
         if relics > 0.0 {
             self.prizes.push(Choice {
                 value: relics,
                 room: 0.0,
                 action: choice.action.clone(),
+                cost: choice.cost.clone(),
                 ..choice
             });
         }
@@ -1177,6 +1266,8 @@ impl Options {
                     },
                     value: f64::from(preview.after.relics - preview.before.relics),
                     room: 0.0,
+                    is_ruins: true,
+                    cost,
                 });
             }
         }

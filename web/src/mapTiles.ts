@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { choices, claims, hasLevels, isBlocked, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
+import { choices, claimPrice, claims, hasLevels, isBlocked, nextLevelReaches, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
 import { castle, pictures } from "./pictures"
 
 export const SIZE = 40
@@ -42,12 +42,9 @@ function bridgeSide(q: number, r: number): number {
 }
 
 /** Whether the core or land that costs more because of its distance is selected. */
-export const showReach = computed(() => {
-  // Every action replaces this, and only actions change the answer.
-  void shrine.value
-  if (selected.value === "0,0") return true
-  return preview({ type: "claim", tile: selected.value })?.far != null
-})
+export const showReach = computed(() =>
+  selected.value === "0,0" || claimPrice(selected.value)?.far != null,
+)
 
 export const reach = computed(() =>
   around(view.value.core.claim_distance, new Set(view.value.watched)),
@@ -67,19 +64,7 @@ export const nextReach = computed(() =>
 const away = (q: number, r: number) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r))
 
 /** The land that has its normal price only from the next level on. */
-const opening = computed(() => {
-  const found = new Set<string>()
-  if (next.value === null) return found
-  const [now, then] = [view.value.core.claim_distance, next.value.claim_distance]
-  const [watched, watchedThen] = [new Set(view.value.watched), new Set(next.value.watched)]
-  for (const [id, { owned, terrain }] of Object.entries(view.value.tiles)) {
-    if (owned || isBlocked(terrain)) continue
-    const [q = 0, r = 0] = id.split(",").map(Number)
-    const isNear = (reach: number, more: Set<string>) => away(q, r) <= reach || more.has(id)
-    if (isNear(then, watchedThen) && !isNear(now, watched)) found.add(id)
-  }
-  return found
-})
+const opening = computed(() => new Set(next.value ? nextLevelReaches() : []))
 
 /** A line around all land up to this far from the core, and what is watched. */
 function around(limit: number, watched = new Set<string>()): string {

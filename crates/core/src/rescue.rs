@@ -219,6 +219,8 @@ impl Found {
             },
             seed: match &waits {
                 Some(restart) => Some(restart.seed),
+                // The next run is on another island.
+                None if ended == Some(true) => None,
                 None => part(save, "/run/seed"),
             },
             produced,
@@ -283,7 +285,7 @@ impl Game {
             best_core_level: meta.best_core_level,
             maps: meta.revealed.keys().cloned().collect(),
             map: run.map_id.clone(),
-            seed: Some(run.seed),
+            seed: (waits.is_some() || !run.ended).then_some(run.seed),
             produced,
             at_shrine: run.ended,
         };
@@ -665,6 +667,29 @@ mod tests {
             assert_eq!(rescued.stock, PerResource::default());
             start_run(&mut new);
             assert_eq!(*new.stock(), usual_stock(&new));
+        }
+    }
+
+    #[test]
+    fn after_a_run_that_is_over_comes_the_next_island() {
+        let mut data = test_data();
+        data.maps.get_mut("first").unwrap().later_seeds = vec![5, 6, 7, 8];
+        let data = Arc::new(data);
+        for (is_over, seed) in [(true, 8), (false, 7)] {
+            let mut state = fourth_run().state().clone();
+            state.run.seed = 7;
+            state.run.ended = is_over;
+            state.meta.sailed = if is_over { 4 } else { 3 };
+            let old = Game::from_state(data.clone(), state);
+            let save = broken(&old, "/run/core_level", json!(0));
+            for lifeline in [Some(&*old.lifeline()), None] {
+                let mut new = Game::open(data.clone(), &save, lifeline).game;
+                if is_over {
+                    let map = "first".to_owned();
+                    new.dispatch(Action::StartRun { map }).unwrap();
+                }
+                assert_eq!(new.seed(), seed);
+            }
         }
     }
 

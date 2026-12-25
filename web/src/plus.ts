@@ -1,7 +1,7 @@
 // Double clicking the plus on land buys it. One click only selects, like on the
 // rest of the tile.
 import { computed, reactive, ref } from "vue"
-import { dispatch, preview, selected, shrine } from "./game"
+import { claimPrice, dispatch, selected } from "./game"
 import { tiles } from "./mapTiles"
 import type { Camera } from "./camera"
 
@@ -54,13 +54,9 @@ export function usePlus(
     return true
   }
 
-  const price = computed(() => {
-    // Every action replaces this, and only actions change the price.
-    void shrine.value
-    return hovering.value && under.value
-      ? (preview({ type: "claim", tile: under.value })?.cost ?? null)
-      : null
-  })
+  const price = computed(() =>
+    hovering.value && under.value ? (claimPrice(under.value)?.cost ?? null) : null,
+  )
 
   /** Beside the mouse, on the side where there is room. */
   const priceStyle = computed(() => {

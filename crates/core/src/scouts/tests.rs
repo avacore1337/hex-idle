@@ -65,6 +65,10 @@ fn data() -> GameData {
     let mut data = test_data();
     data.economy.sight = 1;
     data.economy.core_levels[0].claim_distance = 2;
+    let mut second = data.economy.core_levels[0].clone();
+    second.claim_distance = 3;
+    data.economy.core_levels.truncate(1);
+    data.economy.core_levels.push(second);
     data.economy.sail = crate::SailMinimum::default();
     data.economy.scouts = ScoutRules {
         step_ticks: 10,
@@ -333,6 +337,39 @@ fn orders_wait_for_a_free_scout_and_can_be_taken_back() {
 }
 
 #[test]
+fn a_scout_that_is_cut_off_leaves_orders_to_the_others() {
+    let mut game = strip("R..c^..", &[("crew", 2)]);
+    game.advance(50);
+    // The first one is behind the peaks, and the second one digs.
+    let crew = &mut game.state_mut().run.scouts.crew;
+    crew[0] = Scout::new();
+    crew[0].at = east(3);
+    crew[1].task = Task::Dig { until: 1000 };
+    order(&mut game, east(-1)).unwrap();
+    game.advance(10);
+    assert_eq!(view(&game).orders, [east(-1)]);
+    assert_eq!(view(&game).crew[0].order, None);
+}
+
+#[test]
+fn an_order_that_no_scout_can_reach_any_more_is_forgotten() {
+    let mut game = strip("R..c^..", &[("crew", 2)]);
+    game.advance(50);
+    let crew = &mut game.state_mut().run.scouts.crew;
+    crew[1].task = Task::Dig { until: 1000 };
+    crew[0].task = Task::Dig { until: 1000 };
+    order(&mut game, east(-1)).unwrap();
+    // The way back is lost while they are behind the peaks.
+    for scout in &mut game.state_mut().run.scouts.crew {
+        *scout = Scout::new();
+        scout.at = east(3);
+    }
+    game.advance(10);
+    assert!(view(&game).orders.is_empty());
+    assert!(view(&game).crew.iter().all(|scout| scout.order.is_none()));
+}
+
+#[test]
 fn an_order_for_ruins_lasts_until_nothing_loose_is_left() {
     let mut game = strip("T......c.", &[("crew", 1), ("sight", 6)]);
     game.advance(10);
@@ -416,6 +453,18 @@ fn land_on_a_trail_counts_as_nearer() {
     };
     let [near, far] = steps(&[("crew", 1)]);
     assert_eq!(steps(&[("crew", 1), ("trails", 1)]), [near - 1, far]);
+}
+
+#[test]
+fn a_castle_level_makes_nothing_cheaper_that_a_trail_already_did() {
+    let reached = |upgrades| {
+        let mut game = strip("c......", upgrades);
+        game.advance(1000);
+        game.next_level_reaches()
+    };
+    assert_eq!(reached(&[("crew", 1)]), [east(3)]);
+    // The trail already gives the normal price to the third one.
+    assert_eq!(reached(&[("crew", 1), ("trails", 1)]), [east(4)]);
 }
 
 /// The data of the game as it is now. What is tested with it holds for any

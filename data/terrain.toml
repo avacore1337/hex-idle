@@ -107,12 +107,12 @@ name = "Temple"
 [temple.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 7, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "900000" } },
-    { relics = 9, loose = 2, cost = { metal = "1500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 8, loose = 1, cost = { metal = "500000" } },
+    { relics = 9, loose = 1, cost = { metal = "900000" } },
+    { relics = 10, loose = 2, cost = { metal = "1500000" } },
 ]

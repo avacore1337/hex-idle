@@ -51,7 +51,7 @@ section = "voyage"
 at = "-2,1"
 requires = "blessing"
 costs = [15]
-spend_first = 20
+spend_first = 30
 effect = { unlock = "bridge" }
 
 [mountain_pass]
@@ -108,7 +108,7 @@ name = "Spyglass"
 section = "scouts"
 at = "-7,0"
 requires = "scouts"
-costs = [4]
+costs = [3]
 effect = { scouts = { sight = 1 } }
 
 [own_judgement]
@@ -140,7 +140,7 @@ name = "Rumours"
 section = "scouts"
 at = "-9,1"
 requires = "second_scout"
-costs = [5, 10]
+costs = [3, 6]
 effect = { scouts = { rumours = 2 } }
 
 [trails]
@@ -180,7 +180,7 @@ name = "Swift horses"
 section = "scouts"
 at = "-11,0"
 requires = "third_scout"
-costs = [30]
+costs = [20]
 effect = { scouts = { walking = 50 } }
 
 # Wood

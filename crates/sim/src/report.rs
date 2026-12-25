@@ -311,7 +311,7 @@ impl Page<'_> {
         let first = good.samples.iter().take_while(|s| s.run == 1);
         let possible = first
             .into_iter()
-            .find(|s| s.relics >= self.first_sail)
+            .find(|s| s.relics >= self.first_sail && s.harbour_allowed)
             .map(|s| s.tick);
         let (best_name, best) = self.best_first_run();
         let mut all = vec![
@@ -335,19 +335,20 @@ impl Page<'_> {
         let career = self.log(CASUAL_CAREER);
         let day = 24 * HOUR;
         // Never is too late, but only if they played long enough to know.
+        let latest = 7 * day;
         let judge = |met: &dyn Fn(u64) -> bool| match career.finished {
             Some(time) => Some(met(time)),
-            None => (self.ticks * CAREER >= 5 * day).then_some(false),
+            None => (self.ticks * CAREER >= latest).then_some(false),
         };
         all.push((
-            "A player who looks in three times a day wins after 3 to 5 days",
+            "A player who looks in three times a day wins after 4 to 7 days",
             maybe(career.finished),
-            judge(&|time| (3 * day..=5 * day).contains(&time)),
+            judge(&|time| (4 * day..=latest).contains(&time)),
         ));
         all.push((
-            "That takes 8 to 12 runs",
+            "That takes 12 to 14 runs",
             format!("{} runs", career.sailed.len()),
-            judge(&|_| (8..=12).contains(&career.sailed.len())),
+            judge(&|_| (12..=14).contains(&career.sailed.len())),
         ));
         all.extend(self.best_reset());
         all.extend(self.waits());
@@ -423,13 +424,20 @@ impl Page<'_> {
 
         let samples = &self.log(GOOD).samples;
         let rate = |s: &Sample| f64::from(s.relics) / s.tick.max(1) as f64;
-        let peak = samples.iter().max_by(|a, b| rate(a).total_cmp(&rate(b)));
+        let possible = samples.iter().filter(|s| s.harbour_allowed);
+        let peak = possible.max_by(|a, b| rate(a).total_cmp(&rate(b)));
         let peak = peak.filter(|s| s.relics > 0);
         let loss = |factor: f64| {
             let peak = peak?;
             let wanted = (peak.tick as f64 * factor) as u64;
             let sample = samples.iter().rfind(|s| s.tick <= wanted)?;
-            (wanted <= self.ticks).then(|| (1.0 - rate(sample) / rate(peak)) * 100.0)
+            // Without a harbour nobody can leave, so all of it is lost.
+            let kept = if sample.harbour_allowed {
+                rate(sample) / rate(peak)
+            } else {
+                0.0
+            };
+            (wanted <= self.ticks).then_some((1.0 - kept) * 100.0)
         };
         let percent = |loss: Option<f64>| loss.map_or("unknown".to_owned(), |l| format!("{l:.0}%"));
         let (early, late) = (loss(0.8), loss(1.2));

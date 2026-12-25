@@ -123,6 +123,12 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.preview(&action))?)
     }
 
+    /// The land that has its normal price only from the next level of the core on.
+    #[wasm_bindgen(js_name = nextLevelReaches)]
+    pub fn next_level_reaches(&self) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.0.next_level_reaches())?)
+    }
+
     /// What sending a scout to a tile now would take and bring, or `null` if
     /// none can go there.
     pub fn trip(&self, tile: &str) -> Result<String, JsError> {

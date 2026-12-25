@@ -746,7 +746,7 @@ test("ruins farther away give more relics, most of all behind the river and the 
     ["-3,2", "12 → 13"],
     ["-1,-3", "12 → 14"],
     ["-1,5", "12 → 17"],
-    ["6,-6", "12 → 19"],
+    ["6,-6", "12 → 20"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)
@@ -1251,7 +1251,7 @@ test("the three goals show up with the first upgrade, and open after spending re
   // Nobody has to look for them.
   const bridge = page.locator('[data-upgrade="bridge"]')
   const pass = page.locator('[data-upgrade="mountain_pass"]')
-  for (const [goal, spent] of [[bridge, "1/20"], [pass, "1/80"], [chart, "1/180"]] as const) {
+  for (const [goal, spent] of [[bridge, "1/30"], [pass, "1/80"], [chart, "1/180"]] as const) {
     await expect(goal).toBeInViewport({ ratio: 1 })
     await expect(goal).toHaveClass(/blocked/)
     await expect(goal).toHaveText(spent)

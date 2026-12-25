@@ -258,6 +258,19 @@ export function preview(action: Action): Preview | null {
   return JSON.parse(game.preview(JSON.stringify(action)))
 }
 
+/** What claiming a tile costs, and why. */
+export function claimPrice(tile: string) {
+  // Scouts leave trails, which can make land cheaper at any time.
+  void view.value
+  return preview({ type: "claim", tile })
+}
+
+/** The land that has its normal price only from the next castle level on. */
+export function nextLevelReaches(): string[] {
+  void view.value
+  return JSON.parse(game.nextLevelReaches())
+}
+
 /** What sending a scout there now would take. */
 export function trip(tile: string): Trip | null {
   // The scouts move with every tick.

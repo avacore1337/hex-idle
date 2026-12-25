@@ -454,9 +454,28 @@ impl Game {
         tiles.find(|tile| self.is_owned_tile(*tile))
     }
 
+    /// Forgets the orders that no scout can get to any more. `ways` are those of
+    /// the one at `index`.
+    fn drop_lost_orders(&mut self, index: usize, ways: &Ways) {
+        let orders = self.scouts().orders.iter().copied();
+        let mut lost: Vec<Hex> = orders.filter(|tile| ways.steps(*tile).is_none()).collect();
+        for other in 0..self.scouts().crew.len() {
+            if lost.is_empty() {
+                return;
+            }
+            if other != index {
+                let ways = self.ways(self.scouts().crew[other].base());
+                lost.retain(|tile| ways.steps(*tile).is_none());
+            }
+        }
+        let orders = &mut self.scouts_mut().orders;
+        orders.retain(|tile| !lost.contains(tile));
+    }
+
     /// What a scout does next, from the tile that it is on or about to reach.
     fn choose(&mut self, index: usize) -> Option<(Why, Vec<Hex>)> {
         let ways = self.ways(self.scouts().crew[index].base());
+        self.drop_lost_orders(index, &ways);
         if self.scouts().crew[index].bag > 0 {
             let home = self.nearest_land(&ways)?;
             return Some((Why::Carry, ways.path(home)));
@@ -474,10 +493,12 @@ impl Game {
                 // The way there is gone.
                 self.crew_mut()[index].order = None;
             }
-            if self.scouts().orders.is_empty() {
+            // Another scout may get to the ones that this one can't.
+            let mut orders = self.scouts().orders.iter();
+            let Some(first) = orders.position(|tile| ways.steps(*tile).is_some()) else {
                 break;
-            }
-            let order = self.scouts_mut().orders.remove(0);
+            };
+            let order = self.scouts_mut().orders.remove(first);
             let scout = &mut self.crew_mut()[index];
             scout.order = Some(order);
             scout.roams = false;

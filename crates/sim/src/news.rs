@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::thread;
 
-use hex_core::{Effect, Game, GameData, Hex};
+use hex_core::{Game, GameData, Hex};
 
 use crate::bots::{
     self, Boosters, DAY, Event, HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style,
@@ -71,10 +71,7 @@ fn stretch(data: &GameData, log: &Log, out: &mut String) {
         clicks += 1;
         // Upgrades are bought at the end of a run.
         let opens = match event.action {
-            "buy_upgrade" => matches!(
-                data.upgrades[&event.what].effect,
-                Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::Win(_)
-            ),
+            "buy_upgrade" => bots::opens(&data.upgrades[&event.what].effect),
             "build" => true,
             _ => false,
         };
@@ -259,11 +256,7 @@ fn at_shrine(data: &GameData, log: &Log, run: u32, seen: &mut BTreeSet<String>) 
             continue;
         }
         let upgrade = &data.upgrades[&event.what];
-        let opens = matches!(
-            upgrade.effect,
-            Effect::Unlock(_) | Effect::Terrain(_) | Effect::Map(_) | Effect::Win(_)
-        );
-        found.push(mark(&upgrade.name, opens));
+        found.push(mark(&upgrade.name, bots::opens(&upgrade.effect)));
     }
     found
 }

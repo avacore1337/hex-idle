@@ -1757,6 +1757,24 @@ impl Game {
         steps.reduce(|sum, next| Some(sum?.plus(&next?)))?
     }
 
+    /// The land that has its normal price only once the core has its next level.
+    pub fn next_level_reaches(&self) -> Vec<Hex> {
+        let mut next = self.without_history();
+        next.state.run.core_level = next.state.run.core_level.saturating_add(1);
+        if usize::from(next.state.run.core_level) > self.data.economy.core_levels.len() {
+            return Vec::new();
+        }
+        let tiles = self.state.run.map.keys().copied();
+        tiles
+            .filter(|tile| {
+                self.is_revealed(*tile)
+                    && !self.is_owned_tile(*tile)
+                    && self.steps_beyond(*tile) > 0
+                    && next.steps_beyond(*tile) == 0
+            })
+            .collect()
+    }
+
     /// The highest level of a building that you can pay for now, which is the
     /// one it has if you can't pay for any.
     pub fn affordable_level(&self, tile: Hex) -> Option<u16> {
