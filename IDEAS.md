@@ -24,7 +24,7 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 
 ## Other sources of relics
 - **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see note 21 in `FEEDBACK.md`.
-- **An overhaul of ruins:** ticket 18 in `TICKETS.md`, much later.
+- **More to find in ruins:** ticket 20 in `TICKETS.md`, much later.
 
 ## Upgrades
 
@@ -59,7 +59,7 @@ Try to have some for players who rush, like Head start and Old roads, and some f
 - **Upgrades between sections**, which need one from each: wood and stone for "Carpenters and masons", food and faith for "Harvest feast". These use the two-requirement rule that we already have.
 
 ## Open questions about the plan
-- **The shrine is far bigger than the road to map 2.** Everything for the first map costs about 3,800 relics, and a player goes to map 2 after about 240. So the third clusters belong to later maps, and their prices should be balanced together with the coast.
+- **The shrine is far bigger than the road to winning.** A player has won after about 250 relics, and most of the shrine is still left by then. So the third clusters are for playing on, or for an expansion.
 - **Many upgrades look worthless to the bots.** Part of that is how it is measured. Try them by playing, then make them stronger or merge them. Fewer and clearer upgrades would also be easier to follow than about 80.
 - **What makes the coast different?** Each map should have one rule of its own. Warehouses that hold half as much near water, income that goes up and down with the tide, or so little land that every tile counts. It could also be several small islands.
 - **Should the home island stay useful?** For that it needs something the coast doesn't have. The Prospectors upgrade does the opposite and brings gold home. Maybe that should come late, or go.

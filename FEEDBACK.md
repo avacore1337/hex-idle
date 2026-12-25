@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (47) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (51) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -192,7 +192,27 @@ Nothing is built. What the band does to the scouting proposal is in [`docs/scout
 ### 49. Too many directions from the middle of the shrine (2026-12-25)
 **The owner:** once the island and the scouts are in and reviewed, spend some time on a bigger balance pass, also of the upgrades at the shrine, and move things around if needed. **Too many directions start from the middle right now.**
 
-It is step 9 of the plan: 10 lines leave the middle today, 7 sections and 3 goals.
+**Built:** 5 lines leave the middle now, and there were 10: the lumber mill, the mason's yard, the smelter, the supplies and the bridge. The other sections grow from those.
+
+### 50. The balance pass after scouts (2026-12-25)
+Claude's, measured with bots. The full list is in `DESIGN.md` section 6, and what each upgrade gives is in `SHRINE.md`.
+
+**Changed:**
+
+| What | Before | Now | Why |
+|---|---|---|---|
+| Bridge, relics to spend first | 20 | 30 | Somebody who looks in three times a day had it by run 3 |
+| Sea chart, relics to spend first | 180 | 160 | It took 15 runs, and the plan is 12 to 14 |
+| Temples | 7 and 9 relics | 8 and 10 | The pass took too long to pay for itself |
+| Spyglass | 4 | 3 | Gives little |
+| Rumours | 5, 10 | 3, 6 | Gives little |
+| Swift horses | 30 | 20 | Weaker than the other late ones |
+
+**Questions for the owner:**
+- **A scout in run 4 is strong:** 41 relics after 8 hours instead of 30. Does run 4 feel too generous, or like a good reward?
+- **Loose relics run out after about 4 hours.** A second or third scout only brings them sooner. Should ruins hold more, or is it fine that scouts are for the start of a run?
+- **Are orders worth the clicks** once you have the first scout upgrades? The bots get only a fifth more from them.
+- **Careless play became slower,** 6 to 10 times the best instead of 5 to 6. Watch whether you ever feel lost on the larger island.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
