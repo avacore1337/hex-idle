@@ -19,6 +19,9 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 | Weaver | plains, map 2 | Turns food into cloth, a resource for map 3 | A real production chain. Only if one more resource is wanted | large |
 | Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for. The owner didn't want it as a fix for castle level 4 | small |
 
+## Land
+- **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band (note 47 in `FEEDBACK.md`), or behind the mountain. It needs new pictures.
+
 ## Other sources of relics
 - **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see note 21 in `FEEDBACK.md`.
 - **An overhaul of ruins:** ticket 18 in `TICKETS.md`, much later.
