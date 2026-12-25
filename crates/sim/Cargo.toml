@@ -9,3 +9,15 @@ publish.workspace = true
 hex-core = { workspace = true, features = ["dev"] }
 # Without its defaults it leaves out Arrow and all compression.
 parquet = { version = "56", default-features = false }
+# Looks at the running program many times per second. Needs no special rights.
+pprof = { version = "0.15", default-features = false, features = ["flamegraph"], optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[features]
+profile = ["dep:pprof"]
+
+[[example]]
+name = "profile"
+required-features = ["profile"]

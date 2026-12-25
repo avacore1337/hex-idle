@@ -32,6 +32,11 @@ const GROUPS: [&[Step]; 4] = [
         ("clippy, dev build", || {
             cargo("clippy --quiet --locked --package hex-wasm --features dev -- -D warnings")
         }),
+        ("clippy, profiler", || {
+            cargo(
+                "clippy --quiet --locked --package hex-sim --features profile --example profile -- -D warnings",
+            )
+        }),
         ("tests", || cargo("test --quiet --locked --workspace")),
     ],
     &[

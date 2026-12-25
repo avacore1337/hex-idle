@@ -7,6 +7,11 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+# As fast as a release, but knows which function is which. For `cargo xtask profile`.
+[profile.profiling]
+inherits = "release"
+debug = "line-tables-only"
+
 [workspace.dependencies]
 hex-core = { path = "crates/core" }
 serde = { version = "1", features = ["derive"] }

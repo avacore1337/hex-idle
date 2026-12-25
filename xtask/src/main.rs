@@ -1,6 +1,7 @@
 //! Project tasks. Run with `cargo xtask <task>`.
 
 mod float_probe;
+mod profile;
 mod tables;
 mod verified;
 mod verify;
@@ -15,7 +16,8 @@ const USAGE: &str = "usage: cargo xtask <task>
   verified          fail if something staged hasn't passed verify
   tables            regenerate tables.toml
   tables --check    fail if tables.toml is out of date
-  keep <name>       keep today's numbers, for the wiki page to compare with";
+  keep <name>       keep today's numbers, for the wiki page to compare with
+  profile <what>    show where the time goes: page, bot, search or time";
 
 type Result<T = ()> = std::result::Result<T, String>;
 
@@ -34,6 +36,7 @@ fn main() -> ExitCode {
         ["tables"] => tables::write(),
         ["tables", "--check"] => tables::check(),
         ["keep", name] => wiki::keep(name),
+        ["profile", ref what @ ..] => profile::run(what),
         _ => Err(USAGE.to_owned()),
     };
     match result {
