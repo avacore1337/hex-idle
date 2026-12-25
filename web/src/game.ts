@@ -36,6 +36,7 @@ const SEEN_KEY = "hex-idle-dev-seen"
 const LIFELINE_KEY = "hex-idle-dev-lifeline"
 /** The card about a rescued game, until the player has read it. */
 const RESCUED_KEY = "hex-idle-dev-rescued"
+const CLOSED_KEY = "hex-idle-tutorial-closed"
 /** Copies of whole saves, one of each: the last that couldn't be loaded, and the last time the player set sail. */
 const COPY_KEYS = { broken: "hex-idle-dev-broken", sailed: "hex-idle-dev-sailed" }
 /** Being away for less than this isn't worth a message. */
@@ -141,6 +142,9 @@ export const view = shallowRef(readView())
 export const inspection = shallowRef(readInspection())
 export const shrine = shallowRef(readShrine())
 export const tutorial = shallowRef(readTutorial())
+/** The tutorial step whose text the player closed. The next one opens by itself. */
+export const closedStep = ref(storage.getItem(CLOSED_KEY) ?? "")
+watch(closedStep, (id) => storage.setItem(CLOSED_KEY, id))
 /** Whether the player is looking at the shrine during a run. */
 export const visiting = ref(false)
 /** Whether the card about having won is open. */
@@ -171,6 +175,7 @@ function replace(create: () => Game): boolean {
     const found: Rescued | null = JSON.parse(next.rescued())
     game.free()
     game = next
+    closedStep.value = ""
     // Whoever pasted a save still has it.
     rescued.value = found && { ...found, kept: false }
   } catch (error) {
@@ -298,6 +303,8 @@ export function dispatch(action: Action) {
   if ("Ok" in result) {
     // Reading or hiding the tutorial isn't playing yet.
     if (action.type !== "dismiss_hint" && action.type !== "set_tutorial") keepStored = false
+    const jumped = action.type === "cheat" && action.cheat.type === "jump_in_tutorial"
+    if (jumped || action.type === "set_tutorial") closedStep.value = ""
     if (action.type === "start_run") {
       visiting.value = false
       selected.value = "0,0"

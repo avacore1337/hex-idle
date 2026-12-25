@@ -981,6 +981,14 @@ p {
   margin-left: auto;
 }
 
+.tutorial .changing {
+  pointer-events: none;
+}
+
+.tutorial .compact {
+  display: none;
+}
+
 .away {
   position: absolute;
   z-index: 4;
@@ -1342,6 +1350,14 @@ dd {
 
   .tutorial .spacious {
     display: none;
+  }
+
+  .tutorial .compact {
+    display: inline;
+  }
+
+  .stage .tutorial.closed {
+    width: auto;
   }
 
   /* Not in this run, so what it needs from the shrine is enough. */

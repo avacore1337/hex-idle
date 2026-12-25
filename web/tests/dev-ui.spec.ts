@@ -154,8 +154,18 @@ test("the tutorial leads the way", async ({ page }) => {
   await page.reload()
   await expect(card).toContainText("Then stone")
 
-  // It can be hidden, and what you do still counts.
-  await button(page, "Hide tutorial").click()
+  // The text can be closed, also after a reload, and opened again.
+  await button(page, "Close").click()
+  await expect(card).not.toContainText("quarry")
+  await page.reload()
+  await expect(card).toContainText("Then stone")
+  await expect(card).not.toContainText("quarry")
+  await expect(pointed).toHaveCount(1)
+  await button(page, "Open").click()
+  await expect(card).toContainText("quarry")
+
+  // It can be skipped, and what you do still counts.
+  await button(page, "Skip tutorial").click()
   await expect(card).toHaveCount(0)
   await expect(pointed).toHaveCount(0)
   await button(page, "Skip until affordable").click()
@@ -1169,8 +1179,19 @@ test("on a phone, the tutorial and locked buildings take little room", async ({ 
   await expect(line("Farm")).toContainText("Terraces")
   await expect(line("Farm").locator(".changes")).toBeHidden()
 
-  await button(page, "Hide tutorial").tap()
-  await expect(card).toHaveCount(0)
+  // Closed, it is one line, and the next step opens by itself.
+  await button(page, "Close").tap()
+  expect((await card.boundingBox())?.height).toBeLessThan(45)
+  await tile(page, "1,-1").tap()
+  await button(page, "Lumberjack").tap()
+  await expect(card).toContainText("Then stone")
+  await expect(button(page, "Close")).toBeVisible()
+
+  // A new game starts with the text open.
+  await startPreset(page, "fresh_start")
+  await button(page, "Close").tap()
+  await startPreset(page, "fresh_start")
+  await expect(card).toContainText("Select the forest")
 })
 
 test("on a phone, what you select is right below the map", async ({ browser }) => {
