@@ -176,7 +176,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Small ruins | 3 and 4 | 1, 2 | - | 800, 8,000 |
 | Ruins | 5 to 9 | 2 to 4 | 1, and 2 from 7 on | 50,000 to 1,000,000 |
 | Old towns | 5 and 7, across the river | 5, 6 | 1, 2 | 100,000 and 400,000 |
-| Temples | 6 and 8, behind the peaks | 7, 9 | 1, 2 | 500,000 and 1,500,000 |
+| Temples | 6 and 8, behind the peaks | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
