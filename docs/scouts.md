@@ -275,9 +275,6 @@ They got the same files and the same questions, and didn't see each other's answ
 | How often should paying for the distance be right? | Perhaps once or twice in a run. That is a wish, to be measured |
 | What does a bigger map add, if finds already work on this one? | Goals for long runs. Nothing for short ones |
 
-## For the owner
+## The owner's answers
 
-1. Same land, but new finds each run?
-2. May distance be a price instead of a wall?
-3. Is a camp still "one base"?
-4. Is a scout's walking time fine, although we have no build timers?
+The four questions here are answered, and [`outward.md`](outward.md) goes on from them.

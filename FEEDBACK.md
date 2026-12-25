@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (45) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (46) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -146,6 +146,12 @@ Nothing is built. The suggestion, in steps that each work alone:
 
 - **Built in ticket 17:** the first costs 20,000 wood and stone and 4,000 metal instead of 7,000 and 850, and each next one ×6 instead of ×1.15.
 - **To see when playing:** is the far bank still worth it in the first run after buying the upgrade?
+
+### 45. You build nearly only in the centre, and only waiting is rewarded (2026-12-25)
+**The owner:** I want more choice in area. Right now you end up building pretty much only in the centre. Building further away should be a choice if there is some nice land. And churches pretty much only reward passive play, so something with a reward for active play is interesting. It shouldn't be strictly needed.
+
+- **The simple bot does the same:** after 4 hours of its fourth run, 24 of 35 claims are within 3 steps. Far land costs the same and has the same mix, so nothing is worth the way.
+- **Nothing is built.** [`docs/outward.md`](docs/outward.md) has ideas: better land farther out, a scout with jobs, and ways to claim.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
