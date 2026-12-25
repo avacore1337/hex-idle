@@ -172,7 +172,8 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
-- It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. Only the Sea chart is always visible. [decided]
+- It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
+- **Four are recommended:** the one in the middle, and then the lumber mill, the mason's yard and the smelter. [decided] They have a golden edge until you have them, and the box says so too. [decided: highlighted; default: how]
 - **An upgrade that unlocks a building says what it does:** what it makes or does for others, and where it stands. The map says the same where you can build it. [decided] The numbers come from the data.
 - **The shrine comes alive as you buy.** [decided; default: how] In the middle is an island that grows from a single shrine into a small town. Behind each section is one large picture of what it is about, such as planks or a metal bar. The tiles under and around the upgrades have the colour of their section, mixed where two meet, and light up around what you own. After setting sail, a ship brings the relics, and they fly to the counter.
 - **Each section has clusters.** The first one is near the middle, and one or two more are farther out, each clearly more expensive. In most of them, everything grows from one upgrade, such as +25%, +40% and +100% stone. Thick lines join the clusters. [decided]
@@ -210,14 +211,14 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### The tutorial
 - One step at a time, in a card in the corner of the map: a short text, how far you are, and a dashed line around the tiles where it can be done. The button for it stands out too. [decided: a tutorial system; default: how]
-- **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 3 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, then a new run.
+- **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 3 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, the three other recommended ones, then a new run. [decided: it says what to do there] When the relics don't pay for all three, the rest waits for the next visit. The card is beside the shrine, or below it on a phone, so that it covers nothing.
 - **Hints** come up the first time something matters, and can be clicked away: a full store, lumber mills, churches, markets.
 - A step that is already done is skipped. Nothing blocks the player, who can ignore the card or hide it, and show it again later. What they do meanwhile still counts.
 - The steps are in `data/tutorial.toml`, and `core` decides which one it is. Somebody who only does what it says reaches the second run after a bit more than 3 hours. Everyone who also buys other things is much faster: the bots take about 1½ hours.
 
 ## 3. Maps
 
-- **The way to map 2:** the Sea chart costs 20 relics, and can be bought once 40 were spent on other upgrades. [decided; tune: both numbers] It is visible from the start, next to the middle of the shrine and larger than the others, so that nobody misses it. [decided: visible; default: how] It says that it leads to a new island, and not that there is gold. The aim was to get there after 8 to 12 runs, or 3 to 5 days. Now it is more like 5 or 6 runs, until the next balance round says what is right. [default]
+- **The way to map 2:** the Sea chart costs 20 relics, and can be bought once 40 were spent on other upgrades. [decided; tune: both numbers] It shows up with the first upgrade, next to the middle of the shrine and larger than the others, so that nobody misses it. [decided: after the first upgrade; default: how] It says that it leads to a new island, and not that there is gold. The aim was to get there after 8 to 12 runs, or 3 to 5 days. Now it is more like 5 or 6 runs, until the next balance round says what is right. [default]
 - Map 2 is a coast. For now it is only a simple layout with the same terrain, so that there is a goal to balance towards. Its own resource and buildings come later. [decided]
 
 - **Maps are part fixed, part random.** The rings around the core are fixed by hand (two on map 1). The rest comes from a size, a terrain mix and a seed. If a layout is bad, pick another seed. [decided for now, evaluated in E3]
