@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (43) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (45) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -190,6 +190,8 @@ Nothing is built. The suggestion, in steps that each work alone:
 | 35 | What's the balance thought on taverns? It seems complex | They no longer eat. Building and upgrading them costs mostly food, which gives food a use |
 | 36 | Nobody may miss the Sea chart. Visible from the start, locked behind relics spent, and cheaper, maybe 20 | Next to the middle, larger than the others. 20 relics, once 40 were spent on others. Castle level 5 is no longer needed, so that level needs a better reason of its own (note 30). Since note 42 it shows up with the first upgrade |
 | 42 | The tutorial should say what to do at the shrine. Hide the Sea chart behind the first upgrade. Mark the wood, stone and metal boosters as recommended, like the one in the middle, and highlight them | A step for those three, a golden edge around all four until you have them, and the tutorial's card no longer covers the shrine on a phone |
+| 43 | At the shrine, the long line to the supplies runs through the Sea chart | The Sea chart is one place farther left and the land section one farther down. The town hall and the surveyors have new places next to the supplies |
+| 44 | In the dev menu, separate the technical presets from those for steps in the progress | Two groups in the list: the steps of a game in order, and those for testing |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
