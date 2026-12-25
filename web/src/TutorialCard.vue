@@ -19,8 +19,12 @@ const steps = computed(() => {
     <div class="row">
       <strong v-if="step.number">{{ steps }}</strong>
       <button v-else @click="dispatch({ type: 'dismiss_hint', step: step.id })">Got it</button>
-      <button class="small" @click="dispatch({ type: 'set_tutorial', on: false })">
-        Hide tutorial
+      <button
+        class="small"
+        aria-label="Hide tutorial"
+        @click="dispatch({ type: 'set_tutorial', on: false })"
+      >
+        Hide<span class="spacious">&nbsp;tutorial</span>
       </button>
     </div>
   </section>

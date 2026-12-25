@@ -1306,4 +1306,50 @@ dd {
   .fps {
     display: none;
   }
+
+  /* Half as high, so that you see the map. The buttons are beside the title. */
+  .tutorial {
+    display: grid;
+    right: 8px;
+    grid-template-columns: 1fr auto;
+    gap: 2px 10px;
+    align-items: center;
+    width: min(374px, 100% - 16px);
+    padding: 5px 6px 6px 10px;
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+
+  .tutorial h2 {
+    justify-content: start;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .tutorial p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .tutorial .row {
+    margin: 0;
+  }
+
+  .tutorial button {
+    min-height: 28px;
+  }
+
+  .tutorial .spacious {
+    display: none;
+  }
+
+  /* Not in this run, so what it needs from the shrine is enough. */
+  .tile-panel .later .changes {
+    display: none;
+  }
+
+  .tile-panel .later {
+    margin-bottom: 6px;
+  }
 }

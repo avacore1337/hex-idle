@@ -1152,6 +1152,27 @@ test("a narrow window has room for everything", async ({ page }) => {
   expect(side?.width).toBeGreaterThan(900)
 })
 
+test("on a phone, the tutorial and locked buildings take little room", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await phone.newPage()
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto("/")
+  await startPreset(page, "fresh_start")
+  const card = page.getByRole("region", { name: "Tutorial" })
+  await expect(card).toContainText("Timber first")
+  // It was 157, more than half of the map that is in sight.
+  expect((await card.boundingBox())?.height).toBeLessThan(95)
+
+  await tile(page, "0,-1").tap()
+  const line = (name: string) => page.locator(".tile-panel li").filter({ has: button(page, name) })
+  await expect(line("Quarry")).toContainText("stone/s")
+  await expect(line("Farm")).toContainText("Terraces")
+  await expect(line("Farm").locator(".changes")).toBeHidden()
+
+  await button(page, "Hide tutorial").tap()
+  await expect(card).toHaveCount(0)
+})
+
 test("on a phone, what you select is right below the map", async ({ browser }) => {
   const phone = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true })
   const page = await phone.newPage()

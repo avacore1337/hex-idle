@@ -57,6 +57,7 @@ const fitting = computed(() =>
       name: choices.buildings[building] ?? building,
       cost: view.value.build_costs[building] ?? NOTHING,
       problem: needs ? describe({ type: "locked", upgrade: needs }) : castle(building),
+      later: needs !== null,
     }))
     .sort((a, b) => Number(a.problem !== "") - Number(b.problem !== "")),
 )
@@ -151,12 +152,12 @@ const options = computed(() => {
   const free = freePurchases.value
   return actions.value.map((option) => {
     const result = check(option.action)
-    const base = { ...option, cost: (!free && option.cost) || NOTHING, missing: NOTHING, problem: "" }
+    const base = { ...option, cost: (!free && option.cost) || NOTHING, missing: NOTHING, problem: "", later: false }
     if ("Ok" in result) return { ...base, ok: true }
     if (result.Err.type === "cannot_afford") {
       return { ...base, ok: false, missing: result.Err.missing }
     }
-    return { ...base, ok: false, problem: describe(result.Err) }
+    return { ...base, ok: false, problem: describe(result.Err), later: result.Err.type === "locked" }
   })
 })
 
@@ -210,7 +211,7 @@ onUnmounted(stopPlanning)
       <li
         v-for="option in options"
         :key="option.key ?? option.label"
-        :class="{ locked: option.problem }"
+        :class="{ locked: option.problem, later: option.later }"
         @pointerenter="planningCore = selected === '0,0'"
         @pointerleave="planningCore = false"
       >
@@ -271,7 +272,7 @@ onUnmounted(stopPlanning)
     <template v-if="!ruins && !tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
-        <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem }">
+        <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem, later: building.later }">
           <span>{{ building.name }}</span>
           <span v-if="building.problem">{{ building.problem }}</span>
           <AmountList v-else :amounts="building.cost" />
