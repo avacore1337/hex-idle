@@ -26,7 +26,7 @@ Claude's shell starts with an old Node, so begin with `. ~/.nvm/nvm.sh && nvm us
 - `cargo xtask tables`: after changing `data/costs.toml` or prices in `data/buildings.toml`.
 - `cargo xtask keep "<date> before <what>"`: before a balance round, for the wiki page to compare with. The page (`wiki.html` next to the game) takes all numbers from `data/` through `core`.
 - `cargo run --release -p hex-sim -- report | upgrades | deep | news`: the bots' reports. `reports/plans.md` says how to run the searching bot.
-- `cargo xtask profile page | bot | search | time`: which functions take the time, in 10 seconds, and a flame graph in `target/profile/`. Measure before making something faster.
+- `cargo xtask profile page | bot | search | time`: which functions take the time, in 10 seconds, and a flame graph in `target/profile/`. Measure before making something faster. Earlier numbers, with dates, are in `reports/speed.md`.
 - `cd web && npm run dev`: the game on http://localhost:5173. After changing Rust or `data/`, `npm run wasm` reloads it, and the game is kept.
 
 New fields in `data/` need `#[serde(default)]`, because the golden replays use a frozen copy of the data. New terrain and buildings need a picture: `web/art/README.md`.
