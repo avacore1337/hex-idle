@@ -347,12 +347,12 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
-  await expect(plans).toHaveText([/^Mine.*59\.52/, /^Quarry/])
+  await expect(plans).toHaveText([/^Mine.*238\.1/, /^Quarry/])
   // Hills that we own.
   await tile(page, "1,1").click()
   await expect(plans).toHaveCount(0)
   await expect(button(page, "Quarry")).toBeEnabled()
-  await expect(page.getByText("/ 59.52").first()).toBeVisible()
+  await expect(page.getByText("/ 238.1").first()).toBeVisible()
   await expect(button(page, "Lumberjack")).toHaveCount(0)
   await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })

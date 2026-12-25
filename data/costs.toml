@@ -9,9 +9,11 @@ cost = { timber = "55", stone = "55" }
 growth = "1.26"
 
 # Each building makes the next one of the same type this much more expensive.
-# Upgrades aren't affected.
+# Its levels aren't affected. In a varied town each claim adds only a third or a
+# quarter of a building of one type, so to matter next to land, this has to grow
+# about as much as 3 or 4 claims together: 1.26 × 1.26 × 1.26 × 1.26 is 2.5.
 [copies]
-growth = "1.15"
+growth = "2.3"
 
 # The price of a level: the one before times `growth`. `first` makes them all
 # dearer, so that more land is worth it before more levels. A level is a big

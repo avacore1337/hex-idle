@@ -425,8 +425,52 @@ impl fmt::Display for UnknownMap {
 impl std::error::Error for UnknownMap {}
 
 fn less(cost: &PerResource<Amount>, discount: u32) -> PerResource<Amount> {
-    let percent = 100_u32.saturating_sub(discount);
-    cost.map(|amount| percent_of(amount, percent))
+    cost.map(|amount| less_of(amount, discount))
+}
+
+fn less_of(amount: Amount, discount: u32) -> Amount {
+    percent_of(amount, 100_u32.saturating_sub(discount))
+}
+
+/// Rounds after each step, like the tables.
+fn grown(cost: &PerResource<Amount>, growth: Amount, steps: u16) -> PerResource<Amount> {
+    let unit = i128::from(Amount::UNIT);
+    let most = i128::from(Amount::MAX.micros());
+    cost.map(|amount| {
+        let micros = (0..steps).fold(i128::from(amount.micros()), |micros, _| {
+            ((micros * i128::from(growth.micros()) + unit / 2) / unit).min(most)
+        });
+        let micros = i64::try_from(micros).unwrap_or(i64::MAX);
+        Amount::from_micros(micros).unwrap_or(Amount::MAX)
+    })
+}
+
+/// What a price that has grown `steps` times by `growth` would be if each step
+/// had added this many percent less.
+fn grown_slower(
+    cost: &PerResource<Amount>,
+    growth: Amount,
+    percent: u32,
+    steps: usize,
+) -> PerResource<Amount> {
+    if percent == 0 {
+        return cost.clone();
+    }
+    let one = Amount::from_micros(Amount::UNIT).unwrap_or(Amount::MAX);
+    let added = growth.saturating_sub(one);
+    let slower = less_of(added, percent).saturating_add(one);
+    let [from, to] = [growth, slower].map(|factor| i128::from(factor.micros()));
+    cost.map(|amount| {
+        // The tables stop here, so it may have grown fewer times.
+        if amount == Amount::MAX {
+            return amount;
+        }
+        let micros = (0..steps).fold(i128::from(amount.micros()), |micros, _| {
+            (micros * to + from / 2) / from
+        });
+        let micros = i64::try_from(micros).unwrap_or(i64::MAX);
+        Amount::from_micros(micros).unwrap_or(Amount::MAX)
+    })
 }
 
 impl Game {
@@ -564,6 +608,8 @@ impl Game {
         match claims.checked_sub(self.bonuses.free_claims as usize) {
             Some(paid) => {
                 let cost = self.data.tables.claim.entry_or_last(paid)?;
+                let growth = self.data.costs.claim.growth;
+                let cost = grown_slower(&cost, growth, self.bonuses.claim_growth, paid);
                 Some(less(&cost, self.bonuses.claim_discount))
             }
             None => Some(PerResource::default()),
@@ -576,8 +622,39 @@ impl Game {
         let count = placed.filter(|p| p.building == building).count();
         let cost = self.data.tables.buildings[building]
             .build
-            .entry_or_last(count);
-        self.discounted(building, &cost.expect("the table isn't empty"))
+            .entry_or_last(count)
+            .expect("the table isn't empty");
+        let own = self.data.buildings[building].growth.as_ref();
+        let growth = own.map_or(self.data.costs.copies.growth, |own| own.copies);
+        let slower = self.bonuses.copy_growth.get(building).copied();
+        let cost = grown_slower(&cost, growth, slower.unwrap_or(0), count);
+        self.discounted(building, &cost)
+    }
+
+    /// What it costs to bring a building from this level to the next. `None` if
+    /// that is the highest. `building` must exist in the data.
+    pub fn level_cost(&self, building: &str, level: u16) -> Option<PerResource<Amount>> {
+        let info = &self.data.buildings[building];
+        if !info.has_levels() {
+            return None;
+        }
+        let table = &self.data.tables.buildings[building].upgrade;
+        let cost = table.entry(level.into())?;
+        let own = info.growth.as_ref();
+        let growth = own.map_or(self.data.costs.upgrade.growth, |own| own.upgrade);
+        let slower = |cost: &_, steps| grown_slower(cost, growth, self.bonuses.level_growth, steps);
+        // What only higher levels cost has grown fewer times than the rest.
+        let later = info.later_upgrades.as_ref().and_then(|later| {
+            let steps = level.checked_sub(later.from_level.saturating_sub(1))?;
+            Some((grown(&later.cost, growth, steps), steps))
+        });
+        let cost = match later {
+            Some((later, steps)) => {
+                slower(&cost.minus(&later), level.into()).plus(&slower(&later, steps.into()))
+            }
+            None => slower(&cost, level.into()),
+        };
+        Some(self.discounted(building, &cost))
     }
 
     fn discounted(&self, building: &str, cost: &PerResource<Amount>) -> PerResource<Amount> {
@@ -1470,12 +1547,7 @@ impl Game {
 
     /// `None` at the highest level.
     fn upgrade_cost(&self, placed: &Placed) -> Option<PerResource<Amount>> {
-        if !self.data.buildings[&placed.building].has_levels() {
-            return None;
-        }
-        let table = &self.data.tables.buildings[&placed.building].upgrade;
-        let cost = table.entry(placed.level.into())?;
-        Some(self.discounted(&placed.building, &cost))
+        self.level_cost(&placed.building, placed.level)
     }
 
     /// Of all levels up to this one together. `None` if there are none, or no
@@ -3105,6 +3177,51 @@ pub(crate) mod tests {
         game.state.run.buildings.insert(WEST, place("church"));
         let rate = game.data.buildings["church"].faith_per_second.unwrap();
         assert_eq!(game.faith_per_tick(), per_tick(rate, 2, 50));
+    }
+
+    #[test]
+    fn upgrades_can_make_prices_grow_more_slowly() {
+        let amount = |text| Amount::parse(text).unwrap();
+        let price = units(225, 0);
+        // 100 × 1.5 × 1.5, and then 100 × 1.4 × 1.4.
+        let slower = grown_slower(&price, amount("1.5"), 20, 2);
+        assert_eq!(slower, units(196, 0));
+        assert_eq!(grown_slower(&price, amount("1.5"), 20, 0), price);
+        assert_eq!(grown_slower(&price, amount("1.5"), 0, 2), price);
+
+        let mut game = settled();
+        rich(&mut game);
+        let first = game.build_cost("quarry");
+        game.dispatch(build(EAST, "lumberjack")).unwrap();
+        // A tile that isn't yours, so that there is something to claim.
+        game.state.run.owned.remove(&WEST);
+        let (land, level, church) = (
+            game.claim_cost().unwrap(),
+            game.level_cost("lumberjack", 1).unwrap(),
+            game.level_cost("church", 1).unwrap(),
+        );
+        let second = game.build_cost("lumberjack");
+        game.bonuses.copy_growth.insert("lumberjack".to_owned(), 50);
+        game.bonuses.claim_growth = 50;
+        game.bonuses.level_growth = 50;
+        assert!(game.build_cost("lumberjack").timber < second.timber);
+        assert!(game.claim_cost().unwrap().timber < land.timber);
+        assert!(game.level_cost("lumberjack", 1).unwrap().timber < level.timber);
+        // The first one of each kind costs the same.
+        assert_eq!(game.build_cost("quarry"), first);
+        assert!(game.level_cost("church", 1).unwrap().timber < church.timber);
+        // Metal is only needed from level 3 on, so that price hasn't grown yet.
+        let metal = |game: &Game, level| game.level_cost("warehouse", level).unwrap().metal;
+        assert_eq!(metal(&game, 2), amount("10"));
+        let slower = metal(&game, 3);
+        game.bonuses.level_growth = 0;
+        assert_eq!(metal(&game, 2), amount("10"));
+        assert!(slower > amount("10") && slower < metal(&game, 3));
+        // A price beyond the end of its table doesn't fall again.
+        assert_eq!(
+            grown_slower(&same(1).map(|_| Amount::MAX), amount("1.5"), 20, 9).timber,
+            Amount::MAX
+        );
     }
 
     /// Like `game`, but land 2 tiles away needs core level 2.

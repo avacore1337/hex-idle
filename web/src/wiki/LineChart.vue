@@ -19,7 +19,7 @@ const props = defineProps<{
   label: string
   /** What the numbers below the chart count, such as "level". */
   across: string
-  /** Writes the names at the ends instead of above. Only for ends far apart. */
+  /** Writes the names at the ends instead of above. */
   named?: boolean
   height?: number
   unit?: string
@@ -73,6 +73,17 @@ const drawn = computed(() =>
     }
   }),
 )
+
+/** Where each name stands: next to the end of its line, but never on another. */
+const names = computed(() => {
+  const ends = drawn.value.flatMap(({ name, end }) => (end ? [{ name, ...end }] : []))
+  ends.sort((a, b) => a.y - b.y)
+  let lowest = -Infinity
+  return ends.map((end) => {
+    lowest = Math.max(end.y, lowest + 14)
+    return { ...end, y: lowest }
+  })
+})
 
 /** Two lines that can't be told apart look like one that is missing. */
 const alike = computed(() => {
@@ -139,8 +150,10 @@ const read = computed(() =>
       <g v-for="line in drawn" :key="line.name">
         <path :d="line.path" :stroke="line.colour" />
         <circle v-if="line.end" :cx="line.end.x" :cy="line.end.y" r="4" :fill="line.colour" />
-        <text v-if="named && line.end" class="name" :x="line.end.x + 9" :y="line.end.y + 4">{{ line.name }}</text>
       </g>
+      <template v-if="named">
+        <text v-for="{ name, x: end, y: beside } in names" :key="name" class="name" :x="end + 9" :y="beside + 4">{{ name }}</text>
+      </template>
     </svg>
     <div v-if="shown >= 0" class="tip" :style="x(shown) > width / 2 ? { right: `${width - x(shown) + 10}px` } : { left: `${x(shown) + 10}px` }">
       <span>{{ across }} {{ shown + 1 }}</span>

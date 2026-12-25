@@ -146,6 +146,13 @@ stock = { timber = "3530", stone = "3530" }
 relics = 5
 upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, core_warehouse = 1, supplies = 2, free_claims = 1 }
 
+[deep_run]
+description = "The start of a late run, with the upgrades for deep runs in reach: they make prices rise more slowly."
+map = "first"
+stock = { timber = "21000", stone = "21000" }
+relics = 200
+upgrades = { blessing = 1, supplies = 3, big_supplies = 1, cheap_core = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, windmill = 1, more_timber = 5, more_stone = 5, more_metal = 5, more_food = 5, more_storage = 5, steady_timber = 3, steady_stone = 3, steady_metal = 3, steady_food = 3, steady_storage = 2, much_more_timber = 1, much_more_stone = 1, much_more_metal = 1, much_more_food = 1, much_more_storage = 1, cheaper_churches = 5, more_relics = 2, cathedrals = 1, wood_villages = 1, old_maps = 1 }
+
 [second_island]
 description = "The first run on the coast, with gold to find. Some relics and gold are left to spend after it."
 map = "coast"

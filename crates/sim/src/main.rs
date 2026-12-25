@@ -22,6 +22,8 @@ const USAGE: &str = "usage: hex-sim <command>, from the project folder
                           use `cargo run --release`
   upgrades                measure how much time each upgrade saves, and write
                           reports/upgrades.md; use `cargo run --release`
+  deep                    the same for the upgrades that make prices grow more
+                          slowly, in short and long runs; writes reports/deep.md
   news                    list what is new in each run for a player who looks in
                           every 30 minutes, and write reports/news.md; use
                           `cargo run --release`
@@ -35,6 +37,7 @@ fn main() -> ExitCode {
         ["check", dir] => check(dir),
         ["bench"] => bench(),
         ["upgrades"] => upgrades(),
+        ["deep"] => deep(),
         ["news"] => news(),
         ["report"] => report(None),
         ["report", folder] => report(Some(folder)),
@@ -158,9 +161,18 @@ fn news() -> Result<(), String> {
 
 fn upgrades() -> Result<(), String> {
     let text = hex_sim::value::write(&load("data")?, "first", 8 * bots::HOUR);
+    show("reports/upgrades.md", &text)
+}
+
+fn deep() -> Result<(), String> {
+    let text = hex_sim::value::deep(&load("data")?, "first", 48 * bots::HOUR);
+    show("reports/deep.md", &text)
+}
+
+fn show(report: &str, text: &str) -> Result<(), String> {
     let failed = |e: std::io::Error| format!("error: {e}");
     fs::create_dir_all("reports").map_err(failed)?;
-    fs::write("reports/upgrades.md", &text).map_err(failed)?;
+    fs::write(report, text).map_err(failed)?;
     println!("{text}");
     Ok(())
 }

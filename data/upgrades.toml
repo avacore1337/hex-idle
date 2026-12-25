@@ -19,8 +19,12 @@
 #
 # Effects: unlock, terrain, map, discount, boost, income, storage, core_warehouse,
 # core_warehouse_levels, starting_stock, free_claims, claim_discount, sight,
-# core_discount, faith, relics_per_church, trade. Free claims don't raise the price
-# of later ones.
+# core_discount, faith, relics_per_church, trade, copy_growth, claim_growth,
+# level_growth. Free claims don't raise the price of later ones.
+#
+# The last three take some percent off what each building, claim or level adds to
+# the price of the next: with 20, ×1.5 becomes ×1.4. They are meant for deep runs,
+# because the first of something costs the same as before.
 #
 # Starting stock must not pay for anything that gives relics, so it has no metal.
 #
@@ -155,6 +159,14 @@ requires = "much_more_timber"
 costs = [40, 80, 160]
 effect = { boost = { building = "lumber_mill", percent = 5 } }
 
+[wood_villages]
+name = "Forest villages"
+section = "wood"
+at = "3,-10"
+requires = "much_more_timber"
+costs = [10, 20, 40]
+effect = { copy_growth = { buildings = ["lumberjack", "lumber_mill"], percent = 15 } }
+
 # Stone
 
 [more_stone]
@@ -269,6 +281,14 @@ requires = "much_more_stone"
 costs = [25, 40]
 effect = { discount = { building = "quarry", percent = 10 } }
 
+[stone_villages]
+name = "Quarry towns"
+section = "stone"
+at = "10,-9"
+requires = "much_more_stone"
+costs = [10, 20, 40]
+effect = { copy_growth = { buildings = ["quarry", "masons_yard"], percent = 15 } }
+
 # Metal
 
 [more_metal]
@@ -374,6 +394,14 @@ at = "10,-2"
 requires = "much_more_metal"
 costs = [40, 80, 160]
 effect = { boost = { building = "smelter", percent = 5 } }
+
+[metal_villages]
+name = "Mining towns"
+section = "metal"
+at = "9,0"
+requires = "much_more_metal"
+costs = [10, 20, 40]
+effect = { copy_growth = { buildings = ["mine", "smelter"], percent = 15 } }
 
 # Food
 
@@ -497,6 +525,14 @@ requires = "much_more_food"
 costs = [25, 40]
 effect = { discount = { building = "farm", percent = 10 } }
 
+[food_villages]
+name = "Farming villages"
+section = "food"
+at = "8,4"
+requires = "much_more_food"
+costs = [10, 20, 40]
+effect = { copy_growth = { buildings = ["farm", "windmill", "watermill", "tavern"], percent = 15 } }
+
 # Storage
 
 [more_storage]
@@ -587,6 +623,14 @@ at = "-7,11"
 requires = ["much_more_storage", "core_vaults"]
 costs = [10, 15, 25]
 effect = { core_warehouse_levels = 2 }
+
+[storage_yards]
+name = "Storage yards"
+section = "storage"
+at = "-6,11"
+requires = "much_more_storage"
+costs = [6, 10, 15]
+effect = { copy_growth = { buildings = ["warehouse", "market"], percent = 15 } }
 
 [market]
 name = "Market"
@@ -686,6 +730,22 @@ requires = "big_supplies"
 costs = [10, 16, 25]
 effect = { core_discount = 15 }
 
+[old_maps]
+name = "Old maps"
+section = "land"
+at = "-9,5"
+requires = "big_supplies"
+costs = [25, 50, 100]
+effect = { claim_growth = 5 }
+
+[standard_plans]
+name = "Standard plans"
+section = "land"
+at = "-8,6"
+requires = "cheap_core"
+costs = [30, 60, 120]
+effect = { level_growth = 5 }
+
 # Faith
 
 [cheaper_churches]
@@ -751,6 +811,14 @@ at = "-8,-3"
 requires = "cathedrals"
 costs = [80, 120]
 effect = { faith = 200 }
+
+[parishes]
+name = "Parishes"
+section = "faith"
+at = "-7,-4"
+requires = "cathedrals"
+costs = [20, 40, 60]
+effect = { copy_growth = { buildings = ["church"], percent = 10 } }
 
 # The way to the second map. It stands next to the middle and is always visible,
 # so that nobody misses it.

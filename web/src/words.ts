@@ -88,6 +88,15 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   const relics = effect.relics_per_church
   if (relics) lines.push(`+${relics} ${relics === 1 ? "relic" : "relics"} per church`)
   if (effect.trade) lines.push(`Markets get ${effect.trade}% more for what they sell`)
+  if (effect.copy_growth) {
+    const { buildings, percent } = effect.copy_growth
+    const kinds = list(buildings.map((id) => building(id).toLowerCase()))
+    lines.push(`${kinds.charAt(0).toUpperCase()}${kinds.slice(1)}: each one raises the price of the next ${percent}% less`)
+  }
+  if (effect.claim_growth) lines.push(`Each claim raises the price of the next ${effect.claim_growth}% less`)
+  if (effect.level_growth) {
+    lines.push(`Each level of a building raises the price of the next ${effect.level_growth}% less`)
+  }
   return lines
 }
 

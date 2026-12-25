@@ -216,6 +216,11 @@ export interface ForBuilding {
   percent: number
 }
 
+export interface ForBuildings {
+  buildings: string[]
+  percent: number
+}
+
 /** What one level of an upgrade adds. Has exactly one of these. */
 export interface Effect {
   unlock?: string
@@ -236,6 +241,10 @@ export interface Effect {
   faith?: number
   relics_per_church?: number
   trade?: number
+  /** These make prices grow more slowly, in percent. */
+  copy_growth?: ForBuildings
+  claim_growth?: number
+  level_growth?: number
 }
 
 export interface Upgrade {
@@ -271,8 +280,9 @@ export interface Shrine {
   /** Where all upgrades are, also the hidden ones. Never changes. */
   layout: Record<string, { at: string; section: string; requires: string[] }>
   /** All bought upgrades together. */
-  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "discount" | "boost">> & {
+  bonuses: Required<Omit<Effect, "unlock" | "terrain" | "map" | "discount" | "boost" | "copy_growth">> & {
     /** By building id. */
+    copy_growth: Record<string, number>
     discount: Record<string, number>
     boost: Record<string, number>
     unlocked: string[]

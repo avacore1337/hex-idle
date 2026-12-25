@@ -84,6 +84,13 @@ pub enum Effect {
     RelicsPerChurch(u32),
     /// Added to what a market returns, in percent of what it sells.
     Trade(u32),
+    /// Takes this many percent off what one more building of the same kind adds
+    /// to the price: with 20, a growth of 1.5 becomes 1.4.
+    CopyGrowth(ForBuildings),
+    /// The same for land.
+    ClaimGrowth(u32),
+    /// The same for the levels of all buildings.
+    LevelGrowth(u32),
 }
 
 /// Lets a building stand on terrain where it normally can't.
@@ -98,6 +105,14 @@ pub struct ExtraTerrain {
 #[serde(deny_unknown_fields)]
 pub struct ForBuilding {
     pub building: String,
+    pub percent: u32,
+}
+
+/// Each kind still counts by itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ForBuildings {
+    pub buildings: Vec<String>,
     pub percent: u32,
 }
 
@@ -123,6 +138,10 @@ pub struct Bonuses {
     pub faith: u32,
     pub relics_per_church: u32,
     pub trade: u32,
+    /// In percent, by building id.
+    pub copy_growth: BTreeMap<String, u32>,
+    pub claim_growth: u32,
+    pub level_growth: u32,
 }
 
 impl Upgrade {
@@ -184,6 +203,12 @@ impl Effect {
             Effect::Faith(percent) => Effect::Faith(times(*percent)),
             Effect::RelicsPerChurch(relics) => Effect::RelicsPerChurch(times(*relics)),
             Effect::Trade(percent) => Effect::Trade(times(*percent)),
+            Effect::CopyGrowth(slower) => Effect::CopyGrowth(ForBuildings {
+                buildings: slower.buildings.clone(),
+                percent: times(slower.percent),
+            }),
+            Effect::ClaimGrowth(percent) => Effect::ClaimGrowth(times(*percent)),
+            Effect::LevelGrowth(percent) => Effect::LevelGrowth(times(*percent)),
         }
     }
 }
@@ -237,6 +262,14 @@ impl Bonuses {
             Effect::Faith(percent) => add(&mut self.faith, percent),
             Effect::RelicsPerChurch(relics) => add(&mut self.relics_per_church, relics),
             Effect::Trade(percent) => add(&mut self.trade, percent),
+            Effect::CopyGrowth(slower) => {
+                for building in &slower.buildings {
+                    let total = self.copy_growth.entry(building.clone()).or_default();
+                    add(total, &slower.percent);
+                }
+            }
+            Effect::ClaimGrowth(percent) => add(&mut self.claim_growth, percent),
+            Effect::LevelGrowth(percent) => add(&mut self.level_growth, percent),
         }
     }
 }
@@ -535,6 +568,11 @@ pub(crate) fn validate(
                 "can only have one level"
             }
             Effect::Discount(discount) if !known(&discount.building) => "names an unknown building",
+            Effect::CopyGrowth(slower)
+                if slower.buildings.is_empty() || !slower.buildings.iter().all(known) =>
+            {
+                "names no building, or an unknown one"
+            }
             Effect::Boost(boost)
                 if buildings
                     .get(&boost.building)
@@ -547,6 +585,13 @@ pub(crate) fn validate(
                 let discounts = [&total.claim_discount, &total.core_discount];
                 if total.discount.values().chain(discounts).any(|&p| p >= 100) {
                     "makes something free"
+                } else if total
+                    .copy_growth
+                    .values()
+                    .chain([&total.claim_growth, &total.level_growth])
+                    .any(|&percent| percent >= 100)
+                {
+                    "stops a price from growing"
                 } else {
                     continue;
                 }

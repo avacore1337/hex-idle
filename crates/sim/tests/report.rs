@@ -91,3 +91,14 @@ fn every_upgrade_is_measured() {
     // And the header.
     assert_eq!(rows.count(), data.upgrades.len() + 1);
 }
+
+#[test]
+fn upgrades_for_deep_runs_are_measured() {
+    // The frozen data has none of them.
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = hex_sim::load_data(&dir).unwrap();
+    let text = hex_sim::value::deep(&data, "first", HOUR / 6);
+    for id in ["old_maps", "standard_plans", "parishes"] {
+        assert!(text.contains(&data.upgrades[id].name), "{text}");
+    }
+}

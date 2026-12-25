@@ -148,6 +148,8 @@ core_level = 3
 name = "Bridge"
 terrain = ["river"]
 cost = { timber = "7000", stone = "7000", metal = "850" }
+# You may build any number, and the claims on the water already limit them.
+growth = { copies = "1.15", upgrade = "1" }
 bridge = true
 
 # Ruins should give most relics in the first runs, so a church costs far more

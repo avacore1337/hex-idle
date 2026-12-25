@@ -31,6 +31,13 @@ const green = { tint: "#a9d683" }
 
 const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
 
+// Several houses, with room for what they make.
+const village = [
+  ["building_home_A_blue", { scale: 0.85, at: [-0.5, -0.05] }],
+  ["building_home_B_blue", { scale: 0.85, at: [0.35, -0.35] }],
+  ["building_home_A_blue", { scale: 0.85, at: [-0.15, 0.55] }],
+]
+
 // The shrine's island is made of seven small tiles.
 const SMALL = 0.36
 const tile = ([x, z], ground, ...things) => [
@@ -364,6 +371,14 @@ export const sprites = {
   "upgrade-field_church": [["building_grain", { scale: 0.7 }], ["building_church_blue", { scale: 0.95, at: [0, 0.1] }]],
   "upgrade-much_more_faith": [["building_tower_B_blue", { scale: 1 }]],
   "upgrade-cathedrals": [["building_church_blue", { scale: 1.1, at: [0, -0.1] }], ["resources/Gem_Large", { at: [0.5, 0.6], scale: 1.4, lean: 40 }]],
+  "upgrade-wood_villages": [...village, ["resource_lumber", { scale: 1.6, at: [0.45, 0.65] }]],
+  "upgrade-stone_villages": [...village, ["resource_stone", { scale: 1.6, at: [0.45, 0.65] }]],
+  "upgrade-metal_villages": [...village, ["resources/Iron_Bars", { scale: 0.7, at: [0.45, 0.6] }]],
+  "upgrade-food_villages": [...village, ["haybale", { scale: 1.6, at: [0.45, 0.65] }]],
+  "upgrade-storage_yards": [["resources/Containers_Crate_Medium_Wood", { scale: 0.65, at: [-0.4, -0.2] }], ["resources/Containers_Box_Large", { scale: 0.65, at: [0.45, 0] }], ["barrel", { scale: 2, at: [0, 0.65] }]],
+  "upgrade-parishes": [["building_church_blue", { scale: 0.75, at: [-0.4, -0.25] }], ["building_church_blue", { scale: 0.75, at: [0.4, 0.25] }]],
+  "upgrade-old_maps": [["tools/map", { scale: 0.8, at: [-0.1, -0.15] }], ["resources/Gold_Bars", { at: [0.5, 0.55], scale: 0.9 }]],
+  "upgrade-standard_plans": [["tools/blueprint", { scale: 0.8, at: [-0.1, -0.15] }], ["tools/hammer", { at: [0.35, 0.5], y: 0.5, scale: 1, lean: 55, roll: 30 }]],
 
   // Next to amounts, so they must be clear when small.
   "icon-timber": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],

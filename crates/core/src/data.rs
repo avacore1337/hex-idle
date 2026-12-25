@@ -412,8 +412,8 @@ pub struct Boost {
     pub percent: u16,
 }
 
-/// `costs.toml`: how costs and capacity grow. The simulation doesn't use
-/// this directly; `cargo xtask tables` turns it into `tables.toml`.
+/// `costs.toml`: how costs and capacity grow. `cargo xtask tables` turns it into
+/// `tables.toml`, which has the prices that the simulation uses.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Costs {
@@ -505,6 +505,9 @@ pub struct GameData {
     pub buildings: Buildings,
     pub maps: Maps,
     pub upgrades: Upgrades,
+    /// Only for upgrades that make prices grow more slowly. The prices without
+    /// them are in `tables`.
+    pub costs: Costs,
     pub tables: Tables,
     /// Empty unless added.
     pub tutorial: crate::Tutorial,
@@ -555,6 +558,7 @@ impl GameData {
             terrain: source.terrain,
             buildings: source.buildings,
             upgrades: source.upgrades,
+            costs: source.costs,
             maps: source.maps,
             tables,
             tutorial: crate::Tutorial::default(),

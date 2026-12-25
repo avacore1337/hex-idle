@@ -875,17 +875,14 @@ fn grown_up(
     } else {
         1.0
     };
-    let bonuses = game.bonuses();
-    let discount = bonuses.discount.get(building).copied().unwrap_or(0);
-    let left = f64::from(100 - discount.min(100)) / 100.0;
     let income = &view.income_per_second;
     let mut best = (value, cost);
     let mut total = cost;
     for level in 1..taste.grows_to {
-        let Some(price) = data.tables.buildings[building].upgrade.entry(level.into()) else {
+        let Some(price) = game.level_cost(building, level) else {
             break;
         };
-        total += in_seconds(&price, income) * left;
+        total += in_seconds(&price, income);
         let worth = value * (1.0 + f64::from(level) * later);
         if worth / total > best.0 / best.1 {
             best = (worth, total);
