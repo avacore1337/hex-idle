@@ -2,6 +2,8 @@
 
 Written by Claude on 2026-12-25, because the owner asked to explore the idea (ticket 18). Then a friendly and a hostile reviewer, both Claude too, took it apart, and this is the corrected version. What they said is at the end. **Nothing here is decided or built.** Numbers for new things are guesses.
 
+**Later the same day:** [`variation.md`](variation.md) looks at new land in every run. With that, scouts have more to do than it says here, and the order to try things in is another one.
+
 ## The short version
 
 1. **Finds are the heart of it, not scouts.** Map 1 is the same every run, and land you have seen stays visible. So something out there has to change from run to run, or there is nothing to scout.
