@@ -234,7 +234,7 @@ Measured on a screen of 390 × 844:
 
 ### 53. About `scouts`: the high peaks stand out in a bad way (2026-12-25)
 **The owner:**
-- The other pictures share a style, so don't change KayKit's models more than needed.
+- The other pictures share a style, so don't change KayKit's models more than needed. Changed ones need the owner's approval before a merge (the rule is in `CLAUDE.md`). On this branch that is the snow tint, on the high peaks, the mountain pass and the upgrades "Mountain pass" and "Climbing gear", and the grey tint on the ground of the first two. **Not approved, so `scouts` can't be merged with them.**
 - Prefers something simpler, such as using the bare mountain instead. It is rather useless early in the game and has no clear role.
 - **Hold off with the changes for now.**
 

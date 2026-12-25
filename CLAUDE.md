@@ -75,6 +75,6 @@ Two hooks watch this. A commit is refused if its files haven't passed `verify` a
 
 - The camera never moves by itself, and nothing jumps or changes size under the mouse.
 - No thick black lines and no distracting movement. Calm motion such as windmill sails is fine. No evening or night.
-- Pictures come from the KayKit packs, in one style.
+- Pictures come from the KayKit packs, in one style. Models used as they are need no approval, also when placed, turned or resized. Minor changes to a model, such as a new colour or the windmill's separate sails, are fine to make, but the owner approves each one before it is merged. Show them a picture.
 - It must work on a phone: tap instead of hover, compact panels, easy on the battery.
 - No rules or prices are worked out in `web/`. `core` says what is possible and why not.
