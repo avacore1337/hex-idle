@@ -68,6 +68,7 @@ The simple bot in its fourth run, after 4 hours: 24 of 35 claims are within 3 st
 | 4 | Here and there a good tile: +50% for what is built on it |
 | 5 and more | A few patches of 3 or 4 very good tiles: +100% |
 
+- **Not simply added.** Next to strong boosters, +100% would hardly count any more. [`proposals.md`](proposals.md) has a better way: boosters count double there.
 - **Is +100% enough?** One more building of the same kind costs 2.3 times as much. A tile that makes twice as much is like a whole extra building without that. Getting there takes about 3 more claims, and those double the price of all later land. So it is worth it for some, and not always. That is what we want.
 - **A patch and not a single tile:** with a plain in the middle for a sawmill, it becomes a second centre. You see it on the map, and it looks like a plan.
 - **Only in some directions.** If all far land is better, going out is always right, and the choice is gone again.
