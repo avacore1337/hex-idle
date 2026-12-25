@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (46) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (47) and the date. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -152,6 +152,25 @@ Nothing is built. The suggestion, in steps that each work alone:
 
 - **The simple bot does the same:** after 4 hours of its fourth run, 24 of 35 claims are within 3 steps. Far land costs the same and has the same mix, so nothing is worth the way.
 - **Nothing is built.** [`docs/outward.md`](docs/outward.md) has ideas: better land farther out, a scout with jobs, and ways to claim.
+
+### 46. The middle of the game is about scouts (2026-12-25)
+**The owner,** on the six proposals in [`docs/proposals.md`](docs/proposals.md): The proposals should focus on how scouting could work, and tweak existing features or add smaller ones to work with it.
+
+- **They scout, so the map has to be bigger and a bit randomized.** Then you might have to grow in one direction, instead of mostly taking what is around the core.
+- **Relics would become less stale farther out.** Now the distances are so short that it's a no-brainer to take them. Where do ruins fit into the new system?
+- **If scouts should reward active play, they need to earn relics in some way,** direct or indirect, since that's the easiest to balance.
+- **Scouts need to be worth it for this mid game,** not for map 2.
+- **About 20 fixed seeds:** yes. Then there can be rules that the generator doesn't guarantee, and islands that don't fit are thrown out.
+
+| Idea | The owner |
+|---|---|
+| Better land, old workshops | Not bad, but icing on top and no reason for scouts. Saved for later. Added percent is interesting early, multiplied late, or an upgrade makes it multiply |
+| Roads | Liked. To explore separately: what would they be, and how do they look without paving tiles at random? |
+| Lighthouse, or a variation | OK, but not the focus now |
+| Shaping land | No |
+| Expeditions | No, feels disconnected |
+
+Nothing is built. The proposals that follow from this are in [`docs/scouting.md`](docs/scouting.md).
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.

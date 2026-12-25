@@ -2,6 +2,8 @@
 
 Written by Claude on 2026-12-25. The owner wanted several proposals that really differ, instead of one with variations. Earlier thoughts are in [`scouts.md`](scouts.md), [`variation.md`](variation.md) and [`outward.md`](outward.md). **Nothing here is decided or built.** Numbers for new things are guesses.
 
+**The owner has answered:** the focus is on scouts, see note 46 in `FEEDBACK.md`. The proposals that follow from that are in [`scouting.md`](scouting.md). Roads, better land and the lighthouse are saved for later, and shaping land and expeditions are out.
+
 ## What a proposal has to do
 
 From the owner:
@@ -233,8 +235,3 @@ Right, and I tried it: 60 islands, every castle level gives 20% more income than
 - **It isn't enough by itself.** A small change can make the bot buy things in another order, and then the result jumps on the same island too. With another change, that alone was 20% for the time to 4 relics.
 - **So, once islands differ:** a fixed list of about 20 islands, compared one by one, and the middle value of the differences. The time to castle level 3 for small changes, and relics only for large ones. And now and then a second list that we never tune with, so that the prices don't only fit the first one.
 - Today's reports always use the same island and the same careless players, so they are comparable already.
-
-## For the owner
-
-1. Which of the six would you want to play first? A feeling is enough.
-2. What matters most to you: building on the map, finding things, or having something to do while you're there?
