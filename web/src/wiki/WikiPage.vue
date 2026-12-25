@@ -4,30 +4,17 @@ import { icon, upgradeIcon } from "../pictures"
 import { RESOURCES } from "../types"
 import { effectLines } from "../words"
 import BuildingCard from "./BuildingCard.vue"
-import DotChart from "./DotChart.vue"
+import CostTable, { type Row } from "./CostTable.vue"
 import LineChart from "./LineChart.vue"
 import WasText from "./WasText.vue"
-import { factor, inWords, same, short, time, versions, type Price, type Upgrade, type Wiki } from "./numbers"
+import { factor, inWords, same, short, unchanged, versions, type Price, type Upgrade, type Wiki } from "./numbers"
 
 const props = defineProps<{ now: Wiki }>()
 
 // The controls.
 const version = ref(Object.keys(versions).at(-1) ?? "")
-const measure = ref("price")
-const log = ref(true)
 const levels = ref(10)
 const onlyChanges = ref(false)
-const MEASURES = {
-  price: "Price of each level, in working time",
-  timber: "Price of each level, in timber",
-  stone: "Price of each level, in stone",
-  metal: "Price of each level, in metal",
-  food: "Price of each level, in food",
-  total: "Price of all levels together",
-  copies: "Price of one more of the same",
-  gives: "What it gives",
-  pays_back: "How soon a level pays back",
-}
 
 const old = shallowRef<Wiki>()
 watch(
@@ -46,7 +33,7 @@ const GROUPS = ["Make something", "Store", "Help their neighbours", "Everything 
 const groups = computed(() => {
   const found = new Map(GROUPS.map((group) => [group, [] as string[]]))
   for (const [id, building] of Object.entries(props.now.buildings)) {
-    if (changesOnly.value && same(building, old.value?.buildings[id])) continue
+    if (changesOnly.value && unchanged(building, old.value?.buildings[id])) continue
     const group = building.levels[0]?.makes ? 0 : building.levels[0]?.room ? 1 : building.boosts || building.town_hall ? 2 : 3
     found.get(GROUPS[group])?.push(id)
   }
@@ -56,25 +43,24 @@ const gone = computed(() =>
   Object.entries(old.value?.buildings ?? {}).filter(([id]) => !props.now.buildings[id]).map(([, { name }]) => name),
 )
 
-const firstPrices = computed(() =>
-  Object.entries(props.now.buildings).map(([id, building]) => ({
-    name: building.name,
-    now: Number(building.levels[0]?.work),
-    before: Number(old.value?.buildings[id]?.levels[0]?.work ?? 0) || undefined,
-  })),
-)
-
-const percentPrices = computed(() =>
-  Object.entries(props.now.buildings).flatMap(([id, { name, levels }]) => {
-    const price = levels[0]?.each_percent
-    const before = old.value?.buildings[id]?.levels[0]?.each_percent
-    return price ? [{ name, now: Number(price), before: before ? Number(before) : undefined }] : []
-  }),
+/** The first one of each building, from cheap to expensive. */
+const firstRows = computed<Row[]>(() =>
+  Object.entries(props.now.buildings)
+    .map(([id, { name, copies, copy_growth, level_growth }]) => {
+      const before = old.value?.buildings[id]
+      const values = [
+        { now: factor(copy_growth), old: before && factor(before.copy_growth) },
+        { now: factor(level_growth), old: before && factor(before.level_growth) },
+      ]
+      return { name, price: copies[0], old: before?.copies[0], values }
+    })
+    .sort((a, b) => Number(a.price?.cost.timber ?? 0) - Number(b.price?.cost.timber ?? 0)),
 )
 
 // How everything grows, each starting from 1.
 const from1 = (values: number[]) => values.slice(0, 10).map((value) => value / (values[0] || 1))
-const work = (prices: Price[] | undefined) => (prices ?? []).map((price) => Number(price.work))
+/** All of these cost timber, and their other resources grow just as fast. */
+const timber = (prices: Price[] | undefined) => (prices ?? []).map(({ cost }) => Number(cost.timber))
 const churchId = computed(() => Object.keys(props.now.buildings).find((id) => props.now.buildings[id]?.levels[0]?.faith))
 const storeId = computed(() =>
   Object.keys(props.now.buildings).find((id) => {
@@ -82,20 +68,18 @@ const storeId = computed(() =>
     return level?.room && !level.makes
   }),
 )
-const example = computed(() => props.now.buildings.lumberjack)
 const growing = computed(() => {
   const { buildings, claims, faith } = props.now
   const store = buildings[storeId.value ?? ""]
   const church = buildings[churchId.value ?? ""]
   const all: [string, string, number[]][] = [
-    ["Church, level", "#eb6263", work(church?.levels)],
-    ["Church, one more", "#9887ef", work(church?.copies)],
-    // One that never costs extra food or metal, as others do from some level on.
-    ["Level", "#338ced", work(Object.values(buildings).find(({ boosts }) => boosts)?.levels)],
+    ["Church, level", "#eb6263", timber(church?.levels)],
+    ["Church, one more", "#9887ef", timber(church?.copies)],
+    ["Level", "#338ced", timber(store?.levels)],
     ["Warehouse room", "#00a888", (store?.levels ?? []).map(({ room }) => Number(room?.timber))],
     ["Faith per relic", "#e24d8b", faith.map(Number)],
-    ["Land", "#d28e05", work(claims)],
-    ["One more of a kind", "#e76624", work(store?.copies)],
+    ["Land", "#d28e05", timber(claims)],
+    ["One more of a kind", "#e76624", timber(store?.copies)],
   ]
   return all.map(([name, colour, values]) => ({ name, colour, values: from1(values) }))
 })
@@ -105,6 +89,7 @@ const growthRows = computed(() => {
     const church = wiki.buildings[churchId.value ?? ""]
     const store = wiki.buildings[storeId.value ?? ""]
     const tower = Object.values(wiki.buildings).find((building) => building.watchtower)
+    const bridge = Object.values(wiki.buildings).find((building) => building.bridge)
     return [
       ["The next level of a building", factor(store?.level_growth ?? null)],
       ["Level 2, on top of that", factor(store?.first_level ?? null)],
@@ -115,17 +100,47 @@ const growthRows = computed(() => {
       ["Faith for the next relic", factor(wiki.growth.faith)],
       ["The next church", factor(church?.copy_growth ?? null)],
       ["The next level of a church", factor(church?.level_growth ?? null)],
-      ["The next watchtower", factor(tower?.copy_growth ?? null)],
+      ["The next watchtower", factor(tower?.copy_growth)],
+      ["The next bridge", factor(bridge?.copy_growth)],
     ]
   }
   const before = of(old.value)
-  return of(props.now).map(([name, value], index) => ({ name, value, before: before[index]?.[1] }))
+  const rows = of(props.now).map(([name, value], index) => ({ name, value, before: before[index]?.[1] }))
+  // Such as the extra step at level 2, which only older versions have.
+  return rows.filter((row) => row.value !== "×1" || (row.before ?? "×1") !== "×1")
 })
 
-const claimLines = computed(() => [
-  ...(old.value ? [{ name: "Before", colour: "var(--before)", values: work(old.value.claims) }] : []),
-  { name: "Now", colour: "var(--now)", values: work(props.now.claims) },
-])
+const castleRows = computed<Row[]>(() =>
+  props.now.castle.map((level, index) => {
+    const before = old.value?.castle[index]
+    return {
+      name: index + 1,
+      price: index === 0 ? undefined : level,
+      old: index === 0 ? undefined : before,
+      values: [
+        { now: `+${level.income}%`, old: before && `+${before.income}%` },
+        { now: String(level.claim_distance), old: before && String(before.claim_distance) },
+        { now: String(level.relics), old: before && String(before.relics) },
+        { now: roomAt(props.now, index), old: old.value && roomAt(old.value, index) },
+      ],
+    }
+  }),
+)
+const ruinRows = computed<Row[]>(() =>
+  props.now.ruins.map((ruins, index) => {
+    const steps = ruins.distance ?? index + 1
+    const before = old.value?.ruins.find((other, step) => (other.distance ?? step + 1) === steps)
+    return {
+      name: `${steps} tiles from the castle`,
+      price: ruins,
+      old: before,
+      values: [{ now: String(ruins.relics), old: before && String(before.relics) }],
+    }
+  }),
+)
+const claimRows = computed<Row[]>(() =>
+  props.now.claims.map((price, index) => ({ name: index + 1, price, old: old.value?.claims[index] })),
+)
 
 // The shrine.
 const SECTIONS: Record<string, string> = {
@@ -179,8 +194,6 @@ const goneUpgrades = computed(() => {
 /** What a castle of this level holds once it counts as a warehouse. */
 const roomAt = (wiki: Wiki, index: number) =>
   short(Number(wiki.buildings[storeId.value ?? ""]?.levels[index]?.room?.timber ?? 0))
-const at = (distance: number, all: number) =>
-  distance === 0 ? "Next to the castle" : `${distance + 1}${distance === all - 1 ? " or more" : ""} tiles away`
 </script>
 
 <template>
@@ -189,14 +202,6 @@ const at = (distance: number, all: number) =>
     <p>
       Every price and number of the game as it is built here, without upgrades from the shrine. They come straight from the
       game's own files, so this page is never out of date. <a href="./">Back to the game</a>
-    </p>
-    <p>
-      <b>Working time</b> makes prices comparable: how long one lumberjack, one quarry, one mine and so on, all at level 1,
-      need to make everything that something costs, one after the other.
-      <template v-if="example">
-        A {{ example.name.toLowerCase() }} costs {{ inWords(example.levels[0]?.cost) }}, which takes
-        {{ time(Number(example.levels[0]?.work)) }}.
-      </template>
     </p>
 
     <div class="controls">
@@ -208,12 +213,6 @@ const at = (distance: number, all: number) =>
         </select>
       </label>
       <label>
-        Charts show
-        <select v-model="measure">
-          <option v-for="(name, id) in MEASURES" :key="id" :value="id">{{ name }}</option>
-        </select>
-      </label>
-      <label>
         Levels
         <select v-model="levels">
           <option :value="5">5</option>
@@ -221,7 +220,6 @@ const at = (distance: number, all: number) =>
           <option :value="15">15</option>
         </select>
       </label>
-      <label><input v-model="log" type="checkbox" /> Log scale</label>
       <label><input v-model="onlyChanges" type="checkbox" :disabled="!old" /> Only what changed</label>
     </div>
 
@@ -235,8 +233,8 @@ const at = (distance: number, all: number) =>
     <h2 id="growth">How prices grow</h2>
     <div class="pair">
       <section class="card">
-        <LineChart :lines="growing" log named :height="330" label="How many times as much as the first one" across="number" unit="×" />
-        <p>A straight line grows by the same factor each time, and a steeper one by more. A level has a jump at 2.</p>
+        <LineChart :lines="growing" label="How many times as much as the first one" across="number" />
+        <p>A straight line grows by the same factor each time, and a steeper one by more.</p>
       </section>
       <section class="card">
         <table>
@@ -254,11 +252,7 @@ const at = (distance: number, all: number) =>
 
     <h2 id="buildings">Buildings</h2>
     <section class="card">
-      <DotChart label="Working time for the first one of each, at level 1" :rows="firstPrices" />
-    </section>
-    <section class="card">
-      <DotChart label="Working time for each percent that a booster adds, at level 1" :rows="percentPrices" />
-      <p>For one neighbour. The more kinds of neighbours it helps, the more it may cost.</p>
+      <CostTable what="First one, at level 1" :rows="firstRows" :gives="['One more', 'Each level']" />
     </section>
     <template v-for="[group, ids] in groups" :key="group">
       <h3>{{ group }}</h3>
@@ -269,8 +263,6 @@ const at = (distance: number, all: number) =>
           :key="id"
           :wiki="now"
           :old="old"
-          :measure="measure"
-          :log="log"
           :levels="levels"
         />
       </div>
@@ -286,67 +278,19 @@ const at = (distance: number, all: number) =>
           The castle makes {{ inWords(now.castle_income) }} per second<small v-if="old && !same(old.castle_income, now.castle_income)">, was {{ inWords(old.castle_income) }}</small>,
           and has room for {{ short(Number(now.base_cap)) }} of each<small v-if="old && old.base_cap !== now.base_cap">, was {{ short(Number(old.base_cap)) }}</small>.
         </p>
-        <table>
-          <thead>
-            <tr><th>Level</th><th class="words">Price</th><th>Work</th><th>All income</th><th>Land up to</th><th>Relics</th><th>Room as a warehouse</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="(level, index) in now.castle" :key="index">
-              <th>{{ index + 1 }}</th>
-              <td class="words">
-                {{ index === 0 ? "–" : inWords(level.cost) }}
-                <small v-if="old?.castle[index] && !same(old.castle[index].cost, level.cost)">was {{ inWords(old.castle[index].cost) }}</small>
-              </td>
-              <td>
-                {{ index === 0 ? "–" : time(Number(level.work)) }}
-                <WasText v-if="index > 0" :now="time(Number(level.work))" :old="old?.castle[index] && time(Number(old.castle[index].work))" />
-              </td>
-              <td>+{{ level.income }}% <WasText :now="`+${level.income}%`" :old="old?.castle[index] && `+${old.castle[index].income}%`" /></td>
-              <td>{{ level.claim_distance }} <WasText :now="level.claim_distance" :old="old?.castle[index]?.claim_distance" /></td>
-              <td>{{ level.relics }} <WasText :now="level.relics" :old="old?.castle[index]?.relics" /></td>
-              <td>{{ roomAt(now, index) }} <WasText :now="roomAt(now, index)" :old="old && roomAt(old, index)" /></td>
-            </tr>
-          </tbody>
-        </table>
+        <CostTable what="Level" :rows="castleRows" :gives="['All income', 'Land up to', 'Relics', 'Room as a warehouse']" />
         <h3>Ruins</h3>
-        <table>
-          <thead><tr><th>Where</th><th class="words">Price</th><th>Work</th><th>Relics</th></tr></thead>
-          <tbody>
-            <tr v-for="(ruins, index) in now.ruins" :key="index">
-              <th>{{ at(index, now.ruins.length) }}</th>
-              <td class="words">
-                {{ inWords(ruins.cost) }}
-                <small v-if="old?.ruins[index] && !same(old.ruins[index].cost, ruins.cost)">was {{ inWords(old.ruins[index].cost) }}</small>
-              </td>
-              <td>
-                {{ time(Number(ruins.work)) }}
-                <WasText :now="time(Number(ruins.work))" :old="old?.ruins[index] && time(Number(old.ruins[index].work))" />
-              </td>
-              <td>{{ ruins.relics }} <WasText :now="ruins.relics" :old="old?.ruins[index]?.relics" /></td>
-            </tr>
-          </tbody>
-        </table>
+        <CostTable what="On the map" :rows="ruinRows" :gives="['Relics']" />
       </section>
       <section class="card">
-        <LineChart :lines="claimLines" :log="log" is-time :height="260" label="Working time for each claim" across="claim" />
+        <h3>Land</h3>
         <p>
           The first claim costs {{ inWords(now.claims[0]?.cost) }}, and each one {{ factor(now.growth.claim) }} the one before.
         </p>
+        <CostTable what="Claim" :rows="claimRows.slice(0, 20)" />
         <details>
-          <summary>All claims</summary>
-          <table>
-            <thead><tr><th>Claim</th><th class="words">Price</th><th>Work</th></tr></thead>
-            <tbody>
-              <tr v-for="(claim, index) in now.claims" :key="index">
-                <th>{{ index + 1 }}</th>
-                <td class="words">
-                  {{ inWords(claim.cost) }}
-                  <small v-if="old?.claims[index] && !same(old.claims[index].cost, claim.cost)">was {{ inWords(old.claims[index].cost) }}</small>
-                </td>
-                <td>{{ time(Number(claim.work)) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <summary>More claims</summary>
+          <CostTable what="Claim" :rows="claimRows.slice(20)" />
         </details>
       </section>
     </div>

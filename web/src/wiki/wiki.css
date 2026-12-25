@@ -6,8 +6,6 @@
   --surface: #1d2126;
   --quiet: #a9b1b9;
   --line: #333a42;
-  --now: #338ced;
-  --before: #e76624;
 }
 
 body {
@@ -39,12 +37,12 @@ h3 {
 
 .cards + h3,
 .card + h3,
-table + h3 {
+.scroll + h3 {
   margin-top: 20px;
 }
 
 h3 + .cards,
-h3 + table {
+h3 + .scroll {
   margin-top: 8px;
 }
 
@@ -129,7 +127,8 @@ section.card + section.card {
 }
 
 .cards {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  /* Wide enough for all columns of a lumberjack. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
 }
 
 .scroll {
@@ -162,32 +161,6 @@ section.card + section.card {
   object-fit: contain;
 }
 
-dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 8px 0;
-}
-
-dt {
-  color: var(--quiet);
-}
-
-dd {
-  margin: 0;
-}
-
-dd small {
-  display: block;
-}
-
-.cost {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-}
-
-.cost img,
 th img {
   width: 18px;
   height: 18px;
@@ -199,10 +172,6 @@ th img {
   width: 28px;
   height: 28px;
   vertical-align: middle;
-}
-
-.none {
-  font-size: 12px;
 }
 
 summary {
@@ -300,17 +269,6 @@ td small {
   stroke: #6b757f;
 }
 
-.legend {
-  display: flex;
-  gap: 14px;
-  margin: 2px 0;
-  padding: 0;
-  font-size: 12px;
-  color: var(--quiet);
-  list-style: none;
-}
-
-.legend i,
 .tip i {
   display: inline-block;
   width: 14px;
@@ -341,69 +299,6 @@ td small {
   color: #e6e8ea;
 }
 
-.dots .line {
-  display: grid;
-  grid-template-columns: 105px 1fr 44px;
-  gap: 10px;
-  align-items: center;
-  height: 24px;
-}
-
-.dots:has(.legend) .line {
-  grid-template-columns: 105px 1fr 44px 70px;
-}
-
-.dots strong {
-  font-weight: 500;
-  text-align: right;
-}
-
-.track {
-  position: relative;
-  align-self: stretch;
-}
-
-.track .tick {
-  position: absolute;
-  inset: 0 auto;
-  width: 1px;
-  background: #2c333a;
-}
-
-.track b,
-.dots .legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.track b {
-  position: absolute;
-  top: 50%;
-  margin: -7px;
-  border: 2px solid var(--surface);
-}
-
-.dots .now {
-  background: var(--now);
-}
-
-.dots .before {
-  background: var(--before);
-}
-
-/* A little larger, so that it still shows behind the other when nothing changed. */
-.track b.before {
-  width: 14px;
-  height: 14px;
-  margin: -9px;
-}
-
-.axis small {
-  position: absolute;
-  transform: translateX(-50%);
-}
-
 @media (max-width: 700px) {
   /* It would cover a fifth of the screen. */
   .controls {
@@ -412,10 +307,5 @@ td small {
 
   h2 {
     scroll-margin-top: 10px;
-  }
-
-  /* No room for all of them. */
-  .axis small:nth-child(even) {
-    display: none;
   }
 }

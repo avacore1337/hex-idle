@@ -4,13 +4,13 @@ Written by `cargo run --release -p hex-sim -- deep`; don't edit it. These upgrad
 
 | With |  10 relics | 30 relics | 60 relics |
 |---|---|---|---|
-| None of them | 24 min | 80 min | 207 min |
-| Farming villages, 70 relics | -2% (-0 of 24 min) | 5% (4 of 80 min) | 2% (3 of 207 min) |
-| Mining towns, 70 relics | 0% (0 of 24 min) | 4% (3 of 80 min) | -3% (-7 of 207 min) |
-| Old maps, 175 relics | 3% (1 of 24 min) | 17% (13 of 80 min) | 14% (30 of 207 min) |
-| Parishes, 120 relics | 10% (2 of 24 min) | 3% (2 of 80 min) | 2% (5 of 207 min) |
-| Standard plans, 210 relics | 14% (3 of 24 min) | 19% (16 of 80 min) | 26% (55 of 207 min) |
-| Quarry towns, 70 relics | -3% (-1 of 24 min) | 3% (2 of 80 min) | 4% (8 of 207 min) |
-| Storage yards, 31 relics | 0% (0 of 24 min) | 0% (0 of 80 min) | 0% (0 of 207 min) |
-| Forest villages, 70 relics | -2% (-1 of 24 min) | 8% (7 of 80 min) | 6% (12 of 207 min) |
-| All of them | 18% (4 of 24 min) | 28% (23 of 80 min) | 37% (76 of 207 min) |
+| None of them | 20 min | 83 min | 233 min |
+| Farming villages, 70 relics | 2% (0 of 20 min) | -7% (-6 of 83 min) | -2% (-4 of 233 min) |
+| Mining towns, 70 relics | 1% (0 of 20 min) | -3% (-2 of 83 min) | 0% (0 of 233 min) |
+| Old maps, 175 relics | 6% (1 of 20 min) | 14% (11 of 83 min) | 15% (34 of 233 min) |
+| Parishes, 120 relics | 1% (0 of 20 min) | 8% (7 of 83 min) | 18% (41 of 233 min) |
+| Standard plans, 210 relics | 2% (0 of 20 min) | 16% (13 of 83 min) | 22% (51 of 233 min) |
+| Quarry towns, 70 relics | -24% (-5 of 20 min) | 1% (1 of 83 min) | 6% (13 of 233 min) |
+| Storage yards, 31 relics | 0% (0 of 20 min) | 0% (0 of 83 min) | 0% (0 of 233 min) |
+| Forest villages, 70 relics | -2% (-0 of 20 min) | 7% (6 of 83 min) | 15% (34 of 233 min) |
+| All of them | 10% (2 of 20 min) | 32% (27 of 83 min) | 41% (95 of 233 min) |

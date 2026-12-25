@@ -2912,7 +2912,7 @@ pub(crate) mod tests {
         assert_rejected_action(&mut game, build(SOUTH, "harbour"), Reason::WrongTerrain);
         assert_rejected_action(&mut game, build(EAST, "harbour"), Reason::NotOwned);
         assert_rejected_action(&mut game, build(EAST, "quarry"), Reason::NotOwned);
-        // It costs as much as land, and makes the next claim dearer.
+        // It costs as much as land, and makes the next claim more expensive.
         let price = game.claim_cost();
         game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_ne!(game.claim_cost(), price);
@@ -3338,7 +3338,7 @@ pub(crate) mod tests {
         assert_eq!(game.claim_cost(), Some(units(0, 0)));
         let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_eq!(diff.stock, units(70, 35));
-        // The free one doesn't make the next one dearer.
+        // The free one doesn't make the next one more expensive.
         assert_eq!(diff.claim_cost, Some(units(40, 20)));
     }
 

@@ -7,18 +7,13 @@ export type Some = Partial<Record<Resource, string>>
 
 export interface Price {
   cost: Some
-  /** Seconds of making all of it, see `Price` in the core. */
-  work: string
 }
 
 export interface Level extends Price {
-  total: Price
   makes?: Some
   faith?: string
   room?: Some
   percent?: number
-  pays_back?: string
-  each_percent?: string
 }
 
 export interface Building {
@@ -58,7 +53,8 @@ export interface Wiki {
   growth: { claim: string; room: string; first_room: string; faith: string }
   claims: Price[]
   faith: string[]
-  ruins: (Price & { relics: number })[]
+  /** Older versions have no `distance`, and one entry for each step from 1 on. */
+  ruins: (Price & { distance?: number; relics: number })[]
   buildings: Record<string, Building>
   upgrades: Record<string, Upgrade>
   terrain: Record<string, string>
@@ -78,20 +74,7 @@ export function short(value: number): string {
   return Number((value / 1000 ** step).toPrecision(3)) + (["", "K", "M", "B", "T"][step] ?? "")
 }
 
-const UNITS = [
-  [365 * 86_400, "y"],
-  [86_400, "d"],
-  [3600, "h"],
-  [60, "m"],
-] as const
-
-/** Such as 43s, 5.7m or 3.2h. */
-export function time(seconds: number): string {
-  const [size, unit] = UNITS.find(([size]) => seconds >= size) ?? [1, "s"]
-  return `${short(Number((seconds / size).toPrecision(seconds / size < 100 ? 2 : 3)))}${unit}`
-}
-
-export const factor = (value: string | null) => (value === null ? "–" : `×${Number(value)}`)
+export const factor = (value: string | null | undefined) => (value ? `×${Number(value)}` : "–")
 
 /** Such as "14 timber, 29 stone". */
 export const inWords = (some: Some = {}) =>
@@ -99,24 +82,26 @@ export const inWords = (some: Some = {}) =>
     .map((name) => `${short(Number(some[name]))} ${name}`)
     .join(", ") || "nothing"
 
+export const amount = (some: Some | undefined, name: Resource) => (some?.[name] ? short(Number(some[name])) : "–")
+
+/** Only the resources that any of these cost. */
+export const paidIn = (prices: Price[]) => RESOURCES.filter((name) => prices.some(({ cost }) => cost[name]))
+
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-/** Ticks of an axis that starts at `low` and ends at `high`. */
-export function ticks(low: number, high: number, log: boolean, isTime: boolean): number[] {
-  const day = 86_400
-  const year = 365 * day
-  if (!log) {
-    const rough = high / 4
-    // Round numbers of the unit that the axis is written in.
-    const unit = isTime ? ([year, day, 3600, 60].find((size) => rough >= size) ?? 1) : 1
-    const size = unit * 10 ** Math.floor(Math.log10(rough / unit))
-    const step = [1, 2, 5, 10].map((n) => n * size).find((n) => n >= rough) ?? rough
-    return Array.from({ length: Math.floor(high / step) + 1 }, (_, n) => n * step)
-  }
-  const all = isTime
-    ? [1, 10, 60, 600, 3600, 36_000, 10 * day, 100 * day, ...Array.from({ length: 12 }, (_, n) => year * 10 ** n)]
-    : Array.from({ length: 24 }, (_, n) => 10 ** (n - 6))
-  const inside = all.filter((n) => n >= low * 0.999 && n <= high * 1.001)
+/** Only older versions have these, and the page no longer shows them. */
+const GONE = ["work", "total", "pays_back", "each_percent"]
+
+export function unchanged(now: unknown, before: unknown): boolean {
+  if (typeof now !== "object" || typeof before !== "object" || !now || !before) return now === before
+  const [a, b] = [now, before] as Record<string, unknown>[]
+  const keys = new Set([...Object.keys(now), ...Object.keys(before)].filter((key) => !GONE.includes(key)))
+  return [...keys].every((key) => unchanged(a?.[key], b?.[key]))
+}
+
+/** Powers of ten between `low` and `high`, at most six of them. */
+export function ticks(low: number, high: number): number[] {
+  const inside = Array.from({ length: 24 }, (_, n) => 10 ** (n - 6)).filter((n) => n >= low * 0.999 && n <= high * 1.001)
   const every = Math.ceil(inside.length / 6)
   return inside.filter((_, index) => index % every === 0)
 }

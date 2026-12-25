@@ -9,7 +9,7 @@ use crate::data::{
     Boost, Building, BuildingTable, Economy, PerResource, SourceData, Tables, Terrains, TownHall,
     Trades, Watchtower,
 };
-use crate::{Amount, DataError, DataFiles, Effect, GameData, Upgrade};
+use crate::{Amount, DataError, DataFiles, Effect, GameData, Hex, Upgrade};
 
 /// Higher levels exist, but no run gets there.
 const LEVELS: u16 = 15;
@@ -32,7 +32,7 @@ pub struct Wiki {
     claims: Vec<Price>,
     /// The faith for each relic of a run.
     faith: Vec<Amount>,
-    /// For those next to the castle, two tiles away, and so on.
+    /// Those that a map really has, from near to far.
     ruins: Vec<Ruins>,
     buildings: BTreeMap<String, WikiBuilding>,
     upgrades: BTreeMap<String, WikiUpgrade>,
@@ -53,10 +53,6 @@ struct Growth {
 #[derive(Serialize)]
 struct Price {
     cost: Listed,
-    /// How many seconds it takes to make all of it, one resource after the
-    /// other, each with one building at level 1. That makes prices comparable,
-    /// also between versions of the game.
-    work: Amount,
 }
 
 #[derive(Serialize)]
@@ -69,10 +65,11 @@ struct CastleLevel {
     relics: u32,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 struct Ruins {
-    #[serde(flatten)]
-    price: Price,
+    /// Steps from the castle.
+    distance: u32,
+    cost: Listed,
     relics: u32,
 }
 
@@ -109,8 +106,6 @@ struct Level {
     /// Of going to it from the level before.
     #[serde(flatten)]
     price: Price,
-    /// Of all levels up to this one.
-    total: Price,
     /// Per second.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     makes: Listed,
@@ -121,13 +116,6 @@ struct Level {
     /// What it adds to each neighbour that it helps.
     #[serde(skip_serializing_if = "Option::is_none")]
     percent: Option<u32>,
-    /// How many seconds until what the level adds has made as much as it cost,
-    /// both in `work`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pays_back: Option<Amount>,
-    /// The `work` for each percent that one neighbour gets from this level.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    each_percent: Option<Amount>,
 }
 
 #[derive(Serialize)]
@@ -142,46 +130,10 @@ struct WikiUpgrade {
     spend_first: u32,
 }
 
-/// What one building at level 1 makes per second. Where several make the same,
-/// the slowest, because that is the one everybody has.
-struct Rates(PerResource<Amount>);
-
-impl Rates {
-    fn new(source: &SourceData) -> Rates {
-        let mut rates = PerResource::<Amount>::default();
-        let makers = source.buildings.values();
-        for makes in makers.filter_map(|b| b.produces_per_second.as_ref()) {
-            rates = rates.zip(makes, |known, new| match (known, new) {
-                (Amount::ZERO, one) | (one, Amount::ZERO) => one,
-                (known, new) => known.min(new),
-            });
-        }
-        Rates(rates)
+fn price(cost: &PerResource<Amount>) -> Price {
+    Price {
+        cost: only_some(cost),
     }
-
-    /// In seconds. What no building makes counts for nothing.
-    fn work(&self, amounts: &PerResource<Amount>) -> Amount {
-        let seconds = amounts.zip(&self.0, |amount, rate| {
-            divide(amount, rate).unwrap_or(Amount::ZERO)
-        });
-        let each = seconds.each().into_iter();
-        each.fold(Amount::ZERO, |sum, (_, part)| sum.saturating_add(*part))
-    }
-
-    fn price(&self, cost: &PerResource<Amount>) -> Price {
-        Price {
-            cost: only_some(cost),
-            work: self.work(cost),
-        }
-    }
-}
-
-/// `None` when dividing by zero.
-fn divide(amount: Amount, by: Amount) -> Option<Amount> {
-    let product = i128::from(amount.micros()) * i128::from(Amount::UNIT);
-    let result = product.checked_div(by.micros().into())?;
-    let micros = i64::try_from(result).unwrap_or(i64::MAX);
-    Some(Amount::from_micros(micros).unwrap_or(Amount::MAX))
 }
 
 fn times(amount: Amount, factor: u16) -> Amount {
@@ -200,13 +152,11 @@ impl Wiki {
     pub fn new(files: DataFiles) -> Result<Wiki, DataError> {
         let source = SourceData::parse(files)?;
         let tables = GameData::parse(files)?.tables;
-        let rates = Rates::new(&source);
         let economy = &source.economy;
         let costs = &source.costs;
         let claims = (0..CLAIMS).map_while(|index| tables.claim.entry(index));
-        let ruins = source.terrain.values().filter_map(|t| t.ruins.as_ref());
         let castle = economy.core_levels.iter().map(|level| CastleLevel {
-            price: rates.price(&level.cost),
+            price: price(&level.cost),
             claim_distance: level.claim_distance,
             income: level.income,
             relics: level.relics,
@@ -223,16 +173,10 @@ impl Wiki {
                 first_room: costs.capacity.first,
                 faith: costs.faith.growth,
             },
-            claims: claims.map(|cost| rates.price(&cost)).collect(),
+            claims: claims.map(|cost| price(&cost)).collect(),
             faith: faith.filter_map(|m| Amount::from_micros(*m)).collect(),
-            ruins: ruins
-                .flat_map(|ruins| &ruins.by_distance)
-                .map(|prize| Ruins {
-                    price: rates.price(&prize.cost),
-                    relics: prize.relics,
-                })
-                .collect(),
-            buildings: buildings(&source, &tables, &rates),
+            ruins: ruins(&source),
+            buildings: buildings(&source, &tables),
             upgrades: source
                 .upgrades
                 .iter()
@@ -241,6 +185,27 @@ impl Wiki {
             terrain: names(&source.terrain),
         })
     }
+}
+
+/// The prices also have entries for distances that no map uses.
+fn ruins(source: &SourceData) -> Vec<Ruins> {
+    let playable = source.maps.values().filter(|spec| spec.name.is_some());
+    let mut found = BTreeMap::new();
+    for spec in playable {
+        for (tile, terrain) in crate::map::generate(spec, spec.seed) {
+            let Some(ruins) = &source.terrain[&terrain].ruins else {
+                continue;
+            };
+            let distance = tile.distance(Hex::CENTRE);
+            let prize = ruins.prize(distance);
+            found.entry(distance).or_insert_with(|| Ruins {
+                distance,
+                cost: only_some(&prize.cost),
+                relics: prize.relics,
+            });
+        }
+    }
+    found.into_values().collect()
 }
 
 fn names(terrain: &Terrains) -> BTreeMap<String, String> {
@@ -261,11 +226,7 @@ fn upgrade(upgrade: &Upgrade) -> WikiUpgrade {
     }
 }
 
-fn buildings(
-    source: &SourceData,
-    tables: &Tables,
-    rates: &Rates,
-) -> BTreeMap<String, WikiBuilding> {
+fn buildings(source: &SourceData, tables: &Tables) -> BTreeMap<String, WikiBuilding> {
     let one = |id: &String, building: &Building| {
         let table = &tables.buildings[id];
         let own = building.growth.as_ref();
@@ -274,7 +235,7 @@ fn buildings(
         let has_levels = building.has_levels();
         let copies = (0..if unique { 1 } else { COPIES })
             .map_while(|index| table.build.entry(index))
-            .map(|cost| rates.price(&cost));
+            .map(|cost| price(&cost));
         let unlocks = Effect::Unlock(id.clone());
         let mut upgrades = source.upgrades.iter();
         WikiBuilding {
@@ -294,7 +255,7 @@ fn buildings(
             level_growth: has_levels.then(|| own.map_or(costs.upgrade.growth, |g| g.upgrade)),
             first_level: (has_levels && own.is_none()).then_some(costs.upgrade.first),
             copies: copies.collect(),
-            levels: levels(building, table, &source.economy, rates),
+            levels: levels(building, table, &source.economy),
         }
     };
     let each = source.buildings.iter();
@@ -302,18 +263,11 @@ fn buildings(
         .collect()
 }
 
-fn levels(
-    building: &Building,
-    table: &BuildingTable,
-    economy: &Economy,
-    rates: &Rates,
-) -> Vec<Level> {
+fn levels(building: &Building, table: &BuildingTable, economy: &Economy) -> Vec<Level> {
     let highest = if building.has_levels() { LEVELS } else { 1 };
     let none = PerResource::<Amount>::default();
     let makes = building.produces_per_second.as_ref().unwrap_or(&none);
-    let mut total = none.clone();
     let mut room = none.clone();
-    let mut before = none.clone();
     let mut levels = Vec::new();
     for level in 1..=highest {
         let index = usize::from(level) - 1;
@@ -324,25 +278,15 @@ fn levels(
         if let Some(added) = table.capacity.as_ref().and_then(|t| t.entry(index)) {
             room = room.plus(&added);
         }
-        total = total.plus(&cost);
-        let now = makes.map(|rate| times(rate, economy.worth_of(level)));
-        let price = rates.price(&cost);
         let boost = building.boosts.as_ref().map(|b| b.percent);
         let percent = boost.or(building.town_hall.as_ref().map(|hall| hall.percent));
         levels.push(Level {
-            total: rates.price(&total),
-            makes: only_some(&now),
+            price: price(&cost),
+            makes: only_some(&makes.map(|rate| times(rate, economy.worth_of(level)))),
             faith: building.faith_per_second.map(|rate| times(rate, level)),
             room: only_some(&room.map(Amount::whole_units)),
             percent: percent.map(|percent| u32::from(percent) * u32::from(level)),
-            each_percent: boost.and_then(|percent| {
-                let percent = Amount::from_micros(i64::from(percent) * Amount::UNIT)?;
-                divide(price.work, percent)
-            }),
-            pays_back: divide(price.work, rates.work(&now.minus(&before))),
-            price,
         });
-        before = now;
     }
     levels
 }
@@ -351,10 +295,6 @@ fn levels(
 mod tests {
     use super::*;
     use crate::game::tests::{TEST_FILES, test_data};
-
-    fn amount(text: &str) -> Amount {
-        Amount::parse(text).unwrap()
-    }
 
     #[test]
     fn shows_what_the_game_uses() {
@@ -371,12 +311,6 @@ mod tests {
                 building.copies[1].cost,
                 only_some(&table.build.entry(1).unwrap())
             );
-            let both = table
-                .build
-                .entry(0)
-                .unwrap()
-                .plus(&table.upgrade.entry(1).unwrap());
-            assert_eq!(building.levels[1].total.cost, only_some(&both));
         }
         assert_eq!(
             wiki.claims[0].cost,
@@ -385,22 +319,26 @@ mod tests {
     }
 
     #[test]
-    fn work_and_pay_back_by_hand() {
-        let of = |timber: &str, stone: &str| PerResource {
-            timber: amount(timber),
-            stone: amount(stone),
-            ..PerResource::default()
+    fn shows_only_ruins_that_are_on_a_map() {
+        let spec = |name: Option<&str>, places: &[i32]| {
+            let mut spec = test_data().maps["first"].clone();
+            spec.name = name.map(str::to_owned);
+            spec.river = None;
+            let ruins = |q: &i32| (Hex { q: *q, r: 0 }, "ruins".to_owned());
+            spec.fixed = places.iter().map(ruins).collect();
+            spec
         };
-        let rates = Rates(of("0.5", "2"));
-        assert_eq!(rates.work(&of("10", "10")), amount("25"));
-        assert_eq!(
-            rates.work(&PerResource {
-                metal: amount("9"),
-                ..of("0", "0")
-            }),
-            Amount::ZERO
-        );
-        assert_eq!(divide(amount("30"), amount("1.5")), Some(amount("20")));
-        assert_eq!(divide(amount("30"), Amount::ZERO), None);
+        let mut source = SourceData::parse(TEST_FILES).unwrap();
+        source.maps = BTreeMap::from([
+            ("one".to_owned(), spec(Some("One"), &[3, 2])),
+            ("two".to_owned(), spec(Some("Two"), &[3])),
+            ("hidden".to_owned(), spec(None, &[1])),
+        ]);
+        let found = ruins(&source);
+        let distances: Vec<u32> = found.iter().map(|ruins| ruins.distance).collect();
+        assert_eq!(distances, [2, 3]);
+        let prizes = source.terrain["ruins"].ruins.as_ref().unwrap();
+        assert_eq!(found[1].relics, prizes.prize(3).relics);
+        assert_eq!(found[1].cost, only_some(&prizes.prize(3).cost));
     }
 }

@@ -534,7 +534,7 @@ test("buildings show what they would change", async ({ page }) => {
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
   await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 4.000")
-  await expect(change("Upgrade", "timber cap")).toContainText("1.595K → 1.827K")
+  await expect(change("Upgrade", "timber cap")).toContainText("1.595K → 1.731K")
   await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
 
   // Before you own the land. The mill counts the lumberjack beside it.

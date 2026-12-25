@@ -15,20 +15,18 @@ growth = "1.26"
 [copies]
 growth = "2.3"
 
-# The price of a level: the one before times `growth`. `first` makes them all
-# dearer, so that more land is worth it before more levels. A level is a big
-# step: see `later_levels` in economy.toml for what it gives.
+# The price of a level: the one before times `growth`. The same step each time,
+# because an extra one at level 2 looked odd to players. A level is a big step:
+# see `later_levels` in economy.toml for what it gives.
 [upgrade]
-growth = "2.1"
-first = "2.5"
+growth = "2.5"
 
 # Each level of a building adds this many times more cap than the level before.
 # It is less than upgrade.growth, so that a second warehouse is worth its land
 # from about level 5 on. Much less fills the land with small ones, and more makes
 # one giant warehouse best (DESIGN.md section 5).
 [capacity]
-growth = "1.75"
-first = "2.04"
+growth = "2.1"
 
 # How much faith one more relic needs. A new run starts from the first again.
 [faith]
