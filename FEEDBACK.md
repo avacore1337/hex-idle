@@ -172,6 +172,14 @@ Nothing is built. The suggestion, in steps that each work alone:
 
 Nothing is built. The proposals that follow from this are in [`docs/scouting.md`](docs/scouting.md).
 
+### 47. One island, squeezed between a river and a mountain (2026-12-25)
+**The owner,** thinking about the future:
+
+- **A round, bigger island,** maybe with a river on one side and a tall mountain on the other. The bridge comes late, so you are squeezed in between, and the island is in effect wide.
+- **The player should only be on one island.** Map 2 becomes a thing only when we run out of fun things here.
+
+Nothing is built. What the band does to the scouting proposal is in [`docs/scouting.md`](docs/scouting.md), under "The band". Open: what happens to the Sea chart, which leads to map 2 today and is the largest goal at the shrine.
+
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
 - **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.

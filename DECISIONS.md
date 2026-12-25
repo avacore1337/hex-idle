@@ -51,6 +51,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 32 | Setting sail needs a harbour, built on the river or the ocean | Trial, E3 | Owner's idea; the ship leaves from a place on the map | It feels like a chore in every run |
 | 33 | GitHub checks every push and publishes to `gh-pages`: `main` as the game page, other branches as public previews | Firm | Owner's choice; changes can be tried on a phone before a merge. Pages keeps serving the branch, because its other mode serves one build at a time and needs a changed setting | `gh-pages` gets near GitHub's limit of 1 GB |
 | 34 | Timber and stone are equals: 1 per second each at level 1, with mirrored prices for what makes or boosts them, and the same of both for the rest | Trial, until the owner has played it | Owner's idea; easy to understand, and stone alone decided when a church came | One of the two still runs out first in most runs |
+| 35 | The player stays on one island. Work on map 2 waits. The Sea chart is still in the game until the owner says what replaces it | Firm | Owner's choice (2026-12-25, note 47) | We run out of fun things to add on the first island |
 
 **Note on 8.** A minimal C loop then stepped two resources through 30 days (26 million ticks) in about 90 ms, and plain JavaScript took 180-340 ms. The real core will be slower, so E1 still measures it.
 

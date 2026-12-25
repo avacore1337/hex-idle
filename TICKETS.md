@@ -70,6 +70,8 @@ The owner's thoughts (2026-12-25), not plans. Talk about each with them before a
 Ruins are a bit simple now: you pay once and claim them. One idea is **scouts** that move around the map and can help claim tiles. Then the map could have many extra resources to find and be a lot bigger, with more interesting choices. [`docs/scouts.md`](docs/scouts.md) explores it, with towers, land that costs more the farther away it is, two reviews, and an order to try it in. [`docs/variation.md`](docs/variation.md) goes on from there: a different island every run, measured with the bots, and which ideas fit together. [`docs/outward.md`](docs/outward.md) has the owner's answers. [`docs/proposals.md`](docs/proposals.md) has six proposals for the middle of the game, and the owner's verdict is note 46 in `FEEDBACK.md`. **Read [`docs/scouting.md`](docs/scouting.md) first:** the newest proposals, all about scouts, reviewed twice. The owner likes roads too, as an idea to explore separately.
 
 ### 19. Going back and forth between maps
+**On hold,** like everything about map 2, until we run out of fun things on the first island (decision 35).
+
 Players should switch between maps to gain the most, instead of leaving map 1 behind. It needs some kind of **wall:** whoever pushes through it on map 1 gains more there than on map 2, which is only a bit harder. How that works is open. It belongs with notes 4, 21 and 22 in `FEEDBACK.md`, about the way to island 2, and with question D12 below.
 
 ## Done

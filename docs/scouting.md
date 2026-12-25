@@ -19,6 +19,27 @@ By Claude, 2026-12-25, from the owner's note 46 in `FEEDBACK.md`. A friendly and
 - **Distance is a price:** each step beyond the castle's reach costs 2.5 times as much. From the start, a line to step 5 costs 2,500 wood and stone, more than castle level 2. Later, one step too far is a fair price for something good.
 - **Rivers:** scouts cross them. Your land needs a bridge.
 
+## The band: a river on one side, a mountain on the other
+
+The owner's idea (note 47), added after the reviews. **Nothing below is tested with bots.** The island is round and 9 steps wide, but the river cuts it 3 tiles from the castle, and a mountain range 4 tiles away on the opposite side. Until you can cross them, you live in the band between.
+
+| Land within | 2 steps | 3 | 4 | 5 | 9 |
+|---|---|---|---|---|---|
+| Open island | 18 | 36 | 60 | 90 | 270 |
+| Band | 18 | 32 | 44 | 56 | 104 |
+
+- **The start stays nearly the same,** and from step 4 on you have to go east or west.
+- **It opens twice:** the bridge adds about 75 tiles, a way over the mountain about 60. Those are two large goals on the same island.
+- **One island may be enough for all runs.** The first runs only need near ruins in the band. Then nobody has to choose between today's island and a wide one.
+- **River and mountain stay in place each run,** and only the land between is dealt anew. That suits ticket 12, where a river with real banks may have to be fixed.
+- **Scouts can cross the river before you can.** They show what the bridge would lead to, and could fetch loose relics from there.
+- **The weak spot gets smaller, but isn't gone.** Growing "in all directions" ends at step 4 by itself. What is left is east or west, and that depends on what the scout finds there.
+
+**Risks:**
+- Two directions are few. If both sides look alike, it's no choice, so the deal must make them different: near ruins on one side, for example, and richer ones on the other.
+- Mountains must look like a wall. Today "bare mountain" is land you can claim, so this needs a terrain of its own, and pictures.
+- The bridge has to come later than now (8 relics at the shrine, castle level 3 to reach the river). The far bank has the best ruins today, so their relics must move into the band.
+
 ---
 
 ## Proposal A: Loose relics and a vault
