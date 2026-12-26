@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use hex_core::Effect;
+use hex_core::{Effect, Hex, generate};
 
 #[test]
 fn loads_the_data_folder() {
@@ -28,6 +28,34 @@ fn every_island_is_a_good_one() {
             None,
             "{seed}"
         );
+    }
+}
+
+#[test]
+fn the_nearest_ruins_behind_each_wall_can_be_seen_from_land_you_can_reach() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = hex_sim::load_data(&dir).unwrap();
+    let spec = &data.maps["first"];
+    for &seed in spec.later_seeds.iter().chain([&spec.seed]) {
+        let map = generate(spec, seed);
+        let mut home = BTreeSet::from([Hex::CENTRE]);
+        let mut open = vec![Hex::CENTRE];
+        while let Some(tile) = open.pop() {
+            for next in tile.neighbours() {
+                let is_land = map.get(&next).is_some_and(|t| !data.terrain[t].blocked);
+                if is_land && home.insert(next) {
+                    open.push(next);
+                }
+            }
+        }
+        for kind in ["ruins_across_river", "ruins_behind_peaks"] {
+            let ruins = map.iter().filter(|(_, terrain)| *terrain == kind);
+            let nearest = ruins.map(|(tile, _)| tile);
+            let nearest = nearest.min_by_key(|t| t.distance(Hex::CENTRE)).unwrap();
+            let sight = data.economy.sight;
+            let is_seen = home.iter().any(|land| land.distance(*nearest) <= sight);
+            assert!(is_seen, "{kind} at {nearest} on island {seed}");
+        }
     }
 }
 

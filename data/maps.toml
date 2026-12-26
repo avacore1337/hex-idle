@@ -5,7 +5,8 @@
 #
 # `walls` run from coast to coast, always in the same place, and cut the island
 # into parts. `places` are somewhere on the ring at their `distance`, `beyond` the
-# wall of that terrain or else on the side of the core. All other land is shared
+# wall of that terrain or else on the side of the core. With `in_sight`, they
+# are so near it that you see them before you can cross. All other land is shared
 # out by the weights in `mix`, for each ring of each part by itself, so that every
 # island has the same at each distance. `banks` replaces some land along a wall.
 #
@@ -48,9 +49,9 @@ places = [
     { terrain = "ruins", distance = 7 },
     { terrain = "ruins", distance = 8 },
     { terrain = "ruins", distance = 9 },
-    { terrain = "ruins_across_river", distance = 5, beyond = "river" },
+    { terrain = "ruins_across_river", distance = 4, beyond = "river", in_sight = true },
     { terrain = "ruins_across_river", distance = 7, beyond = "river" },
-    { terrain = "ruins_behind_peaks", distance = 6, beyond = "mountain" },
+    { terrain = "ruins_behind_peaks", distance = 6, beyond = "mountain", in_sight = true },
     { terrain = "ruins_behind_peaks", distance = 8, beyond = "mountain" },
 ]
 

@@ -357,6 +357,9 @@ pub struct Place {
     /// Behind the wall of this terrain, or else on the side of the core.
     #[serde(default)]
     pub beyond: Option<String>,
+    /// So near that wall that you can see it from the side of the core.
+    #[serde(default)]
+    pub in_sight: bool,
 }
 
 /// Replaces some land along a wall, on the side of the core.
@@ -1082,6 +1085,9 @@ fn validate_parts(
     }
     for place in &map.places {
         check_terrain(file, &format!("{id}.places"), &place.terrain, &data.terrain)?;
+        if place.in_sight && place.beyond.is_none() {
+            return err("places", "with `in_sight` also need `beyond`");
+        }
     }
     if let Some(banks) = &map.banks {
         let field = format!("{id}.banks.terrain");

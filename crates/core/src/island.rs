@@ -7,6 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::map::{Map, connected, positions, share_out, shuffle};
 use crate::{Hex, MapSpec};
 
+/// How far from land on the side of the core a place can be `in_sight`. Not more
+/// than `sight` in economy.toml.
+const IN_SIGHT: u32 = 2;
+
 /// `None` if there is no room for a place on its ring. Whether there is doesn't
 /// depend on the seed.
 pub(crate) fn deal(spec: &MapSpec, seed: u32) -> Option<Map> {
@@ -20,7 +24,13 @@ pub(crate) fn deal(spec: &MapSpec, seed: u32) -> Option<Map> {
 
     // Each free tile by the wall that it is behind, and by its distance.
     let mut free: BTreeMap<(Option<&str>, u32), Vec<Hex>> = BTreeMap::new();
-    for (tile, wall) in behind(spec) {
+    let parts = behind(spec);
+    let home: Vec<Hex> = parts
+        .iter()
+        .filter(|(_, wall)| wall.is_none())
+        .map(|(tile, _)| *tile)
+        .collect();
+    for (tile, wall) in parts {
         if !map.contains_key(&tile) {
             let part = (wall, tile.distance(Hex::CENTRE));
             free.entry(part).or_default().push(tile);
@@ -33,10 +43,11 @@ pub(crate) fn deal(spec: &MapSpec, seed: u32) -> Option<Map> {
         for place in places.filter(|p| p.distance == distance && p.beyond.as_deref() == wall) {
             // Two next to each other would be one place with twice as much.
             let is_alone = |tile: &Hex| !tile.neighbours().iter().any(|n| placed.contains(n));
-            let index = tiles.iter().position(is_alone).unwrap_or(0);
-            if tiles.is_empty() {
-                return None;
-            }
+            let fits = |tile: &Hex| {
+                !place.in_sight || home.iter().any(|land| land.distance(*tile) <= IN_SIGHT)
+            };
+            let index = (tiles.iter().position(|tile| fits(tile) && is_alone(tile)))
+                .or_else(|| tiles.iter().position(fits))?;
             let tile = tiles.remove(index);
             placed.insert(tile);
             map.insert(tile, place.terrain.clone());
@@ -52,9 +63,8 @@ pub(crate) fn deal(spec: &MapSpec, seed: u32) -> Option<Map> {
         };
         let rings = u32::try_from(spec.rings.len()).unwrap_or(u32::MAX);
         let is_free = |tile: &Hex| tile.distance(Hex::CENTRE) > rings && !placed.contains(tile);
-        let home = behind(spec).into_iter().filter(|(_, wall)| wall.is_none());
         let mut shore: Vec<Hex> = home
-            .map(|(tile, _)| tile)
+            .into_iter()
             .filter(|tile| is_free(tile) && near(tile))
             .collect();
         shuffle(&mut shore, &mut random);
@@ -106,6 +116,7 @@ mod tests {
             terrain: "ruins".to_owned(),
             distance,
             beyond: beyond.map(str::to_owned),
+            in_sight: false,
         };
         MapSpec {
             name: None,
@@ -198,6 +209,18 @@ mod tests {
                 let a = land.iter().filter(|id| id.as_str() == "a").count();
                 assert!(a.abs_diff(land.len() - a) <= 1);
             }
+        }
+    }
+
+    #[test]
+    fn a_place_can_be_in_sight_from_the_side_of_the_core() {
+        let mut spec = spec();
+        spec.places[2].in_sight = true;
+        spec.places[2].terrain = "bank".to_owned();
+        for seed in 0..50 {
+            let map = deal(&spec, seed).unwrap();
+            let bank = map.iter().find(|(_, terrain)| *terrain == "bank").unwrap();
+            assert_eq!(bank.0.r, 3, "seed {seed}");
         }
     }
 

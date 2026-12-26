@@ -28,14 +28,14 @@ pub fn problem(data: &GameData, id: &str, seed: u32) -> Option<&'static str> {
         return Some("two ruins are next to each other");
     }
     let steps = steps(data, &map);
-    // The first ones have to be easy to get to.
+    // The first ones have to be easy to get to. Those behind the river and the
+    // mountains are for later.
     let mut near = ruins.clone();
+    near.retain(|tile| steps.contains_key(tile));
     near.sort_by_key(|tile| tile.distance(Hex::CENTRE));
     let is_far = |tile: &Hex| {
         let straight = tile.distance(Hex::CENTRE);
-        steps
-            .get(tile)
-            .is_none_or(|&steps| steps > straight + DETOUR)
+        steps[tile] > straight + DETOUR
     };
     if near.iter().take(2).any(is_far) {
         return Some("the first ruins are hard to reach");

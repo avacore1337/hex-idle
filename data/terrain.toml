@@ -72,17 +72,17 @@ by_distance = [
     { relics = 4, loose = 2, cost = { metal = "1000000" } },
 ]
 
-# 5 and 7 steps away.
+# 4 and 7 steps away. The near one is what makes Swimming worth it.
 [ruins_across_river]
 name = "Ruins"
 
 [ruins_across_river.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 5, loose = 1, cost = { metal = "100000" } },
-    { relics = 5, loose = 1, cost = { metal = "100000" } },
-    { relics = 5, loose = 1, cost = { metal = "100000" } },
-    { relics = 5, loose = 1, cost = { metal = "100000" } },
+    { relics = 5, loose = 2, cost = { metal = "100000" } },
+    { relics = 5, loose = 2, cost = { metal = "100000" } },
+    { relics = 5, loose = 2, cost = { metal = "100000" } },
+    { relics = 5, loose = 2, cost = { metal = "100000" } },
     { relics = 5, loose = 1, cost = { metal = "100000" } },
     { relics = 5, loose = 1, cost = { metal = "200000" } },
     { relics = 6, loose = 2, cost = { metal = "400000" } },

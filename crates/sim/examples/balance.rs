@@ -307,6 +307,10 @@ fn show_worth(data: &GameData) {
             }
         }
         before.remove(id);
+        // Swimming is for whoever can't cross the river yet.
+        if id == "swimming" {
+            before.remove("bridge");
+        }
         let mut after = before.clone();
         after.insert(id, data.upgrades[id].costs.len() as u16);
         let measure = |levels: BTreeMap<&'static str, u16>| {

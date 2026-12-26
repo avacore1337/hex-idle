@@ -773,8 +773,8 @@ test("ruins farther away give more relics, most of all behind the river and the 
   for (const [id, change] of [
     ["2,-3", "12 → 13"],
     ["4,-2", "12 → 14"],
-    ["-5,5", "12 → 17"],
-    ["3,-6", "12 → 20"],
+    ["-1,4", "12 → 17"],
+    ["6,-6", "12 → 20"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)
