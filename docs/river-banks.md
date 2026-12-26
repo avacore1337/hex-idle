@@ -1,6 +1,6 @@
 # A river and coast with real banks
 
-The plan for ticket 12 (2026-12-26). The models were measured and counted, but nothing has been rendered. So how it looks is still open.
+The plan for ticket 12 (2026-12-26). It is built. What follows is the plan as it was before.
 
 ## In short
 
@@ -41,7 +41,7 @@ Step 1 is done, and the owner said to build it all on one branch, `river-banks`:
 
 Questions 2, 3 and 5 follow the suggestion until the owner says otherwise.
 
-**Built on the branch:** steps 2 to 6, without an islet for the windmill in shallow water. It took 30 pictures of banks and beaches and 12 of the harbour and the watermill, 230 kB together. Any island in `data/maps.toml` has all its pictures, and a test checks that. The coast's 10 plain tiles are as planned.
+**Built and merged (2026-12-26):** steps 2 to 6, without an islet for the windmill in shallow water. It took 30 pictures of banks and beaches and 12 of the harbour and the watermill, 230 kB together. Any island in `data/maps.toml` has all its pictures, and a test checks that. The coast's 10 plain tiles are as planned.
 
 ## Questions for the owner
 

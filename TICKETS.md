@@ -8,7 +8,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Next: the owner plays ticket 18,** the larger island with scouts. The open questions are in notes 30, 37, 38, 40, 41, 49 and 50 of `FEEDBACK.md`. After that, the first step of numbers in the game (note 39), if the owner likes it.
 
-**Then, in this order:** close E2, 9, 10, E3. The river with banks (12) starts with a plan. Everything about island 2 waits for an expansion (`docs/expansion.md`).
+**Then, in this order:** close E2, 9, 10, E3. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
 ## How to balance
 
@@ -41,7 +41,7 @@ See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion
 ### 12. A river and coast with real banks
 A larger ticket of its own, which needs a plan with the owner first. Now the water is plain tiles. The packs have pieces with banks, see `docs/pixi/rivers.webp`. It must both look good and be fun to play.
 - **The owner:** it needs many kinds of tiles to work, so river and beach tiles have to be made for it. Maybe the river has to be fixed, also if other land becomes random.
-- **The plan is in [`docs/river-banks.md`](docs/river-banks.md)** (2026-12-26). The owner liked the still pictures and said to build it, so it is on the branch `river-banks`.
+- **The plan is in [`docs/river-banks.md`](docs/river-banks.md)** (2026-12-26). **Built and merged** the same day: banks, beaches, and a harbour and a watermill that stand with their back to the land. What is left is only for the eye, if the owner wants it: small tufts of grass that stand alone where the river meets shallow water, and an islet under the windmill in shallow water.
 
 ### 9. Full `verify`
 Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and close the gaps.
