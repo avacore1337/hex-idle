@@ -2,17 +2,20 @@
 //
 //   node art/render.mjs            the game's pictures
 //   node art/render.mjs --new      only those that don't exist yet
+//   node art/render.mjs --only scout   only those with this in their name
 //   node art/render.mjs winter    the same in another season, into target/art
 //   node art/render.mjs --models   an overview of all models, into target/art
 import { existsSync } from "node:fs"
 import { mkdir,readFile, readdir, writeFile } from "node:fs/promises"
 import { extname, join, relative } from "node:path"
 import { chromium } from "@playwright/test"
-import { frameOf } from "./frame.mjs"
-import { sprites } from "./recipes.mjs"
+import { SHEET_COLUMNS, frameOf } from "./frame.mjs"
+import { sheets, sprites } from "./recipes.mjs"
 
 const onlyNew = process.argv[2] === "--new"
-const mode = onlyNew ? undefined : process.argv[2]
+const only = process.argv[2] === "--only" ? process.argv[3] : ""
+if (only === undefined) throw new Error("--only needs a part of a name")
+const mode = onlyNew || only ? undefined : process.argv[2]
 const pack = join(import.meta.dirname, "pack")
 const web = join(import.meta.dirname, "..")
 const output = mode ? join(web, "../target/art", mode.replace("--", "")) : join(web, "src/art")
@@ -67,7 +70,7 @@ const jobs =
           .filter((name) => !/_(red|green|yellow)(_|$)|_accent$|^(hex_road|hex_river|hex_coast|wall)/.test(name))
           .map((name) => [name.replace("/", "-"), [["hex_grass"], [name]]]),
       )
-    : sprites
+    : { ...sprites, ...sheets }
 
 await page.goto("http://art.test/")
 await page.waitForFunction(() => window.render)
@@ -76,9 +79,12 @@ let bytes = 0
 let count = 0
 for (const [name, parts] of Object.entries(jobs)) {
   if (onlyNew && existsSync(join(output, `${name}.webp`))) continue
+  if (!name.includes(only)) continue
   count++
-  const job = [parts, paths, mode === "--models" ? undefined : frameOf(name)]
-  const image = await page.evaluate((job) => window.render(...job), job)
+  const image =
+    parts === sheets[name]
+      ? await page.evaluate((job) => window.renderSheet(...job), [parts, SHEET_COLUMNS, paths, frameOf(name)])
+      : await page.evaluate((job) => window.render(...job), [parts, paths, mode === "--models" ? undefined : frameOf(name)])
   const data = Buffer.from(image, "base64")
   bytes += data.length
   await writeFile(join(output, `${name}.webp`), data)

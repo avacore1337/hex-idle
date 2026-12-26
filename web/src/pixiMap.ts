@@ -7,6 +7,7 @@ import {
   Filter,
   Graphics,
   GraphicsPath,
+  Rectangle,
   Sprite,
   Text,
   Texture,
@@ -14,7 +15,7 @@ import {
   defaultFilterVert,
 } from "pixi.js"
 import { ARROW, BUILDING_SIZE, LOOSE, SIZE, type MapTile } from "./mapTiles"
-import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SHIP_ON_MAP, icon, scoutPicture, shipPicture, windmill } from "./pictures"
+import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, SHIP_ON_MAP, icon, scoutFrame, scoutPicture, scoutSheet, shipPicture, windmill } from "./pictures"
 import type { Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
 
@@ -143,6 +144,17 @@ function spot(): Texture {
   return Texture.from(canvas)
 }
 
+/** The pictures on a sheet, which all share its place in the graphics card. */
+function cut(url: string, { columns, frames }: { columns: number; frames: number }): Texture[] {
+  const { source } = Texture.from(url)
+  const width = source.width / columns
+  const height = source.height / Math.ceil(frames / columns)
+  return Array.from({ length: frames }, (_, index) => {
+    const frame = new Rectangle((index % columns) * width, Math.floor(index / columns) * height, width, height)
+    return new Texture({ source, frame })
+  })
+}
+
 interface Node {
   key: string
   /** Of what was built here. */
@@ -200,7 +212,9 @@ export class PixiMap {
   private ship: { voyage: Voyage; course: string[]; sprite: Sprite; light: number; nextWake: number } | null = null
   private readonly crew: Container[] = []
   /** Where each of them is by now. The map may still be on its way there. */
-  private places: { x: number; y: number }[] = []
+  private places: Walker[] = []
+  /** What they look like on foot, see `scoutFrame`. */
+  private steps: Texture[] = []
   private readonly ways = new Graphics()
   /** What was shown last. */
   private scouts = { key: "[]", home: 0, tick: 0, squash: 1, carried: [] as boolean[] }
@@ -253,6 +267,7 @@ export class PixiMap {
       antialias: "inherit",
     })
     this.water.filters = [filter]
+    this.steps = cut(scoutSheet, SCOUT_SHEET)
     this.world.addChild(this.bases, this.water, this.banks, this.lines, this.wake, this.things, this.clouds)
     this.world.addChild(this.ways, this.effects, this.overlay)
     this.app.stage.addChild(this.world)
@@ -276,6 +291,8 @@ export class PixiMap {
   destroy() {
     this.app.destroy({ removeView: true }, { children: true })
     this.spot.destroy(true)
+    // Not the sheet they are cut from, which the next map uses again.
+    for (const step of this.steps) step.destroy()
   }
 
   /** How many pictures were drawn since the last time this was asked. */
@@ -362,7 +379,7 @@ export class PixiMap {
     // don't glide to their new place.
     const jumps = !this.animated || !this.visible || tick < before.tick || this.squash !== before.squash
     const known = jumps ? 0 : this.crew.length
-    this.places = walkers.map(({ x, y }) => ({ x, y }))
+    this.places = walkers
     // The same ones, with a pair of parts for each.
     while (this.crew.length > walkers.length) this.crew.pop()?.destroy({ children: true })
     while (this.crew.length < walkers.length) {
@@ -381,7 +398,7 @@ export class PixiMap {
       const [ring, body, bag] = (scout?.children ?? []) as [Graphics?, Sprite?, Sprite?]
       if (!scout || !ring || !body || !bag) return
       ring.visible = walker.chosen
-      body.texture = Texture.from(scoutPicture(walker.heading))
+      this.dress(body, walker, index)
       body.setSize(SCOUT_ON_MAP.width, SCOUT_ON_MAP.height)
       body.position.set(SCOUT_ON_MAP.x, SCOUT_ON_MAP.y)
       bag.visible = walker.carries
@@ -390,7 +407,11 @@ export class PixiMap {
       // In front of whatever is on its tile.
       scout.zIndex = (walker.y / (1.5 * SIZE * this.squash)) * 10_000 + 3000 + walker.x
     })
-    const key = JSON.stringify(walkers.map(({ x, y, carries, chosen }) => [Math.round(x * 2), Math.round(y * 2), carries, chosen]))
+    const key = JSON.stringify(
+      walkers.map(({ x, y, heading, rides, move, carries, chosen }) => {
+        return [Math.round(x * 2), Math.round(y * 2), Math.round(heading), rides, move, carries, chosen]
+      }),
+    )
     if (key !== before.key) {
       this.changed = true
       this.ways.clear()
@@ -414,9 +435,21 @@ export class PixiMap {
   private glide(seconds: number) {
     const part = 1 - Math.exp(-seconds / GLIDE)
     this.crew.forEach((scout, index) => {
-      const { x, y } = this.places[index] ?? scout
+      const walker = this.places[index]
+      if (!walker) return
+      const { x, y } = walker
       scout.position.set(scout.x + (x - scout.x) * part, scout.y + (y - scout.y) * part)
+      this.dress(scout.children[1] as Sprite, walker, index)
     })
+  }
+
+  /** The picture of a scout for this moment. Without movement, `time` stands
+   * still, and so does the scout. */
+  private dress(body: Sprite, walker: Walker, index: number) {
+    // They don't walk in step.
+    const time = this.time + index * 0.7
+    const step = walker.rides ? undefined : this.steps[scoutFrame(walker.move, walker.heading, time)]
+    body.texture = step ?? Texture.from(scoutPicture(walker))
   }
 
   /** In dots that stay where they are while the scout comes closer. */

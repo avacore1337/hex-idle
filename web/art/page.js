@@ -1,6 +1,7 @@
 // Runs in the browser. render.mjs calls `render` once per picture.
 import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { FRAME, PIXELS, TILT } from "./frame.mjs"
 
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
@@ -66,8 +67,27 @@ function piecesWithin(geometry, distance, inside) {
 const loader = new GLTFLoader()
 const loaded = new Map()
 async function model(path) {
-  if (!loaded.has(path)) loaded.set(path, (await loader.loadAsync(`/models/${path}`)).scene)
-  return loaded.get(path).clone()
+  if (!loaded.has(path)) loaded.set(path, await loader.loadAsync(`/models/${path}`))
+  return loaded.get(path)
+}
+
+/** A copy of a model, also of a character with bones. */
+async function copy(name, paths) {
+  if (!paths[name]) throw new Error(`there is no model called ${name}`)
+  return clone((await model(paths[name])).scene)
+}
+
+/** Puts a character in the position it has in an animation. `clip` is
+ * "model:animation", and `part` is how far into it, from 0 to 1. */
+async function strike(object, { clip, part = 0 }, paths) {
+  const [from, name] = clip.split(":")
+  if (!paths[from]) throw new Error(`there is no model called ${from}`)
+  const { animations } = await model(paths[from])
+  const animation = animations.find((one) => one.name === name)
+  if (!animation) throw new Error(`${from} has no ${name}, but ${animations.map((one) => one.name).join(", ")}`)
+  const mixer = new THREE.AnimationMixer(object)
+  mixer.clipAction(animation).play()
+  mixer.setTime(animation.duration * part)
 }
 
 function nugget({ colour = "#ffc93c", at = [0, 0], y = 0, scale = 0.1, turn = 0 }) {
@@ -108,10 +128,11 @@ function shadow() {
 }
 
 /** `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint, fan,
- * hidden }]. What is `hidden` only covers what is behind it.
+ * hidden, pose, holds }]. What is `hidden` only covers what is behind it.
  * Angles are in degrees. `lean` tips something back, so that the camera sees all
- * of it, and `roll` tips it sideways. */
-window.render = async (parts, paths, frame = FRAME) => {
+ * of it, and `roll` tips it sideways. `pose` is for characters, see `strike`, and
+ * `holds` is the model in their right hand. */
+async function draw(parts, paths, frame) {
   const camera = look(frame)
   const scene = new THREE.Scene()
   scene.add(new THREE.HemisphereLight("#ffffff", "#7d86a8", 1.5))
@@ -130,12 +151,14 @@ window.render = async (parts, paths, frame = FRAME) => {
     } else if (name === "shadow") {
       object = shadow()
     } else {
-      if (!paths[name]) throw new Error(`there is no model called ${name}`)
-      object = await model(paths[name])
-      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint, fan, hidden } = options
+      object = await copy(name, paths)
+      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint, fan, hidden, pose, holds } = options
       if (tint) recolour(object, tint)
       if (fan) keepFan(object, fan)
       if (hidden) hide(object)
+      if (pose) await strike(object, pose, paths)
+      // It is `handslot.r` in the file, but the loader leaves out dots.
+      if (holds) object.getObjectByName("handslotr").add(await copy(holds, paths))
       object.position.set(at[0], y, at[1])
       object.scale.setScalar(scale)
       const radians = [-lean, turn, roll].map((degrees) => (degrees * Math.PI) / 180)
@@ -148,5 +171,26 @@ window.render = async (parts, paths, frame = FRAME) => {
     scene.add(object)
   }
   renderer.render(scene, camera)
-  return renderer.domElement.toDataURL("image/webp", 0.92).split(",")[1]
+  return renderer.domElement
+}
+
+const encode = (canvas, quality = 0.92) => canvas.toDataURL("image/webp", quality).split(",")[1]
+
+window.render = async (parts, paths, frame = FRAME) => encode(await draw(parts, paths, frame))
+
+/** Many pictures of the same size on one, row by row. */
+window.renderSheet = async (pictures, columns, paths, frame) => {
+  const sheet = document.createElement("canvas")
+  const context = sheet.getContext("2d")
+  for (const [index, parts] of pictures.entries()) {
+    const picture = await draw(parts, paths, frame)
+    const { width, height } = picture
+    if (index === 0) {
+      sheet.width = columns * width
+      sheet.height = Math.ceil(pictures.length / columns) * height
+    }
+    context.drawImage(picture, (index % columns) * width, Math.floor(index / columns) * height)
+  }
+  // Nobody sees the difference in something so small that moves.
+  return encode(sheet, 0.75)
 }

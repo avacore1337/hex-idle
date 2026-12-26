@@ -7,7 +7,7 @@
 // which leaves room for a building, and then `building-*`. They are separate so
 // that the ring around the selected tile can lie on the ground, behind things.
 
-import { BANKS, HEADINGS, SCOUT_HEADINGS, WINDMILL } from "./frame.mjs"
+import { BANKS, HEADINGS, SCOUT_HEADINGS, SCOUT_MOVES, WINDMILL } from "./frame.mjs"
 
 /** Six walls around the tile with a small tower on each corner. `far` is how
  * far the walls are from the middle, and `tower` how large the towers are. */
@@ -138,21 +138,37 @@ const onBank = (id, parts) =>
     }),
   )
 
-/** On foot, or on a horse that looks this way. 0 is to the right, and they go on
- * towards the viewer. */
-const person = [["unit_blue_full", { scale: 2.1 }], ["sack", { at: [-0.16, -0.05], scale: 1.6 }]]
+/** A scout, who stands still if there is no `move`. */
+const rogue = (options, move = SCOUT_MOVES.idle, part = 0) => [
+  "adventurers/Rogue",
+  { ...options, pose: { clip: move.clip, part }, holds: move.holds },
+]
+const ON_FOOT = 0.4
+/** On a horse that looks this way. 0 is to the right, and they go on towards the
+ * viewer. */
 const rider = (heading) => [
   ["horse_C", { scale: 1.1, turn: 90 - heading }],
   ["horse_saddle", { scale: 1.1, turn: 90 - heading }],
-  ["unit_blue_full", { scale: 1.5, y: 0.22 }],
+  rogue({ scale: 0.26, y: 0.24, turn: 90 - heading }, { clip: "animations/Rig_Medium_Simulation:Sit_Chair_Idle" }),
 ]
+
+/** Many pictures in one, for what moves. `scoutFrame` in pictures.ts counts them
+ * in the same order. */
+export const sheets = {
+  "sheet-scout": Object.values(SCOUT_MOVES).flatMap((move) =>
+    Array.from({ length: move.headings * move.frames }, (_, index) => {
+      const heading = move.from + (Math.floor(index / move.frames) * 360) / move.headings
+      return [rogue({ scale: ON_FOOT, turn: 90 - heading }, move, (index % move.frames) / move.frames)]
+    }),
+  ),
+}
 
 export const sprites = {
   // One for each direction, like the bridge.
   "building-mountain_pass-0": pass(0),
   "building-mountain_pass-1": pass(-60),
   "building-mountain_pass-2": pass(60),
-  "scout-foot": person,
+  "scout-foot": [rogue({ scale: ON_FOOT, turn: 30 })],
   ...Object.fromEntries(
     Array.from({ length: SCOUT_HEADINGS }, (_, heading) => [`scout-${heading}`, rider((heading * 360) / SCOUT_HEADINGS)]),
   ),
@@ -441,21 +457,21 @@ export const sprites = {
   "icon-timber": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
   "icon-metal": [["resources/Iron_Bar", { scale: 3, turn: 30, tint: "#9cc4ff" }]],
-  "icon-scout": [["unit_blue_full", { scale: 6.5, at: [0, 0.45] }]],
+  "icon-scout": [rogue({ scale: 1.2, at: [0, 0.55], turn: 25 })],
 
   // The way over the mountains, and scouts.
   "upgrade-mountain_pass": [["mountain_C", { scale: 0.62, at: [-0.45, -0.25] }], ["mountain_B", { scale: 0.55, at: [0.5, 0] }],["flag_blue", { at: [0, 0.55], scale: 4 }]],
-  "upgrade-scouts": [["unit_blue_full", { scale: 4.6, at: [0, 0.3] }]],
-  "upgrade-good_boots": [["hex_road_A", { scale: 0.72 }], ["unit_blue_full", { scale: 2.8, at: [0.1, 0.1] }]],
+  "upgrade-scouts": [rogue({ scale: 0.95, at: [0, 0.4], turn: 25 })],
+  "upgrade-good_boots": [["hex_road_A", { scale: 0.72 }], rogue({ scale: 0.6, at: [0.1, 0.1], turn: 25 }, SCOUT_MOVES.walk)],
   "upgrade-sharp_spades": [["building_dirt", { scale: 0.7 }], ["tools/shovel", { at: [0.15, 0.4], y: 0.3, scale: 1.2, lean: 55, roll: -20 }]],
   "upgrade-spyglass": [["tools/magnifying_glass", { at: [0, 0.4], y: 0.3, scale: 2, lean: 40, roll: 25 }]],
-  "upgrade-swimming": [["hex_water", { scale: 0.72 }], ["unit_blue_full", { scale: 4, at: [0, 0.15], y: -0.12 }]],
-  "upgrade-second_scout": [["unit_blue_full", { scale: 3.6, at: [-0.35, 0] }], ["unit_blue_full", { scale: 3.6, at: [0.35, 0.4] }]],
+  "upgrade-swimming": [["hex_water", { scale: 0.72 }], rogue({ scale: 0.8, at: [0, 0.25], y: -0.3, turn: 25 })],
+  "upgrade-second_scout": [rogue({ scale: 0.72, at: [-0.35, 0.1], turn: 25 }), rogue({ scale: 0.72, at: [0.35, 0.5], turn: 25 })],
   "upgrade-large_packs": [["sack", { scale: 7, at: [-0.35, 0.1] }], ["sack", { scale: 7, at: [0.35, 0.5], turn: 30 }]],
   "upgrade-rumours": [["tools/map_rolled", { scale: 1.2, at: [-0.15, 0.1], turn: 35 }], ["building_destroyed", { scale: 0.5, at: [0.4, 0.5] }]],
   "upgrade-trails": [["hex_road_A", { scale: 0.72, turn: 60 }], ["flag_blue", { scale: 3.4, at: [0.25, 0.3] }]],
   "upgrade-climbing_gear": [["mountain_C", { scale: 0.7, at: [0, -0.25] }], ["tools/rope_bundle_B", { scale: 0.9, at: [0.2, 0.65], y: 0.1 }]],
-  "upgrade-third_scout": [["unit_blue_full", { scale: 3.2, at: [-0.45, 0.35] }], ["unit_blue_full", { scale: 3.2, at: [0, -0.15] }], ["unit_blue_full", { scale: 3.2, at: [0.45, 0.35] }]],
+  "upgrade-third_scout": [[-0.45, 0.45], [0, -0.05], [0.45, 0.45]].map((at) => rogue({ scale: 0.64, at, turn: 25 })),
   "upgrade-deep_digging": [["building_destroyed", { scale: 0.8, at: [0, -0.1] }], ["tools/lantern", { scale: 0.9, at: [0.45, 0.65] }]],
   "upgrade-swift_horses": [["horse_C", { scale: 3.2, turn: 55, at: [0, 0.25] }], ["horse_saddle", { scale: 3.2, turn: 55, at: [0, 0.25] }]],
   "icon-gold": [["dungeon/coin", { at: [0, 0.1], y: 0.4, scale: 5, lean: -45 }]],

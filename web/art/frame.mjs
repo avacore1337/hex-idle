@@ -16,6 +16,18 @@ export const HEADINGS = 48
 /** A scout alone, on foot or on a horse, and the ways that the horse looks. */
 export const SCOUT = { left: -0.5, right: 0.5, top: 0.75, bottom: -0.25 }
 export const SCOUT_HEADINGS = 16
+/** What a scout does on foot. The picture `sheet-scout` has `frames` pictures for
+ * each of the `headings`, of which the first looks to `from` degrees. `clip` is
+ * the KayKit animation, and `seconds` how long it takes on the map. That is
+ * slower than it was made, to stay calm. Twelve ways to walk are enough, because
+ * from tile to tile it's always a multiple of 60 degrees, except at a bridge. */
+export const SCOUT_MOVES = {
+  walk: { clip: "animations/Rig_Medium_MovementBasic:Walking_A", frames: 12, headings: 12, from: 0, seconds: 2.4 },
+  idle: { clip: "animations/Rig_Medium_General:Idle_A", frames: 8, headings: 1, from: 60, seconds: 2.4 },
+  dig: { clip: "animations/Rig_Medium_Tools:Digging", frames: 16, headings: 1, from: 30, seconds: 2.4, holds: "tools/shovel" },
+}
+/** How many pictures are next to each other on a sheet. */
+export const SHEET_COLUMNS = 14
 
 /** The windmill's sails, seen from straight ahead. On the map they are pressed
  * flat, turn around their middle, and go where the hub is. */
@@ -35,7 +47,7 @@ export const BANKS = [4, 3, 5, 2, 0, 1]
 export function frameOf(name) {
   if (name.startsWith("bank-")) return BANK
   if (name.startsWith("ship-")) return SHIP
-  if (name.startsWith("scout-")) return SCOUT
+  if (name.startsWith("scout-") || name === "sheet-scout") return SCOUT
   if (name === "part-windmill-sails") return SAILS
   return FRAME
 }

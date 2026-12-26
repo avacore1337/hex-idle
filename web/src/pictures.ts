@@ -1,5 +1,18 @@
 // The pictures of terrain and buildings. web/art explains how they are made.
-import { BANK, BANKS, FRAME, HEADINGS, SAILS, SCOUT, SCOUT_HEADINGS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
+import {
+  BANK,
+  BANKS,
+  FRAME,
+  HEADINGS,
+  SAILS,
+  SCOUT,
+  SCOUT_HEADINGS,
+  SCOUT_MOVES,
+  SHEET_COLUMNS,
+  SHIP,
+  TILT,
+  WINDMILL,
+} from "../art/frame.mjs"
 
 const files = import.meta.glob<string>("./art/*.webp", {
   eager: true,
@@ -11,7 +24,7 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|bank|ground|site|building|part|ship|scout|icon-relics)[-.]/.test(name))
+  .filter(([name]) => /\/(base|bank|ground|site|building|part|ship|scout|sheet|icon-relics)[-.]/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {
@@ -42,9 +55,31 @@ export function shipPicture(degrees: number): string {
   return file(`ship-${(step + HEADINGS) % HEADINGS}`) ?? ""
 }
 
-/** A scout on a horse that looks this way, or on foot. */
-export function scoutPicture(degrees: number | null): string {
-  if (degrees === null) return file("scout-foot") ?? ""
+/** The picture with everything that a scout does on foot. */
+export const scoutSheet = file("sheet-scout") ?? ""
+/** How many pictures are on it, from left to right and from top to bottom. */
+export const SCOUT_SHEET = {
+  columns: SHEET_COLUMNS,
+  frames: Object.values(SCOUT_MOVES).reduce((sum, { frames, headings }) => sum + frames * headings, 0),
+}
+
+/** The number of the picture on the sheet, after this many seconds. */
+export function scoutFrame(move: keyof typeof SCOUT_MOVES, degrees: number, time: number): number {
+  let first = 0
+  for (const [name, { frames, headings, from, seconds }] of Object.entries(SCOUT_MOVES)) {
+    if (name === move) {
+      const way = Math.round(((degrees - from) * headings) / 360) % headings
+      const part = Math.floor((time / seconds) * frames) % frames
+      return first + ((way + headings) % headings) * frames + part
+    }
+    first += frames * headings
+  }
+  return 0
+}
+
+/** A scout on a horse that looks this way, or standing on foot. */
+export function scoutPicture({ rides, heading: degrees }: { rides: boolean; heading: number }): string {
+  if (!rides) return file("scout-foot") ?? ""
   const step = Math.round((degrees * SCOUT_HEADINGS) / 360) % SCOUT_HEADINGS
   return file(`scout-${(step + SCOUT_HEADINGS) % SCOUT_HEADINGS}`) ?? ""
 }

@@ -137,7 +137,7 @@ function onClick(event: MouseEvent, tile: string) {
         <path v-if="scout.way.length" :d="`M${scout.way.map((point) => point.join(' ')).join('L')}`" />
         <ellipse v-if="scout.chosen" :cx="scout.x" :cy="scout.y" rx="12" ry="7" />
         <image
-          :href="scoutPicture(scout.heading)"
+          :href="scoutPicture(scout)"
           v-bind="SCOUT_ON_MAP"
           :transform="`translate(${scout.x} ${scout.y})`"
         />

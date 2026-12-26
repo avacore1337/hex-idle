@@ -60,8 +60,11 @@ export function moveScout(tile: string) {
 export interface Walker {
   x: number
   y: number
-  /** In degrees. 0 looks to the right, and 90 towards the viewer. `null` on foot. */
-  heading: number | null
+  /** In degrees. 0 looks to the right, and 90 towards the viewer. */
+  heading: number
+  /** On a horse, which hides the rest of what it does. */
+  rides: boolean
+  move: "walk" | "idle" | "dig"
   /** The way that is left, from its end back to the scout. */
   way: Point[]
   carries: boolean
@@ -76,8 +79,10 @@ export const walkers = computed((): Walker[] => {
   return scouts.crew.map((scout, index) => {
     let [x, y] = spot(scout.at, index)
     let angle = 30
+    let move: Walker["move"] = scout.doing === "dig" ? "dig" : "idle"
     const next = scout.path[0]
     if (next && scout.next_in_ticks !== null && scout.step_ticks) {
+      move = "walk"
       const [toX, toY] = spot(next, index)
       const done = Math.max(0, 1 - scout.next_in_ticks / scout.step_ticks)
       angle = (Math.atan2((toY - y) / squash.value, toX - x) * 180) / Math.PI
@@ -88,7 +93,9 @@ export const walkers = computed((): Walker[] => {
     return {
       x,
       y,
-      heading: rides ? angle : null,
+      heading: angle,
+      rides,
+      move,
       way: way.length ? [...way, [x, y]] : [],
       carries: scout.bag > 0,
       chosen: index === selectedScout.value,

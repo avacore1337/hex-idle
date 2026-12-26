@@ -1,4 +1,4 @@
-// What is only there to look at: the castle's looks and the ship.
+// What is only there to look at: the castle's looks, the ship and the scouts' steps.
 import { expect, test } from "@playwright/test"
 
 test("the castle looks different at every level", async ({ page }) => {
@@ -80,6 +80,35 @@ test("an old browser gets the map that stands still", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator('[data-tile="0,0"]')).toBeAttached()
   await expect(page.getByText("This browser can't draw the moving map")).toBeVisible()
+})
+
+test("a scout on foot has a picture for every moment", async ({ page }) => {
+  await page.goto("/")
+  const found = await page.evaluate(async () => {
+    const path = "/src/pictures.ts"
+    const { SCOUT_SHEET, scoutFrame, scoutSheet } = (await import(path)) as typeof import("../src/pictures")
+    const sheet = new Image()
+    sheet.src = scoutSheet
+    await sheet.decode()
+    const shown = (move: "walk" | "idle" | "dig") => {
+      const frames = new Set<number>()
+      for (let degrees = -180; degrees <= 180; degrees += 5) {
+        for (let time = 0; time < 5; time += 0.02) frames.add(scoutFrame(move, degrees, time))
+      }
+      return [Math.min(...frames), Math.max(...frames), frames.size]
+    }
+    const rows = Math.ceil(SCOUT_SHEET.frames / SCOUT_SHEET.columns)
+    return {
+      ...SCOUT_SHEET,
+      // A sheet that was made for other numbers would show half scouts.
+      cell: [sheet.width / SCOUT_SHEET.columns, sheet.height / rows],
+      shown: [shown("walk"), shown("idle"), shown("dig")],
+    }
+  })
+  expect(found.cell).toEqual([128, 128])
+  expect(found.frames).toBe(168)
+  // The first one, the last one, and how many.
+  expect(found.shown).toEqual([[0, 143, 144], [144, 151, 8], [152, 167, 16]])
 })
 
 test("the ship sails out over open water and comes back", async ({ page }) => {
