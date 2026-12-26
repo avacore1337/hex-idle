@@ -210,7 +210,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Upgrades for deep runs make prices rise more slowly:** for one more building of the same kind (one upgrade per section), for land, and for levels. The first of anything costs the same as before, so a short run gains little and a deep one a lot. [decided; tune] Each takes its percent off what a step adds: 20% off ×1.5 makes ×1.4. Their levels add up. `cargo run --release -p hex-sim -- deep` measures them and writes [`reports/deep.md`](reports/deep.md).
 - **Discounts multiply** instead: each one takes its percent off what is left, rounded to whole percent. They count for building and for upgrading, and the text says so. [decided]
 - **Wood, stone, metal and food start with their booster** for 1 relic, and the income upgrades come after it. Better boosters give +5% for each level of the building, and double in price: 2, 4, 8, then 10, 20, 40, then 40, 80, 160. [decided] The prices assume two boosters next to each producer. [decided; tune] [`SHRINE.md`](SHRINE.md) says when each upgrade is expected and what it should give.
-- A summary lists all bonuses in total and everything unlocked. It is shown at the shrine and during a run. [decided]
+- A summary lists all bonuses in total and everything unlocked. It is shown at the shrine, and during a run when the mouse is over "Your bonuses" next to the Shrine button. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
 
 | Section | First cluster, 1 to 5 relics | Second, from about 5 | Third, from about 25 [all tune] |
@@ -404,6 +404,7 @@ How we work is in `CLAUDE.md`.
 
 - The owner will release the game for free. [decided]
 - First release: itch.io, desktop browser, local saves with text export. [default]
+- **On a computer**, resources, relics and the shrine are in the bar above the map, and the top right corner is for the settings. [decided]
 - **Settings** are in a box over the game: tutorial, performance mode, effects on the map, and the game as text to copy, load or start over. [decided: a menu with saves and settings; default: what is in it] Whatever replaces the game asks first.
-- **Players can open the wiki.** [decided] The link is next to the settings.
+- **Players can open the wiki.** [decided] The link is in the settings.
 - **The real game has no dev menu and no cheats.** [decided] The cheats aren't in its files at all. Saved games fit both, also when cheats were used. The published page has the real game, and the one with the dev menu is in `dev/` next to it. Previews and localhost have the menu. [default]
