@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./App-DC4h8zKJ.js","./preload-helper-N2FCufaw.js","./scouts-CSOJbi6P.js","./words-SKEaq2KJ.js"])))=>i.map(i=>d[i]);
+import"./modulepreload-polyfill-BonPLR5H.js";import{a as e,r as t,t as n}from"./preload-helper-N2FCufaw.js";await t();var{default:r}=await n(async()=>{let{default:e}=await import(`./App-DC4h8zKJ.js`);return{default:e}},__vite__mapDeps([0,1,2,3]),import.meta.url);e(r).mount(`#app`);
