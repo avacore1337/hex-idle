@@ -30,6 +30,17 @@ Each one can be judged by looking.
 
 Steps 2 to 4 can be on one branch with a preview. Merge after step 5 at the earliest.
 
+## What the owner decided (2026-12-26)
+
+Step 1 is done, and the owner said to build it all on one branch, `river-banks`:
+
+- Half grass, half water is fine, and so is the thin beach (question 1).
+- The river banks and the grass on the beach get the colour of our other grass. The sand stays as it is in the pack (question 4).
+- The harbour can still stand on the river. It is turned and a bit smaller, with its house on the bank and its boats in the water. On the coast the house is on the beach.
+- The watermill stands on the bank, with its wheel towards us.
+
+Questions 2, 3 and 5 follow the suggestion until the owner says otherwise.
+
 ## Questions for the owner
 
 | # | Question | Suggestion |
