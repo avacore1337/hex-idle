@@ -519,6 +519,13 @@ fn rejects_upgrades_that_make_no_sense() {
             "tree_planting.spend_first",
             "more than all others cost",
         ),
+        // Three levels need two entries.
+        (
+            "effect = { starting_stock",
+            "later_stock = [{ timber = \"50\" }]\neffect = { starting_stock",
+            "supplies.later_stock",
+            "one entry for each level",
+        ),
         // Three levels of this pay for ruins.
         (
             "timber = \"40\", stone = \"20\"",

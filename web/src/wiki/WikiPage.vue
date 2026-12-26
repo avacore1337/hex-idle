@@ -160,7 +160,11 @@ const names = computed(() => ({
   buildings: Object.fromEntries(Object.entries(props.now.buildings).map(([id, { name }]) => [id, name])),
   terrain: props.now.terrain,
 }))
-const words = (upgrade: Upgrade) => effectLines(upgrade.effect, names.value, RESOURCES).join(", ")
+const words = ({ effect, later = [] }: Upgrade) =>
+  [effect, ...later]
+    .map((level) => effectLines(level, names.value, RESOURCES).join(", "))
+    .map((text, index) => (index > 0 ? `Level ${index + 1}: ${text}` : text))
+    .join(". ")
 const prices = ({ costs, gold }: Upgrade) =>
   costs.map((relics, index) => (gold[index] ? `${relics} + ${short(Number(gold[index]))} gold` : String(relics))).join(", ")
 function grownFrom({ requires, spend_first }: Upgrade, wiki: Wiki): string {
@@ -176,14 +180,15 @@ const sections = computed(() => {
     const cost = prices(upgrade)
     const grown = grownFrom(upgrade, props.now)
     const oldGrown = before && old.value && grownFrom(before, old.value)
-    const changed = !!before && (prices(before) !== cost || !same(before.effect, upgrade.effect) || oldGrown !== grown)
+    const other = !!before && !(same(before.effect, upgrade.effect) && same(before.later ?? [], upgrade.later ?? []))
+    const changed = !!before && (prices(before) !== cost || other || oldGrown !== grown)
     return {
       id, name: upgrade.name, section: upgrade.section, text, cost, grown, oldGrown,
       relics: upgrade.costs[0] ?? 0,
       isNew: old.value !== undefined && !before,
       changed,
       oldCost: before && prices(before) !== cost ? prices(before) : "",
-      oldText: before && !same(before.effect, upgrade.effect) ? words(before) || "something else" : "",
+      oldText: before && other ? words(before) || "something else" : "",
     }
   })
   const shown = rows

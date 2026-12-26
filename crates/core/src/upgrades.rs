@@ -1,6 +1,7 @@
 //! The shrine: permanent upgrades and what they add up to.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -53,6 +54,10 @@ pub struct Upgrade {
     pub gold: Vec<Amount>,
     /// What each level adds.
     pub effect: Effect,
+    /// What the levels after the first add instead, for a starting stock. Empty
+    /// if they all add the same.
+    #[serde(default)]
+    pub later_stock: Vec<PerResource<Amount>>,
     /// The player must have spent this many relics at the shrine before.
     #[serde(default)]
     pub spend_first: u32,
@@ -167,6 +172,21 @@ impl Upgrade {
         cost.copied().unwrap_or(Amount::ZERO)
     }
 
+    /// What the first `levels` levels add together.
+    fn gives(&self, levels: u16) -> Effect {
+        match &self.effect {
+            Effect::StartingStock(first) if !self.later_stock.is_empty() => {
+                let each = iter::once(first).chain(&self.later_stock);
+                let none = PerResource::default();
+                let all = each
+                    .take(levels.into())
+                    .fold(none, |sum, stock| stock.plus(&sum));
+                Effect::StartingStock(all)
+            }
+            effect => effect.times(levels),
+        }
+    }
+
     /// Of the first `levels` levels together.
     pub(crate) fn price_of(&self, levels: u16) -> Treasure {
         let relics = self.costs.iter().take(levels.into()).copied();
@@ -239,7 +259,7 @@ impl Bonuses {
         let mut total = Bonuses::default();
         for (id, &level) in levels {
             if let Some(upgrade) = upgrades.get(id) {
-                total.add(&upgrade.effect.times(level));
+                total.add(&upgrade.gives(level));
             }
         }
         total
@@ -339,7 +359,7 @@ pub struct UpgradeView {
     pub needs: Vec<String>,
     /// Where the upgrades are that grow from it, also those that are hidden.
     pub leads_to: Vec<Hex>,
-    /// What each level adds.
+    /// What the first level adds.
     pub effect: Effect,
     /// What the levels you have add up to. `None` without any.
     pub now: Option<Effect>,
@@ -411,8 +431,8 @@ impl Game {
                     .map(|other| other.at)
                     .collect(),
                 effect: upgrade.effect.clone(),
-                now: (level > 0).then(|| upgrade.effect.times(level)),
-                next: cost.map(|_| upgrade.effect.times(level.saturating_add(1))),
+                now: (level > 0).then(|| upgrade.gives(level)),
+                next: cost.map(|_| upgrade.gives(level.saturating_add(1))),
                 level,
                 max_level: upgrade.costs.len(),
                 cost,
@@ -589,6 +609,12 @@ pub(crate) fn validate(
         if !taken.insert(upgrade.at) {
             return err("at", "is already taken".into());
         }
+        let later = upgrade.later_stock.len();
+        let has_stock = matches!(upgrade.effect, Effect::StartingStock(_));
+        if later > 0 && (!has_stock || later + 1 != upgrade.costs.len()) {
+            let problem = "needs a starting stock, and one entry for each level after the first";
+            return err("later_stock", problem.into());
+        }
         let known = |building: &String| buildings.contains_key(building);
         let once = upgrade.costs.len() == 1;
         let problem = match &upgrade.effect {
@@ -625,8 +651,8 @@ pub(crate) fn validate(
             {
                 "names a building that doesn't boost others"
             }
-            effect => {
-                total.add(&effect.times(u16::try_from(upgrade.costs.len()).unwrap_or(u16::MAX)));
+            _ => {
+                total.add(&upgrade.gives(u16::try_from(upgrade.costs.len()).unwrap_or(u16::MAX)));
                 let discounts = [&total.claim_discount, &total.core_discount];
                 if total.discount.values().chain(discounts).any(|&p| p >= 100) {
                     "makes something free"
@@ -695,7 +721,36 @@ pub(crate) fn validate(
 #[cfg(test)]
 mod tests {
     use crate::game::tests::test_data;
-    use crate::{Action, Amount, Game, PerResource, Reason};
+    use crate::{Action, Amount, Effect, Game, PerResource, Reason};
+
+    #[test]
+    fn later_levels_can_give_a_larger_stock() {
+        let mut data = test_data();
+        let timber = |amount| PerResource {
+            timber: Amount::parse(amount).unwrap(),
+            ..PerResource::default()
+        };
+        let own = data.economy.starting_stock.timber;
+        let upgrade = data.upgrades.get_mut("supplies").unwrap();
+        upgrade.effect = Effect::StartingStock(timber("40"));
+        upgrade.later_stock = vec![timber("50"), timber("70")];
+        let mut game = Game::new(data, "first", 1).unwrap();
+        game.state_mut().meta.relics = 100;
+        game.dispatch(Action::SetSail).unwrap();
+
+        for (now, next) in [("40", Some("90")), ("90", Some("160")), ("160", None)] {
+            let upgrade = "supplies".to_owned();
+            game.dispatch(Action::BuyUpgrade { upgrade }).unwrap();
+            let view = &game.shrine().upgrades["supplies"];
+            let stock = |amount| Effect::StartingStock(timber(amount));
+            assert_eq!(view.now, Some(stock(now)));
+            assert_eq!(view.next, next.map(stock));
+        }
+        let map = "first".to_owned();
+        game.dispatch(Action::StartRun { map }).unwrap();
+        let more = Amount::parse("160").unwrap();
+        assert_eq!(game.stock().timber, own.saturating_add(more));
+    }
 
     #[test]
     fn gold_comes_home_and_buys_upgrades() {

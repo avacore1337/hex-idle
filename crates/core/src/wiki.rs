@@ -136,6 +136,9 @@ struct WikiUpgrade {
     costs: Vec<u32>,
     gold: Vec<Amount>,
     effect: Effect,
+    /// What the levels after the first add instead.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    later: Vec<Effect>,
     spend_first: u32,
 }
 
@@ -238,6 +241,12 @@ fn upgrade(upgrade: &Upgrade) -> WikiUpgrade {
         costs: upgrade.costs.clone(),
         gold: upgrade.gold.clone(),
         effect: upgrade.effect.clone(),
+        later: upgrade
+            .later_stock
+            .iter()
+            .cloned()
+            .map(Effect::StartingStock)
+            .collect(),
         spend_first: upgrade.spend_first,
     }
 }

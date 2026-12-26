@@ -41,6 +41,8 @@ export interface Upgrade {
   costs: number[]
   gold: string[]
   effect: Effect
+  /** What the levels after the first add, if that isn't the same. */
+  later?: Effect[]
   spend_first: number
 }
 

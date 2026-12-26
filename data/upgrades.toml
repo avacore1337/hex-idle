@@ -14,7 +14,8 @@
 # leave the middle, and none may run through another upgrade.
 #
 # Every level adds the same `effect`, and levels add up. Percentages for the same
-# thing from different upgrades add up too.
+# thing from different upgrades add up too. Only a starting stock can differ:
+# `later_stock` has what each level after the first adds instead.
 #
 # `spend_first` is how many relics must have been spent on others before.
 # `recommended` ones stand out until you have them. The tutorial names them too.
@@ -741,6 +742,7 @@ at = "-5,4"
 requires = "blessing"
 costs = [1, 2, 3]
 effect = { starting_stock = { timber = "1700", stone = "1700" } }
+later_stock = [{ timber = "3000", stone = "3000" }, { timber = "5000", stone = "5000" }]
 
 [longer_sight]
 name = "Lookouts"

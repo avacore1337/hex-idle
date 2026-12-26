@@ -122,6 +122,7 @@ fn data() -> GameData {
                 costs: vec![1; 5],
                 gold: Vec::new(),
                 effect: Effect::Scouts(scouts),
+                later_stock: Vec::new(),
                 spend_first: 0,
                 recommended: false,
             };
