@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (60) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (65) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -445,6 +445,7 @@ What a lumberjack makes per second, without any bonuses:
 | 55 | About `scouts`: the three goals at the shrine shouldn't always show. One at a time, with a line between them like all other upgrades | The mountain pass shows up once you have the bridge, and the Sea chart once you have the pass. They stand farther apart, in an arc around the middle, because there was no room for a line. This replaces what note 36 says about seeing the Sea chart from the start |
 | 57 | In general: it should be possible to close the tutorial's text without hiding it permanently, and both options should exist. Maybe a checkbox to skip the tutorial, but check how most games do it | "Close" leaves only the title on one line, as small as possible, with the usual icon for expanding, which brings the text back. The next step opens by itself. "Skip tutorial" ("Skip all" on a phone) replaces "Hide tutorial" and turns all of it off, until "Show tutorial" below. Other games also keep closing one message apart from a switch for the whole tutorial. Two buttons instead of a checkbox, because that takes one tap and less room. Built on `scouts` |
 | 60 | In general: the panel beside the map is a mess. It needs markers between its sections, and the scouts' actions belong with the scouts. On a computer, resources and relics should be in a bar at the top | A box for each part: the selected tile first, then the scouts, then your bonuses, and lines between the things you can do with a tile. "Send a scout" is with the scouts. The bar at the top has resources, relics, setting sail and the shrine. As on phones, only an icon says which resource it is, and the box that opens on hover has the name. On a phone the resources stay where they were. The button that opens the tutorial's text again has two arrows pointing out |
+| 64 | About `river-banks`: waves in the river and the sea end in straight lines on a phone. Everything else about the river looks good | The phone rounded the water's numbers in its own way. Now they are whole numbers, which can't be rounded. The white foam along the shore is gone too, because it followed the tiles' straight edges and not the banks |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
