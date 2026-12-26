@@ -196,6 +196,119 @@ fn order(game: &mut Game, tile: Hex) -> Result<(), Reason> {
     game.dispatch(Action::OrderScout { tile }).map(|_| ())
 }
 
+fn move_to(game: &mut Game, scout: u32, tile: Hex) -> Result<(), Reason> {
+    game.dispatch(Action::MoveScout { scout, tile }).map(|_| ())
+}
+
+#[test]
+fn a_chosen_scout_goes_where_it_is_sent() {
+    // The first one is nearer, but the second one is asked.
+    let mut game = strip("R.....c......", &[("crew", 2), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(2)).unwrap();
+    game.advance(1000);
+    move_to(&mut game, 1, east(4)).unwrap();
+    game.advance(1000);
+    let at = |game: &Game| view(game).crew.iter().map(|scout| scout.at.q).collect();
+    let places: Vec<i32> = at(&game);
+    assert_eq!(places, [2, 4]);
+
+    // A new goal takes the place of the old one, also on the way.
+    move_to(&mut game, 1, east(-6)).unwrap();
+    game.advance(15);
+    assert_eq!(move_to(&mut game, 1, east(-6)), Err(Reason::AlreadyOrdered));
+    move_to(&mut game, 1, east(5)).unwrap();
+    game.advance(1000);
+    let places: Vec<i32> = at(&game);
+    assert_eq!(places, [2, 5]);
+    assert_eq!(view(&game).home, 0);
+    assert_eq!(move_to(&mut game, 2, east(1)), Err(Reason::NoScouts));
+    assert_eq!(move_to(&mut game, 0, east(9)), Err(Reason::Hidden));
+
+    // It takes over an order that waits, and brings home what it carries.
+    move_to(&mut game, 0, east(-6)).unwrap();
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    move_to(&mut game, 0, east(3)).unwrap();
+    game.advance(1000);
+    let places: Vec<i32> = at(&game);
+    assert_eq!((view(&game).home, places), (1, vec![3, 5]));
+}
+
+#[test]
+fn two_scouts_never_dig_out_the_same_relic() {
+    let mut game = strip("c.R....", &[("crew", 2), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(2)).unwrap();
+    game.advance(60);
+    assert_eq!(doing(&game), [Doing::Dig, Doing::Idle]);
+    move_to(&mut game, 1, east(2)).unwrap();
+    game.advance(1000);
+    assert_eq!((view(&game).home, view(&game).in_bags), (1, 0));
+    assert_eq!(doing(&game), [Doing::Idle; 2]);
+}
+
+#[test]
+fn a_moved_scout_digs_nothing_else_on_the_way() {
+    // With room for more relics. The first ruin has another one.
+    for auto in [true, false] {
+        let mut game = strip("c.T.R...", &[("crew", 1), ("bag", 2), ("sight", 9)]);
+        game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+        move_to(&mut game, 0, east(2)).unwrap();
+        game.advance(60);
+        game.dispatch(Action::SetAutoScouts { on: auto }).unwrap();
+        move_to(&mut game, 0, east(7)).unwrap();
+        // The end of digging, home, and to the new place.
+        game.advance(60 + 20 + 70 - 1);
+        let scout = &view(&game).crew[0];
+        assert_eq!((view(&game).home, scout.at), (1, east(6)), "{auto}");
+    }
+    // The same if it is on the way to more, with a relic in its bag.
+    let mut game = strip("c.R..R...", &[("crew", 1), ("bag", 2), ("sight", 9)]);
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    assert_eq!(doing(&game), [Doing::Fetch]);
+    move_to(&mut game, 0, east(8)).unwrap();
+    assert_eq!(doing(&game), [Doing::Carry]);
+}
+
+#[test]
+fn a_moved_scout_takes_over_the_order_of_another() {
+    let mut game = strip("c......", &[("crew", 2), ("sight", 9)]);
+    move_to(&mut game, 0, east(6)).unwrap();
+    game.advance(5);
+    move_to(&mut game, 1, east(6)).unwrap();
+    let orders: Vec<_> = view(&game).crew.iter().map(|scout| scout.order).collect();
+    assert_eq!(orders, [None, Some(east(6))]);
+    game.dispatch(Action::CancelOrder { tile: east(6) })
+        .unwrap();
+    assert_eq!(
+        game.check(&Action::CancelOrder { tile: east(6) }).err(),
+        Some(Reason::NotOrdered)
+    );
+}
+
+#[test]
+fn a_chosen_scout_needs_a_way() {
+    let mut game = strip("c.~.R", ONE);
+    move_to(&mut game, 0, east(1)).unwrap();
+    game.advance(1000);
+    assert_eq!(move_to(&mut game, 0, east(2)), Err(Reason::NoWay));
+}
+
+#[test]
+fn a_chosen_scout_takes_an_order_that_waits() {
+    let mut game = strip("R.c.....", &[("crew", 1), ("sight", 9)]);
+    move_to(&mut game, 0, east(4)).unwrap();
+    order(&mut game, east(-2)).unwrap();
+    assert_eq!(view(&game).orders, [east(-2)]);
+    move_to(&mut game, 0, east(-2)).unwrap();
+    assert!(view(&game).orders.is_empty());
+    assert_eq!(doing(&game), [Doing::Fetch]);
+}
+
 #[test]
 fn without_the_upgrade_there_are_none() {
     let mut game = strip("c..R..", &[]);

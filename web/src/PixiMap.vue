@@ -8,7 +8,7 @@ import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { scoutAt, walkers } from "./scouts"
+import { moveScout, moving, scoutAt, walkers } from "./scouts"
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -76,9 +76,14 @@ function tileAt(event: MouseEvent): string | null {
 }
 
 function onClick(event: MouseEvent) {
-  if (dragging.value || clickPlus(event)) return
-  const scout = scoutAt(pointAt(event))
+  if (dragging.value) return
   const tile = tileAt(event)
+  if (moving.value) {
+    if (tile) moveScout(tile)
+    return
+  }
+  if (clickPlus(event)) return
+  const scout = scoutAt(pointAt(event))
   if (scout !== null) selectedScout.value = scout
   else if (tile) select(tile)
 }

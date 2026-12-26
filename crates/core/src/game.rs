@@ -217,7 +217,12 @@ pub enum Action {
     OrderScout {
         tile: Hex,
     },
-    /// The same for all known ruins with loose relics, as many as can wait.
+    /// Sends this scout there, instead of what it was ordered to do before.
+    MoveScout {
+        scout: u32,
+        tile: Hex,
+    },
+    /// Orders for all known ruins with loose relics, as many as can wait.
     OrderRuins,
     CancelOrder {
         tile: Hex,
@@ -913,6 +918,9 @@ impl Game {
             Action::Surrender { tile } => self.surrender_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
             Action::OrderScout { tile } => self.check_order(*tile).map(|()| PerResource::default()),
+            Action::MoveScout { scout, tile } => self
+                .check_move(*scout, *tile)
+                .map(|()| PerResource::default()),
             Action::OrderRuins | Action::SetAutoScouts { .. }
                 if self.state.run.scouts.crew.is_empty() =>
             {
@@ -1099,6 +1107,7 @@ impl Game {
                 vec![tile]
             }
             Action::OrderScout { tile } => self.order_scout(tile),
+            Action::MoveScout { scout, tile } => self.move_scout(scout, tile),
             Action::OrderRuins => {
                 let mut changed = Vec::new();
                 for tile in self.ruins_to_order() {

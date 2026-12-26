@@ -1,9 +1,9 @@
 // What scouts do, for the map and the panels. Where they go is worked out in the
 // core.
-import { computed } from "vue"
-import { choices, selectedScout, shortly, shrine, view } from "./game"
+import { computed, ref, watch } from "vue"
+import { check, choices, describe, dispatch, selectedScout, shortly, shrine, view } from "./game"
 import { SIZE, WIDTH, squash, tiles } from "./mapTiles"
-import type { Scout } from "./types"
+import type { Action, Scout } from "./types"
 
 type Point = [number, number]
 
@@ -28,6 +28,33 @@ export function scoutAt({ x, y }: { x: number; y: number }): number | null {
   const far = walkers.value.map((walker) => Math.hypot(walker.x - x, walker.y - 9 - y))
   const nearest = Math.min(...far)
   return nearest <= 16 ? far.indexOf(nearest) : null
+}
+
+/** Whether the next tile you press is where the selected scout should go. */
+export const moving = ref(false)
+/** Why it can't go to the last one you pressed. */
+export const cannotMove = ref("")
+// Right away, so that `startMoving` comes after it.
+watch(selectedScout, () => (moving.value = false), { flush: "sync" })
+watch(moving, () => (cannotMove.value = ""))
+
+/** Pressing it again stops that. */
+export function startMoving(scout: number) {
+  const stop = moving.value && selectedScout.value === scout
+  selectedScout.value = scout
+  moving.value = !stop
+}
+
+/** Stays selected, so that you see where it goes. */
+export function moveScout(tile: string) {
+  const action: Action = { type: "move_scout", scout: selectedScout.value ?? 0, tile }
+  const result = check(action)
+  if ("Err" in result) {
+    cannotMove.value = describe(result.Err)
+    return
+  }
+  dispatch(action)
+  moving.value = false
 }
 
 export interface Walker {
@@ -71,7 +98,7 @@ export const walkers = computed((): Walker[] => {
 })
 
 /** Where a scout is going, or is. */
-export const goal = (scout: Scout) => scout.path.at(-1) ?? scout.at
+const goal = (scout: Scout) => scout.path.at(-1) ?? scout.at
 
 /** Such as "Goes to the ruins". */
 export function doing(scout: Scout): string {

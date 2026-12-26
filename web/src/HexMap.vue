@@ -6,7 +6,7 @@ import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReac
 import { BAG, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { scoutAt, walkers } from "./scouts"
+import { moveScout, moving, scoutAt, walkers } from "./scouts"
 
 const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -26,7 +26,9 @@ const box = computed(() => {
 })
 
 function onClick(event: MouseEvent, tile: string) {
-  if (dragging.value || clickPlus(event)) return
+  if (dragging.value) return
+  if (moving.value) return moveScout(tile)
+  if (clickPlus(event)) return
   const scout = scoutAt(pointAt(event))
   if (scout !== null) selectedScout.value = scout
   else select(tile)

@@ -46,7 +46,7 @@ onUnmounted(() => clearTimeout(timer))
       <button v-if="!step.number" @click="dispatch({ type: 'dismiss_hint', step: step.id })">Got it</button>
       <button v-else-if="!closed" @click="closedStep = step.id">Close</button>
       <button v-else class="expand" aria-label="Open" title="Open" @click="closedStep = ''">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg>
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1L8 6M5.5 13H1V8.5M1 13l5-5" /></svg>
       </button>
     </div>
   </section>

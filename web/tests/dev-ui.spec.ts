@@ -1411,11 +1411,27 @@ test("a click on a scout selects it", async ({ page }) => {
   await expect(page.locator(".scout ellipse")).toHaveCount(1)
   await expect(page.locator(".tile.selected")).toHaveCount(0)
 
-  // It leads to the tile, and any tile takes its place, also the last one.
-  await button(page, "Select where it is going").click()
-  await expect(panel).toBeVisible()
-  await page.locator(".scout image").first().click({ force: true })
-  await page.locator(".tile").first().click({ force: true })
+  // The next tile is where it goes, and it stays selected.
+  await card.getByRole("button", { name: "Move" }).click()
+  await expect(card).toContainText("Now press the tile")
+  await button(page, "Reveal map").click()
+  await tile(page, "0,-4").click({ force: true })
+  await expect(card).toContainText("No scout can get there. Press another tile.")
+  await tile(page, "1,-1").click({ force: true })
+  await expect(card).toContainText("Goes where you said")
+  await expect(card).toContainText("Press Move")
+  await page.keyboard.press("Escape")
+
+  // Without that, any tile takes its place. The list has the same button.
+  const other = tile(page, "-2,1")
+  await other.click({ force: true })
+  await expect(card).toHaveCount(0)
+  const move = page.getByRole("region", { name: "Scouts" }).getByRole("button", { name: "Move" })
+  await move.click()
+  await expect(card).toContainText("Now press the tile")
+  await page.keyboard.press("Escape")
+  await expect(card).toContainText("Press Move")
+  await other.click({ force: true })
   await expect(card).toHaveCount(0)
   await expect(page.locator(".scout ellipse")).toHaveCount(0)
 })

@@ -1033,6 +1033,11 @@ p {
   }
 }
 
+.scouts .left {
+  margin-left: auto;
+  color: #a9b1b9;
+}
+
 .scouts .here {
   margin-top: 10px;
   padding-top: 8px;

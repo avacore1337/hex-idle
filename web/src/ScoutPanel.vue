@@ -8,7 +8,6 @@ import {
   describe,
   dispatch,
   isWanted,
-  select,
   selected,
   selectedScout,
   shortly,
@@ -18,7 +17,7 @@ import {
   view,
 } from "./game"
 import { icon } from "./pictures"
-import { doing, goal, left } from "./scouts"
+import { doing, left, moving, startMoving } from "./scouts"
 import type { Action } from "./types"
 
 const scouts = computed(() => view.value.scouts)
@@ -80,10 +79,16 @@ const wanted = computed(() => {
       </summary>
       <ul>
         <li v-for="(scout, index) in scouts.crew" :key="index">
-          <button class="small" title="Select where it is going" @click="select(goal(scout))">
-            {{ doing(scout) }}
+          <span>{{ doing(scout) }}</span>
+          <span class="left">{{ left(scout) }}</span>
+          <button
+            class="small"
+            title="Then press the tile where it should go"
+            :aria-pressed="moving && selectedScout === index"
+            @click="startMoving(index)"
+          >
+            Move
           </button>
-          <span>{{ left(scout) }}</span>
         </li>
       </ul>
       <div class="row">

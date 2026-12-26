@@ -389,6 +389,16 @@ impl Game {
         self.loose(tile).is_some_and(|loose| loose.left > 0)
     }
 
+    /// Whether there is a relic that no other scout is digging out already.
+    fn can_dig(&self, index: usize, tile: Hex) -> bool {
+        let crew = self.scouts().crew.iter().enumerate();
+        let others = crew.filter(|(other, scout)| {
+            *other != index && scout.at == tile && matches!(scout.task, Task::Dig { .. })
+        });
+        let left = self.loose(tile).map_or(0, |loose| loose.left);
+        usize::try_from(left).unwrap_or(usize::MAX) > others.count()
+    }
+
     fn can_walk(&self, tile: Hex) -> bool {
         let Some(terrain) = self.state().run.map.get(&tile) else {
             return false;
@@ -657,7 +667,7 @@ impl Game {
         self.crew_mut()[index].task = Task::Idle;
         match why {
             // Something may have changed on the way.
-            Why::Fetch if self.has_loose(at) => {
+            Why::Fetch if self.can_dig(index, at) => {
                 let until = now.saturating_add(self.dig_ticks(at));
                 self.crew_mut()[index].task = Task::Dig { until };
                 return changed;
@@ -711,10 +721,13 @@ impl Game {
                 if bag < self.room() {
                     let ways = self.ways(at);
                     let waits = self.state().meta.scouts_wait;
-                    let ordered = self.scouts().crew[index].order.is_some();
-                    let more = if waits && !ordered {
+                    // Somewhere else, if it was moved while it was digging.
+                    let more = if self.scouts().crew[index]
+                        .order
+                        .map_or(waits, |order| order != at)
+                    {
                         None
-                    } else if self.has_loose(at) {
+                    } else if self.can_dig(index, at) {
                         Some(at)
                     } else {
                         self.nearest_ruins(index, &ways, false)
@@ -855,6 +868,48 @@ impl Game {
             return Err(Reason::TooManyOrders { most });
         }
         Ok(())
+    }
+
+    /// Why this scout can't be sent to a tile.
+    pub(crate) fn check_move(&self, scout: u32, tile: Hex) -> Result<(), Reason> {
+        let index = usize::try_from(scout).unwrap_or(usize::MAX);
+        let Some(scout) = self.scouts().crew.get(index) else {
+            return Err(Reason::NoScouts);
+        };
+        if !self.is_revealed(tile) {
+            return Err(Reason::Hidden);
+        }
+        if scout.order == Some(tile) {
+            return Err(Reason::AlreadyOrdered);
+        }
+        if !self.can_walk(tile) || self.ways(scout.base()).steps(tile).is_none() {
+            return Err(Reason::NoWay);
+        }
+        Ok(())
+    }
+
+    /// Whoever digs or carries finishes that first.
+    pub(crate) fn move_scout(&mut self, scout: u32, tile: Hex) -> Vec<Hex> {
+        let index = usize::try_from(scout).unwrap_or(usize::MAX);
+        let now = self.state().run.tick;
+        // It takes over the order if it waits or another scout has it.
+        self.scouts_mut().orders.retain(|order| *order != tile);
+        let mut crew = self.scouts().crew.iter();
+        let other = crew.position(|scout| scout.order == Some(tile));
+        if let Some(other) = other {
+            self.crew_mut()[other].order = None;
+        }
+        let scout = &mut self.crew_mut()[index];
+        scout.order = Some(tile);
+        scout.roams = false;
+        let mut changed = Vec::new();
+        if !matches!(scout.task, Task::Dig { .. }) {
+            changed.extend(self.send(index, now));
+        }
+        if let Some(other) = other.filter(|other| self.scouts().crew[*other].is_free()) {
+            changed.extend(self.send(other, now));
+        }
+        changed
     }
 
     pub(crate) fn check_cancel(&self, tile: Hex) -> Result<(), Reason> {

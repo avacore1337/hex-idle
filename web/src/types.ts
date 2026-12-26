@@ -7,6 +7,7 @@ export type Cost = Record<Resource, string>
 export type Action =
   | { type: "claim" | "claim_ruins" | "upgrade" | "destroy" | "surrender"; tile: string }
   | { type: "order_scout" | "cancel_order"; tile: string }
+  | { type: "move_scout"; scout: number; tile: string }
   | { type: "order_ruins" }
   | { type: "set_auto_scouts"; on: boolean }
   | { type: "upgrade_to"; tile: string; level: number }
