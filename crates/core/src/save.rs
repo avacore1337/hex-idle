@@ -210,6 +210,20 @@ fn from_json<T: DeserializeOwned>(current: u32, text: &str) -> Result<T, LoadErr
     }
 }
 
+/// The released game doesn't know cheats, but goes on with a save from a dev
+/// build. Only the replay of that run is no longer complete.
+#[cfg(not(feature = "dev"))]
+pub(crate) fn steps_without_cheats<'de, D: serde::Deserializer<'de>>(
+    from: D,
+) -> Result<Vec<Step>, D::Error> {
+    let steps = Vec::<serde_json::Value>::deserialize(from)?;
+    steps
+        .into_iter()
+        .filter(|step| step.pointer("/action/type").and_then(|t| t.as_str()) != Some("cheat"))
+        .map(|step| serde_json::from_value(step).map_err(serde::de::Error::custom))
+        .collect()
+}
+
 fn check(ok: bool, problem: &str) -> Result<(), LoadError> {
     if ok {
         Ok(())

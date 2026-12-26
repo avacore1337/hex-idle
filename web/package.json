@@ -5,8 +5,10 @@
   "scripts": {
     "wasm": "wasm-pack --log-level warn build ../crates/wasm --release --target web --out-dir ../../web/pkg --features dev",
     "dev": "npm run wasm && vite",
+    "wasm:real": "wasm-pack --log-level warn build ../crates/wasm --release --target web --out-dir ../../web/pkg-real",
+    "real": "npm run wasm:real && vite build --mode real",
     "typecheck": "vue-tsc --noEmit",
-    "pretest": "npm run wasm",
+    "pretest": "npm run wasm && npm run real",
     "test": "playwright test"
   },
   "dependencies": {

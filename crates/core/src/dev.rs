@@ -128,8 +128,6 @@ pub struct Inspection {
     pub cheated: bool,
     pub state_hash: String,
     pub total_produced: PerResource<Amount>,
-    /// Before the soft cap.
-    pub full_income_per_second: PerResource<Amount>,
 }
 
 impl Preset {
@@ -279,7 +277,6 @@ impl Game {
             cheated: self.state().meta.cheated,
             state_hash: self.state_hash(),
             total_produced: self.total_produced().clone(),
-            full_income_per_second: self.full_income_per_second(),
         }
     }
 

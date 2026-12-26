@@ -10,6 +10,7 @@ import {
   describe,
   dispatch,
   freePurchases,
+  hasCheats,
   hasLevels,
   isWanted,
   isBlocked,
@@ -207,7 +208,7 @@ onUnmounted(stopPlanning)
           <AmountList :amounts="option.cost" :missing="option.missing" />
           <!-- Always there, so that nothing moves when you can afford it. -->
           <button
-            v-if="option.cost !== NOTHING && !option.key"
+            v-if="hasCheats && option.cost !== NOTHING && !option.key"
             class="small"
             :disabled="option.ok"
             @click="waitFor(option.action)"

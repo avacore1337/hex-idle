@@ -2,7 +2,7 @@
 // The normal map. HexMap.vue shows the same in performance mode.
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch, watchEffect } from "vue"
 import { useCamera } from "./camera"
-import { mapEffects, marked, noPixi, select, selectedScout, shipCalls, view, visiting } from "./game"
+import { hasCheats, mapEffects, marked, noPixi, select, selectedScout, shipCalls, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
@@ -123,7 +123,7 @@ function hover(event: PointerEvent) {
       <button aria-label="Zoom in" @click="zoom(1.25)">+</button>
       <button aria-label="Zoom out" @click="zoom(0.8)">−</button>
       <button @click="centre">Centre</button>
-      <span class="fps">{{ fps }} fps</span>
+      <span v-if="hasCheats" class="fps">{{ fps }} fps</span>
     </div>
   </div>
 </template>

@@ -135,6 +135,8 @@ export interface View {
   stock: Cost
   cap: Cost
   income_per_second: Cost
+  /** Before the soft cap. */
+  full_income_per_second: Cost
   relics: {
     /** From earlier runs, not spent yet. */
     owned: number
@@ -202,7 +204,6 @@ export interface Inspection {
   cheated: boolean
   state_hash: string
   total_produced: Cost
-  full_income_per_second: Cost
 }
 
 /** What was saved from a game that couldn't be loaded. */
@@ -222,10 +223,17 @@ export interface Rescued {
   complete: boolean
 }
 
-export interface Choices {
+/** What the dev menu can choose from. */
+export interface DevChoices {
   maps: Record<string, number>
   /** Those along a game in order, and then those for testing, without a stage. */
   presets: { id: string; description: string; stage: number | null }[]
+  /** Id and title of each step, in order. */
+  tutorial: [string, string][]
+}
+
+/** Names and facts that never change during a game. */
+export interface Choices {
   buildings: Record<string, string>
   /** What a building adds to each neighbour of one type, per level. */
   boosts: Record<string, { buildings: string[]; percent: number }>
@@ -246,8 +254,6 @@ export interface Choices {
   blocked: string[]
   /** Also those that the shrine still hides. */
   upgrades: Record<string, { name: string; max_level: number }>
-  /** Id and title of each step, in order. */
-  tutorial: [string, string][]
 }
 
 export interface Tutorial {

@@ -58,6 +58,11 @@ fn the_wrapper_plays_saves_and_loads() -> Result<(), JsError> {
     // The released game doesn't know what a cheat is.
     let cheat = r#"{"type":"cheat","cheat":{"type":"reveal_all"}}"#;
     assert_eq!(game.dispatch(cheat).is_ok(), cfg!(feature = "dev"));
+    // But it goes on with a run in which a dev build has used one.
+    let step = format!(r#""steps":[{{"tick":0,"action":{cheat}}},"#);
+    let cheated = game.save().replacen(r#""steps":["#, &step, 1);
+    assert_ne!(cheated, game.save());
+    assert!(WasmGame::load(&cheated).is_ok());
 
     // The first run has to be worth 3 relics. Only the highest core level gives that many alone, with a cheat.
     let sail = r#"{"type":"set_sail"}"#;

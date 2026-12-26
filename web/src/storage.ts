@@ -1,7 +1,8 @@
 // What the browser remembers. Use this and never `localStorage` itself: the
 // published game and the previews of all branches are on one address, so they
 // share it. A preview, at `.../preview/<branch>/`, puts its folder before every
-// key. The published game and localhost use the keys as they are.
+// key. The published game, its version with the dev menu at `.../dev/` and
+// localhost use the keys as they are.
 const preview = location.pathname.match(/\/(preview\/.+)\//)
 const prefix = preview ? `${preview[1]}:` : ""
 

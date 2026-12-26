@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import AmountList from "./AmountList.vue"
-import { inspection, view } from "./game"
+import { inspect, view } from "./game"
+
+const inspection = computed(inspect)
 </script>
 
 <template>

@@ -170,6 +170,10 @@ pub(crate) struct Run {
     /// What this run started with, and every action so far, so that any save
     /// can be replayed.
     pub(crate) start: Meta,
+    #[cfg_attr(
+        not(feature = "dev"),
+        serde(deserialize_with = "crate::save::steps_without_cheats")
+    )]
     pub(crate) steps: Vec<Step>,
     #[serde(default, skip_serializing_if = "Scouts::is_none")]
     pub(crate) scouts: Scouts,
@@ -394,6 +398,8 @@ pub struct Diff {
     pub cap: PerResource<Amount>,
     /// At this moment, after the soft cap.
     pub income_per_second: PerResource<Amount>,
+    /// Before the soft cap.
+    pub full_income_per_second: PerResource<Amount>,
     /// What the markets do per second, not counted in the income.
     pub trade: Option<Trade>,
     pub relics: Relics,
@@ -1562,11 +1568,6 @@ impl Game {
             .fold(Amount::ZERO, Amount::saturating_add)
     }
 
-    #[cfg(feature = "dev")]
-    pub(crate) fn full_income_per_second(&self) -> PerResource<Amount> {
-        self.full_income().map(per_second)
-    }
-
     fn claim_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
         if !self.is_revealed(tile) {
             return Err(Reason::Hidden);
@@ -2053,6 +2054,7 @@ impl Game {
             }),
             cap,
             income_per_second: income.map(per_second),
+            full_income_per_second: full.map(per_second),
             relics: self.relics(),
             core: CoreView {
                 level: self.state.run.core_level,

@@ -6,14 +6,16 @@ import DevClock from "./DevClock.vue"
 import DevState from "./DevState.vue"
 import * as game from "./game"
 import { choices, dispatch, freePurchases, mapEffects, plainMap, selected, shipCalls, showPictures, speed, speeds } from "./game"
-import type { Cheat } from "./types"
+import { Game } from "../pkg/hex_wasm.js"
+import type { Cheat, DevChoices } from "./types"
 
+const dev: DevChoices = JSON.parse(Game.devChoices())
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
 
-const preset = ref(choices.presets[0]?.id ?? "")
+const preset = ref(dev.presets[0]?.id ?? "")
 const presets = {
-  "Steps of the game": choices.presets.filter(({ stage }) => stage !== null),
-  "For testing": choices.presets.filter(({ stage }) => stage === null),
+  "Steps of the game": dev.presets.filter(({ stage }) => stage !== null),
+  "For testing": dev.presets.filter(({ stage }) => stage === null),
 }
 const map = ref("first")
 const seed = ref("")
@@ -29,7 +31,7 @@ const relics = ref(10)
 const sailed = ref(1)
 const upgrade = ref(Object.keys(choices.upgrades)[0] ?? "")
 const upgradeLevel = ref(1)
-const step = ref(choices.tutorial[0]?.[0] ?? "")
+const step = ref(dev.tutorial[0]?.[0] ?? "")
 
 const text = ref("")
 const copied = ref(false)
@@ -97,21 +99,21 @@ const breaks = {
         </select>
         <button @click="game.startPreset(preset)">Start</button>
       </div>
-      <p>{{ choices.presets.find(({ id }) => id === preset)?.description }}</p>
+      <p>{{ dev.presets.find(({ id }) => id === preset)?.description }}</p>
     </fieldset>
 
     <fieldset>
       <legend>New game</legend>
       <div class="row">
         <select v-model="map" aria-label="Map">
-          <option v-for="(_, name) in choices.maps" :key="name">{{ name }}</option>
+          <option v-for="(_, name) in dev.maps" :key="name">{{ name }}</option>
         </select>
         <input
           v-model.trim="seed"
           aria-label="Seed"
           inputmode="numeric"
           size="8"
-          :placeholder="`seed ${choices.maps[map]}`"
+          :placeholder="`seed ${dev.maps[map]}`"
         />
         <button :disabled="!/^\d{0,9}$/.test(seed)" @click="newGame">Start</button>
       </div>
@@ -186,7 +188,7 @@ const breaks = {
       </div>
       <div class="row">
         <select v-model="step" aria-label="Tutorial step">
-          <option v-for="[id, title] in choices.tutorial" :key="id" :value="id">{{ title }}</option>
+          <option v-for="[id, title] in dev.tutorial" :key="id" :value="id">{{ title }}</option>
         </select>
         <button @click="cheat({ type: 'jump_in_tutorial', step })">Go to step</button>
       </div>

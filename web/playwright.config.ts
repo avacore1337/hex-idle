@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test"
 // Each copy of the repo has its own port, so that two can be tested at once.
 const folder = [...import.meta.dirname].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 800, 0)
 const port = 5200 + folder
+export const realPort = port + 1000
 
 export default defineConfig({
   testDir: "./tests",
@@ -20,9 +21,16 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 1500, height: 900 } },
     },
   ],
-  webServer: {
-    // Vite allows one server per project, but yours may be open too.
-    command: `npx vite --port ${port} --strictPort --bypass-lock`,
-    url: `http://localhost:${port}`,
-  },
+  webServer: [
+    {
+      // Vite allows one server per project, but yours may be open too.
+      command: `npx vite --port ${port} --strictPort --bypass-lock`,
+      url: `http://localhost:${port}`,
+    },
+    {
+      // The game for players, from `npm run real`. For real-build.spec.ts.
+      command: `npx vite preview --mode real --port ${realPort} --strictPort`,
+      url: `http://localhost:${realPort}`,
+    },
+  ],
 })

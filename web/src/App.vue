@@ -13,7 +13,7 @@ import ScoutPanel from "./ScoutPanel.vue"
 import TilePanel from "./TilePanel.vue"
 import TutorialCard from "./TutorialCard.vue"
 import WonCard from "./WonCard.vue"
-import { dispatch, elsewhere, message, noPixi, performanceMode, plainMap, rescued, selectedScout, showWon, tutorial, view, visiting } from "./game"
+import { dispatch, elsewhere, hasCheats, message, noPixi, performanceMode, plainMap, rescued, selectedScout, showWon, tutorial, view, visiting } from "./game"
 import { storage } from "./storage"
 
 // Not loaded in performance mode, because Pixi is large.
@@ -31,7 +31,7 @@ const PixiMap = defineAsyncComponent({
 const reload = () => location.reload()
 
 const DEV_MENU_KEY = "hex-idle-dev-menu"
-const showDev = ref(storage.getItem(DEV_MENU_KEY) !== "hidden")
+const showDev = ref(hasCheats && storage.getItem(DEV_MENU_KEY) !== "hidden")
 watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"))
 </script>
 
@@ -90,9 +90,11 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
         </button>
       </div>
     </div>
-    <DevPanel />
-    <button class="dev-menu" @click="showDev = !showDev">
-      {{ showDev ? "Hide" : "Show" }} dev menu
-    </button>
+    <template v-if="hasCheats">
+      <DevPanel />
+      <button class="dev-menu" @click="showDev = !showDev">
+        {{ showDev ? "Hide" : "Show" }} dev menu
+      </button>
+    </template>
   </main>
 </template>

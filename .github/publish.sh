@@ -37,7 +37,7 @@ for attempt in 1 2 3 4 5; do
     echo "$branch has moved on from $commit or is deleted, so this isn't published"
   elif [ "$branch" = main ]; then
     message="Publish main $commit"
-    rm -rf index.html assets
+    rm -rf index.html assets dev
     cp -r "$build/." .
   else
     message="Preview of $branch $commit"

@@ -42,7 +42,9 @@ const COPY_KEYS = { broken: "hex-idle-dev-broken", sailed: "hex-idle-dev-sailed"
 /** Being away for less than this isn't worth a message. */
 const SHORT_BREAK = 60_000
 
-export const choices: Choices = JSON.parse(Game.devChoices())
+export const choices: Choices = JSON.parse(Game.names())
+/** Whether this is a dev build. The real game has no cheats, and so no dev menu. */
+export const hasCheats = "devInspect" in Game.prototype
 export const speeds = [0, 1, 10, 100, 1000]
 
 export const speed = ref(1)
@@ -64,10 +66,9 @@ export function noPixi(why: string) {
   pixiFailed.value = true
   message.value = why
 }
-export const mapEffects = remembered(
-  "hex-idle-map-effects",
-  !matchMedia("(prefers-reduced-motion: reduce)").matches,
-)
+const likesMotion = !matchMedia("(prefers-reduced-motion: reduce)").matches
+/** Only the dev menu can change it, so the real game doesn't remember it. */
+export const mapEffects = hasCheats ? remembered("hex-idle-map-effects", likesMotion) : ref(likesMotion)
 /** Counts up when the dev menu sends out the ship on the map. */
 export const shipCalls = ref(0)
 export const selected = ref("0,0")
@@ -144,10 +145,13 @@ let game = firstGame()
 const readView = (): View => JSON.parse(game.view())
 const readShrine = (): Shrine => JSON.parse(game.shrine())
 const readTutorial = (): Tutorial => JSON.parse(game.tutorial())
-const readInspection = (): Inspection => JSON.parse(game.devInspect())
 
 export const view = shallowRef(readView())
-export const inspection = shallowRef(readInspection())
+/** Only for the dev menu. */
+export function inspect(): Inspection {
+  void view.value
+  return JSON.parse(game.devInspect())
+}
 export const shrine = shallowRef(readShrine())
 export const tutorial = shallowRef(readTutorial())
 /** The tutorial step whose text the player closed. The next one opens by itself. */
@@ -172,7 +176,6 @@ export const resources = computed(() =>
 
 function refresh() {
   view.value = readView()
-  inspection.value = readInspection()
   tutorial.value = readTutorial()
 }
 
@@ -209,7 +212,7 @@ export const importSave = (text: string) => replace(() => Game.importSave(text))
 
 export function playReplay(text: string) {
   if (!replace(() => Game.playReplay(text))) return
-  if (JSON.parse(text).state_hash !== inspection.value.state_hash) {
+  if (JSON.parse(text).state_hash !== game.stateHash()) {
     message.value = "This replay ended differently when it was recorded. The rules or numbers have changed."
   }
 }

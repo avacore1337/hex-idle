@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import InfoBox from "./InfoBox.vue"
 import ItemName from "./ItemName.vue"
-import { amount, duration, inspection, resources, TICKS_PER_SECOND, view } from "./game"
+import { amount, duration, resources, TICKS_PER_SECOND, view } from "./game"
 import { RESOURCES, type Cost } from "./types"
 
 /** Until a store holds `goal` times its cap, if nothing else changes. Above the
@@ -17,7 +17,7 @@ function until(goal: 1 | 2, stock: number, cap: number, income: number): string 
 
 const rows = computed(() =>
   resources.value.map((name) => {
-    const full = Number(inspection.value.full_income_per_second[name])
+    const full = Number(view.value.full_income_per_second[name])
     const income = Number(view.value.income_per_second[name])
     return {
       name,
@@ -25,7 +25,7 @@ const rows = computed(() =>
       cap: amount(view.value.cap[name]),
       over: Number(view.value.stock[name]) > Number(view.value.cap[name]),
       income: amount(view.value.income_per_second[name]),
-      full: amount(inspection.value.full_income_per_second[name]),
+      full: amount(view.value.full_income_per_second[name]),
       slowed: income < full,
       percent: full > 0 ? Math.round((income / full) * 100) : 100,
       full_in: until(1, Number(view.value.stock[name]), Number(view.value.cap[name]), full),

@@ -71,6 +71,13 @@ jobs:
         run: |
           npm run wasm
           npx vite build
+          # Players get the game without cheats, and dev/ is the same game with
+          # the dev menu. Previews are for testing, so they have it too.
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            npm run real
+            mv dist dist-real/dev
+            mv dist-real dist
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: game

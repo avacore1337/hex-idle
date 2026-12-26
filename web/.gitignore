@@ -1,5 +1,8 @@
 pkg/
 dist/
+# The game for players, from `npm run real`.
+pkg-real/
+dist-real/
 test-results/
 # The models. Only the rendered pictures are in git.
 art/pack/

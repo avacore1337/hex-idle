@@ -2,6 +2,7 @@
 
 #[cfg(feature = "dev")]
 mod dev;
+mod names;
 
 use hex_core::{
     Action, DataError, DataFiles, Game, GameData, Opened, Replay, Rescued, Saved, Wiki, pack,
