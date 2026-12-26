@@ -180,8 +180,10 @@ Offline time follows the same rules at full speed, so storage is also what limit
 |---|---|---|---|
 | 3 and 4 | 1, 2 | - | 800, 8,000 |
 | 5 to 9 | 2 to 4 | 1, and 2 from 7 on | 50,000 to 1,000,000 |
-| 5 and 7, across the river | 5, 6 | 1, 2 | 100,000 and 400,000 |
+| 4 and 7, across the river | 5, 6 | 2 each | 100,000 and 400,000 |
 | 6 and 8, behind the mountains | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
+
+- **The nearest ones across the river and behind the mountains are right on the other side,** so you see them before you can get there. [decided: rules for where they are; default: these]
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]

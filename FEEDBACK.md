@@ -327,7 +327,7 @@ Measured on a screen of 390 × 844:
 - A bag holds one relic, so the scout goes home after each one, to the nearest land you own. Ruins with 2 take two trips.
 - By itself it first fetches from known ruins up to 6 steps from the castle. Then it explores near your land first, and farther out after that.
 
-**Later:** balance Swimming again, with more rules for where ruins are across the river and behind the mountains. Now it brings only half a relic in 4 hours, and Climbing gear 2.
+**Built after that:** rules for where ruins are across the river and behind the mountains. The nearest of each is now right on the other side, so you see it early. The one across the river is 4 steps from the castle instead of 5, and has 2 loose relics instead of 1. Without a bridge, Swimming now brings 1.4 relics more in 4 hours, and 0.4 before. Climbing gear still brings about 2.4. The price of Swimming is still 5.
 
 ### 59. In general: for the next big balance pass (2026-12-26)
 **The owner:**

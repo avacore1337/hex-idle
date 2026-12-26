@@ -129,7 +129,7 @@ All of them cost 205 relics together. Except for Swimming, the gains are from be
 | Scouts | 5, after spending 8 | 7 relics in 4 hours |
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
-| Swimming | 5 | Half a relic in 4 hours, and the way across the river before you have the bridge. In the place of Own judgement, which did almost nothing any more |
+| Swimming | 5 | 1.4 in 4 hours, most of it in the first 2, before you have the bridge. Little after that. In the place of Own judgement, which did almost nothing any more |
 | 1 more scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |
