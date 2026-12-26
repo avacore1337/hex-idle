@@ -1,0 +1,40 @@
+# What every job needs that compiles or tests something. Check out first.
+name: Set up the tools
+inputs:
+  cache:
+    description: A name for the cache of what was compiled. Each job compiles something else
+    required: true
+  browser:
+    description: Whether the browser for the tests is needed
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+    - name: Install Rust
+      shell: bash
+      run: rustup toolchain install
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          target
+        key: rust-${{ inputs.cache }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+    - name: Install tools for WASM
+      shell: bash
+      run: |
+        .github/install-tools.sh "$RUNNER_TEMP/tools"
+        echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+    - name: Install web packages
+      shell: bash
+      working-directory: web
+      run: npm ci
+    - name: Install a browser
+      if: inputs.browser == 'true'
+      shell: bash
+      working-directory: web
+      run: npx playwright install --only-shell chromium

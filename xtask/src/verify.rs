@@ -87,19 +87,33 @@ const WEB: &[Step] = &[
     }),
 ];
 
-pub fn run() -> Result {
+/// GitHub runs the two halves on two computers. Only both together count for a
+/// commit.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    All,
+    Rust,
+    Web,
+}
+
+pub fn run(part: Part) -> Result {
     let _turn = wait_for_turn()?;
     let start = Instant::now();
     let before = verified::snapshot()?;
     // Run everything, so that one failure doesn't hide another.
-    let mut results: Vec<(&str, Duration, Result)> = thread::scope(|scope| {
-        let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
-        groups
-            .into_iter()
-            .flat_map(|group| -> Vec<_> { group.join().expect("a step panicked") })
-            .collect()
-    });
-    results.extend(WEB.iter().map(time));
+    let mut results: Vec<(&str, Duration, Result)> = Vec::new();
+    if part != Part::Web {
+        results.extend(thread::scope(|scope| -> Vec<_> {
+            let groups = GROUPS.map(|group| scope.spawn(move || group.iter().map(time).collect()));
+            groups
+                .into_iter()
+                .flat_map(|group| -> Vec<_> { group.join().expect("a step panicked") })
+                .collect()
+        }));
+    }
+    if part != Part::Rust {
+        results.extend(WEB.iter().map(time));
+    }
 
     for (name, time, result) in &results {
         let status = if result.is_ok() { "ok    " } else { "FAILED" };
@@ -111,10 +125,13 @@ pub fn run() -> Result {
             eprintln!("\n== {name}\n{error}");
         }
     }
-    if results.iter().all(|(_, _, result)| result.is_ok()) {
+    if results.iter().any(|(_, _, result)| result.is_err()) {
+        Err("verify failed".to_owned())
+    } else if part == Part::All {
         verified::remember(&before)
     } else {
-        Err("verify failed".to_owned())
+        println!("only half of the checks, so this doesn't count for a commit");
+        Ok(())
     }
 }
 

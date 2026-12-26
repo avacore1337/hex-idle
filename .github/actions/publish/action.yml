@@ -1,0 +1,28 @@
+# Puts the game that the job `build` made on GitHub Pages, and removes the
+# previews of deleted branches. Check out first.
+name: Publish the game
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: gh-pages
+        path: pages
+    - uses: actions/download-artifact@v8
+      if: github.event_name == 'push'
+      with:
+        name: game
+        path: game
+    - name: Publish
+      shell: bash
+      env:
+        GIT_AUTHOR_NAME: github-actions[bot]
+        GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        GIT_COMMITTER_NAME: github-actions[bot]
+        GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = push ]; then
+          .github/publish.sh pages game "$GITHUB_REF_NAME" "$GITHUB_SHA"
+        else
+          .github/publish.sh pages
+        fi
