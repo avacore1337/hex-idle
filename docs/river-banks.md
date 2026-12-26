@@ -41,6 +41,8 @@ Step 1 is done, and the owner said to build it all on one branch, `river-banks`:
 
 Questions 2, 3 and 5 follow the suggestion until the owner says otherwise.
 
+**Built on the branch:** steps 2 to 6, without an islet for the windmill in shallow water. It took 30 pictures of banks and beaches and 12 of the harbour and the watermill, 230 kB together. Any island in `data/maps.toml` has all its pictures, and a test checks that. The coast's 10 plain tiles are as planned.
+
 ## Questions for the owner
 
 | # | Question | Suggestion |

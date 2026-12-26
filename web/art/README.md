@@ -19,9 +19,10 @@ The owner bought the Extra and Source versions of all three. The gold nuggets ar
 `recipes.mjs` says which models make up each picture. Names follow the ids in `data/`:
 
 - `base-<terrain>`: the bare tile
+- `bank-<terrain>-<sides>`: the banks of a river or a beach, on top of the water, by the sides that have land. 0 is in the east, and they go on clockwise. If an island has a bend without a picture, a test in `crates/sim` says which one
 - `ground-<terrain>`: what stands on it when it's empty
 - `site-<terrain>`: the same, but with room for a building
-- `building-<id>`: goes on top of a site. The castle is `building-core-<level>`
+- `building-<id>`: goes on top of a site. The castle is `building-core-<level>`. A bridge, a harbour and a watermill have a number for the way they are turned
 - `part-<name>`: pieces of a building that moves, for the normal map only
 - `ship-<number>`: the ship, looking all ways. See `HEADINGS` in `frame.mjs`
 - `upgrade-<id>`: an upgrade at the shrine
