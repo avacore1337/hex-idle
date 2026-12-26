@@ -12,8 +12,28 @@ body {
 
 main {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) 320px 380px;
-  grid-template-rows: 100vh;
+  grid-template-columns: minmax(320px, 1fr) 350px 380px;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+}
+
+/* What you have, in one line above the map. */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-bottom: 1px solid #333a42;
+}
+
+.stage,
+.side,
+aside {
+  grid-row: 2;
 }
 
 .elsewhere {
@@ -43,13 +63,19 @@ aside {
 }
 
 main.without-dev {
-  grid-template-columns: minmax(320px, 1fr) 320px;
+  grid-template-columns: minmax(320px, 1fr) 350px;
 }
 
 @media (max-width: 1100px) {
   main {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 70vh auto;
+    grid-template-rows: auto 70vh auto;
+    height: auto;
+  }
+
+  .side,
+  aside {
+    grid-row: 3;
   }
 
   main.without-dev {
@@ -799,9 +825,33 @@ p {
   margin: 0;
 }
 
-.resources,
-.relics {
-  margin-bottom: 16px;
+/* Every part of the side has its own box. */
+.side > section:not(.tutorial),
+.side > details {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #333a42;
+  border-radius: 8px;
+  background: #1b1f24;
+}
+
+.side .bonuses .summary {
+  margin-top: 8px;
+}
+
+.side summary {
+  cursor: pointer;
+}
+
+.tile-panel li:last-child,
+.tile-panel > :last-child {
+  margin-bottom: 0;
+}
+
+/* A line between the things that you can do. */
+.tile-panel li + li {
+  padding-top: 10px;
+  border-top: 1px solid #2b3138;
 }
 
 .relics .total {
@@ -887,20 +937,110 @@ p {
   margin: 4px 0;
 }
 
-.scouts {
-  margin-bottom: 16px;
+/* Only where there is a bar. The widths don't depend on the numbers, so that
+   nothing in it moves. */
+@media (min-width: 701px) {
+  .top .resources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+
+  .top .resource {
+    width: 154px;
+  }
+
+  /* The icon says it, and the box has the name. */
+  .top .resource .item {
+    font-size: 0;
+  }
+
+  .top .resource .stock {
+    margin: 0;
+  }
+
+  .top .relics {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .top .relics .total {
+    width: 200px;
+    white-space: nowrap;
+  }
+
+  /* As high with the button as with two lines of text. */
+  .top .relics > .row {
+    flex-wrap: nowrap;
+    min-height: 30px;
+    margin: 0;
+  }
+
+  /* Why you can't sail yet, or the button for it. */
+  .top .relics > .row > :first-child {
+    width: 230px;
+  }
+
+  .top .early {
+    color: #a9b1b9;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .top .info-box {
+    z-index: 6;
+    right: auto;
+    left: 0;
+    max-width: none;
+  }
+
+  .top .relics .ask {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 8px);
+    right: 0;
+    box-sizing: border-box;
+    width: 340px;
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid #ffc46b;
+    border-radius: 8px;
+    background: #1b1f24;
+  }
 }
 
-.scouting {
-  margin: 12px 0;
+/* Too narrow for a box below the last one. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .top .resources {
+    position: relative;
+  }
+
+  .top .resources .info {
+    position: static;
+  }
 }
 
-.scouting p {
-  margin: 0 0 4px;
+/* Three lines of that text, so that the bar stays one line. */
+@media (min-width: 701px) and (max-width: 1360px) {
+  .top .relics > .row {
+    min-height: 45px;
+  }
+
+  .top .relics > .row > :first-child {
+    width: 165px;
+  }
 }
 
-.scouts summary {
-  cursor: pointer;
+.scouts .here {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #2b3138;
+}
+
+.scouts .here h3 {
+  margin: 0;
 }
 
 .scouts summary .small-icon {
@@ -988,7 +1128,8 @@ p {
   margin-left: auto;
 }
 
-.tutorial .changing {
+.tutorial .changing,
+.ask .changing {
   pointer-events: none;
 }
 
@@ -1290,16 +1431,31 @@ dd {
     flex-direction: column;
   }
 
+  main {
+    height: auto;
+  }
+
+  .top,
   .side {
     display: contents;
   }
 
+  .top > *,
   .side > * {
     order: 3;
     box-sizing: border-box;
     width: 100%;
     margin: 0;
     padding: 6px 12px;
+  }
+
+  /* From one side to the other, so a line between them is enough. */
+  .side > section:not(.tutorial),
+  .side > details {
+    margin: 0;
+    padding: 8px 12px;
+    border-width: 0 0 1px;
+    border-radius: 0;
   }
 
   .stage {
@@ -1309,7 +1465,7 @@ dd {
     height: 52dvh;
   }
 
-  .side > .resources {
+  .top > .resources {
     position: sticky;
     z-index: 6;
     top: 0;
@@ -1325,12 +1481,8 @@ dd {
     font-size: 0;
   }
 
-  .resources > p {
-    grid-column: 1 / -1;
-    margin: 0;
-  }
-
-  .side > .tile-panel {
+  .side > .tile-panel,
+  .side > .scouts {
     order: 2;
   }
 

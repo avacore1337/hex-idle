@@ -42,6 +42,11 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
     <button @click="reload">Play here instead</button>
   </section>
   <main v-else :class="{ 'without-dev': !showDev, performance: plainMap }">
+    <!-- A bar above everything, or on a phone parts of the page like the others. -->
+    <div v-if="!view.ended" class="top">
+      <ResourceTable />
+      <RelicPanel />
+    </div>
     <div class="stage">
       <!-- Hidden and not removed, so that it is at the same place afterwards. -->
       <HexMap v-if="plainMap" :class="{ covered: atShrine }" />
@@ -57,11 +62,13 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <TutorialCard v-if="view.ended" />
       <BonusSummary v-if="view.ended" />
       <template v-else>
-        <ResourceTable />
-        <RelicPanel />
-        <ScoutPanel />
         <TilePanel v-if="selectedScout === null" />
         <ScoutCard v-else />
+        <ScoutPanel />
+        <details class="bonuses">
+          <summary><strong>Your bonuses</strong></summary>
+          <BonusSummary />
+        </details>
       </template>
       <p class="message" role="status">{{ message }}</p>
       <div class="row">

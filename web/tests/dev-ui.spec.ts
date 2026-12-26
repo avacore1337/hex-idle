@@ -25,6 +25,12 @@ async function relicsAndUpgrades(page: Page) {
   }
 }
 
+/** By id, because names change and two upgrades can have the same one. */
+async function setUpgrade(page: Page, id: string) {
+  await page.getByLabel("Upgrade", { exact: true }).selectOption({ value: id })
+  await button(page, "Set upgrade").click()
+}
+
 /** So that a ship can come. Leaves the core selected. */
 async function placeHarbour(page: Page) {
   await button(page, "Reveal map").click()
@@ -375,16 +381,12 @@ test("there is a picture for every terrain and building", async ({ page }) => {
 test("there is an icon for every upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const choice = page.getByLabel("Upgrade", { exact: true })
-  // Not by name, because two of them can have the same one.
-  const count = await choice.locator("option").count()
-  expect(count).toBeGreaterThan(100)
-  for (let index = 0; index < count; index++) {
-    await choice.selectOption({ index })
-    await button(page, "Set upgrade").click()
-  }
+  const ids = await choice.locator("option").evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value))
+  expect(ids.length).toBeGreaterThan(100)
+  for (const id of ids) await setUpgrade(page, id)
   await button(page, "Shrine").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(count)
-  await expect(page.locator("[data-upgrade] img")).toHaveCount(count)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(ids.length)
+  await expect(page.locator("[data-upgrade] img")).toHaveCount(ids.length)
 })
 
 test("the map shows what you own and what you can buy", async ({ page }) => {
@@ -434,8 +436,7 @@ test("upgrades that are missing are greyed out with their name", async ({ page }
   await expect(plan("Church")).not.toHaveClass(/locked/)
   await expect(plan("Smelter")).toHaveClass(/locked/)
   await expect(plan("Lumberjack")).toContainText("Needs “Tree planting”")
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Smelter")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "smelter")
   await expect(plan("Smelter")).not.toHaveClass(/locked/)
 })
 
@@ -515,8 +516,8 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator(".total strong")).toHaveText("5")
-  await relics.getByText("Your bonuses").click()
-  await expect(relics).toContainText("+125% stone")
+  await page.getByText("Your bonuses").click()
+  await expect(summary).toContainText("+125% stone")
 })
 
 test("relics arrive also when the shrine is already open", async ({ page }) => {
@@ -543,8 +544,7 @@ test("nothing in the shrine moves when more upgrades show up", async ({ page }) 
       .evaluateAll((all) => all.map((symbol) => ["data-symbol", "style"].map((name) => symbol.getAttribute(name))))
   const before = await places()
   expect(before.length).toBeGreaterThan(5)
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Volunteers")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "cheaper_churches")
   await expect(page.locator('[data-upgrade="cheaper_churches"]')).toHaveClass(/owned/)
   expect(await places()).toEqual(expect.arrayContaining(before))
 })
@@ -583,8 +583,7 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   expect(await background()).not.toBe(lit)
   // Nothing grows from the last one of a section.
   await zoomOut(page)
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Iron wedges")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "steady_stone")
   await upgrade("gravel_pits").hover()
   await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
   await expect(page.getByRole("tooltip")).not.toContainText("Leads to more upgrades")
@@ -604,16 +603,14 @@ test("buildings show what they would change", async ({ page }) => {
   await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
 
   // Before you own the land. The mill counts the lumberjack beside it.
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Lumber mill")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "lumber_mill")
   await tile(page, "0,-1").click()
   await expect(change("Quarry", "stone/s")).toContainText("1.000 → 2.000")
   await tile(page, "2,-2").click()
   await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.100")
   await expect(change("Church", "relics")).toContainText("0 → 1")
   await expect(option("Lumber mill")).toContainText("+10% per level")
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Toothed saws")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "better_mills")
   await expect(option("Lumber mill")).toContainText("+15% per level")
 })
 
@@ -1163,6 +1160,28 @@ test("a narrow window has room for everything", async ({ page }) => {
   await button(page, "Hide dev menu").click()
   const side = await page.locator(".side").boundingBox()
   expect(side?.width).toBeGreaterThan(900)
+  for (const width of [720, 768, 900]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.locator('[data-resource="faith"]').hover()
+    await expect(page.getByRole("tooltip")).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
+test("a double click on the harbour's button doesn't end the run", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await startPreset(page, "before_sailing")
+  await button(page, "Hide dev menu").click()
+  await tile(page, "-1,3").click()
+  // In the same place, where the question opens now.
+  const box = await button(page, "Set sail").boundingBox()
+  if (!box) throw new Error("the harbour has no button")
+  const bar = await page.locator(".top").boundingBox()
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(button(page, "Yes, set sail")).toBeVisible()
+  expect(await page.locator(".top").boundingBox()).toEqual(bar)
+  await button(page, "Yes, set sail").click()
+  await expect(page.getByRole("region", { name: "Shrine" })).toBeVisible()
 })
 
 test("on a phone, the tutorial and locked buildings take little room", async ({ browser }) => {
@@ -1295,10 +1314,6 @@ test("the three goals show up one at a time, and open after spending relics", as
   await button(page, "Shrine").click()
   const chart = page.locator('[data-upgrade="sea_chart"]')
   await expect(page.locator(".node")).toHaveCount(1)
-  const setUpgrade = async (name: string) => {
-    await page.getByLabel("Upgrade", { exact: true }).selectOption(name)
-    await button(page, "Set upgrade").click()
-  }
   const bridge = page.locator('[data-upgrade="bridge"]')
   const pass = page.locator('[data-upgrade="mountain_pass"]')
   // Nobody has to look for them.
@@ -1307,13 +1322,13 @@ test("the three goals show up one at a time, and open after spending relics", as
     await expect(goal).toHaveClass(/blocked/)
     await expect(goal).toHaveText(spent)
   }
-  await setUpgrade("Blessing")
+  await setUpgrade(page, "blessing")
   await waits(bridge, "1/30")
   await expect(pass).toHaveCount(0)
-  await setUpgrade("Bridge")
+  await setUpgrade(page, "bridge")
   await waits(pass, "16/80")
   await expect(chart).toHaveCount(0)
-  await setUpgrade("Mountain pass")
+  await setUpgrade(page, "mountain_pass")
   await waits(chart, "56/180")
   await chart.hover()
   const details = page.getByRole("tooltip")
@@ -1342,7 +1357,6 @@ test("the Sea chart wins the game, which goes on", async ({ page }) => {
 test("a scout explores, and fetches relics when it is sent", async ({ page }) => {
   await startPreset(page, "first_scout")
   const scouts = page.getByRole("region", { name: "Scouts" })
-  const panel = page.getByRole("region", { name: "Selected tile" })
   await expect(scouts).toContainText("Explores")
   await expect(page.locator(".scout")).toHaveCount(1)
   await expect(button(page, "Send to all known ruins")).toBeDisabled()
@@ -1356,9 +1370,9 @@ test("a scout explores, and fetches relics when it is sent", async ({ page }) =>
   await expect(ruins.first()).toBeAttached()
   await selectOnly(page, "-2,0")
   await button(page, "Send a scout").click()
-  await expect(panel).toContainText("A scout has the order to go here")
+  await expect(scouts).toContainText("A scout has the order to go here")
   await button(page, "Take back the order").click()
-  await expect(panel).toContainText(/There in about \d+m|Brings 1 relic home/)
+  await expect(scouts).toContainText(/There in about \d+m|Brings 1 relic home/)
 
   await button(page, "Send to all known ruins").click()
   await expect(scouts).toContainText("3 / 3 orders waiting")
@@ -1431,8 +1445,7 @@ test("a mountain pass crosses the bare mountains", async ({ page }) => {
 
 test("the shrine says what a new building does", async ({ page }) => {
   await startPreset(page, "later_run")
-  await page.getByLabel("Upgrade", { exact: true }).selectOption("Better ploughs")
-  await button(page, "Set upgrade").click()
+  await setUpgrade(page, "more_food")
   await button(page, "Shrine").click()
   await zoomOut(page)
   const details = page.getByRole("tooltip")
@@ -1450,10 +1463,7 @@ test("the shrine says what a new building does", async ({ page }) => {
   await windmill.hover()
   await expect(details).toContainText("Stands on plains")
   await expect(details).not.toContainText("Stands on plains and fields")
-  for (const upgrade of ["Windmill", "Open skies"]) {
-    await page.getByLabel("Upgrade", { exact: true }).selectOption(upgrade)
-    await button(page, "Set upgrade").click()
-  }
+  for (const id of ["windmill", "field_windmill"]) await setUpgrade(page, id)
   await windmill.hover()
   await expect(details).toContainText("Stands on plains and fields")
 })

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from "vue"
-import BonusSummary from "./BonusSummary.vue"
+import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue"
 import InfoBox from "./InfoBox.vue"
 import { icon } from "./pictures"
 import { amount, dispatch, duration, isWanted, resources, shortly, view, visiting } from "./game"
@@ -11,10 +10,18 @@ const count = (number: number, one: string, more: string) => `${number} ${number
 
 // The harbour may ask while this is out of sight.
 const question = useTemplateRef("question")
+// The question may open right under the mouse. So its buttons wait for a moment,
+// or a double click would end the run.
+const opening = ref(false)
+let timer = 0
 watch(asking, async (now) => {
+  opening.value = now
+  clearTimeout(timer)
+  timer = window.setTimeout(() => (opening.value = false), 500)
   await nextTick()
   if (now) question.value?.scrollIntoView({ block: "nearest" })
 })
+onUnmounted(() => clearTimeout(timer))
 </script>
 
 <template>
@@ -72,19 +79,15 @@ watch(asking, async (now) => {
           Home in {{ shortly(view.scouts.home_in_ticks) }}.
         </template>
       </strong>
-      <span class="row">
+      <span class="row" :class="{ changing: opening }">
         <button @click="dispatch({ type: 'set_sail' })">Yes, set sail</button>
         <button @click="asking = false">Not yet</button>
       </span>
     </p>
-    <div v-else class="row">
-      <span v-if="tooEarly">{{ tooEarly }}</span>
+    <div class="row">
+      <span v-if="tooEarly" class="early">{{ tooEarly }}</span>
       <button v-else :class="{ wanted: isWanted('set_sail') }" @click="asking = true">Set sail for +{{ earned }}</button>
       <button :aria-pressed="visiting" @click="visiting = !visiting">Shrine</button>
     </div>
-    <details>
-      <summary>Your bonuses</summary>
-      <BonusSummary />
-    </details>
   </section>
 </template>

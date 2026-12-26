@@ -17,9 +17,7 @@ import {
   preview,
   resources,
   selected,
-  shortly,
   shrine,
-  trip,
   tutorial,
   view,
   waitFor,
@@ -88,27 +86,6 @@ const water = computed(() => blocked.value && fitting.value.some(({ id }) => id 
 /** For land that the castle doesn't reach. */
 const far = computed(() => claimPrice(selected.value)?.far ?? null)
 
-const plural = (relics: number) => (relics === 1 ? "relic" : "relics")
-/** Sending a scout here, or taking the order back. */
-const scouting = computed(() => {
-  const id = selected.value
-  if (!view.value.scouts || id === "0,0") return null
-  const cancel: Action = { type: "cancel_order", tile: id }
-  if ("Ok" in check(cancel)) {
-    return { label: "Take back the order", action: cancel, possible: true, text: "A scout has the order to go here." }
-  }
-  const action: Action = { type: "order_scout", tile: id }
-  const result = check(action)
-  const takes = trip(id)
-  let text = "Err" in result ? describe(result.Err) : ""
-  if (!text && takes) {
-    const time = shortly(takes.ticks)
-    text = takes.relics > 0
-      ? `Brings ${takes.relics} ${plural(takes.relics)} home in about ${time}.`
-      : `There in about ${time}. Then it ${view.value.scouts.auto ? "explores from" : "waits"} here.`
-  }
-  return { label: "Send a scout", action, possible: "Ok" in result, text }
-})
 
 const builds = computed((): Option[] =>
   fitting.value.map(({ id: building, name, cost }) => ({
@@ -251,24 +228,14 @@ onUnmounted(stopPlanning)
         </li>
       </ul>
     </template>
-    <section v-if="scouting" class="scouting">
+    <template v-if="view.scouts">
       <p v-if="tile.loose">
-        {{ tile.loose.left }} of {{ tile.loose.all }} loose {{ plural(tile.loose.all) }} left. Only scouts can fetch
-        them, and they don't need the land.
+        {{ tile.loose.left }} of {{ tile.loose.all }} loose {{ tile.loose.all === 1 ? "relic" : "relics" }} left. Only
+        scouts can fetch them, and they don't need the land.
         <template v-if="tile.claimed">You can build here once they are gone.</template>
       </p>
       <p v-else-if="ruins">No loose relics here, so nothing for scouts.</p>
-      <div class="row">
-        <button
-          :class="{ wanted: wanted(scouting.action) }"
-          :disabled="!scouting.possible"
-          @click="dispatch(scouting.action)"
-        >
-          {{ scouting.label }}
-        </button>
-        <span>{{ scouting.text }}</span>
-      </div>
-    </section>
+    </template>
     <template v-if="!ruins && !tile.owned">
       <h3>{{ fitting.length ? "Can be built here" : "Nothing can be built here yet" }}</h3>
       <ul aria-label="Can be built here">
