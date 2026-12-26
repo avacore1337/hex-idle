@@ -17,12 +17,30 @@ main {
   height: 100vh;
 }
 
-/* What you have, in one line above the map. */
+/* Above what you select, so that the bar beside it is only as wide as the map. */
+.corner {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 6px 12px;
+  border-bottom: 1px solid #333a42;
+  border-left: 1px solid #333a42;
+}
+
+/* Alone while you are between two islands. */
+.corner:first-child {
+  grid-column: 1 / -1;
+  border-left: none;
+}
+
+/* What you have, above the map. Takes a second line where it doesn't fit in one. */
 .top {
   display: flex;
   flex-wrap: wrap;
   grid-row: 1;
-  grid-column: 1 / -1;
+  grid-column: 1;
   gap: 4px 8px;
   align-items: center;
   justify-content: space-between;
@@ -84,6 +102,19 @@ main.without-dev {
 
   .stage {
     grid-column: 1 / -1;
+  }
+
+  /* Nothing is beside the map here, so the bar only leaves room for the button. */
+  .top {
+    grid-column: 1 / -1;
+    padding-right: 100px;
+  }
+
+  .corner {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    justify-self: end;
+    border: none;
   }
 }
 
@@ -826,8 +857,7 @@ p {
 }
 
 /* Every part of the side has its own box. */
-.side > section:not(.tutorial),
-.side > details {
+.side > section:not(.tutorial) {
   margin-bottom: 10px;
   padding: 10px 12px;
   border: 1px solid #333a42;
@@ -835,8 +865,17 @@ p {
   background: #1b1f24;
 }
 
-.side .bonuses .summary {
-  margin-top: 8px;
+.bonuses {
+  color: #a9b1b9;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.bonuses .info-box {
+  width: 380px;
+  color: #e6e8ea;
+  white-space: normal;
 }
 
 .side summary {
@@ -962,7 +1001,8 @@ p {
   .top .relics {
     position: relative;
     display: flex;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 4px 14px;
     align-items: center;
   }
 
@@ -994,6 +1034,18 @@ p {
     right: auto;
     left: 0;
     max-width: none;
+  }
+
+  /* Below everything about relics, and never wider than that. */
+  .top .bonuses {
+    position: static;
+  }
+
+  .top .bonuses .info-box {
+    top: calc(100% + 6px);
+    right: 0;
+    left: auto;
+    max-width: 100%;
   }
 
   .top .relics .ask {
@@ -1500,12 +1552,31 @@ dd {
   }
 
   /* From one side to the other, so a line between them is enough. */
-  .side > section:not(.tutorial),
-  .side > details {
+  .side > section:not(.tutorial) {
     margin: 0;
     padding: 8px 12px;
     border-width: 0 0 1px;
     border-radius: 0;
+  }
+
+  .corner {
+    order: 4;
+    align-self: start;
+  }
+
+  /* As wide as the page. */
+  .top > .relics {
+    position: relative;
+  }
+
+  .bonuses {
+    position: static;
+  }
+
+  .bonuses .info-box {
+    right: 12px;
+    left: 12px;
+    width: auto;
   }
 
   .stage {

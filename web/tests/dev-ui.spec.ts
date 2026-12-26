@@ -508,7 +508,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await upgrade("steady_stone").click({ force: true })
   await expect(upgrade("steady_stone")).toContainText("0/5")
   await expect(shrine).toContainText(/5 relics\s+to spend/)
-  const summary = page.getByRole("region", { name: "Your bonuses" })
+  const summary = page.getByRole("region", { name: "Bonuses" })
   await expect(summary).toContainText("+125% stone")
   await expect(summary).toContainText("Quarry on rich mountain")
 
@@ -528,7 +528,7 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
   await expect(relics.locator(".total strong")).toHaveText("5")
-  await page.getByText("Your bonuses").click()
+  await page.locator(".bonuses").hover()
   await expect(summary).toContainText("+125% stone")
 })
 
@@ -581,7 +581,7 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   await expect(page.locator(".hint")).toHaveCount(5)
   await upgrade("blessing").click()
   await expect(page.locator("[data-upgrade]")).toHaveCount(6)
-  await expect(page.getByRole("region", { name: "Your bonuses" })).toContainText("+50% income of everything")
+  await expect(page.getByRole("region", { name: "Bonuses" })).toContainText("+50% income of everything")
   // A section starts with the building that boosts it.
   await expect(upgrade("more_stone")).toHaveCount(0)
   await upgrade("masons_yard").click()
@@ -1191,6 +1191,19 @@ test("the preview of a core level goes away with its button", async ({ page }) =
   await expect(page.locator(".reach")).toHaveCount(1)
 })
 
+test("the bar ends where the map ends, and the settings are in the corner", async ({ page }) => {
+  for (const width of [1200, 1400, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    const box = async (part: string) => (await page.locator(part).boundingBox()) ?? { x: -1, y: -1, width: 0 }
+    const bar = await box(".top")
+    expect(bar.x + bar.width).toBeCloseTo((await box(".side")).x, 0)
+    const settings = await button(page, "Settings").boundingBox()
+    expect((settings?.x ?? 0) + (settings?.width ?? 0)).toBeGreaterThan(width - 20)
+    await page.locator(".bonuses").hover()
+    await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 })
+  }
+})
+
 test("a narrow window has room for everything", async ({ page }) => {
   await page.setViewportSize({ width: 1000, height: 800 })
   await button(page, "Hide dev menu").click()
@@ -1281,6 +1294,10 @@ test("on a phone, what you select is right below the map", async ({ browser }) =
   await page.getByRole("tooltip").tap()
   await expect(page.getByRole("tooltip")).toHaveCount(0)
   await expect(page.getByRole("region", { name: "Shrine" })).toHaveCount(0)
+  // This one is near the end of the page, and comes into sight.
+  await page.locator(".bonuses").tap()
+  await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 0.95 })
+  await page.getByRole("tooltip").tap()
   await page.evaluate(() => scrollTo(0, 0))
 
   // Two fingers that move apart zoom in, and select nothing.

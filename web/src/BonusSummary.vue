@@ -7,7 +7,7 @@ const total = computed(() => summary(shrine.value.bonuses))
 </script>
 
 <template>
-  <section class="summary" aria-label="Your bonuses">
+  <section class="summary" aria-label="Bonuses">
     <div>
       <h3>Bonuses</h3>
       <ul>

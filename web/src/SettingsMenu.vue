@@ -97,6 +97,9 @@ function replaceGame() {
       Effects on the map
     </label>
 
+    <h2>Wiki</h2>
+    <a href="./wiki.html" target="_blank">All prices and numbers</a>
+
     <h2>Your game</h2>
     <p>It is kept in this browser. To move it or keep a copy, take it along as text.</p>
     <div class="row">

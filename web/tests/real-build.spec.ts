@@ -60,7 +60,8 @@ test("players can take their game along as text, load it, and start all over", a
   await expect(settings).toHaveCount(0)
   await expect(forest).toContainText("Lumberjack")
 
-  await expect(page.getByRole("link", { name: /Wiki/ })).toHaveAttribute("href", "./wiki.html")
+  await open()
+  await expect(settings.getByRole("link", { name: "All prices and numbers" })).toHaveAttribute("href", "./wiki.html")
 })
 
 test("the real game goes on with a saved game from a dev build, even with cheats", async ({ page, context }) => {
