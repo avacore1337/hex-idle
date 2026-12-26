@@ -67,7 +67,7 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 |---|---|---|---|
 | Lumberjack | forest | forested hills | timber, and a little room for it |
 | Quarry | hills, forested hills | rich mountain, forest | stone, and a little room for it |
-| Mine | hills, rich mountain | forested hills | metal, and a little room for it |
+| Mine | hills, rich mountain | forested hills | metal, and a little room for it. Half as much again on a rich mountain, which there are fewer of [decided] |
 | Farm | fields | forest | food, and a little room for it |
 | Warehouse | plains | fields, rich mountain, forest | raises the cap of every resource |
 | Lumber mill | plains | forest, forested hills | boosts neighbouring lumberjacks |
@@ -222,7 +222,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and rich mountains | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
 | Land | **starting supplies**, see further, free claims, cheaper land | **much larger supplies**, cheaper core levels | prices of land and of levels rise more slowly |
 | Scouts | **a scout**, faster walking and digging, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
-| Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on rich mountains, +100% faith | **even cheaper churches**, +200% faith, the price of the next church rises more slowly |
+| Faith | **cheaper churches**, +50% faith, churches on fields | **+1 relic per church**, churches on rich mountains, +200% faith, the faith for each further relic rises more slowly | **even cheaper churches**, +400% faith, the price of the next church rises more slowly |
 
 - **The castle as a warehouse:** with Castle cellars, for 1 relic, the castle also has the room of a warehouse of its own level. It costs no land and grows with the castle. [decided] Castle vaults (+1 level, three times) and Grand vaults (+2 levels, three times) make that warehouse better than the castle's level. [decided: levels; tune: how many and prices] Everything that gives warehouses more room counts for it too. [default]
 
@@ -313,7 +313,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Claim cost | 55 timber + 55 stone, ×1.26 each, and ×2.5 for each step beyond the castle's reach |
 | Lumberjack | 14 timber + 29 stone, 1/s, and 2/s more per level |
 | Quarry | 29 timber + 14 stone, 1/s, and 2/s more per level |
-| Mine | 45 timber + 45 stone, 0.4/s, and 0.8/s more per level |
+| Mine | 45 timber + 45 stone, 0.32/s, and 0.64/s more per level. On a rich mountain 50% more. [decided] |
 | Farm | 35 timber + 17 stone, 0.6/s, and 1.2/s more per level |
 | Warehouse | 60 timber + 60 stone, ×3.2 per level. Upgrades from level 3 on also cost metal, starting at 120 |
 | Lumber mill | 40 timber + 75 stone, +10% per level to each neighbouring lumberjack |
@@ -331,7 +331,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Upgrade cost | ×2.5 per level, from the price of building it. The same step every time, also to level 2. [decided: no odd jump; tune: how much] Not for churches. At most level 25 |
 | Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 1,200, and each further level adds ×2.1 what the one before added. That is about 43,000 at level 5 and 865,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
-| Faith per relic | 20 for the first in a run, ×1.5 for each further one |
+| Faith per relic | 20 for the first in a run, ×1.5 for each further one, or down to ×1.2 with Hymns |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
 | Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the mountains. In `data/terrain.toml` |
 | Scouts | 2 minutes a step on your land, and 40% more for each tile away from it. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |

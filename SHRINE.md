@@ -79,7 +79,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Barns, Cleared meadows, Open skies, Woodland sawmills | 3 to 7 | Land for the buildings that crowd each other. The best ones are for boosters |
 | Town hall | 5 | About 10% more of everything at level 1, in a varied town |
 | Full holds | 6, 10, 15 | 18,000 wood and stone each, so the first 10 to 20 minutes of a run |
-| Choirs | 2, 3, 5, 8, 12 | +25% faith, or about one relic in a long run |
+| Choirs | 2, 3, 5, 8, 12 | +50% faith each: about 3 relics in a long run with all five |
 | Third level of the boosters, fourth of the +25% | 5 to 8 | Still a fair choice, no longer the obvious one |
 
 ### Before runs 9 to 13: about 30 relics each
@@ -105,10 +105,11 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Parishes | 20, 40, 60 | The next church costs ×3.25, ×3 and at last ×2.75 instead of ×3.5 |
 | Old maps | 25, 50, 100 | Land gets more expensive by 24.7% each time, then 23.4%, then 22.1%, instead of 26%. The 25th claim is 22% cheaper with one level, the 50th 40% |
 | Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.43 instead of ×2.5 at first. The strongest of these: a fifth less time to 60 relics with all three |
+| Hymns | 10, 20, 40 | Each relic from faith needs ×1.4, ×1.3 and at last ×1.2 the faith of the one before, instead of ×1.5. About 1, 2 and 3 relics more in a run of 7 hours with four churches, and much more together with the other faith upgrades. Worked out by hand, not measured |
 | Watermill | 25 | A booster on water, where hardly anything else fits |
 | Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
 | Market | 30 | Uses what would be lost above the cap |
-| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Far too expensive for what they give, see note 62 in `FEEDBACK.md` |
+| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Probably still too expensive, although Bell towers and Abbeys give twice as much faith since 2026-12-26. See notes 62 and 63 in `FEEDBACK.md` |
 
 ### The three goals
 

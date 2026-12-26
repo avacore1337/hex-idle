@@ -373,6 +373,29 @@ What a lumberjack makes per second, without any bonuses:
 - **To compare:** the game is won after about 15 to 19 runs, so whatever needs more than about 8 is never worth it before that.
 - **For the next balance pass (note 59):** either cheaper faith upgrades, or a gentler step than ×1.5, which would also make waiting pay more.
 
+### 63. A new baseline for faith and metal (2026-12-26)
+**The owner:** add balance notes on faith, maybe an upgrade that changes the cost curve, and make the faith boosts twice as good without checking the result, so that the balance pass starts from a better place. Rich mountains a bit rarer but with 50% more metal, and 20% less metal in general. No balance pass for this.
+
+**What changed, none of it measured:**
+
+| What | Before | Now |
+|---|---|---|
+| Choirs, per level | +25% faith | +50% |
+| Bell towers, per level | +100% | +200% |
+| Abbeys, per level | +200% | +400% |
+| Hymns, new: 10, 20, 40 relics | | each relic from faith needs ×1.4, ×1.3, ×1.2 the one before, instead of ×1.5 |
+| A mine at level 1 | 0.4 metal/s | 0.32, and 0.48 on a rich mountain |
+| Rich mountains, share of the land that is dealt out | 12% | 9% |
+
+**For the balance pass (note 59), about faith:**
+- The table in note 62 is from before this change. The step of ×1.5 is why more faith gave so little: twice the faith was always 1.7 relics more. With all of Hymns it is about 3.8.
+- By hand, for that same run (9 relics from faith): Hymns gives about 1, 2 and 3 more, so its levels pay back after about 8, 11 and 12 runs. That is still long, as the game is won after about 15 to 19.
+- **Hymns and the boosts multiply each other.** All of them together turn those 9 relics into about 30. Check that this doesn't make waiting better than playing.
+- Bell towers and Abbeys are probably still too expensive without Hymns.
+- Cathedrals and Parishes haven't changed. They pay back after 29 and 51 runs in that run.
+
+**About metal:** the first run needs it for warehouses, the castle and ruins. Check how much later the third castle level comes, and whether anybody still builds mines on hills once a rich mountain is in reach.
+
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
 - **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.
