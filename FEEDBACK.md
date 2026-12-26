@@ -367,7 +367,7 @@ Sailing again and again right away still doesn't work: a run must be worth 3 rel
 ### 61. In general: go through the symbols (2026-12-26)
 **The owner:** a minor task for later. Faith should probably be a cross and not a church. Keep to KayKit.
 
-**Built:** a wooden cross for faith, a coin for gold, a gem for relics and a larger scout. In the shrine, a coin marks what gets cheaper, and a cross what gives faith. Supplies shows planks and stone, the vaults show chests without relics, and four small objects are larger.
+**Built:** a cross for faith (KayKit's wooden one in gold, because dark wood can't be seen on the dark page), a coin for gold, a gem for relics and a larger scout. In the shrine, a coin marks what gets cheaper, and a cross what gives faith. Supplies shows planks and stone, the vaults show chests without relics, and four small objects are larger.
 
 ### 62. What do the church upgrades pay back in a deep run? (2026-12-26)
 **The owner** asked for napkin math, so this isn't measured. It takes a run like the owner's third one: 7 hours, four churches at level 3, which is 24 relics from the churches and 9 from faith. "Pays back" is the price divided by the relics it adds per run.
