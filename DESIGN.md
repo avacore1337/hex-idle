@@ -121,12 +121,14 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Scouts [decided: scouts, their own tree; default: how; tune: all numbers]
 - A scout is unlocked at the shrine, for 5 relics after spending 8. Without one, the game doesn't mention them.
-- **By itself it explores**, by the shortest way to the next dark place, and digs in ruins on the way. It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
+- **By itself it explores**, and digs in ruins on the way. Of the spots within 4 steps from which it sees something new, it takes the quickest one to walk on, so the one nearest to your land. If there is none, it goes to the nearest one farther off. [decided] It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
 - **Loose relics count once they are home**, on your land. What a scout still carries is lost when you set sail, and the game warns about that.
 - **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there.
 - **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
-- Walking and digging take time, and further relics of the same ruin take longer each. It crosses the river, and bare mountains with Climbing gear.
+- Walking and digging take time, and further relics of the same ruin take longer each.
+- **A step takes 40% longer for each tile that it is away from your nearest land,** so claiming land makes scouts faster. [decided]
+- **Scouts don't walk on water,** not even where it's shallow, unless you own the shallow tile. [decided: no water; default: the shallow part] They cross the river over a bridge or with Swimming, and bare mountains over a pass or with Climbing gear. Nothing gets them into the ocean. A scout that is cut off, because its bridge is gone, takes the shortest way home over anything. [default]
 - **Their upgrades** make them faster, more, see further, carry more, and find more far away.
 - All of it runs on timers, so time away counts in full.
 
@@ -330,7 +332,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
 | Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the mountains. In `data/terrain.toml` |
-| Scouts | 2 minutes a step. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
+| Scouts | 2 minutes a step on your land, and 40% more for each tile away from it. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
 | Upgrade prices | in `data/upgrades.toml` |
 
 **Warehouse capacity grows much slower than its cost** (×2.1 and ×3.2). With ×2.5, one warehouse was still enough. When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
@@ -346,7 +348,7 @@ Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mo
 - **The way to winning** takes players who look in three times a day 13 to 16 runs and 4½ to 6 days. Somebody who never stops playing needs about 28 runs and 24 to 26 hours.
 - **The goals,** looking in three times a day: the bridge in run 5 or 6, the pass in run 8 to 10, the Sea chart at the end.
 - **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 62 relics without either, 69 with the bridge, 78 with both. In 4 hours it is 37, 42 and 46. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.
-- **Scouts help most at the start of a run.** One scout with orders brings 7 relics in 4 hours, and 3 without orders. After 8 hours it is 11 either way, and then everything within reach has been fetched, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
+- **Scouts help most at the start of a run.** One scout with orders brings 6 relics in 4 hours, and 2 without orders. After 8 hours it is 8 either way. In the end they fetch everything within reach, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
 - **The first run:** 4 relics after 66 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour. The searching bot, which knows the whole map, needs 26.
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
 - **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.

@@ -292,20 +292,21 @@ Measured on a screen of 390 × 844:
 - The scout moves jumpily at 10×, and hops to the side when it finds ruins. **Fixed:** it glides, and it walks where it also stands.
 - It should be possible to click the scout on the map to select it. **Built:** its card takes the place of the selected tile's and says what it does, and a ring marks it. Orders still go to the nearest free scout, and not to the selected one.
 - What it does by itself feels weird: it went back to the castle after the ruins, and then jumped around. What does the 2 on ruins mean?
-- The scout got stuck, and never went to the ruins that still had 2. A test should let the game run for long and check that all loose relics are home. **Fixed:** once everything is explored, it also fetches from ruins farther than 6 steps away. The test does that on all 21 islands, without any order. Behind the mountains it needs Climbing gear or a mountain pass.
+- The scout got stuck, and never went to the ruins that still had 2. A test should let the game run for long and check that all loose relics are home. **Fixed:** once everything is explored, it also fetches from ruins farther than 6 steps away. The test does that on all 21 islands, without any order. Across the river it needs a bridge, and behind the mountains Climbing gear or a mountain pass.
 - It should be possible to switch the automatic mode off. **Built:** a checkbox in the scouts' panel. Without it they only follow orders.
 - The 2 needs the relic symbol. **Built.**
-- **Later:** maybe scouts shouldn't be able to walk on water, at least not without an upgrade, with a new icon for it.
-- Maybe the speed should depend on the distance to your own land. Now one scout is done in 5 hours.
+- Scouts shouldn't walk on water. **Built:** they need a bridge to cross the river, and go around shallow water. **Also built:** Swimming, an upgrade for 5 relics.
+- Maybe the speed should depend on the distance to your own land. Now one scout is done in 5 hours. **Built:** a step takes 40% longer for each tile that it is away from your nearest land. If you claim nothing, one scout is now busy for 16 to 20 hours. Claiming land makes it faster.
+- To explore, a scout should take the quickest spot 3 or 4 steps around it. **Built:** 4 steps.
+- "Own judgement" is hard to understand. **Taken out:** it let scouts go one tile farther for ruins before they explore, which hardly matters since they fetch everything in the end. Swimming has its place.
+- "Second scout" should say "1 more scout". **Built,** for the third one too.
 
 **How it works now:**
 - The 2 is how many loose relics are left there for scouts.
 - A bag holds one relic, so the scout goes home after each one, to the nearest land you own. Ruins with 2 take two trips.
-- By itself it first fetches from known ruins up to 6 steps from the castle. Then it goes to the nearest spot where it sees something new, counted from where it is. That is why it zigzags, and from home it often picks another side.- Scouts cross the river, but not the sea.
+- By itself it first fetches from known ruins up to 6 steps from the castle. Then it explores near your land first, and farther out after that.
 
-**Speed by distance, an estimate and not built:** a step takes 50% longer for each tile that it is away from your land. The walk to ruins 2 tiles out and back takes 14 minutes instead of 8, and 5 tiles out 50 instead of 20. With the digging, a trip takes up to twice as long, so 5 hours become about 8 to 10. Claiming land towards the ruins then makes the scouts faster, which gives land another use. At 100% per tile it is up to three times as long. The bots have to measure it, and the best way would no longer always be the shortest one.
-
-**Suggestions for what it does by itself, not decided:** finish one side before it turns to another, and take ruins it comes across while exploring. That needs a look at how it plays.
+**Later:** balance Swimming again, with more rules for where ruins are across the river and behind the mountains. Now it brings only half a relic in 4 hours, and Climbing gear 2.
 
 ### 59. In general: for the next big balance pass (2026-12-26)
 **The owner:**

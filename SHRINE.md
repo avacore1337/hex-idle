@@ -121,19 +121,19 @@ What you spend on the bridge and the pass counts too. Each should earn its price
 
 ### Scouts
 
-All of them cost 211 relics together. The gains are measured with somebody who gives orders, in a run with about 90 relics of other upgrades.
+All of them cost 205 relics together. Except for Swimming, the gains are from before walking took longer far from your land. They are measured with somebody who gives orders, in a run with about 90 relics of other upgrades.
 
 | Upgrade | Price | Gives |
 |---|---|---|
 | Scouts | 5, after spending 8 | 7 relics in 4 hours |
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
-| Own judgement | 3, 8 | Nothing if you give orders. Without them, relics from farther away come sooner. Weaker since scouts fetch from everywhere in the end (2026-12-26), so it may need another effect |
-| Second scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
+| Swimming | 5 | Half a relic in 4 hours, and the way across the river before you have the bridge. In the place of Own judgement, which did almost nothing any more |
+| 1 more scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |
 | Trails | 8, 16 | Cheaper land where a scout has walked: 4 relics in 4 hours |
-| Third scout | 25 | 1 to 2 relics in the first 2 hours, nothing after 4 |
+| 1 more scout, the second time | 25 | 1 to 2 relics in the first 2 hours, nothing after 4 |
 | Swift horses | 20 | 1 relic in the first hour |
 | Deep digging | 20, 40 | 10 relics in 4 hours. The best one late |
 
