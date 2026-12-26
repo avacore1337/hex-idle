@@ -290,7 +290,8 @@ Measured on a screen of 390 × 844:
 ### 58. About `scouts`: scouts are done too soon, and what they do by themselves feels weird (2026-12-26)
 **The owner:**
 - The scout moves jumpily at 10×, and hops to the side when it finds ruins. **Fixed:** it glides, and it walks where it also stands.
-- It should be possible to click the scout on the map to select it. **Built:** its card takes the place of the selected tile's and says what it does, and a ring marks it. Orders still go to the nearest free scout, and not to the selected one.
+- It should be possible to click the scout on the map to select it. **Built:** its card takes the place of the selected tile's and says what it does, and a ring marks it.
+- "Select where it is going" should be called "Move", and it only selected the tile. In the scouts' section it's unclear what pressing "Explores" does. **Built on `top-bar`:** what a scout does is plain text now, with a button "Move" beside it and on its card. The next tile you press is where that scout goes, instead of what it was ordered to do before. "Send a scout" still picks the nearest free one.
 - What it does by itself feels weird: it went back to the castle after the ruins, and then jumped around. What does the 2 on ruins mean?
 - The scout got stuck, and never went to the ruins that still had 2. A test should let the game run for long and check that all loose relics are home. **Fixed:** once everything is explored, it also fetches from ruins farther than 6 steps away. The test does that on all 21 islands, without any order. Across the river it needs a bridge, and behind the mountains Climbing gear or a mountain pass.
 - It should be possible to switch the automatic mode off. **Built:** a checkbox in the scouts' panel. Without it they only follow orders.
@@ -330,6 +331,9 @@ What a lumberjack makes per second, without any bonuses:
 - High levels would matter more, and more land less. Warehouses would need another look too, because the cap fills faster.
 
 **Also for that pass:** careless play. Two of the five careless bots now need about 15 hours for their first 4 relics, and the target was missed before that too.
+
+### 61. In general: go through the symbols (2026-12-26)
+**The owner:** a minor task for later. Faith should probably be a cross and not a church.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
@@ -379,7 +383,7 @@ What a lumberjack makes per second, without any bonuses:
 | 54 | About `scouts`: take out old towns and temples for now, and small ruins too. Too many new things and details that Claude is likely to mistake for decisions later. Just ruins, all the same, and more for the eye if it's needed | One kind of ruins, with one name and picture. What they pay stayed as it was: more when farther away, and most across the river and behind the peaks |
 | 55 | About `scouts`: the three goals at the shrine shouldn't always show. One at a time, with a line between them like all other upgrades | The mountain pass shows up once you have the bridge, and the Sea chart once you have the pass. They stand farther apart, in an arc around the middle, because there was no room for a line. This replaces what note 36 says about seeing the Sea chart from the start |
 | 57 | In general: it should be possible to close the tutorial's text without hiding it permanently, and both options should exist. Maybe a checkbox to skip the tutorial, but check how most games do it | "Close" leaves only the title on one line, as small as possible, with the usual icon for expanding, which brings the text back. The next step opens by itself. "Skip tutorial" ("Skip all" on a phone) replaces "Hide tutorial" and turns all of it off, until "Show tutorial" below. Other games also keep closing one message apart from a switch for the whole tutorial. Two buttons instead of a checkbox, because that takes one tap and less room. Built on `scouts` |
-| 60 | In general: the panel beside the map is a mess. It needs markers between its sections, and the scouts' actions belong with the scouts. On a computer, resources and relics should be in a bar at the top | A box for each part: the selected tile first, then the scouts, then your bonuses, and lines between the things you can do with a tile. "Send a scout" is with the scouts. The bar at the top has resources, relics, setting sail and the shrine. As on phones, only an icon says which resource it is, and the box that opens on hover has the name. On a phone the resources stay where they were |
+| 60 | In general: the panel beside the map is a mess. It needs markers between its sections, and the scouts' actions belong with the scouts. On a computer, resources and relics should be in a bar at the top | A box for each part: the selected tile first, then the scouts, then your bonuses, and lines between the things you can do with a tile. "Send a scout" is with the scouts. The bar at the top has resources, relics, setting sail and the shrine. As on phones, only an icon says which resource it is, and the box that opens on hover has the name. On a phone the resources stay where they were. The button that opens the tutorial's text again has two arrows pointing out |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.

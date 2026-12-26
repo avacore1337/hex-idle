@@ -123,7 +123,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - A scout is unlocked at the shrine, for 5 relics after spending 8. Without one, the game doesn't mention them.
 - **By itself it explores**, and digs in ruins on the way. Of the spots within 4 steps from which it sees something new, it takes the quickest one to walk on, so the one nearest to your land. If there is none, it goes to the nearest one farther off. [decided] It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
 - **Loose relics count once they are home**, on your land. What a scout still carries is lost when you set sail, and the game warns about that.
-- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there.
+- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. "Move" sends one scout of your choice, right away and instead of its last order. Only what it digs or carries comes first.
 - **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
 - Walking and digging take time, and further relics of the same ruin take longer each.
