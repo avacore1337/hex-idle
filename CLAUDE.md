@@ -54,7 +54,7 @@ Two hooks watch this. A commit is refused if its files haven't passed `verify` a
 ## How to work
 
 - **Edit files with Edit and Write**, not with scripts or `sed -i`. Keep shell commands short and simple.
-- **Quick iterations.** Answer "would this change much?" with an estimate or a quick check, not with a new balance round. Measure thoroughly only every few changes, or when asked.
+- **Quick iterations.** Answer "would this change much?" with an estimate or a quick check, not with a new balance round. While building features, only check quickly that the game is roughly playable. Some drift is fine. Full balance passes come when the owner asks, and ideas for the next one go into note 59 of `FEEDBACK.md`.
 - Notes about balance go into `FEEDBACK.md`. Change numbers when the owner asks for it.
 - The owner judges results and reads `.md` files, not code. Report in plain words, short, with numbers that matter in the game.
 - They look in when they have time. Don't wait for small answers: pick the sensible option and say so. Send no notifications.

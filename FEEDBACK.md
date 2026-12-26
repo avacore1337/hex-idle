@@ -2,7 +2,7 @@
 
 Notes from the owner's playing, collected until there is enough for a balance round. **The owner** is what they said. The rest is Claude's: how it works now and what to think about, and not decided.
 
-New notes go under "Open", with the next number (57) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
+New notes go under "Open", with the next number (60) and the date. While a branch waits for a merge, a note says whether it is about that branch or about the game in general. When one is built, shorten it to a line or two under "Built". The long version stays in git: `git log -p FEEDBACK.md`.
 
 ## Open
 
@@ -306,6 +306,29 @@ Measured on a screen of 390 × 844:
 **Speed by distance, an estimate and not built:** a step takes 50% longer for each tile that it is away from your land. The walk to ruins 2 tiles out and back takes 14 minutes instead of 8, and 5 tiles out 50 instead of 20. With the digging, a trip takes up to twice as long, so 5 hours become about 8 to 10. Claiming land towards the ruins then makes the scouts faster, which gives land another use. At 100% per tile it is up to three times as long. The bots have to measure it, and the best way would no longer always be the shortest one.
 
 **Suggestions for what it does by itself, not decided:** finish one side before it turns to another, and take ruins it comes across while exploring. That needs a look at how it plays.
+
+### 59. In general: for the next big balance pass (2026-12-26)
+**The owner:**
+- No full balance passes in the middle of building features, only a quick check that the game seems roughly playable. The balance may drift a bit. More measured guardrails come later.
+- Income should probably rise by a factor too, and not by a very small constant as it seems to now.
+
+**How it works now:** each level after the first adds the same amount, twice what level 1 makes, while its price is ×2.5 the one before. So each level takes about 2.5 times as long to pay for itself as the last one. Boosters add the same percent per level too.
+
+What a lumberjack makes per second, without any bonuses:
+
+| Level | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Now | 1 | 3 | 5 | 7 | 9 | 11 | 13 | 15 |
+| ×1.5 per level | 1 | 1.5 | 2.3 | 3.4 | 5.1 | 7.6 | 11 | 17 |
+| ×1.8 per level | 1 | 1.8 | 3.2 | 5.8 | 10 | 19 | 34 | 61 |
+| ×2 per level | 1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 |
+
+**To think about, not decided:**
+- The factor has to stay below the ×2.5 of the price, or higher levels pay off faster than lower ones.
+- With any of these factors, the first levels give less than now. Level 1 could make more, or the first step could stay large.
+- High levels would matter more, and more land less. Warehouses would need another look too, because the cap fills faster.
+
+**Also for that pass:** careless play. Two of the five careless bots now need about 15 hours for their first 4 relics, and the target was missed before that too.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
