@@ -1,6 +1,6 @@
 # Map pictures
 
-The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 1 MB in total, of which the map uses 300 kB).
+The pictures in `web/src/art` are rendered from 3D models, so the game itself only loads small images (about 1.2 MB in total, of which the map uses 500 kB). Characters are animated in advance too, so a phone never works with 3D models.
 
 **Sources**, all by Kay Lousberg and all CC0, so free for any use, also commercial, without credit:
 
@@ -11,6 +11,8 @@ The pictures in `web/src/art` are rendered from 3D models, so the game itself on
 | Resource Bits 1.0 | `resources` | resources, relics, upgrades |
 | [Halloween Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0), free version | `halloween` | the cross (`gravemarker_A`) and candles |
 | [Dungeon Remastered 1.0](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0), free version | `dungeon` | coins and a wooden chest |
+| [Adventurers 2.0](https://kaylousberg.itch.io/kaykit-adventurers), free version | `adventurers` | the scouts (`Rogue`) |
+| [Character Animations 1.1](https://kaylousberg.itch.io/kaykit-character-animations), free version | `animations` | how the scouts walk, stand, dig and ride |
 
 The owner bought the Extra and Source versions of the first three. The gold nuggets on the map are our own.
 
@@ -31,18 +33,23 @@ The owner bought the Extra and Source versions of the first three. The gold nugg
 - `building-<id>`: goes on top of a site. The castle is `building-core-<level>`. A bridge, a harbour and a watermill have a number for the way they are turned
 - `part-<name>`: pieces of a building that moves, for the normal map only
 - `ship-<number>`: the ship, looking all ways. See `HEADINGS` in `frame.mjs`
+- `scout-foot` and `scout-<number>`: a scout standing, and on a horse that looks all ways
+- `sheet-scout`: everything a scout does on foot, as many small pictures in one. `SCOUT_MOVES` in `frame.mjs` says which animations, from how many sides and how fast
 - `upgrade-<id>`: an upgrade at the shrine
 - `scene-<section>`: the large, faint picture behind a section of the shrine
 - `icon-<name>`: a resource, relics and other things in the panels
 
 Models from the other packs are named with their pack, such as `tools/axe`.
 
-The models aren't in git. Unzip each pack and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`, then:
+**Characters:** `pose: { clip: "animations/Rig_Medium_Tools:Digging", part: 0.5 }` puts one in the middle of an animation, and `holds: "tools/shovel"` puts something in the right hand. A wrong name for an animation gives an error with the right ones. All characters from Adventurers share the same bones, so any animation in the `Rig_Medium` files fits.
+
+The models aren't in git. Unzip each pack and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`. The last two are different: copy the `.glb` files from `Characters/gltf` to `pack/adventurers`, and those from `Animations/gltf/Rig_Medium` to `pack/animations`. Then:
 
 ```text
 cd web
 node art/render.mjs             # the game's pictures
 node art/render.mjs --new       # only those that don't exist yet
+node art/render.mjs --only scout   # only those with this in their name
 node art/render.mjs winter      # the same in spring, fall or winter, into target/art
 node art/render.mjs --models    # an overview of all models, into target/art
 ```
