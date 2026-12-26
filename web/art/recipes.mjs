@@ -183,8 +183,9 @@ export const sprites = {
     ["shadow"], ["hills_A", { scale: 1.05 }]],
   "ground-forested_hills": [
     ["shadow"], ["hills_C_trees", { scale: 1.05 }]],
+  // Large enough to touch the next one, so that a row of them is a wall.
   "ground-mountain": [
-    ["shadow"], ["mountain_A", {}]],
+    ["shadow"], ["mountain_A", { scale: 1.12 }]],
   "ground-rich_mountain": [
     ["shadow"],
     ["mountain_B", {}],

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from "vue"
-import BonusSummary from "./BonusSummary.vue"
 import InfoBox from "./InfoBox.vue"
 import { icon } from "./pictures"
-import { amount, dispatch, duration, isWanted, resources, shortly, view, visiting } from "./game"
+import { amount, dispatch, duration, isWanted, resources, shortly, view } from "./game"
 import { asking, earned, tooEarly } from "./sailing"
 
 const relics = computed(() => view.value.relics)
@@ -88,11 +87,6 @@ onUnmounted(() => clearTimeout(timer))
     <div class="row">
       <span v-if="tooEarly" class="early">{{ tooEarly }}</span>
       <button v-else :class="{ wanted: isWanted('set_sail') }" @click="asking = true">Set sail for +{{ earned }}</button>
-      <button :aria-pressed="visiting" @click="visiting = !visiting">Shrine</button>
-      <InfoBox class="bonuses">
-        <span>Bonuses</span>
-        <template #box><BonusSummary /></template>
-      </InfoBox>
     </div>
   </section>
 </template>

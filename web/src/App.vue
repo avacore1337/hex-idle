@@ -4,6 +4,7 @@ import AwayCard from "./AwayCard.vue"
 import BonusSummary from "./BonusSummary.vue"
 import DevPanel from "./DevPanel.vue"
 import HexMap from "./HexMap.vue"
+import InfoBox from "./InfoBox.vue"
 import RelicPanel from "./RelicPanel.vue"
 import RescueCard from "./RescueCard.vue"
 import ResourceTable from "./ResourceTable.vue"
@@ -48,7 +49,16 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <ResourceTable />
       <RelicPanel />
     </div>
-    <div class="corner"><SettingsMenu /></div>
+    <div class="corner">
+      <template v-if="!view.ended">
+        <button :aria-pressed="visiting" @click="visiting = !visiting">Shrine</button>
+        <InfoBox class="bonuses">
+          <span>Bonuses</span>
+          <template #box><BonusSummary /></template>
+        </InfoBox>
+      </template>
+      <SettingsMenu />
+    </div>
     <div class="stage">
       <!-- Hidden and not removed, so that it is at the same place afterwards. -->
       <HexMap v-if="plainMap" :class="{ covered: atShrine }" />

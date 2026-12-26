@@ -1199,6 +1199,7 @@ test("the bar ends where the map ends, and the settings are in the corner", asyn
     expect(bar.x + bar.width).toBeCloseTo((await box(".side")).x, 0)
     const settings = await button(page, "Settings").boundingBox()
     expect((settings?.x ?? 0) + (settings?.width ?? 0)).toBeGreaterThan(width - 20)
+    expect((await button(page, "Shrine").boundingBox())?.x).toBeGreaterThan(bar.x + bar.width)
     await page.locator(".bonuses").hover()
     await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 })
   }
@@ -1214,6 +1215,10 @@ test("a narrow window has room for everything", async ({ page }) => {
     await page.locator('[data-resource="faith"]').hover()
     await expect(page.getByRole("tooltip")).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    // The buttons at the end don't cover the relics.
+    const relics = await page.getByRole("region", { name: "Relics" }).boundingBox()
+    const shrine = await button(page, "Shrine").boundingBox()
+    expect((relics?.x ?? 0) + (relics?.width ?? width)).toBeLessThan(shrine?.x ?? 0)
   }
 })
 
