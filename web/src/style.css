@@ -274,7 +274,7 @@ p {
   pointer-events: none;
 }
 
-.loose circle {
+.loose rect {
   fill: #15181cbf;
   stroke: #9fe8ff;
 }
@@ -283,6 +283,13 @@ p {
   fill: #9fe8ff;
   font-size: 9.5px;
   stroke: none;
+}
+
+/* Under the one that is selected. */
+.scout ellipse {
+  fill: #ffe3a833;
+  stroke: #ffe3a8;
+  stroke-width: 2;
 }
 
 /* The way that a scout still has to go, in dots. */

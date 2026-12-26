@@ -241,19 +241,57 @@ fn speed_makes_both_parts_of_a_trip_shorter() {
 }
 
 #[test]
-fn a_scout_goes_only_so_far_by_itself() {
-    let far = "c......R";
+fn a_scout_explores_before_it_fetches_from_far_away() {
+    // Ruins at 7 and the end at 12, which it sees from 11.
+    let far = "c......R.....";
     let mut game = strip(far, ONE);
+    game.advance(120);
+    assert!(game.is_revealed(east(12)));
+    assert_eq!((view(&game).in_bags, view(&game).home), (0, 0));
     game.advance(10_000);
-    assert_eq!((view(&game).home, doing(&game)), (0, vec![Doing::Idle]));
-    // It goes there if told to.
-    order(&mut game, east(7)).unwrap();
-    game.advance(10_000);
-    assert_eq!(view(&game).home, 1);
-    // Or with the upgrade.
+    assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Idle]));
+    // With the upgrade it is the other way round.
     let mut game = strip(far, &[("crew", 1), ("range", 1)]);
-    game.advance(10_000);
+    game.advance(240);
+    assert!(!game.is_revealed(east(12)));
     assert_eq!(view(&game).home, 1);
+    game.advance(10_000);
+    assert!(game.is_revealed(east(12)));
+}
+
+#[test]
+fn without_auto_mode_scouts_only_follow_orders() {
+    let auto = |game: &mut Game, on| game.dispatch(Action::SetAutoScouts { on }).unwrap();
+    let mut game = strip("c....T..R", ONE);
+    game.advance(15);
+    auto(&mut game, false);
+    assert!(!view(&game).auto);
+    // To the end of its step, and no farther.
+    game.advance(10_000);
+    assert_eq!(
+        (view(&game).crew[0].at, doing(&game)),
+        (east(2), vec![Doing::Idle])
+    );
+
+    // It takes all of the ruins that it was sent to, and then waits at home.
+    game.reveal_within(Hex::CENTRE, 20);
+    order(&mut game, east(5)).unwrap();
+    game.advance(10_000);
+    assert_eq!((view(&game).home, doing(&game)), (2, vec![Doing::Idle]));
+    // The choice stays in the save.
+    let game = Game::load(game.data().clone(), &game.save());
+    let mut game = game.unwrap();
+    auto(&mut game, true);
+    game.advance(10_000);
+    assert_eq!(view(&game).home, 3);
+
+    // Whoever digs already brings that home, and nothing more.
+    let mut game = strip("c.T", &[("crew", 1), ("bag", 1)]);
+    game.advance(50);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    auto(&mut game, false);
+    game.advance(10_000);
+    assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Idle]));
 }
 
 #[test]
@@ -484,15 +522,61 @@ fn shipped() -> GameData {
 
 /// With every upgrade for scouts.
 fn on_island(data: &Arc<GameData>, seed: u32) -> Game {
+    island_with(data, seed, |_| true)
+}
+
+/// With all levels of the upgrades for scouts that are wanted.
+fn island_with(data: &Arc<GameData>, seed: u32, wanted: impl Fn(&Scouting) -> bool) -> Game {
     let map = generate(&data.maps["first"], seed);
     let mut meta = Meta::new(data);
     for (id, upgrade) in &data.upgrades {
-        if matches!(upgrade.effect, Effect::Scouts(_)) {
+        if let Effect::Scouts(scouts) = &upgrade.effect
+            && wanted(scouts)
+        {
             let most = upgrade.costs.len().try_into().unwrap();
             meta.upgrades.insert(id.clone(), most);
         }
     }
     Game::on_map(data.clone(), "first", seed, map, BTreeSet::new(), meta)
+}
+
+#[test]
+fn scouts_empty_the_whole_island_without_any_order() {
+    let data = Arc::new(shipped());
+    let first = &data.maps["first"];
+    let seeds: Vec<u32> = first
+        .later_seeds
+        .iter()
+        .copied()
+        .chain([first.seed])
+        .collect();
+    for seed in seeds {
+        // The peaks are in the way without the gear, and nothing else is.
+        for climbs in [false, true] {
+            let mut game = island_with(&data, seed, |scouts| {
+                scouts.crew > 0 || (climbs && scouts.climbing > 0)
+            });
+            for _ in 0..2 {
+                game.advance(A_WEEK);
+            }
+            let ways = game.ways(Hex::CENTRE);
+            let (mut brought, mut behind) = (0, 0);
+            for tile in game.state().run.map.keys() {
+                let Some(loose) = game.loose(*tile) else {
+                    continue;
+                };
+                if ways.steps(*tile).is_some() {
+                    assert_eq!(loose.left, 0, "{tile:?} on island {seed}");
+                    brought += loose.all;
+                } else {
+                    behind += loose.all;
+                }
+            }
+            assert_eq!(view(&game).home, brought);
+            assert_eq!(behind == 0, climbs, "on island {seed}");
+            assert!(doing(&game).iter().all(|doing| *doing == Doing::Idle));
+        }
+    }
 }
 
 const A_WEEK: u32 = 7 * 24 * 60 * 60 * 10;

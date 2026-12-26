@@ -8,6 +8,7 @@ export type Action =
   | { type: "claim" | "claim_ruins" | "upgrade" | "destroy" | "surrender"; tile: string }
   | { type: "order_scout" | "cancel_order"; tile: string }
   | { type: "order_ruins" }
+  | { type: "set_auto_scouts"; on: boolean }
   | { type: "upgrade_to"; tile: string; level: number }
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
@@ -102,6 +103,8 @@ export interface Scout {
 
 export interface Scouts {
   crew: Scout[]
+  /** Whether they do something without orders. */
+  auto: boolean
   /** Those that wait, the next one first. */
   orders: string[]
   most_orders: number
@@ -314,7 +317,7 @@ export interface Scouting {
   walking?: number
   digging?: number
   sight?: number
-  /** How much farther away they fetch by themselves. */
+  /** How much farther away they fetch before they explore. */
   range?: number
   bag?: number
   /** Ruins that show from the start. */

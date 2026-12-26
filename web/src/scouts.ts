@@ -1,16 +1,33 @@
 // What scouts do, for the map and the panels. Where they go is worked out in the
 // core.
 import { computed } from "vue"
-import { choices, shortly, shrine, view } from "./game"
-import { SIZE, WIDTH, squash } from "./mapTiles"
+import { choices, selectedScout, shortly, shrine, view } from "./game"
+import { SIZE, WIDTH, squash, tiles } from "./mapTiles"
 import type { Scout } from "./types"
 
 type Point = [number, number]
 
-/** The middle of a tile on the map. */
-function middle(tile: string): Point {
+/** From the middle of a tile, one for each scout. */
+const SPOTS: Point[] = [[18, 12], [-18, 12], [0, 22]]
+
+/** Where a scout walks and stands on a tile: next to what is in its middle, but
+ * on a bridge. The same for both, so that nobody jumps when they stop. */
+function spot(tile: string, scout: number): Point {
   const [q = 0, r = 0] = tile.split(",").map(Number)
-  return [WIDTH * (q + r / 2), 1.5 * SIZE * r * squash.value]
+  const building = view.value.tiles[tile]?.building?.building
+  const onBridge = building && choices.bridges.includes(building)
+  const [x, y] = (!onBridge && SPOTS[scout % SPOTS.length]) || [0, 0]
+  return [WIDTH * (q + r / 2) + x, 1.5 * SIZE * r * squash.value + y]
+}
+
+/** The scout at a place on the map. A finger may miss it by a bit, but the
+ * middle of its tile is still the tile. */
+export function scoutAt({ x, y }: { x: number; y: number }): number | null {
+  if (tiles.value.some((tile) => Math.hypot(tile.x - x, tile.y - y) < 7)) return null
+  // Its middle is above its feet.
+  const far = walkers.value.map((walker) => Math.hypot(walker.x - x, walker.y - 9 - y))
+  const nearest = Math.min(...far)
+  return nearest <= 16 ? far.indexOf(nearest) : null
 }
 
 export interface Walker {
@@ -21,6 +38,7 @@ export interface Walker {
   /** The way that is left, from its end back to the scout. */
   way: Point[]
   carries: boolean
+  chosen: boolean
   title: string
 }
 
@@ -28,31 +46,25 @@ export const walkers = computed((): Walker[] => {
   const { scouts } = view.value
   if (!scouts) return []
   const rides = (shrine.value.upgrades.swift_horses?.level ?? 0) > 0
-  // Those that stay on the same tile stand next to each other.
-  const standing = new Map<string, number>()
-  return scouts.crew.map((scout) => {
-    let [x, y] = middle(scout.at)
+  return scouts.crew.map((scout, index) => {
+    let [x, y] = spot(scout.at, index)
     let angle = 30
     const next = scout.path[0]
     if (next && scout.next_in_ticks !== null) {
-      const [toX, toY] = middle(next)
+      const [toX, toY] = spot(next, index)
       const done = Math.max(0, 1 - scout.next_in_ticks / scouts.step_ticks)
       angle = (Math.atan2((toY - y) / squash.value, toX - x) * 180) / Math.PI
       x += (toX - x) * done
       y += (toY - y) * done
-    } else {
-      const before = standing.get(scout.at) ?? 0
-      standing.set(scout.at, before + 1)
-      x += 18 - 14 * before
-      y += 12
     }
-    const way = scout.path.map(middle).reverse()
+    const way = scout.path.map((tile) => spot(tile, index)).reverse()
     return {
       x,
       y,
       heading: rides ? angle : null,
       way: way.length ? [...way, [x, y]] : [],
       carries: scout.bag > 0,
+      chosen: index === selectedScout.value,
       title: doing(scout),
     }
   })

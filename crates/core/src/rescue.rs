@@ -408,6 +408,7 @@ fn new_run(
         .saturating_add(ticks.unwrap_or(0))
         .min(1 << 60);
     meta.won = part(save, "/meta/won");
+    meta.scouts_wait = part(save, "/meta/scouts_wait").unwrap_or_default();
     let tutorial = save.get("meta").map(|meta| part_or_none(meta, "/tutorial"));
     meta.tutorial = tutorial.flatten().unwrap_or_else(|| Progress {
         // Not from the first step again after many runs.
@@ -489,6 +490,7 @@ mod tests {
         };
         state.meta.sailed = 3;
         state.meta.best_core_level = 1;
+        state.meta.scouts_wait = true;
         state.run.start = state.meta.clone();
         state.run.start.revealed = BTreeMap::new();
         Game::from_state(test_data().into(), state)
@@ -568,6 +570,7 @@ mod tests {
                 let (before, after) = (&game.state().meta, &new.state().meta);
                 assert_eq!(after.upgrades, before.upgrades);
                 assert_eq!((after.relics, after.sailed), (5, 3));
+                assert!(after.scouts_wait && game.refund().game.state().meta.scouts_wait);
                 assert_eq!(earned(&new), earned(&game));
                 assert_eq!(*new.stock(), usual_stock(&new).plus(produced));
                 assert_eq!((new.map_id(), new.seed(), new.tick()), ("first", 1, 0));

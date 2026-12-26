@@ -71,6 +71,14 @@ export const mapEffects = remembered(
 /** Counts up when the dev menu sends out the ship on the map. */
 export const shipCalls = ref(0)
 export const selected = ref("0,0")
+/** The number of the scout that is selected instead of a tile. */
+export const selectedScout = ref<number | null>(null)
+export function select(tile: string) {
+  selected.value = tile
+  selectedScout.value = null
+}
+/** The tile that the map marks. */
+export const marked = computed(() => (selectedScout.value === null ? selected.value : ""))
 export const message = ref("")
 /** Whether the mouse is on the core's upgrade, so the map shows what it opens up. */
 export const planningCore = ref(false)
@@ -183,7 +191,7 @@ function replace(create: () => Game): boolean {
     return false
   }
   message.value = ""
-  selected.value = "0,0"
+  select("0,0")
   visiting.value = false
   showWon.value = false
   arriving.value = 0
@@ -307,7 +315,7 @@ export function dispatch(action: Action) {
     if (jumped || action.type === "set_tutorial") closedStep.value = ""
     if (action.type === "start_run") {
       visiting.value = false
-      selected.value = "0,0"
+      select("0,0")
     }
   }
   const wonBefore = shrine.value.won

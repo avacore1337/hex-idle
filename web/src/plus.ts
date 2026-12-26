@@ -1,7 +1,7 @@
 // Double clicking the plus on land buys it. One click only selects, like on the
 // rest of the tile.
 import { computed, reactive, ref } from "vue"
-import { claimPrice, dispatch, selected } from "./game"
+import { claimPrice, dispatch, select } from "./game"
 import { tiles } from "./mapTiles"
 import type { Camera } from "./camera"
 
@@ -30,6 +30,16 @@ export function usePlus(
     return near?.id ?? null
   })
 
+  /** Where on the map that is. */
+  function pointAt(event: MouseEvent) {
+    const box = area()?.getBoundingClientRect()
+    if (!box) return { x: NaN, y: NaN }
+    return {
+      x: (event.clientX - box.left - box.width / 2) / camera.zoom + camera.x,
+      y: (event.clientY - box.top - box.height / 2) / camera.zoom + camera.y,
+    }
+  }
+
   function moveTo(event: MouseEvent) {
     const box = area()?.getBoundingClientRect()
     if (box) Object.assign(mouse, { x: event.clientX - box.left, y: event.clientY - box.top })
@@ -49,7 +59,7 @@ export function usePlus(
     const again = tile === last.tile && event.timeStamp - last.at < DOUBLE_CLICK_MS
     last = { tile: again || !tile ? "" : tile, at: event.timeStamp }
     if (!tile || !again) return false
-    selected.value = tile
+    select(tile)
     dispatch({ type: "claim", tile })
     return true
   }
@@ -67,5 +77,5 @@ export function usePlus(
       translate: `${left ? "calc(-100% - 14px)" : "14px"} ${up ? "calc(-100% - 14px)" : "14px"}`,
     }
   })
-  return { hoverPlus, leavePlus, clickPlus, price, priceStyle }
+  return { hoverPlus, leavePlus, clickPlus, pointAt, price, priceStyle }
 }

@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useCamera } from "./camera"
-import { selected } from "./game"
+import { marked, select, selectedScout } from "./game"
 import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { BAG, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { walkers } from "./scouts"
+import { scoutAt, walkers } from "./scouts"
 
 const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
   [0.3, 4],
 )
 
-const { hoverPlus, leavePlus, clickPlus, price, priceStyle } = usePlus(camera, size, () => area.value)
+const { hoverPlus, leavePlus, clickPlus, pointAt, price, priceStyle } = usePlus(camera, size, () => area.value)
 
 function onHover(event: PointerEvent) {
   onMove(event)
@@ -25,8 +25,11 @@ const box = computed(() => {
   return `${camera.x - width / 2} ${camera.y - height / 2} ${width} ${height}`
 })
 
-function select(event: MouseEvent, tile: string) {
-  if (!dragging.value && !clickPlus(event)) selected.value = tile
+function onClick(event: MouseEvent, tile: string) {
+  if (dragging.value || clickPlus(event)) return
+  const scout = scoutAt(pointAt(event))
+  if (scout !== null) selectedScout.value = scout
+  else select(tile)
 }
 </script>
 
@@ -48,9 +51,9 @@ function select(event: MouseEvent, tile: string) {
         v-for="tile in tiles"
         :key="tile.id"
         :transform="`translate(${tile.x} ${tile.y})`"
-        :class="['tile', tile.state, { selected: tile.id === selected, opening: tile.opening }]"
+        :class="['tile', tile.state, { selected: tile.id === marked, opening: tile.opening }]"
         :data-tile="tile.id"
-        @click="select($event, tile.id)"
+        @click="onClick($event, tile.id)"
       >
         <title>{{ tile.title }}</title>
         <image v-if="tile.images" :href="tile.images.base" v-bind="FRAME_ON_TILE" />
@@ -63,7 +66,7 @@ function select(event: MouseEvent, tile: string) {
           class="border"
         />
         <polygon
-          v-if="tile.id === selected"
+          v-if="tile.id === marked"
           :points="outline"
           :transform="`scale(1 ${squash})`"
           class="outline"
@@ -115,8 +118,9 @@ function select(event: MouseEvent, tile: string) {
           <path :d="ARROW.path" />
         </g>
         <g v-if="tile.loose?.left" class="loose" :transform="`translate(${LOOSE.x} ${LOOSE.y})`">
-          <circle r="6.5" />
-          <text y="3.6">{{ tile.loose.left }}</text>
+          <rect x="-12" y="-6.5" width="24" height="13" rx="6.5" />
+          <image :href="icon('relics')" x="-10" y="-6" width="12" height="12" />
+          <text x="6" y="3.6">{{ tile.loose.left }}</text>
         </g>
         <text
           v-for="(line, index) in tile.lines"
@@ -128,6 +132,7 @@ function select(event: MouseEvent, tile: string) {
       </g>
       <g v-for="(scout, index) in walkers" :key="`scout ${index}`" class="overlay scout">
         <path v-if="scout.way.length" :d="`M${scout.way.map((point) => point.join(' ')).join('L')}`" />
+        <ellipse v-if="scout.chosen" :cx="scout.x" :cy="scout.y" rx="12" ry="7" />
         <image
           :href="scoutPicture(scout.heading)"
           v-bind="SCOUT_ON_MAP"

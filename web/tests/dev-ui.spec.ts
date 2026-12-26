@@ -1369,6 +1369,41 @@ test("a scout explores, and fetches relics when it is sent", async ({ page }) =>
   await expect(fetched).toContainText(`+${count + 1},`)
 })
 
+test("scouts can be told to wait for orders", async ({ page }) => {
+  await startPreset(page, "first_scout")
+  const scouts = page.getByRole("region", { name: "Scouts" })
+  const auto = scouts.getByRole("checkbox")
+  await expect(auto).toBeChecked()
+  await auto.uncheck()
+  await button(page, "+1 h").click()
+  await expect(scouts).toContainText("Waits for an order")
+  await page.reload()
+  await expect(auto).not.toBeChecked()
+  await auto.check()
+  await expect(scouts).toContainText(/Explores|Goes to the ruins/)
+})
+
+test("a click on a scout selects it", async ({ page }) => {
+  await startPreset(page, "first_scout")
+  const card = page.getByRole("region", { name: "Selected scout" })
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  // Away from the castle.
+  for (let i = 0; i < 3; i++) await button(page, "+1 min").click()
+  await page.locator(".scout image").first().click({ force: true })
+  await expect(card).toContainText("Explores")
+  await expect(panel).toHaveCount(0)
+  await expect(page.locator(".scout ellipse")).toHaveCount(1)
+  await expect(page.locator(".tile.selected")).toHaveCount(0)
+
+  // It leads to the tile, and any tile takes its place, also the last one.
+  await button(page, "Select where it is going").click()
+  await expect(panel).toBeVisible()
+  await page.locator(".scout image").first().click({ force: true })
+  await page.locator(".tile").first().click({ force: true })
+  await expect(card).toHaveCount(0)
+  await expect(page.locator(".scout ellipse")).toHaveCount(0)
+})
+
 test("without scouts, nothing is said about them", async ({ page }) => {
   await startPreset(page, "mid_run")
   await expect(page.getByRole("region", { name: "Scouts" })).toHaveCount(0)

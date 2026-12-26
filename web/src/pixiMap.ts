@@ -88,6 +88,11 @@ const CALM_FPS = 30
 // While the map follows a finger or the mouse, and a moment after that.
 const SMOOTH_FPS = 60
 const SMOOTH_MS = 300
+// The game says where scouts are 10 times a second, and in between they glide.
+// This is how many seconds they are behind.
+const GLIDE = 0.15
+// Farther than this is another game or a lot of skipped time.
+const GLIDE_MOST = 5 * SIZE
 
 const TINTS: Record<string, number> = {
   owned: 1,
@@ -192,9 +197,11 @@ export class PixiMap {
   private nextSparkle = 0
   private ship: { voyage: Voyage; course: string[]; sprite: Sprite; light: number; nextWake: number } | null = null
   private readonly crew: Container[] = []
+  /** Where each of them is by now. The map may still be on its way there. */
+  private places: { x: number; y: number }[] = []
   private readonly ways = new Graphics()
   /** What was shown last. */
-  private scouts = { key: "[]", home: 0, carried: [] as boolean[] }
+  private scouts = { key: "[]", home: 0, tick: 0, squash: 1, carried: [] as boolean[] }
   private nextVoyage = 10
   private squash = 1
   private changed = true
@@ -286,6 +293,7 @@ export class PixiMap {
   /** Ends everything that moves. */
   private finish() {
     this.moving = []
+    this.glide(Infinity)
     this.dismissShip()
     for (const child of [...this.effects.removeChildren(), ...this.wake.removeChildren()]) child.destroy()
     for (const node of this.nodes.values()) node.top?.scale.set(BUILDING_SIZE)
@@ -344,8 +352,13 @@ export class PixiMap {
   }
 
   /** `home` is how many relics they have brought. */
-  showScouts(walkers: Walker[], home: number) {
+  showScouts(walkers: Walker[], home: number, tick: number) {
     const before = this.scouts
+    // In another run, on a map with another tilt or behind the shrine, they
+    // don't glide to their new place.
+    const jumps = !this.animated || !this.visible || tick < before.tick || this.squash !== before.squash
+    const known = jumps ? 0 : this.crew.length
+    this.places = walkers.map(({ x, y }) => ({ x, y }))
     // The same ones, with a pair of parts for each.
     while (this.crew.length > walkers.length) this.crew.pop()?.destroy({ children: true })
     while (this.crew.length < walkers.length) {
@@ -353,23 +366,27 @@ export class PixiMap {
       const bag = new Sprite({ texture: Texture.from(icon("relics") ?? "") })
       bag.setSize(BAG.width, BAG.height)
       bag.position.set(BAG.x, BAG.y)
-      scout.addChild(new Sprite(), bag)
+      const ring = new Graphics().ellipse(0, 0, 12, 7).fill({ color: 0xffe3a8, alpha: 0.2 })
+      ring.stroke({ width: 2, color: 0xffe3a8 })
+      scout.addChild(ring, new Sprite(), bag)
       this.things.addChild(scout)
       this.crew.push(scout)
     }
     walkers.forEach((walker, index) => {
       const scout = this.crew[index]
-      const [body, bag] = (scout?.children ?? []) as Sprite[]
-      if (!scout || !body || !bag) return
+      const [ring, body, bag] = (scout?.children ?? []) as [Graphics?, Sprite?, Sprite?]
+      if (!scout || !ring || !body || !bag) return
+      ring.visible = walker.chosen
       body.texture = Texture.from(scoutPicture(walker.heading))
       body.setSize(SCOUT_ON_MAP.width, SCOUT_ON_MAP.height)
       body.position.set(SCOUT_ON_MAP.x, SCOUT_ON_MAP.y)
       bag.visible = walker.carries
-      scout.position.set(walker.x, walker.y)
+      const far = Math.hypot(walker.x - scout.x, walker.y - scout.y) > GLIDE_MOST
+      if (index >= known || far) scout.position.set(walker.x, walker.y)
       // In front of whatever is on its tile.
       scout.zIndex = (walker.y / (1.5 * SIZE * this.squash)) * 10_000 + 3000 + walker.x
     })
-    const key = JSON.stringify(walkers.map(({ x, y, carries }) => [Math.round(x * 2), Math.round(y * 2), carries]))
+    const key = JSON.stringify(walkers.map(({ x, y, carries, chosen }) => [Math.round(x * 2), Math.round(y * 2), carries, chosen]))
     if (key !== before.key) {
       this.changed = true
       this.ways.clear()
@@ -387,7 +404,15 @@ export class PixiMap {
         }
       })
     }
-    this.scouts = { key, home, carried: walkers.map(({ carries }) => carries) }
+    this.scouts = { key, home, tick, squash: this.squash, carried: walkers.map(({ carries }) => carries) }
+  }
+
+  private glide(seconds: number) {
+    const part = 1 - Math.exp(-seconds / GLIDE)
+    this.crew.forEach((scout, index) => {
+      const { x, y } = this.places[index] ?? scout
+      scout.position.set(scout.x + (x - scout.x) * part, scout.y + (y - scout.y) * part)
+    })
   }
 
   /** In dots that stay where they are while the scout comes closer. */
@@ -489,11 +514,15 @@ export class PixiMap {
         },
       })
     if (tile.loose?.left) {
-      const mark = new Graphics({ x: LOOSE.x, y: LOOSE.y }).circle(0, 0, 6.5).fill({ color: 0x15181c, alpha: 0.75 })
-      mark.stroke({ width: 1, color: 0x9fe8ff })
+      const mark = new Graphics({ x: LOOSE.x, y: LOOSE.y }).roundRect(-12, -6.5, 24, 13, 6.5)
+      mark.fill({ color: 0x15181c, alpha: 0.75 }).stroke({ width: 1, color: 0x9fe8ff })
+      const relic = new Sprite({ texture: Texture.from(icon("relics") ?? "") })
+      relic.setSize(12, 12)
+      relic.position.set(-10, -6)
       const number = write(`${tile.loose.left}`, "#9fe8ff", 9.5, 0)
       number.anchor.set(0.5)
-      mark.addChild(number)
+      number.x = 6
+      mark.addChild(relic, number)
       overlay.addChild(mark)
     }
     tile.lines.forEach((line, index) => {
@@ -735,6 +764,7 @@ export class PixiMap {
       const seconds = Math.min(this.app.ticker.deltaMS, 100) / 1000
       this.time += seconds
       this.sail(seconds)
+      this.glide(seconds)
       this.uniforms.uniforms.uTime = this.time
       this.drift()
       if (this.time > this.nextPuff) {

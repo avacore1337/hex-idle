@@ -50,6 +50,9 @@ pub(crate) struct Meta {
     pub(crate) best_core_level: u32,
     #[serde(default, skip_serializing_if = "Progress::is_new")]
     pub(crate) tutorial: Progress,
+    /// Scouts do nothing without orders.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) scouts_wait: bool,
     /// Whether dev cheats were ever used. Left out of normal saves.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) cheated: bool,
@@ -218,6 +221,10 @@ pub enum Action {
     OrderRuins,
     CancelOrder {
         tile: Hex,
+    },
+    /// Whether scouts explore and fetch without orders. Stays for later runs.
+    SetAutoScouts {
+        on: bool,
     },
     /// Ends the run and collects its relics.
     SetSail,
@@ -622,6 +629,10 @@ impl Game {
         &mut self.state
     }
 
+    pub(crate) fn meta_mut(&mut self) -> &mut Meta {
+        &mut self.state.meta
+    }
+
     pub(crate) fn scouts_mut(&mut self) -> &mut Scouts {
         &mut self.state.run.scouts
     }
@@ -902,7 +913,12 @@ impl Game {
             Action::Surrender { tile } => self.surrender_price(*tile),
             Action::ClaimRuins { tile } => self.ruins_price(*tile),
             Action::OrderScout { tile } => self.check_order(*tile).map(|()| PerResource::default()),
-            Action::OrderRuins if self.state.run.scouts.crew.is_empty() => Err(Reason::NoScouts),
+            Action::OrderRuins | Action::SetAutoScouts { .. }
+                if self.state.run.scouts.crew.is_empty() =>
+            {
+                Err(Reason::NoScouts)
+            }
+            Action::SetAutoScouts { .. } => Ok(PerResource::default()),
             Action::OrderRuins if self.ruins_to_order().is_empty() => Err(Reason::NothingLoose),
             Action::OrderRuins => Ok(PerResource::default()),
             Action::CancelOrder { tile } => {
@@ -1093,6 +1109,7 @@ impl Game {
                 changed
             }
             Action::CancelOrder { tile } => self.cancel_order(tile),
+            Action::SetAutoScouts { on } => self.set_auto_scouts(on),
             Action::SetSail => {
                 let relics = self.relics();
                 let earned = relics.without_faith().saturating_add(relics.from_faith);

@@ -109,7 +109,7 @@ function scoutLines(scouts: Scouting): string[] {
   if (walking) lines.push(`Scouts walk ${walking}% faster`)
   if (digging) lines.push(`Scouts dig ${digging}% faster`)
   if (sight) lines.push(`Scouts see ${steps(sight)} further`)
-  if (range) lines.push(`By themselves, scouts also fetch from ruins ${steps(range)} farther away`)
+  if (range) lines.push(`Without orders, scouts go to ruins up to ${steps(range)} farther away before they explore`)
   if (bag) lines.push(`Scouts carry ${bag + 1} relics at a time`)
   if (rumours) lines.push(`${rumours} more ruins are on the map from the start`)
   if (trails) lines.push(`Land where a scout has walked counts as ${steps(trails)} nearer for its price`)

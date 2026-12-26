@@ -18,7 +18,8 @@ pub struct ScoutRules {
     /// For the first loose relic of a ruin. The second takes twice as long, the
     /// third three times, and so on.
     pub dig_ticks: u32,
-    /// By themselves they fetch from ruins up to this many steps from the core.
+    /// Without orders they fetch from ruins up to this many steps from the core
+    /// before they explore, and from all others after that.
     pub range: u32,
     /// How many tiles away from themselves they see.
     pub sight: u32,
@@ -230,6 +231,8 @@ impl Scout {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ScoutsView {
     pub crew: Vec<ScoutView>,
+    /// Whether they do something without orders.
+    pub auto: bool,
     /// Those that wait, the next one first.
     pub orders: Vec<Hex>,
     pub most_orders: u32,
@@ -414,13 +417,16 @@ impl Game {
             || others.any(|(_, other)| other.order == Some(ruin) || other.ruin() == Some(ruin))
     }
 
-    /// The nearest known ruins that a scout would go to by itself.
-    fn nearest_ruins(&self, index: usize, ways: &Ways) -> Option<Hex> {
+    /// The nearest known ruins that a scout would go to by itself. `anywhere` is
+    /// for when there is nothing left to explore.
+    fn nearest_ruins(&self, index: usize, ways: &Ways, anywhere: bool) -> Option<Hex> {
         let scout = &self.scouts().crew[index];
         let rules = &self.data().economy.scouts;
         let range = rules.range.saturating_add(self.bonuses().scouts.range);
         let is_near = |tile: Hex| {
-            if scout.roams || scout.bag > 0 {
+            if anywhere {
+                true
+            } else if scout.roams || scout.bag > 0 {
                 ways.steps(tile).is_some_and(|steps| steps <= rules.detour)
             } else {
                 tile.distance(Hex::CENTRE) <= range
@@ -503,19 +509,33 @@ impl Game {
             scout.order = Some(order);
             scout.roams = false;
         }
-        let ruins = self.nearest_ruins(index, &ways);
-        if let Some(ruins) = ruins {
+        if self.state().meta.scouts_wait {
+            self.crew_mut()[index].roams = false;
+            return None;
+        }
+        if let Some(ruins) = self.nearest_ruins(index, &ways, false) {
             return Some((Why::Fetch, ways.path(ruins)));
         }
         if let Some(dark) = self.nearest_dark(index, &ways) {
             return Some((Why::Explore, ways.path(dark)));
         }
-        if self.scouts().crew[index].roams {
-            self.crew_mut()[index].roams = false;
-            let ruins = self.nearest_ruins(index, &ways)?;
-            return Some((Why::Fetch, ways.path(ruins)));
+        self.crew_mut()[index].roams = false;
+        let ruins = self.nearest_ruins(index, &ways, true)?;
+        Some((Why::Fetch, ways.path(ruins)))
+    }
+
+    /// Whether scouts do something without orders. Whoever digs or carries
+    /// finishes that first.
+    pub(crate) fn set_auto_scouts(&mut self, on: bool) -> Vec<Hex> {
+        self.meta_mut().scouts_wait = !on;
+        let now = self.state().run.tick;
+        let mut changed = Vec::new();
+        for index in 0..self.scouts().crew.len() {
+            if self.scouts().crew[index].is_free() {
+                changed.extend(self.send(index, now));
+            }
         }
-        None
+        changed
     }
 
     /// Lets a scout decide again. Between two tiles it goes on to the next one
@@ -606,10 +626,14 @@ impl Game {
                 }
                 if bag < self.room() {
                     let ways = self.ways(at);
-                    let more = if self.has_loose(at) {
+                    let waits = self.state().meta.scouts_wait;
+                    let ordered = self.scouts().crew[index].order.is_some();
+                    let more = if waits && !ordered {
+                        None
+                    } else if self.has_loose(at) {
                         Some(at)
                     } else {
-                        self.nearest_ruins(index, &ways)
+                        self.nearest_ruins(index, &ways, false)
                     };
                     if let Some(ruin) = more {
                         let path = ways.path(ruin);
@@ -887,6 +911,7 @@ impl Game {
         };
         Some(ScoutsView {
             crew: scouts.crew.iter().map(view).collect(),
+            auto: !self.state().meta.scouts_wait,
             orders: scouts.orders.clone(),
             most_orders: self.most_orders(),
             step_ticks: step,

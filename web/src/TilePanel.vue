@@ -105,7 +105,7 @@ const scouting = computed(() => {
     const time = shortly(takes.ticks)
     text = takes.relics > 0
       ? `Brings ${takes.relics} ${plural(takes.relics)} home in about ${time}.`
-      : `There in about ${time}. Then it explores from here.`
+      : `There in about ${time}. Then it ${view.value.scouts.auto ? "explores from" : "waits"} here.`
   }
   return { label: "Send a scout", action, possible: "Ok" in result, text }
 })

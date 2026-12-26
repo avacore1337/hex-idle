@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Always the same number of lines, so that nothing below it moves.
 import { computed } from "vue"
-import { check, dispatch, isWanted, selected, shrine, view } from "./game"
+import { check, dispatch, isWanted, select, shrine, view } from "./game"
 import { icon } from "./pictures"
 import { doing, goal, left } from "./scouts"
 
@@ -34,7 +34,7 @@ const canOrderAll = computed(() => {
       </summary>
       <ul>
         <li v-for="(scout, index) in scouts.crew" :key="index">
-          <button class="small" title="Select where it is going" @click="selected = goal(scout)">
+          <button class="small" title="Select where it is going" @click="select(goal(scout))">
             {{ doing(scout) }}
           </button>
           <span>{{ left(scout) }}</span>
@@ -52,6 +52,14 @@ const canOrderAll = computed(() => {
         </button>
         <span>{{ scouts.orders.length }} / {{ scouts.most_orders }} orders waiting</span>
       </div>
+      <label title="Otherwise they wait for your orders">
+        <input
+          type="checkbox"
+          :checked="scouts.auto"
+          @change="dispatch({ type: 'set_auto_scouts', on: !scouts.auto })"
+        />
+        Explore and fetch without orders
+      </label>
     </details>
   </section>
 </template>

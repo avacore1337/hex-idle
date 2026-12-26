@@ -2,13 +2,13 @@
 // The normal map. HexMap.vue shows the same in performance mode.
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch, watchEffect } from "vue"
 import { useCamera } from "./camera"
-import { mapEffects, noPixi, selected, shipCalls, view, visiting } from "./game"
+import { mapEffects, marked, noPixi, select, selectedScout, shipCalls, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { walkers } from "./scouts"
+import { scoutAt, walkers } from "./scouts"
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -16,7 +16,7 @@ const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = 
 )
 
 const canvas = useTemplateRef<HTMLElement>("canvas")
-const { hoverPlus, leavePlus, clickPlus, price, priceStyle } = usePlus(camera, size, () => canvas.value)
+const { hoverPlus, leavePlus, clickPlus, pointAt, price, priceStyle } = usePlus(camera, size, () => canvas.value)
 const map = shallowRef<PixiMap | null>(null)
 const fps = ref(0)
 let gone = false
@@ -47,10 +47,10 @@ watchEffect(() => {
   if (map.value) map.value.visible = !view.value.ended && !visiting.value
 })
 watch(
-  [map, tiles, selected, showReach, reach, nextReach],
+  [map, tiles, marked, showReach, reach, nextReach],
   () =>
     map.value?.show(tiles.value, {
-      selected: selected.value,
+      selected: marked.value,
       reach: showReach.value ? reach.value : null,
       nextReach: nextReach.value,
       outline,
@@ -60,14 +60,11 @@ watch(
   { immediate: true },
 )
 
-watchEffect(() => map.value?.showScouts(walkers.value, view.value.scouts?.home ?? 0))
+watchEffect(() => map.value?.showScouts(walkers.value, view.value.scouts?.home ?? 0, view.value.tick))
 
 /** The tile under the mouse, if there is one. */
 function tileAt(event: MouseEvent): string | null {
-  const box = canvas.value?.getBoundingClientRect()
-  if (!box) return null
-  const x = (event.clientX - box.left - box.width / 2) / camera.zoom + camera.x
-  const y = (event.clientY - box.top - box.height / 2) / camera.zoom + camera.y
+  const { x, y } = pointAt(event)
   const r = y / (1.5 * SIZE * squash.value)
   const q = x / WIDTH - r / 2
   // The three parts must stay 0 together, so correct the one that is rounded most.
@@ -78,10 +75,12 @@ function tileAt(event: MouseEvent): string | null {
   return id in view.value.tiles ? id : null
 }
 
-function select(event: MouseEvent) {
+function onClick(event: MouseEvent) {
   if (dragging.value || clickPlus(event)) return
+  const scout = scoutAt(pointAt(event))
   const tile = tileAt(event)
-  if (tile) selected.value = tile
+  if (scout !== null) selectedScout.value = scout
+  else if (tile) select(tile)
 }
 
 const title = ref("")
@@ -89,7 +88,8 @@ function hover(event: PointerEvent) {
   onMove(event)
   hoverPlus(event)
   const id = tileAt(event)
-  title.value = tiles.value.find((tile) => tile.id === id)?.title ?? ""
+  const scout = walkers.value[scoutAt(pointAt(event)) ?? -1]
+  title.value = scout?.title ?? tiles.value.find((tile) => tile.id === id)?.title ?? ""
 }
 </script>
 
@@ -109,7 +109,7 @@ function hover(event: PointerEvent) {
       @pointerleave="leavePlus"
       @pointerup="onUp"
       @pointercancel="onUp"
-      @click="select"
+      @click="onClick"
     >
       <div ref="canvas" class="canvas"></div>
     </div>

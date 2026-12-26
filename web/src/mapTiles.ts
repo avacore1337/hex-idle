@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { choices, claimPrice, claims, hasLevels, isBlocked, nextLevelReaches, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
+import { choices, claimPrice, claims, hasLevels, isBlocked, marked, nextLevelReaches, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
 import { castle, looksLike, pictures } from "./pictures"
 
 export const SIZE = 40
@@ -43,7 +43,7 @@ function bridgeSide(q: number, r: number): number {
 
 /** Whether the core or land that costs more because of its distance is selected. */
 export const showReach = computed(() =>
-  selected.value === "0,0" || claimPrice(selected.value)?.far != null,
+  marked.value === "0,0" || (marked.value !== "" && claimPrice(marked.value)?.far != null),
 )
 
 export const reach = computed(() =>
@@ -93,7 +93,7 @@ function around(limit: number, watched = new Set<string>()): string {
 export const ARROW = { x: 21, y: -13, path: "M-3.6 1.6L0 -2.2L3.6 1.6" }
 
 /** Where the number of loose relics is on ruins. */
-export const LOOSE = { x: -21, y: -13 }
+export const LOOSE = { x: -20, y: -13 }
 
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87
