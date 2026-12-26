@@ -1344,6 +1344,51 @@ fieldset p {
   margin: 4px 0;
 }
 
+.settings {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px));
+  /* From the top, so that nothing moves when it grows. */
+  margin: max(12px, 8vh) auto auto;
+  padding: 14px 16px;
+  border: 1px solid #4a535d;
+  border-radius: 8px;
+  background: #1c2025;
+  color: inherit;
+}
+
+.settings::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.settings label {
+  display: block;
+  margin: 8px 0 0;
+}
+
+.settings p {
+  margin: 2px 0 6px;
+  color: #a9b1b9;
+}
+
+.settings h2:not(:first-child) {
+  margin-top: 18px;
+}
+
+.settings .ask {
+  padding: 8px 10px;
+  border: 1px solid #ffc46b;
+  border-radius: 6px;
+  color: inherit;
+}
+
+.settings .message {
+  color: #ffc46b;
+}
+
+.settings .end {
+  justify-content: flex-end;
+}
+
 button,
 input,
 select,

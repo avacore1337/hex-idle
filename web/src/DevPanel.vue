@@ -64,11 +64,9 @@ const breaks = {
   <aside aria-label="Dev panel">
     <h2>Dev</h2>
     <label><input v-model="showPictures" type="checkbox" /> Pictures on the map</label>
-    <label v-if="!plainMap"><input v-model="mapEffects" type="checkbox" /> Effects on the map</label>
     <button v-if="!plainMap && mapEffects" title="It needs a harbour, and open water that you have seen" @click="shipCalls++">
       Send the ship out
     </button>
-    <p><a href="./wiki.html" target="_blank">Wiki: all prices and numbers</a></p>
 
     <fieldset>
       <legend>Time: <DevClock /></legend>

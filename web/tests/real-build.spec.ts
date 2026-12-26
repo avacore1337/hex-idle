@@ -22,6 +22,47 @@ test("the real game can be played, and has no dev menu", async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test("players can take their game along as text, load it, and start all over", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto(real)
+  const settings = page.getByRole("dialog", { name: "Settings" })
+  const click = (name: string) => settings.getByRole("button", { name }).click()
+  const open = () => page.getByRole("button", { name: "Settings" }).click()
+  const text = settings.getByLabel("Your game as text")
+  const forest = page.locator('[data-tile="1,-1"]')
+  await forest.click()
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await panel.getByRole("listitem").filter({ hasText: "Lumberjack" }).getByRole("button").first().click()
+  await expect(forest).toContainText("Lumberjack")
+
+  await open()
+  await click("Copy as text")
+  const save = await text.inputValue()
+  expect(save.length).toBeGreaterThan(100)
+
+  // It asks first.
+  await click("Start all over")
+  await click("No")
+  await expect(forest).toContainText("Lumberjack")
+  await click("Start all over")
+  await click("Yes, start over")
+  await expect(settings).toHaveCount(0)
+  await expect(forest).not.toContainText("Lumberjack")
+
+  await open()
+  await text.fill("nonsense")
+  await click("Load this text")
+  await click("Yes, load it")
+  await expect(settings).toContainText("this isn't a complete save text")
+  await text.fill(save)
+  await click("Load this text")
+  await click("Yes, load it")
+  await expect(settings).toHaveCount(0)
+  await expect(forest).toContainText("Lumberjack")
+
+  await expect(page.getByRole("link", { name: /Wiki/ })).toHaveAttribute("href", "./wiki.html")
+})
+
 test("the real game goes on with a saved game from a dev build, even with cheats", async ({ page, context }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "Pause", exact: true }).click()

@@ -48,6 +48,15 @@ async function selectOnly(page: Page, id: string) {
   await page.mouse.click(box.x + box.width * 0.85, box.y + box.height / 2)
 }
 
+/** Turns something on or off in the settings, and closes them. */
+async function toggleSetting(page: Page, name: string) {
+  const box = page.getByRole("dialog", { name: "Settings" })
+  await button(page, "Settings").click()
+  await box.getByLabel(name).click()
+  await box.getByRole("button", { name: "Close" }).click()
+  await expect(box).toHaveCount(0)
+}
+
 /** Far enough to see the whole shrine. */
 async function zoomOut(page: Page) {
   const shrine = page.getByRole("region", { name: "Shrine" })
@@ -179,7 +188,7 @@ test("the tutorial leads the way", async ({ page }) => {
   await tile(page, "0,-1").click()
   await button(page, "2× cap").click()
   await button(page, "Quarry").click()
-  await button(page, "Show tutorial").click()
+  await toggleSetting(page, "Tutorial")
 
   // A hint comes first, and can be clicked away.
   await expect(card).toContainText("Your store is full")
@@ -1053,10 +1062,9 @@ test("a preview of a branch leaves the main game alone", async ({ page, context 
   // It starts its own game, and this doesn't stop the main one.
   expect(Number(await tick(preview).textContent())).toBeLessThan(1000)
   await startPreset(preview, "mid_run")
-  await button(preview, "Performance mode").click()
+  await toggleSetting(preview, "Performance mode")
   await button(preview, "Hide dev menu").click()
   await preview.reload()
-  await expect(button(preview, "Performance mode")).toHaveAttribute("aria-pressed", "true")
   await expect(tile(preview, "2,-1")).toContainText("Mine")
 
   const all = await stored(preview)
@@ -1130,10 +1138,11 @@ test("the game catches up after time away", async ({ page }) => {
 
 test("without Pixi there is still a map", async ({ page }) => {
   await page.route("**/PixiMap.vue*", (route) => route.abort())
-  await button(page, "Performance mode").click()
+  await toggleSetting(page, "Performance mode")
   await expect(page.getByRole("status")).toContainText("couldn't be downloaded")
   await expect(tile(page, "0,0")).toBeVisible()
-  await expect(button(page, "Performance mode")).toBeDisabled()
+  await button(page, "Settings").click()
+  await expect(page.getByLabel("Performance mode")).toBeDisabled()
   // Only until the next visit.
   await page.unroute("**/PixiMap.vue*")
   await page.reload()
@@ -1640,7 +1649,7 @@ async function openPixiMap(page: Page) {
   // Without a graphics card, a large picture takes long.
   await page.setViewportSize({ width: 1150, height: 420 })
   await startPreset(page, "at_the_peaks")
-  await button(page, "Performance mode").click()
+  await toggleSetting(page, "Performance mode")
   const map = page.locator('.canvas[data-ready="true"]')
   await expect(map.locator("canvas")).toBeVisible()
   await expect(page.locator("[data-tile]")).toHaveCount(0)
@@ -1674,7 +1683,7 @@ test("the map moves, unless effects are off or performance mode is on", async ({
   const { map, problems } = await openPixiMap(page)
   // Without effects it only draws when something changes.
   await button(page, "Pause").click()
-  await page.getByLabel("Effects on the map").uncheck()
+  await toggleSetting(page, "Effects on the map")
   await expect(page.locator(".fps")).toHaveText("0 fps")
   // The browser may throw the picture away. Then it is drawn again.
   const picture = await map.locator("canvas").screenshot()
@@ -1691,8 +1700,10 @@ test("the map moves, unless effects are off or performance mode is on", async ({
   await expect.poll(async () => picture.equals(await map.locator("canvas").screenshot())).toBe(true)
   await page.reload()
   await expect(map).toBeVisible()
+  await button(page, "Settings").click()
   await expect(page.getByLabel("Effects on the map")).not.toBeChecked()
-  await button(page, "Performance mode").click()
+  await page.getByLabel("Performance mode").click()
+  await page.keyboard.press("Escape")
   await expect(page.locator('[data-tile="0,0"]')).toBeVisible()
   expect(problems).toEqual([])
 })

@@ -66,9 +66,10 @@ export function noPixi(why: string) {
   pixiFailed.value = true
   message.value = why
 }
-const likesMotion = !matchMedia("(prefers-reduced-motion: reduce)").matches
-/** Only the dev menu can change it, so the real game doesn't remember it. */
-export const mapEffects = hasCheats ? remembered("hex-idle-map-effects", likesMotion) : ref(likesMotion)
+export const mapEffects = remembered(
+  "hex-idle-map-effects",
+  !matchMedia("(prefers-reduced-motion: reduce)").matches,
+)
 /** Counts up when the dev menu sends out the ship on the map. */
 export const shipCalls = ref(0)
 export const selected = ref("0,0")
