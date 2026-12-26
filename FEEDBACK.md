@@ -288,6 +288,23 @@ Measured on a screen of 390 × 844:
 - **To see when playing:** is coming back in the morning of the first run still worth it? If not, ×3 per level is the next softer step.
 - **To watch:** the castle's own warehouse got better in comparison, because it doesn't pay for levels.
 
+### 58. About `scouts`: scouts are done too soon, and what they do by themselves feels weird (2026-12-26)
+**The owner:**
+- The scout moves jumpily at 10×, and hops to the side when it finds ruins. **Fixed:** it glides, and it walks where it also stands.
+- What it does by itself feels weird: it went back to the castle after the ruins, and then jumped around. What does the 2 on ruins mean?
+- **Later:** maybe scouts shouldn't be able to walk on water, at least not without an upgrade, with a new icon for it.
+- Maybe the speed should depend on the distance to your own land. Now one scout is done in 5 hours.
+
+**How it works now:**
+- The 2 is how many loose relics are left there for scouts. Only the panel of the tile says so.
+- A bag holds one relic, so the scout goes home after each one, to the nearest land you own. Ruins with 2 take two trips.
+- By itself it first fetches from known ruins up to 6 steps from the castle. Then it goes to the nearest spot where it sees something new, counted from where it is. That is why it zigzags, and from home it often picks another side. When the whole island is known, it waits, and the ruins farther away keep their 2 until you send it.
+- Scouts cross the river, but not the sea.
+
+**Speed by distance, an estimate and not built:** a step takes 50% longer for each tile that it is away from your land. The walk to ruins 2 tiles out and back takes 14 minutes instead of 8, and 5 tiles out 50 instead of 20. With the digging, a trip takes up to twice as long, so 5 hours become about 8 to 10. Claiming land towards the ruins then makes the scouts faster, which gives land another use. At 100% per tile it is up to three times as long. The bots have to measure it, and the best way would no longer always be the shortest one.
+
+**Suggestions for what it does by itself, not decided:** finish one side before it turns to another, and take ruins it comes across while exploring. That needs a look at how it plays.
+
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.
 - **Are the numbers still consistent after ticket 14?** (2026-12-25, the owner asked.) In working time, nearly all prices are within 5% of before. Boosters stick out: smelters and windmills went from 15% to 10% at the same price, so a percent costs 13 and 12 seconds, and 11.5 for the other two. A percent from a tavern costs 49, so it needs four or five neighbours to beat one of the others, though most of that is food. Suggestion: smelter and windmill at 57 of each, and tavern at 70 food. The bots' times stayed the same with that, because they build few boosters, so it is about what looks fair to a player.
