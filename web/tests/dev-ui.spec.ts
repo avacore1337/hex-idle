@@ -157,6 +157,7 @@ test("the tutorial leads the way", async ({ page }) => {
   // The text can be closed, also after a reload, and opened again.
   await button(page, "Close").click()
   await expect(card).not.toContainText("quarry")
+  expect((await card.boundingBox())?.height).toBeLessThan(36)
   await page.reload()
   await expect(card).toContainText("Then stone")
   await expect(card).not.toContainText("quarry")
@@ -1181,7 +1182,7 @@ test("on a phone, the tutorial and locked buildings take little room", async ({ 
 
   // Closed, it is one line, and the next step opens by itself.
   await button(page, "Close").tap()
-  expect((await card.boundingBox())?.height).toBeLessThan(45)
+  expect((await card.boundingBox())?.height).toBeLessThan(40)
   await tile(page, "1,-1").tap()
   await button(page, "Lumberjack").tap()
   await expect(card).toContainText("Then stone")

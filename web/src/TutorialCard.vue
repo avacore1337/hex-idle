@@ -29,11 +29,11 @@ onUnmounted(() => clearTimeout(timer))
   <section v-if="step" class="tutorial" :class="{ closed }" aria-label="Tutorial">
     <h2>
       {{ step.title }}
-      <span>{{ step.number ? `Step ${step.number[0]} of ${step.number[1]}` : "Hint" }}</span>
+      <span v-if="!closed">{{ step.number ? `Step ${step.number[0]} of ${step.number[1]}` : "Hint" }}</span>
     </h2>
     <p v-if="!closed">{{ step.text }}</p>
     <div class="row" :class="{ changing }">
-      <strong v-if="steps">{{ steps }}</strong>
+      <strong v-if="steps && !closed">{{ steps }}</strong>
       <!-- "Show tutorial" brings it back. -->
       <button
         v-if="!closed"
@@ -44,8 +44,9 @@ onUnmounted(() => clearTimeout(timer))
         Skip <span class="spacious">tutorial</span><span class="compact">all</span>
       </button>
       <button v-if="!step.number" @click="dispatch({ type: 'dismiss_hint', step: step.id })">Got it</button>
-      <button v-else :class="{ small: closed }" :aria-expanded="!closed" @click="closedStep = closed ? '' : step.id">
-        {{ closed ? "Open" : "Close" }}
+      <button v-else-if="!closed" @click="closedStep = step.id">Close</button>
+      <button v-else class="expand" aria-label="Open" title="Open" @click="closedStep = ''">
+        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" /></svg>
       </button>
     </div>
   </section>

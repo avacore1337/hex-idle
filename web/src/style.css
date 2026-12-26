@@ -989,6 +989,39 @@ p {
   display: none;
 }
 
+/* Only the title and a button, on one line. */
+.tutorial.closed {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 3px 3px 10px;
+}
+
+.tutorial.closed h2 {
+  font-size: 14px;
+}
+
+.tutorial.closed .row {
+  margin: 0;
+}
+
+.tutorial .expand {
+  display: grid;
+  place-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+}
+
+.expand svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
 .away {
   position: absolute;
   z-index: 4;
@@ -1356,8 +1389,8 @@ dd {
     display: inline;
   }
 
-  .stage .tutorial.closed {
-    width: auto;
+  .tutorial .expand {
+    width: 36px;
   }
 
   /* Not in this run, so what it needs from the shrine is enough. */
