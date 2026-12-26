@@ -480,22 +480,22 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   await expect(page.locator("dt:text-is('Tick') + dd")).toHaveText("0")
 
   // Upgrades hide behind the one they grow from.
-  await expect(upgrade("mountain_quarry")).toHaveCount(0)
+  await expect(upgrade("rich_quarry")).toHaveCount(0)
   await expect(upgrade("more_stone")).toHaveClass(/affordable/)
   await upgrade("more_stone").click()
   await expect(page.getByRole("tooltip")).toContainText("Now: +25% stone")
   await expect(page.getByRole("tooltip")).toContainText("Next: +50% stone")
   await upgrade("more_stone").click()
-  await upgrade("mountain_quarry").click()
-  await expect(upgrade("mountain_quarry")).toHaveClass(/complete/)
+  await upgrade("rich_quarry").click()
+  await expect(upgrade("rich_quarry")).toHaveClass(/complete/)
   await upgrade("more_stone").click()
   await expect(upgrade("steady_stone")).toHaveClass(/expensive/)
   await upgrade("steady_stone").click({ force: true })
   await expect(upgrade("steady_stone")).toContainText("0/5")
-  await expect(shrine).toContainText(/3 relics\s+to spend/)
+  await expect(shrine).toContainText(/5 relics\s+to spend/)
   const summary = page.getByRole("region", { name: "Your bonuses" })
   await expect(summary).toContainText("+125% stone")
-  await expect(summary).toContainText("Quarry on bare mountain")
+  await expect(summary).toContainText("Quarry on rich mountain")
 
   // Each section shows what it is about. Storage and scouts grow from land.
   await expect(page.locator("[data-symbol]")).toHaveCount(6)
@@ -508,11 +508,11 @@ test("setting sail, buying upgrades and starting again", async ({ page }) => {
   // Being between runs survives a reload.
   await page.reload()
   await expect(page.locator(".flight")).toHaveCount(0)
-  await expect(shrine).toContainText(/3 relics\s+to spend/)
+  await expect(shrine).toContainText(/5 relics\s+to spend/)
   await button(page, "Next island").click()
   await expect(shrine).toHaveCount(0)
   await expect(page.locator(".tile.owned")).toHaveCount(4)
-  await expect(relics.locator(".total strong")).toHaveText("3")
+  await expect(relics.locator(".total strong")).toHaveText("5")
   await relics.getByText("Your bonuses").click()
   await expect(relics).toContainText("+125% stone")
 })
@@ -701,7 +701,7 @@ test("land beyond the core's reach costs more, until its level goes up", async (
   await expect(page.locator(".reach.next")).toBeVisible()
   await expect(tile(page, "0,4")).toHaveClass(/opening/)
   await expect(tile(page, "0,5")).not.toHaveClass(/opening/)
-  // The river and the peaks aren't land.
+  // The river and the mountains aren't land.
   await expect(tile(page, "1,3")).not.toHaveClass(/opening/)
   await expect(tile(page, "0,-4")).not.toHaveClass(/opening/)
   for (const name of ["timber", "stone", "metal", "food"]) {
@@ -732,7 +732,7 @@ test("land beyond the core's reach costs more, until its level goes up", async (
 
 test("ruins are claimed for relics and become plains", async ({ page }) => {
   await startPreset(page, "before_sailing")
-  await selectOnly(page, "-3,2")
+  await selectOnly(page, "2,-3")
   const panel = page.getByRole("region", { name: "Selected tile" })
   const relics = panel.locator('[data-change="relics"]')
   await expect(page.getByRole("heading", { name: "Ruins", exact: true })).toBeVisible()
@@ -750,7 +750,7 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await expect(button(page, "Claim ruins")).toHaveCount(0)
 })
 
-test("ruins farther away give more relics, most of all behind the river and the peaks", async ({ page }) => {
+test("ruins farther away give more relics, most of all behind the river and the mountains", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "Reveal map").click()
   await button(page, "Zoom out").click()
@@ -758,10 +758,10 @@ test("ruins farther away give more relics, most of all behind the river and the 
   await button(page, "Set castle level").click()
   const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
   for (const [id, change] of [
-    ["-3,2", "12 → 13"],
-    ["-1,-3", "12 → 14"],
-    ["-1,5", "12 → 17"],
-    ["6,-6", "12 → 20"],
+    ["2,-3", "12 → 13"],
+    ["4,-2", "12 → 14"],
+    ["-5,5", "12 → 17"],
+    ["3,-6", "12 → 20"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)
@@ -1410,13 +1410,13 @@ test("without scouts, nothing is said about them", async ({ page }) => {
   await expect(button(page, "Send a scout")).toHaveCount(0)
 })
 
-test("a mountain pass crosses the high peaks", async ({ page }) => {
+test("a mountain pass crosses the bare mountains", async ({ page }) => {
   await startPreset(page, "at_the_peaks")
   const panel = page.getByRole("region", { name: "Selected tile" })
   await selectOnly(page, "0,-4")
   await expect(panel).toContainText("Only a mountain pass leads to the land behind")
   await button(page, "Claim").click()
-  // The peaks alone lead nowhere.
+  // The mountain alone leads nowhere.
   await selectOnly(page, "0,-5")
   await expect(button(page, "Claim")).toBeDisabled()
   await tile(page, "0,-4").click()
@@ -1536,7 +1536,7 @@ test("a bridge opens the land across the river", async ({ page }) => {
   await tile(page, "-2,3").click()
   await button(page, "Destroy").click()
   await tile(page, "-3,4").click()
-  await expect(button(page, "Farm")).toBeEnabled()
+  await expect(button(page, "Quarry")).toBeEnabled()
 })
 
 test("land can be given back, but not if that cuts off other land", async ({ page }) => {

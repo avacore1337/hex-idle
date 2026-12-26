@@ -522,16 +522,16 @@ fn shipped() -> GameData {
 
 /// With every upgrade for scouts.
 fn on_island(data: &Arc<GameData>, seed: u32) -> Game {
-    island_with(data, seed, |_| true)
+    island_with(data, seed, |_, _| true)
 }
 
 /// With all levels of the upgrades for scouts that are wanted.
-fn island_with(data: &Arc<GameData>, seed: u32, wanted: impl Fn(&Scouting) -> bool) -> Game {
+fn island_with(data: &Arc<GameData>, seed: u32, wanted: impl Fn(&str, &Scouting) -> bool) -> Game {
     let map = generate(&data.maps["first"], seed);
     let mut meta = Meta::new(data);
     for (id, upgrade) in &data.upgrades {
         if let Effect::Scouts(scouts) = &upgrade.effect
-            && wanted(scouts)
+            && wanted(id, scouts)
         {
             let most = upgrade.costs.len().try_into().unwrap();
             meta.upgrades.insert(id.clone(), most);
@@ -550,33 +550,49 @@ fn scouts_empty_the_whole_island_without_any_order() {
         .copied()
         .chain([first.seed])
         .collect();
-    for seed in seeds {
-        // The peaks are in the way without the gear, and nothing else is.
-        for climbs in [false, true] {
-            let mut game = island_with(&data, seed, |scouts| {
-                scouts.crew > 0 || (climbs && scouts.climbing > 0)
-            });
-            for _ in 0..2 {
-                game.advance(A_WEEK);
-            }
-            let ways = game.ways(Hex::CENTRE);
-            let (mut brought, mut behind) = (0, 0);
-            for tile in game.state().run.map.keys() {
-                let Some(loose) = game.loose(*tile) else {
-                    continue;
-                };
-                if ways.steps(*tile).is_some() {
-                    assert_eq!(loose.left, 0, "{tile:?} on island {seed}");
-                    brought += loose.all;
-                } else {
-                    behind += loose.all;
+    std::thread::scope(|scope| {
+        for seed in seeds {
+            let data = &data;
+            scope.spawn(move || {
+                // The mountains are in the way without the gear, and nothing else is.
+                for climbs in [false, true] {
+                    one_scout_empties(data, seed, climbs);
                 }
-            }
-            assert_eq!(view(&game).home, brought);
-            assert_eq!(behind == 0, climbs, "on island {seed}");
-            assert!(doing(&game).iter().all(|doing| *doing == Doing::Idle));
+            });
+        }
+    });
+}
+
+/// Within two weeks.
+#[track_caller]
+fn one_scout_empties(data: &Arc<GameData>, seed: u32, climbs: bool) {
+    let mut game = island_with(data, seed, |id, scouts| {
+        id == "scouts" || (climbs && scouts.climbing > 0)
+    });
+    assert_eq!(view(&game).crew.len(), 1);
+    // A scout with nothing left to do never starts again by itself.
+    for _ in 0..28 {
+        game.advance(A_WEEK / 14);
+        if doing(&game) == [Doing::Idle] {
+            break;
         }
     }
+    let ways = game.ways(Hex::CENTRE);
+    let (mut brought, mut behind) = (0, 0);
+    for tile in game.state().run.map.keys() {
+        let Some(loose) = game.loose(*tile) else {
+            continue;
+        };
+        if ways.steps(*tile).is_some() {
+            assert_eq!(loose.left, 0, "{tile:?} on island {seed}");
+            brought += loose.all;
+        } else {
+            behind += loose.all;
+        }
+    }
+    assert_eq!(view(&game).home, brought);
+    assert_eq!(behind == 0, climbs, "on island {seed}");
+    assert_eq!(doing(&game), [Doing::Idle]);
 }
 
 const A_WEEK: u32 = 7 * 24 * 60 * 60 * 10;

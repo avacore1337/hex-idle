@@ -22,8 +22,11 @@ name = "Hills"
 [forested_hills]
 name = "Forested hills"
 
+# Only the wall across the island. A pass crosses it.
 [mountain]
 name = "Bare mountain"
+blocked = true
+scouts_climb = true
 
 [rich_mountain]
 name = "Rich mountain"
@@ -42,12 +45,6 @@ blocked = true
 # Counts as land, but only a few things can be built on it.
 [shallows]
 name = "Shallow water"
-
-# A pass crosses it.
-[high_peaks]
-name = "High peaks"
-blocked = true
-scouts_climb = true
 
 # The farther from the core, the better. `by_distance` has one entry for each
 # step, and the last one is also for everything beyond. maps.toml says how far

@@ -166,7 +166,7 @@ warehouse = { "1,0" = 3, "-1,0" = 3, "2,-2" = 3 }
 
 [at_the_peaks]
 stage = 11
-description = "Castle level 4, land up to the high peaks, a bridge over the river, and enough to build a mountain pass."
+description = "Castle level 4, land up to the bare mountains, a bridge over the river, and enough to build a mountain pass."
 map = "first"
 sailed = 9
 core_level = 4
@@ -197,7 +197,7 @@ map = "first"
 sailed = 3
 stock = { timber = "3530", stone = "3530" }
 relics = 5
-upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, mountain_quarry = 1, more_storage = 2, core_warehouse = 1, supplies = 2, free_claims = 1 }
+upgrades = { blessing = 1, lumber_mill = 1, masons_yard = 1, more_timber = 3, more_metal = 1, smelter = 1, more_stone = 2, rich_quarry = 1, more_storage = 2, core_warehouse = 1, supplies = 2, free_claims = 1 }
 
 [deep_run]
 stage = 10

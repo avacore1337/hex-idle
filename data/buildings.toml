@@ -108,7 +108,7 @@ town_hall = { percent = 2 }
 # has no levels, and more towers don't add up.
 [watchtower]
 name = "Watchtower"
-terrain = ["hills", "mountain"]
+terrain = ["hills"]
 cost = { timber = "1400", stone = "1400", metal = "170" }
 growth = { copies = "3", upgrade = "1" }
 watchtower = { near = 2, farther = 1 }
@@ -140,10 +140,10 @@ cost = { timber = "20000", stone = "20000", metal = "4000" }
 growth = { copies = "6", upgrade = "1" }
 bridge = true
 
-# The same for the high peaks, and the second big goal. 5 times the price.
+# The same for the bare mountains, and the second big goal. 5 times the price.
 [mountain_pass]
 name = "Mountain pass"
-terrain = ["high_peaks"]
+terrain = ["mountain"]
 cost = { timber = "100000", stone = "100000", metal = "20000" }
 growth = { copies = "6", upgrade = "1" }
 bridge = true

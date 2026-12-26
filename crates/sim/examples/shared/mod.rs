@@ -78,7 +78,6 @@ pub fn cases() -> [Case; 5] {
                 ("wooded_slopes", 1),
                 ("rich_quarry", 1),
                 ("forest_mine", 1),
-                ("mountain_quarry", 1),
                 ("tavern", 1),
                 ("town_hall", 1),
                 ("big_supplies", 1),

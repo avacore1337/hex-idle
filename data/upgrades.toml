@@ -363,14 +363,6 @@ requires = "cheap_quarries"
 costs = [8]
 effect = { terrain = { building = "quarry", terrain = "fields" } }
 
-[mountain_quarry]
-name = "Mountain quarries"
-section = "stone"
-at = "4,-4"
-requires = "more_stone"
-costs = [4]
-effect = { terrain = { building = "quarry", terrain = "mountain" } }
-
 [steady_stone]
 name = "Iron wedges"
 section = "stone"
@@ -486,14 +478,6 @@ requires = "more_metal"
 costs = [1, 2, 4]
 effect = { discount = { building = "mine", percent = 20 } }
 
-[mountain_mine]
-name = "Mountain mines"
-section = "metal"
-at = "5,1"
-requires = "cheap_mines"
-costs = [5]
-effect = { terrain = { building = "mine", terrain = "mountain" } }
-
 [steady_metal]
 name = "Miners' lanterns"
 section = "metal"
@@ -502,19 +486,11 @@ requires = "more_metal"
 costs = [6, 9, 13, 18, 24]
 effect = { income = { metal = 40 } }
 
-[mountain_smelter]
-name = "Mountain forges"
-section = "metal"
-at = "6,0"
-requires = "steady_metal"
-costs = [12]
-effect = { terrain = { building = "smelter", terrain = "mountain" } }
-
 [master_smelters]
 name = "Double bellows"
 section = "metal"
 at = "7,0"
-requires = ["steady_metal", "mountain_smelter"]
+requires = "steady_metal"
 costs = [10, 20, 40]
 effect = { boost = { building = "smelter", percent = 5 } }
 
@@ -715,14 +691,6 @@ requires = "more_storage"
 costs = [1, 2, 4]
 # More than for other buildings, because warehouse levels get expensive faster.
 effect = { discount = { building = "warehouse", percent = 30 } }
-
-[mountain_warehouse]
-name = "Rock cellars"
-section = "storage"
-at = "-1,4"
-requires = "more_storage"
-costs = [6]
-effect = { terrain = { building = "warehouse", terrain = "mountain" } }
 
 [hill_warehouse]
 name = "Hillside stores"

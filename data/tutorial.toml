@@ -155,7 +155,7 @@ goal = { build = { building = "bridge" } }
 [[steps]]
 id = "mountain_pass"
 title = "Over the mountains"
-text = "Claim high peaks next to your land and build a mountain pass there. The ruins behind them hold more relics than any others."
+text = "Claim a bare mountain next to your land and build a mountain pass there. The ruins behind them hold more relics than any others."
 when = { upgrade = "mountain_pass" }
 goal = { build = { building = "mountain_pass" } }
 

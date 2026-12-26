@@ -113,7 +113,7 @@ function scoutLines(scouts: Scouting): string[] {
   if (bag) lines.push(`Scouts carry ${bag + 1} relics at a time`)
   if (rumours) lines.push(`${rumours} more ruins are on the map from the start`)
   if (trails) lines.push(`Land where a scout has walked counts as ${steps(trails)} nearer for its price`)
-  if (scouts.climbing) lines.push("Scouts can cross high peaks")
+  if (scouts.climbing) lines.push("Scouts can cross bare mountains")
   if (far) lines.push(`${far} more loose ${far === 1 ? "relic" : "relics"} in ruins that are far away`)
   return lines
 }

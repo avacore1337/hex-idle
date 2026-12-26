@@ -26,7 +26,7 @@
 name = "Home island"
 tiles = 271
 seed = 36
-later_seeds = [2, 5, 7, 12, 17, 26, 29, 30, 32, 33, 34, 35, 40, 42, 46, 52, 55, 57, 58, 60]
+later_seeds = [1, 5, 9, 12, 19, 29, 32, 33, 34, 35, 37, 40, 42, 50, 52, 53, 55, 57, 58, 60]
 core_terrain = "plains"
 sea = "ocean"
 start = ["1,-1", "0,-1", "1,0"]
@@ -50,8 +50,8 @@ places = [
     { terrain = "ruins", distance = 9 },
     { terrain = "ruins_across_river", distance = 5, beyond = "river" },
     { terrain = "ruins_across_river", distance = 7, beyond = "river" },
-    { terrain = "ruins_behind_peaks", distance = 6, beyond = "high_peaks" },
-    { terrain = "ruins_behind_peaks", distance = 8, beyond = "high_peaks" },
+    { terrain = "ruins_behind_peaks", distance = 6, beyond = "mountain" },
+    { terrain = "ruins_behind_peaks", distance = 8, beyond = "mountain" },
 ]
 
 # Both from east to west.
@@ -63,12 +63,13 @@ course = [
 ]
 
 [[first.walls]]
-terrain = "high_peaks"
+terrain = "mountain"
 course = [
     "9,-4", "8,-4", "7,-4", "6,-4", "6,-5", "5,-5", "4,-5", "4,-4", "3,-4",
     "2,-4", "1,-4", "0,-4", "-1,-4", "-1,-5", "-2,-5", "-3,-5", "-4,-5",
 ]
 
+# Without bare mountains, which are always a wall.
 [first.mix]
 plains = 15
 fields = 10
@@ -76,7 +77,6 @@ forest = 20
 hills = 15
 forested_hills = 12
 rich_mountain = 10
-mountain = 8
 
 [test]
 tiles = 20
@@ -84,4 +84,4 @@ seed = 1
 core_terrain = "plains"
 fixed = { "1,-1" = "forest", "0,-1" = "hills", "1,0" = "plains" }
 start = ["1,-1", "0,-1", "1,0"]
-mix = { plains = 7, forest = 6, rich_mountain = 3, mountain = 2, river = 1 }
+mix = { plains = 7, forest = 6, rich_mountain = 3, river = 1 }
