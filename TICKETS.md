@@ -91,7 +91,7 @@ Players should switch between maps to gain the most, instead of leaving map 1 be
 | 14 | Balance round: wood and stone as equals, weaker warehouses, a tavern that doesn't eat, and the castle as a warehouse. Results in `DESIGN.md`, section 6 |
 | 16 | One more building of the same kind costs ×2.3 instead of ×1.15, and eight upgrades for deep runs make prices rise more slowly |
 | 17 | Every level costs ×2.5 without a jump at level 2, bridges cost far more, and the wiki shows plain prices per level |
-| 18 | A larger island that is new in every run, between a river and high peaks. Three goals, of which the last one wins, and scouts with a tree of their own. The plan was [`docs/scouts-plan.md`](docs/scouts-plan.md) |
+| 18 | A larger island that is new in every run, between a river and bare mountains. Three goals, of which the last one wins, and scouts with a tree of their own. The plan was [`docs/scouts-plan.md`](docs/scouts-plan.md) |
 | 4 | Dropped: decision 8 is firm |
 
 ## Design questions

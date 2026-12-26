@@ -28,8 +28,8 @@ A feature that doesn't sharpen one of these doesn't go in.
 - Every run starts with a forest, hills and plains tile next to the core. They don't count as claimed, so the first claim still has the lowest price. [decided]
 - Free claims from permanent upgrades don't raise the price of later claims. They are the first ones you spend, and only for land in the first two circles. [decided]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
-- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, high peaks, four kinds of ruins, river, ocean, shallow water. [decided: types; tune: list]
-- Water and high peaks block: you see them but can't cross them early on. Later you cross them with a bridge and a mountain pass. See "Water". [decided]
+- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, four kinds of ruins, river, ocean, shallow water. [decided: types; tune: list]
+- Water and bare mountains block: you see them but can't cross them early on. Later you cross them with a bridge and a mountain pass. See "Water". [decided]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
 - Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
@@ -77,7 +77,7 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 | Mason's yard | plains, hills | boosts neighbouring quarries |
 | Tavern | plains, fields | boosts everything next to it that makes something, a little. Costs mostly food |
 | Town hall | plains | raises all income for each different type of building next to it. One per run |
-| Watchtower | hills, bare mountain | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
+| Watchtower | hills | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
 | Market | plains | sells what is above its cap for what is below it |
 | Harbour | river, ocean | lets the ship come that ends the run; see "Water" |
 | Church | plains | relics: a base for each level, and more over time |
@@ -126,22 +126,22 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there.
 - **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
-- Walking and digging take time, and further relics of the same ruin take longer each. It crosses the river, and high peaks with Climbing gear.
+- Walking and digging take time, and further relics of the same ruin take longer each. It crosses the river, and bare mountains with Climbing gear.
 - **Their upgrades** make them faster, more, see further, carry more, and find more far away.
 - All of it runs on timers, so time away counts in full.
 
-### Water and peaks [decided: river, ocean, harbour, bridge, mountain pass]
+### Water and mountains [decided: river, ocean, harbour, bridge, mountain pass]
 - **Ocean** surrounds the whole island. It doesn't count as land, and is only good for a harbour. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
 - **A river runs through the island**, from ocean to ocean, and cuts one side off. All of this water is connected. Shallow water, which counts as land, lies along the near bank. [decided: river, one side cut off; default: shallow water]
-- **A range of high peaks** cuts off the other side, so that at first you can only grow sideways. [decided] Nothing can be built on the peaks but a mountain pass.
-- At its nearest point the river is 3 tiles from the core, and the peaks are 4. Both always lie in the same place. [decided: not too far away; tune: numbers]
+- **A range of bare mountains** cuts off the other side, so that at first you can only grow sideways. [decided] Nothing can be built on them but a mountain pass, and there are none anywhere else on the island. [default]
+- At its nearest point the river is 3 tiles from the core, and the mountains are 4. Both always lie in the same place. [decided: not too far away; tune: numbers]
 - Both far sides are worth wanting: the ruins there pay more. The nearest ruins are on your side, so the first reset works without crossing. [default]
 
 | | Stands on | Does |
 |---|---|---|
 | **Harbour** | river or ocean | Setting sail needs it, on top of the minimum number of relics. One per run |
 | **Bridge** | river | You can claim the land next to it, also on the other side. No limit, but each one costs far more |
-| **Mountain pass** | high peaks | The same for the peaks. Costs about 5 times what a bridge does |
+| **Mountain pass** | bare mountain | The same for the mountains. Costs about 5 times what a bridge does |
 
 - You claim the water first, like any other tile, and that makes the next claim more expensive. This is one rule for the whole map. [decided for the bridge; default: the harbour follows the same rule]
 - **You can surrender an empty tile**, which makes the next claim cheaper again. You get nothing back for it. [decided: undoing a choice; default: no refund] It must not cut off other land of yours. [decided] The land you start with and claimed ruins stay yours, or else the land on the way to ruins would only be borrowed. [default]
@@ -179,7 +179,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | 3 and 4 | 1, 2 | - | 800, 8,000 |
 | 5 to 9 | 2 to 4 | 1, and 2 from 7 on | 50,000 to 1,000,000 |
 | 5 and 7, across the river | 5, 6 | 1, 2 | 100,000 and 400,000 |
-| 6 and 8, behind the peaks | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
+| 6 and 8, behind the mountains | 8, 10 | 1, 2 | 500,000 and 1,500,000 |
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
@@ -212,10 +212,10 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Section | First cluster, 1 to 5 relics | Second, from about 5 | Third, from about 25 [all tune] |
 |---|---|---|---|
 | Wood | **Lumber mill**, +25% timber, stronger mills, cheaper lumberjacks, lumberjacks on forested hills and plains, mills in forests | **+40%**, lumberjacks on fields, mills on hills and fields, stronger mills | **+100%**, cheaper lumberjacks, stronger mills. In this and the next four, prices of the same kind rise more slowly |
-| Stone | **Mason's yard**, +25% stone, stronger yards, cheaper quarries, quarries on fields, on rich and bare mountains | **+40%**, quarries on plains, in forests, stronger yards | **+100%**, cheaper quarries, stronger yards |
-| Metal | **Smelter**, +25% metal, stronger smelters, cheaper mines, mines on forested hills and bare mountains, smelters on hills | **+40%**, smelters on bare mountains, stronger smelters | **+100%**, cheaper mines, stronger smelters |
+| Stone | **Mason's yard**, +25% stone, stronger yards, cheaper quarries, quarries on fields and on rich mountains | **+40%**, quarries on plains, in forests, stronger yards | **+100%**, cheaper quarries, stronger yards |
+| Metal | **Smelter**, +25% metal, stronger smelters, cheaper mines, mines on forested hills, smelters on hills | **+40%**, stronger smelters | **+100%**, cheaper mines, stronger smelters |
 | Food | **Windmill**, +25% food, tavern, stronger windmills, cheaper farms, farms on plains, windmills on fields | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
-| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields, bare mountains and hills | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
+| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and hills | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
 | Land | **starting supplies**, see further, free claims, cheaper land | **much larger supplies**, cheaper core levels | prices of land and of levels rise more slowly |
 | Scouts | **a scout**, faster walking and digging, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
 | Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith, the price of the next church rises more slowly |
@@ -234,7 +234,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **One island for now.** [decided] A second one comes as an expansion, when we run out of fun things here. [`docs/expansion.md`](docs/expansion.md) keeps what was built for it.
 - It is round, 9 steps in every direction, 271 tiles. [decided: larger; tune: size]
 - **Another layout in every run.** The first run always has the same one, and later ones take turns among 20 that were checked. [default] So no memorized opening works every time.
-- **What stays the same:** the two rings around the core, the course of the river and the peaks, how much of each terrain there is at each distance, and the distances of the ruins. [default] So no layout is much better than another.
+- **What stays the same:** the two rings around the core, the course of the river and the mountains, how much of each terrain there is at each distance, and the distances of the ruins. [default] So no layout is much better than another.
 - Fog covers everything again after setting sail. [default]
 
 **The end** [decided]: buying the Sea chart wins the game. A card says how long it took, and the game goes on if you like. The aim for somebody who looks in three times a day is 12 to 14 runs, in 4 to 7 days. [tune]
@@ -329,7 +329,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
-| Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the peaks. In `data/terrain.toml` |
+| Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the mountains. In `data/terrain.toml` |
 | Scouts | 2 minutes a step. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
 | Upgrade prices | in `data/upgrades.toml` |
 
@@ -341,12 +341,12 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 ### What the bots show now
 
-Measured after ticket 18 (2026-12-25), with the larger island, scouts and three goals. `cargo run --release -p hex-sim -- report` lets several bots play and writes [`reports/pacing.md`](reports/pacing.md), with the targets below. `cargo run --release -p hex-sim --example balance` measures scouts and goals on the 20 islands. Run both again after changing numbers. What stands out:
+Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mountains only as the wall. `cargo run --release -p hex-sim -- report` lets several bots play and writes [`reports/pacing.md`](reports/pacing.md), with the targets below. `cargo run --release -p hex-sim --example balance` measures scouts and goals on the 20 islands. Run both again after changing numbers. What stands out:
 
-- **The way to winning** takes players who look in three times a day 13 to 20 runs and 5 to 7 days, since warehouses cost far more (note 56 in `FEEDBACK.md`). Before, it was 12 to 16 runs and 4 to 5½ days. Somebody who never stops playing needs about 27 runs and 24 to 27 hours, as before.
-- **The goals,** looking in three times a day: the bridge in run 4 to 7, the pass in run 7 to 12, the Sea chart at the end.
-- **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 63 relics without either, 68 with the bridge, 79 with both. In 4 hours it is 36, 42 and 47. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.
-- **Scouts help most at the start of a run.** One scout with orders brings 7 relics in 4 hours, and 3 without orders. After about 4 hours, everything within reach has been fetched, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
+- **The way to winning** takes players who look in three times a day 13 to 16 runs and 4½ to 6 days. Somebody who never stops playing needs about 28 runs and 24 to 26 hours.
+- **The goals,** looking in three times a day: the bridge in run 5 or 6, the pass in run 8 to 10, the Sea chart at the end.
+- **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 62 relics without either, 69 with the bridge, 78 with both. In 4 hours it is 37, 42 and 46. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.
+- **Scouts help most at the start of a run.** One scout with orders brings 7 relics in 4 hours, and 3 without orders. After 8 hours it is 11 either way, and then everything within reach has been fetched, so more or faster scouts only bring it sooner. Deep digging is the exception, with 10 more.
 - **The first run:** 4 relics after 66 minutes, from core level 3 and the two nearest ruins. That is also the most relics per hour. The searching bot, which knows the whole map, needs 26.
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
 - **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.

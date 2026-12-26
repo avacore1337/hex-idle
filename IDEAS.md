@@ -30,11 +30,11 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 
 ### More places to build
 The game should start more restrictive and open up bit by bit, so the first upgrades of this kind give back what is taken away at the start: see note 3 in `FEEDBACK.md`. [decided] After those, these could follow. They only need data.
-- Churches in forests, on bare mountains
-- Farms in forests, on bare mountains (terraces)
-- Lumberjacks on hills, on bare mountains
+- Churches in forests
+- Farms in forests
+- Lumberjacks on hills
 - Mines on fields, on plains (deep shafts, expensive)
-- Windmills on bare mountains, warehouses on shallow water (rafts)
+- Warehouses on shallow water (rafts)
 - Any building on what used to be ruins
 
 ### Different kinds of buffs

@@ -241,16 +241,15 @@ Measured on a screen of 390 × 844:
 
 ### 53. About `scouts`: the high peaks stand out in a bad way (2026-12-25)
 **The owner:**
-- The other pictures share a style, so don't change KayKit's models more than needed. Changed ones need the owner's approval before a merge (the rule is in `CLAUDE.md`). On this branch that is the snow tint, on the high peaks, the mountain pass and the upgrades "Mountain pass" and "Climbing gear", and the grey tint on the ground of the first two. **Not approved, so `scouts` can't be merged with them.**
+- The other pictures share a style, so don't change KayKit's models more than needed. Changed ones need the owner's approval before a merge (the rule is in `CLAUDE.md`).
 - Prefers something simpler, such as using the bare mountain instead. It is rather useless early in the game and has no clear role.
-- **Hold off with the changes for now.**
+- Later (2026-12-26): asked where the version with only bare mountains is.
 
-**How it is now:** two of KayKit's mountains on top of each other, tinted like snow, with two clouds, on a tile tinted grey. The mountain pass has the same tint. The bare mountain is one of those mountains, unchanged. It is about 9% of the land that is shared out by chance, and only the watchtower can stand there without an upgrade for the place.
-
-**Suggestion, not decided:** the bare mountain becomes the wall, and high peaks go away as a terrain. Then it has one clear role: it is in the way until you build a pass.
-- Bare mountains elsewhere on the island become other land, or the same picture would sometimes be a wall and sometimes not.
-- 4 upgrades lose their purpose: the quarry, the mine, the smelter and the warehouse on bare mountain. With note 52 that makes up to 9 fewer, so do both in one round, with a balance check.
-- The pass gets untinted mountains.
+**Built on `scouts`:** the bare mountain is the wall now, and high peaks are gone as a terrain. So it has one clear role: it is in the way until you build a pass.
+- **There are none elsewhere on the island,** or the same picture would sometimes be a wall and sometimes not. The other kinds of land share the room, so there is about a tenth more of each.
+- **4 upgrades are gone,** because they were for buildings on bare mountains: Mountain quarries, Mountain mines, Mountain forges and Rock cellars. Double bellows needs only Miners' lanterns now. The watchtower stands only on hills.
+- **No picture has the snow tint any more.** The mountain, the pass and both upgrades show KayKit's models in their own colours.
+- **6 of the 20 later islands are others,** because the east and the west of the old ones had become too alike.
 - It needs a new game.
 
 ### 56. In general: warehouses are still way too powerful (2026-12-25)
@@ -293,7 +292,7 @@ Measured on a screen of 390 × 844:
 - The scout moves jumpily at 10×, and hops to the side when it finds ruins. **Fixed:** it glides, and it walks where it also stands.
 - It should be possible to click the scout on the map to select it. **Built:** its card takes the place of the selected tile's and says what it does, and a ring marks it. Orders still go to the nearest free scout, and not to the selected one.
 - What it does by itself feels weird: it went back to the castle after the ruins, and then jumped around. What does the 2 on ruins mean?
-- The scout got stuck, and never went to the ruins that still had 2. A test should let the game run for long and check that all loose relics are home. **Fixed:** once everything is explored, it also fetches from ruins farther than 6 steps away. The test does that on all 21 islands, without any order. Behind the high peaks it needs Climbing gear or a mountain pass.
+- The scout got stuck, and never went to the ruins that still had 2. A test should let the game run for long and check that all loose relics are home. **Fixed:** once everything is explored, it also fetches from ruins farther than 6 steps away. The test does that on all 21 islands, without any order. Behind the mountains it needs Climbing gear or a mountain pass.
 - It should be possible to switch the automatic mode off. **Built:** a checkbox in the scouts' panel. Without it they only follow orders.
 - The 2 needs the relic symbol. **Built.**
 - **Later:** maybe scouts shouldn't be able to walk on water, at least not without an upgrade, with a new icon for it.
