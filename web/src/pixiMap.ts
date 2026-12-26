@@ -603,13 +603,15 @@ export class PixiMap {
   private showWater(tiles: MapTile[], lines: MapLines) {
     const light = (tile: MapTile) => brightness(tile, tile.id === lines.selected)
     const wet = tiles.filter((tile) => tile.images && tile.shore)
-    const key = JSON.stringify(wet.map((tile) => [tile.id, light(tile)]))
+    const key = JSON.stringify(wet.map((tile) => [tile.id, light(tile), tile.shore]))
     if (key === this.waterKey) return
     this.waterKey = key
     for (const child of this.water.removeChildren()) child.destroy()
     for (const tile of wet) {
       const red = Math.round(255 * light(tile)) << 16
-      const hex = new Graphics({ x: tile.x, y: tile.y }).poly(numbers(lines.shape)).fill(red)
+      const shape = numbers(lines.shape)
+      const hex = new Graphics({ x: tile.x, y: tile.y })
+      hex.poly(tile.images?.bank ? awayFromLand(shape, tile.shore ?? []) : shape).fill(red)
       hex.scale.y = lines.squash
       this.water.addChild(hex)
     }
@@ -774,4 +776,27 @@ export class PixiMap {
 }
 
 const numbers = (points: string) => points.split(/[ ,]/).map(Number)
+
+/** How far the moving water stays from land. It is soft, so it would show on the
+ * tile next to it. The bank covers what is missing. */
+const DRY = 3
+
+/** A tile's shape, smaller at the sides with land. Side 0 is between corners 0
+ * and 1. */
+function awayFromLand(shape: number[], land: number[]): number[] {
+  const corner = (index: number) => {
+    const at = ((index + 6) % 6) * 2
+    return [shape[at] ?? 0, shape[at + 1] ?? 0] as const
+  }
+  return [0, 1, 2, 3, 4, 5].flatMap((index) => {
+    const [before, after] = [land.includes((index + 5) % 6), land.includes(index)]
+    const [x, y] = corner(index)
+    if (!before && !after) return [x, y]
+    // To the middle, or along the side that has water.
+    const [toX, toY] = before && after ? [0, 0] : corner(before ? index + 1 : index - 1)
+    const part = DRY / Math.cos(Math.PI / 6) / SIZE
+    return [x + (toX - x) * part, y + (toY - y) * part]
+  })
+}
+
 const closed = (points: string) => `M${points.split(" ").join("L")}Z`
