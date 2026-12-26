@@ -52,7 +52,37 @@ test("the river has banks, the island a beach, and buildings stand with their ba
   await expect(picture("1,3", "building-bridge-1")).toBeAttached()
 })
 
-test("the ship sails out over open water and comes back",async ({ page }) => {
+test("the browser understands the program that moves the water", async ({ page }) => {
+  // Without it the water only stands still, and nothing else says so.
+  const problems: string[] = []
+  page.on("console", (line) => {
+    if (/shader/i.test(line.text())) problems.push(line.text())
+  })
+  await page.goto("/")
+  await page.getByRole("button", { name: "Reveal map", exact: true }).click()
+  await expect(page.locator(".map canvas")).toBeVisible()
+  // The number of pictures per second shows up after the first ones.
+  await expect(page.getByText(/^[1-9]\d* fps$/)).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test("an old browser gets the map that stands still", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const canvas of [HTMLCanvasElement, OffscreenCanvas]) {
+      const real = canvas.prototype.getContext as (this: unknown, ...all: unknown[]) => unknown
+      Object.assign(canvas.prototype, {
+        getContext(this: unknown, kind: string, ...rest: unknown[]) {
+          return kind === "webgl2" ? null : real.call(this, kind, ...rest)
+        },
+      })
+    }
+  })
+  await page.goto("/")
+  await expect(page.locator('[data-tile="0,0"]')).toBeAttached()
+  await expect(page.getByText("This browser can't draw the moving map")).toBeVisible()
+})
+
+test("the ship sails out over open water and comes back", async ({ page }) => {
   await page.goto("/")
   const trips = await page.evaluate(async () => {
     // Only the page can load this path, so it isn't written as an import.

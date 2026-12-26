@@ -37,9 +37,10 @@ const SAILS_TURN = 16
 /** Seconds the ship stays in the harbour, at least, and how many more at most. */
 const [SHIP_WAITS, SHIP_WAITS_MORE] = [25, 40]
 
-// The mask says where there is water: red is how bright the tile is, and green
-// how close the shore is.
-const WATER_SHADER = `precision highp float;
+// The mask says where there is water, and red is how bright the tile is.
+const WATER_SHADER = `#version 300 es
+precision highp float;
+precision highp int;
 in vec2 vTextureCoord;
 out vec4 finalColor;
 uniform sampler2D uTexture;
@@ -49,17 +50,20 @@ uniform float uTime;
 uniform vec2 uOrigin;
 uniform float uZoom;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
+// With whole numbers, because phones round others in their own way. Then two
+// cells don't agree about the corner between them, and waves end in a line.
+float hash(ivec2 p) {
+  uvec2 q = uvec2(p) * uvec2(1597334673u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334673u;
+  n = (n ^ (n >> 15)) * 2246822519u;
+  return float(n >> 8) / 16777216.0;
 }
 float noise(vec2 p) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
+  ivec2 cell = ivec2(floor(p));
+  vec2 f = p - floor(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(cell), hash(cell + vec2(1, 0)), f.x),
-             mix(hash(cell + vec2(0, 1)), hash(cell + vec2(1, 1)), f.x), f.y);
+  return mix(mix(hash(cell), hash(cell + ivec2(1, 0)), f.x),
+             mix(hash(cell + ivec2(0, 1)), hash(cell + ivec2(1, 1)), f.x), f.y);
 }
 void main() {
   vec4 mask = texture(uTexture, vTextureCoord);
@@ -72,13 +76,10 @@ void main() {
   float b = noise(at * 0.075 - drift.yx * 1.4 - bend + 7.0);
   float swell = noise(at * 0.02 + drift * 0.5);
   float crest = smoothstep(0.95, 1.0, 1.0 - abs(a - b)) * smoothstep(0.35, 0.65, bend);
-  float wash = 0.5 + 0.5 * sin(uTime * 1.1 - mask.g * 9.0 + bend * 5.0);
-  float foam = smoothstep(0.8, 1.05, mask.g + 0.22 * wash * mask.g + 0.5 * (a - 0.5));
   vec3 color = mix(vec3(0.05, 0.20, 0.42), vec3(0.32, 0.68, 0.82), swell);
-  float strength = 0.38;
-  float light = max(crest * 0.6, foam * 0.7);
+  float light = crest * 0.6;
   color = mix(color, vec3(0.93, 0.98, 1.0), light);
-  strength = max(strength, light);
+  float strength = max(0.38, light);
   finalColor = vec4(color * mask.r, 1.0) * strength * mask.a;
 }`
 
@@ -226,6 +227,8 @@ export class PixiMap {
       resolution: Math.min(window.devicePixelRatio, 2),
     })
     try {
+      const { renderer } = app
+      if (!("context" in renderer) || renderer.context.webGLVersion !== 2) throw new Error("the water needs WebGL 2")
       // The pictures are drawn at a third of their size, which flickers
       // without smaller copies.
       await Assets.load(urls.map((src) => ({ src, data: { autoGenerateMipmaps: true } })))
@@ -600,36 +603,15 @@ export class PixiMap {
   private showWater(tiles: MapTile[], lines: MapLines) {
     const light = (tile: MapTile) => brightness(tile, tile.id === lines.selected)
     const wet = tiles.filter((tile) => tile.images && tile.shore)
-    const key = JSON.stringify(wet.map((tile) => [tile.id, light(tile), tile.shore]))
+    const key = JSON.stringify(wet.map((tile) => [tile.id, light(tile)]))
     if (key === this.waterKey) return
     this.waterKey = key
     for (const child of this.water.removeChildren()) child.destroy()
-    const corners = pairs(numbers(lines.shape))
     for (const tile of wet) {
       const red = Math.round(255 * light(tile)) << 16
-      const hex = new Graphics().poly(numbers(lines.shape)).fill(red)
-      // Land next to it, in rings that get narrower and stronger.
-      const shores = tile.shore ?? []
-      const mask = new Graphics().poly(numbers(lines.shape)).fill(0xffffff)
-      const shore = new Container()
-      for (let ring = 1; ring <= 10 && shores.length > 0; ring++) {
-        const line = new Graphics()
-        for (const side of shores) {
-          const [from, to] = [corners[side], corners[(side + 1) % 6]]
-          if (from && to) line.moveTo(...from).lineTo(...to)
-        }
-        const green = Math.round(25.5 * ring) << 8
-        line.stroke({ width: 40 - 3.6 * ring, color: red | green, cap: "round" })
-        shore.addChild(line)
-      }
-      const part = new Container({ x: tile.x, y: tile.y })
-      part.scale.y = lines.squash
-      part.addChild(hex)
-      if (shores.length > 0) {
-        shore.mask = mask
-        part.addChild(mask, shore)
-      }
-      this.water.addChild(part)
+      const hex = new Graphics({ x: tile.x, y: tile.y }).poly(numbers(lines.shape)).fill(red)
+      hex.scale.y = lines.squash
+      this.water.addChild(hex)
     }
     this.changed = true
   }
@@ -792,6 +774,4 @@ export class PixiMap {
 }
 
 const numbers = (points: string) => points.split(/[ ,]/).map(Number)
-const pairs = (list: number[]) =>
-  Array.from({ length: list.length / 2 }, (_, i): [number, number] => [list[2 * i] ?? 0, list[2 * i + 1] ?? 0])
 const closed = (points: string) => `M${points.split(" ").join("L")}Z`
