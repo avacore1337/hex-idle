@@ -14,11 +14,10 @@ import {
   defaultFilterVert,
 } from "pixi.js"
 import { ARROW, BUILDING_SIZE, LOOSE, SIZE, type MapTile } from "./mapTiles"
-import { BAG, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SHIP_ON_MAP, icon, scoutPicture, shipPicture, windmill } from "./pictures"
+import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SHIP_ON_MAP, icon, scoutPicture, shipPicture, windmill } from "./pictures"
 import type { Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
 
-const WATER = new Set(["river", "ocean", "shallows"])
 /** The colour of the sparks, for whatever has something to find. */
 const SPARKLING: Record<string, number> = {
   ruins: 0x9fe8ff,
@@ -148,6 +147,7 @@ interface Node {
   /** Of what was built here. */
   level: number
   base: Container
+  bank: Container
   things: Container
   overlay: Container
   /** What stands on the tile, which jumps when it is built or upgraded. */
@@ -174,6 +174,7 @@ export class PixiMap {
   private readonly world = new Container()
   private readonly bases = new Container({ sortableChildren: true })
   private readonly water = new Container()
+  private readonly banks = new Container({ sortableChildren: true })
   private readonly wake = new Container()
   private readonly things = new Container({ sortableChildren: true })
   private readonly lines = new Container()
@@ -249,7 +250,7 @@ export class PixiMap {
       antialias: "inherit",
     })
     this.water.filters = [filter]
-    this.world.addChild(this.bases, this.water, this.lines, this.wake, this.things, this.clouds)
+    this.world.addChild(this.bases, this.water, this.banks, this.lines, this.wake, this.things, this.clouds)
     this.world.addChild(this.ways, this.effects, this.overlay)
     this.app.stage.addChild(this.world)
     for (let index = 0; index < 5; index++) {
@@ -431,7 +432,7 @@ export class PixiMap {
   }
 
   private remove(id: string, node: Node) {
-    for (const part of [node.base, node.things, node.overlay]) part.destroy({ children: true })
+    for (const part of [node.base, node.bank, node.things, node.overlay]) part.destroy({ children: true })
     this.nodes.delete(id)
   }
 
@@ -441,12 +442,12 @@ export class PixiMap {
       layer.addChild(found)
       return found
     }
-    const [base, things, overlay] = [part(this.bases), part(this.things), part(this.overlay)]
+    const [base, bank, things, overlay] = [part(this.bases), part(this.banks), part(this.things), part(this.overlay)]
     const color = tint(brightness(tile, chosen))
-    const picture = (url: string) => {
+    const picture = (url: string, { x, y, width, height } = FRAME_ON_TILE) => {
       const sprite = new Sprite({ texture: Texture.from(url), tint: color })
-      sprite.setSize(FRAME_ON_TILE.width, FRAME_ON_TILE.height)
-      sprite.position.set(FRAME_ON_TILE.x, FRAME_ON_TILE.y)
+      sprite.setSize(width, height)
+      sprite.position.set(x, y)
       return sprite
     }
     const flat = (path: string, width: number, stroke: number) => {
@@ -459,6 +460,7 @@ export class PixiMap {
     let sails: Sprite | null = null
     if (tile.images) {
       base.addChild(picture(tile.images.base))
+      if (tile.images.bank) bank.addChild(picture(tile.images.bank, BANK_ON_TILE))
       tile.images.things.forEach((url, layer) => {
         if (layer === 0) return things.addChild(picture(url))
         top = new Container({ scale: BUILDING_SIZE })
@@ -531,7 +533,7 @@ export class PixiMap {
       text.y = (tile.images ? 14 : -5) + 12 * index
       overlay.addChild(text)
     })
-    this.nodes.set(tile.id, { key, level: 0, base, things, overlay, top, sails })
+    this.nodes.set(tile.id, { key, level: 0, base, bank, things, overlay, top, sails })
   }
 
   /** Windmills don't all stand the same way. */
@@ -597,22 +599,17 @@ export class PixiMap {
 
   private showWater(tiles: MapTile[], lines: MapLines) {
     const light = (tile: MapTile) => brightness(tile, tile.id === lines.selected)
-    const wet = tiles.filter((tile) => tile.images && WATER.has(tile.terrain))
-    const key = JSON.stringify([wet.map((tile) => [tile.id, light(tile)]), tiles.length])
+    const wet = tiles.filter((tile) => tile.images && tile.shore)
+    const key = JSON.stringify(wet.map((tile) => [tile.id, light(tile), tile.shore]))
     if (key === this.waterKey) return
     this.waterKey = key
     for (const child of this.water.removeChildren()) child.destroy()
-    const at = new Map(tiles.map((tile) => [tile.id, tile]))
     const corners = pairs(numbers(lines.shape))
     for (const tile of wet) {
       const red = Math.round(255 * light(tile)) << 16
       const hex = new Graphics().poly(numbers(lines.shape)).fill(red)
       // Land next to it, in rings that get narrower and stronger.
-      const [q = 0, r = 0] = tile.id.split(",").map(Number)
-      const shores = NEIGHBOURS.flatMap(([dq, dr], side) => {
-        const other = at.get(`${q + dq},${r + dr}`)
-        return other && !WATER.has(other.terrain) ? [side] : []
-      })
+      const shores = tile.shore ?? []
       const mask = new Graphics().poly(numbers(lines.shape)).fill(0xffffff)
       const shore = new Container()
       for (let ring = 1; ring <= 10 && shores.length > 0; ring++) {
@@ -794,8 +791,6 @@ export class PixiMap {
   }
 }
 
-// In the order of the sides of a tile, as in mapTiles.ts.
-const NEIGHBOURS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]] as const
 const numbers = (points: string) => points.split(/[ ,]/).map(Number)
 const pairs = (list: number[]) =>
   Array.from({ length: list.length / 2 }, (_, i): [number, number] => [list[2 * i] ?? 0, list[2 * i + 1] ?? 0])

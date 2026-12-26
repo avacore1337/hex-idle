@@ -30,14 +30,16 @@ function border(q: number, r: number): string {
 }
 
 /** Which of the bridge's three pictures leads from land to land here: 0 goes
- * east, 1 south-east and 2 south-west. */
-function bridgeSide(q: number, r: number): number {
-  const isLand = (side: number) => {
-    const [dq, dr] = SIDES[side % 6] ?? [0, 0]
+ * east, 1 south-east and 2 south-west. If several do, one with grass at its ends
+ * looks better than one that ends in shallow water. */
+function bridgeSide(q: number, r: number, shore: number[] | null): number {
+  const fits = (side: number) => {
+    const [dq, dr] = SIDES[side] ?? [0, 0]
     const terrain = view.value.tiles[`${q + dq},${r + dr}`]?.terrain
-    return terrain !== undefined && !isBlocked(terrain)
+    const isLand = terrain !== undefined && !isBlocked(terrain)
+    return (isLand ? 10 : 0) + (shore?.includes(side) ? 1 : 0)
   }
-  const banks = [0, 1, 2].map((side) => Number(isLand(side)) + Number(isLand(side + 3)))
+  const banks = [0, 1, 2].map((side) => fits(side) + fits(side + 3))
   return banks.indexOf(Math.max(...banks))
 }
 
@@ -114,9 +116,10 @@ export const tiles = computed(() =>
       const name = core ? "Castle" : building && choices.buildings[building.building]
       const level = core ? view.value.core.level : hasLevels(building) ? building?.level : undefined
       const bridge = building && choices.bridges.includes(building.building)
-      const looks = bridge ? `${building.building}-${bridgeSide(q, r)}` : building?.building
+      const turned = { shore: tile.shore, way: bridge ? bridgeSide(q, r, tile.shore) : undefined }
+      const looks = core ? castle(view.value.core.level) : building?.building
       const terrain = looksLike(tile.terrain)
-      const images = showPictures.value ? pictures(terrain, core ? castle(view.value.core.level) : looks) : null
+      const images = showPictures.value ? pictures(terrain, looks, turned) : null
       return {
         id,
         ...tile,

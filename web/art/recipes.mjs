@@ -1,13 +1,13 @@
 // Which models make up each picture, by terrain and building id from `data/`.
 // Each part is [model, { at: [x, z], y, scale, turn, lean, roll, tint }]. x goes
 // right, z towards the viewer, and a tile is 2 units wide. page.js explains the
-// angles.
+// angles and a few more.
 //
 // `base-*` is the bare tile. On top of it goes either `ground-*`, or `site-*`,
 // which leaves room for a building, and then `building-*`. They are separate so
 // that the ring around the selected tile can lie on the ground, behind things.
 
-import { HEADINGS, SCOUT_HEADINGS, WINDMILL } from "./frame.mjs"
+import { BANKS, HEADINGS, SCOUT_HEADINGS, WINDMILL } from "./frame.mjs"
 
 /** Six walls around the tile with a small tower on each corner. `far` is how
  * far the walls are from the middle, and `tower` how large the towers are. */
@@ -83,6 +83,58 @@ const pass = (turn) => {
   ]
 }
 
+// Sides are counted clockwise from the east, as in `shore` in core.
+const SIDES = [0, 1, 2, 3, 4, 5]
+/** The pack's river pieces, by the sides where the water goes on. */
+const RIVERS = { A: "03", B: "35", C: "34", D: "135", E: "035", F: "013", G: "234", H: "0234", I: "1245", J: "0123", K: "12345" }
+/** What exists on the islands, by the sides with land. A test in `crates/sim`
+ * says if one is missing. */
+const RIVER_BANKS = [
+  "1", "2", "12", "13", "14", "15", "24", "25", "012", "024", "025", "123", "124", "125", "134", "135", "145", "245",
+  "0124", "0125", "0245", "1235", "1245", "1345",
+]
+const BEACHES = ["01", "12", "23", "34", "45", "05"]
+
+/** Invisible water, so that nothing below it shows. */
+const sea = ["hex_water", { hidden: true }]
+/** Banks without water, which lie on top of the river's or the ocean's. The tiles
+ * in front are there because they hide the side of this one. */
+const bank = (model, turn, land, colour) => [
+  sea,
+  ...[1, 2].map((side) => [
+    land.includes(side) ? "hex_grass" : "hex_water",
+    { at: [side === 1 ? 1 : -1, Math.sqrt(3)], hidden: true },
+  ]),
+  [`${model}_waterless`, { turn, ...colour }],
+]
+const riverBank = (shore) => {
+  const land = SIDES.filter((side) => shore.includes(side))
+  const open = SIDES.filter((side) => !land.includes(side))
+  for (const [piece, sides] of Object.entries(RIVERS)) {
+    // Turned by one side, what was open in 1 is open in 0.
+    const by = SIDES.find((by) => open.length === sides.length && open.every((side) => sides.includes((side + by) % 6)))
+    if (by !== undefined) return bank(`hex_river_${piece}`, 60 * by, land, green)
+  }
+  throw new Error(`there is no river piece with land at ${shore}`)
+}
+/** The only piece with two sides of land has them at 3 and 4. */
+const beach = (shore) => {
+  const land = SIDES.filter((side) => shore.includes(side))
+  const by = SIDES.find((by) => land.every((side) => [3, 4].includes((side + by) % 6)))
+  return bank("hex_coast_D", 60 * by, land, { grass: green.tint })
+}
+
+/** The same building for each of `BANKS` in frame.mjs: `parts` gets how far it is
+ * turned from the first of them, and the way to the bank. */
+const onBank = (id, parts) =>
+  Object.fromEntries(
+    BANKS.map((side, index) => {
+      const turn = 60 * (BANKS[0] - side)
+      const angle = ((90 + turn) * Math.PI) / 180
+      return [`building-${id}-${index}`, parts(turn, [Math.cos(angle), -Math.sin(angle)])]
+    }),
+  )
+
 /** On foot, or on a horse that looks this way. 0 is to the right, and they go on
  * towards the viewer. */
 const person = [["unit_blue_full", { scale: 2.1 }], ["sack", { at: [-0.16, -0.05], scale: 1.6 }]]
@@ -112,6 +164,8 @@ export const sprites = {
   "base-river": [["hex_water", {}]],
   "base-ocean": [["hex_water", { tint: "#8fb4e8" }]],
   "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
+  ...Object.fromEntries(RIVER_BANKS.map((shore) => [`bank-river-${shore}`, riverBank(shore)])),
+  ...Object.fromEntries(BEACHES.map((shore) => [`bank-ocean-${shore}`, beach(shore)])),
 
   "ground-plains": [
     ["shadow"],
@@ -224,11 +278,15 @@ export const sprites = {
     ["rock_single_E", { scale: 1.5, at: [0.55, -0.15] }],
   ],
   "building-mine": [["shadow"], ["building_mine_blue", { scale: 0.88, at: [0, 0] }]],
-  "building-harbour": [["building_shipyard_blue", { scale: 0.95, at: [-0.1, -0.1] }], ["boat", { at: [0.6, 0.55], scale: 1.4, turn: 60 }]],
+  // The house is on the bank, and its boats are in the water.
+  ...onBank("harbour", (turn, [x, z]) => [
+    sea,
+    ["building_shipyard_blue", { scale: 0.75, at: [0.35 * x, 0.35 * z], turn: 120 + turn }],
+  ]),
   // One for each direction, see `bridgeSide` in mapTiles.ts.
-  "building-bridge-0": [["building_bridge_A", { turn: 60 }]],
-  "building-bridge-1": [["building_bridge_A", {}]],
-  "building-bridge-2": [["building_bridge_A", { turn: -60 }]],
+  "building-bridge-0": [sea, ["building_bridge_A", { turn: 60 }]],
+  "building-bridge-1": [sea, ["building_bridge_A", {}]],
+  "building-bridge-2": [sea, ["building_bridge_A", { turn: -60 }]],
   "building-farm": [
     ["shadow"],
     ["building_grain", { scale: 0.72, at: [0.2, 0.25] }],
@@ -249,7 +307,8 @@ export const sprites = {
       [["ship", { scale: 0.55, turn: 90 - (heading * 360) / HEADINGS }]],
     ]),
   ),
-  "building-watermill": [["building_watermill_blue", { scale: 1.05 }]],
+  // The wheel is on the other side of the house than the bank.
+  ...onBank("watermill", (turn) => [sea, ["building_watermill_blue", { scale: 1.05, turn: 180 + turn }]]),
   "building-market": [["shadow"], ["building_market_blue", { scale: 1.1 }]],
   "building-smelter": [["shadow"], ["building_blacksmith_blue", { scale: 1.2 }]],
   "building-masons_yard": [["shadow"], ["building_workshop_blue", { scale: 1.05, at: [-0.1, -0.1] }], ["resources/Stone_Brick", { scale: 0.9, at: [0.55, 0.55], turn: 20 }]],

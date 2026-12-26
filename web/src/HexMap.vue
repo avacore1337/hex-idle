@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { useCamera } from "./camera"
 import { marked, select, selectedScout } from "./game"
 import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
-import { BAG, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
+import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
 import { moveScout, moving, scoutAt, walkers } from "./scouts"
@@ -60,6 +60,7 @@ function onClick(event: MouseEvent, tile: string) {
         <title>{{ tile.title }}</title>
         <image v-if="tile.images" :href="tile.images.base" v-bind="FRAME_ON_TILE" />
         <polygon v-else :points="shape" :class="['ground', tile.terrain]" />
+        <image v-if="tile.images?.bank" :href="tile.images.bank" v-bind="BANK_ON_TILE" />
         <!-- On the ground, so behind whatever stands on it. -->
         <path
           v-if="tile.border"

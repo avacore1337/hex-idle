@@ -1,5 +1,5 @@
 // The pictures of terrain and buildings. web/art explains how they are made.
-import { FRAME, HEADINGS, SAILS, SCOUT, SCOUT_HEADINGS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
+import { BANK, BANKS, FRAME, HEADINGS, SAILS, SCOUT, SCOUT_HEADINGS, SHIP, TILT, WINDMILL } from "../art/frame.mjs"
 
 const files = import.meta.glob<string>("./art/*.webp", {
   eager: true,
@@ -11,11 +11,13 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|ground|site|building|part|ship|scout|icon-relics)[-.]/.test(name))
+  .filter(([name]) => /\/(base|bank|ground|site|building|part|ship|scout|icon-relics)[-.]/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {
   base: string
+  /** Grass or sand at the edge of water, on top of the base. */
+  bank: string | null
   /** What stands on it, from back to front. */
   things: string[]
 }
@@ -50,15 +52,31 @@ export function scoutPicture(degrees: number | null): string {
 /** What a terrain looks like. All ruins look the same, wherever they are. */
 export const looksLike = (terrain: string) => (terrain.startsWith("ruins") ? "ruins" : terrain)
 
+interface Turned {
+  /** The sides of water that have land. */
+  shore?: number[] | null
+  /** For a building that has a picture for each direction. */
+  way?: number
+}
+
+/** The number of the picture whose back is on land, for a building at the water. */
+function backToLand(shore: number[]): number {
+  const land = (side: number) => Number(shore.includes(side % 6))
+  const fits = BANKS.map((side) => land(side) + land(side + 1))
+  return fits.indexOf(Math.max(...fits))
+}
+
 /** `null` if a picture is missing, such as for a new building. */
-export function pictures(terrain: string, building?: string): Pictures | null {
+export function pictures(terrain: string, building?: string, { shore, way }: Turned = {}): Pictures | null {
   const base = file(`base-${terrain}`)
   const ground = file(`ground-${terrain}`)
   if (!base || !ground) return null
-  if (!building) return { base, things: [ground] }
-  const top = file(`building-${building}`)
+  // Without a picture, the water goes on until the edge of the tile.
+  const bank = file(`bank-${terrain}-${shore?.join("")}`) ?? null
+  if (!building) return { base, bank, things: [ground] }
+  const top = file(`building-${building}`) ?? file(`building-${building}-${way ?? backToLand(shore ?? [])}`)
   // Only the dev UI can build on terrain without a site, such as water.
-  return top ? { base, things: [file(`site-${terrain}`) ?? ground, top] } : null
+  return top ? { base, bank, things: [file(`site-${terrain}`) ?? ground, top] } : null
 }
 
 /** For a resource or `relics`. */
@@ -81,6 +99,7 @@ const onMap = ({ left, right, top, bottom }: Omit<typeof FRAME, "tilt">) => ({
   height: (top - bottom) * UNIT,
 })
 export const FRAME_ON_TILE = onMap(FRAME)
+export const BANK_ON_TILE = onMap(BANK)
 export const SHIP_ON_MAP = onMap(SHIP)
 export const SCOUT_ON_MAP = onMap(SCOUT)
 /** The relics over a scout who brings some. */

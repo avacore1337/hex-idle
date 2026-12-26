@@ -23,8 +23,17 @@ const SAILS_SIZE = 0.6
 export const SAILS = { left: -SAILS_SIZE, right: SAILS_SIZE, top: SAILS_SIZE, bottom: -SAILS_SIZE, tilt: 0 }
 export const WINDMILL = { scale: 1.1, hub: { y: 0.957, z: 0.332 } }
 
+/** A river's banks or a beach, which are as flat as the ground. */
+export const BANK = { left: -1.05, right: 1.05, top: 1, bottom: -1 }
+
+/** Where a building at the water can have its back: at this side and the next
+ * one, clockwise from the east. The best is first, because there we see the
+ * front. */
+export const BANKS = [4, 3, 5, 2, 0, 1]
+
 /** Most pictures show a whole tile. */
 export function frameOf(name) {
+  if (name.startsWith("bank-")) return BANK
   if (name.startsWith("ship-")) return SHIP
   if (name.startsWith("scout-")) return SCOUT
   if (name === "part-windmill-sails") return SAILS

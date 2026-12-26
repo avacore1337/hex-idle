@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use hex_core::{Effect, Hex, generate};
+use hex_core::{Effect, Hex, generate, shore};
 
 #[test]
 fn loads_the_data_folder() {
@@ -29,6 +29,33 @@ fn every_island_is_a_good_one() {
             "{seed}"
         );
     }
+}
+
+/// `web/art/recipes.mjs` lists them, so an island with a new kind of bend needs
+/// another one there.
+#[test]
+fn there_is_a_picture_for_every_bank_and_beach() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = hex_sim::load_data(&root.join("data")).unwrap();
+    let mut missing = BTreeSet::new();
+    for spec in data.maps.values() {
+        for &seed in spec.later_seeds.iter().chain([&spec.seed]) {
+            let map = generate(spec, seed);
+            for (&tile, terrain) in &map {
+                let sides = shore(&data.terrain, &map, tile).unwrap_or_default();
+                // The pack has no beach for a single side, and shallow water has
+                // no banks.
+                let is_plain = terrain == "shallows" || (terrain == "ocean" && sides.len() < 2);
+                let sides: String = sides.iter().map(usize::to_string).collect();
+                let picture = format!("bank-{terrain}-{sides}");
+                let file = root.join(format!("web/src/art/{picture}.webp"));
+                if !sides.is_empty() && !is_plain && !file.exists() {
+                    missing.insert(picture);
+                }
+            }
+        }
+    }
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 #[test]

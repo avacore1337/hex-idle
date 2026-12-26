@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::island::{behind, deal};
-use crate::map::{positions, river_course};
+use crate::map::{Map, positions, river_course};
 use crate::upgrades::{self, Upgrades, one_or_more};
 use crate::{Amount, Hex, TICKS_PER_SECOND};
 
@@ -236,6 +236,19 @@ pub fn terrain_income(terrain: &Terrains) -> BTreeMap<String, PerResource<u32>> 
         .collect()
 }
 
+/// The sides of a water tile that have land behind them. Side 0 is in the east,
+/// and they go on clockwise. `None` for land.
+pub fn shore(terrain: &Terrains, map: &Map, tile: Hex) -> Option<Vec<usize>> {
+    let is_water = |tile: &Hex| map.get(tile).map(|id| terrain[id].water);
+    if is_water(&tile) != Some(true) {
+        return None;
+    }
+    // They go counterclockwise.
+    let next = tile.neighbours();
+    let has_land = |side: &usize| is_water(&next[(6 - side) % 6]) == Some(false);
+    Some((0..6).filter(has_land).collect())
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Terrain {
@@ -252,6 +265,9 @@ pub struct Terrain {
     /// How much more a building here makes, in percent.
     #[serde(default)]
     pub income: PerResource<u32>,
+    /// It is drawn with a shore where it meets land.
+    #[serde(default)]
+    pub water: bool,
     /// What can be claimed here once you own the land.
     pub ruins: Option<Ruins>,
 }

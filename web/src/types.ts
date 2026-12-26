@@ -86,6 +86,8 @@ export interface Tile {
   loose: { left: number; all: number } | null
   /** Its ruins have been claimed. Scouts may still have something to fetch. */
   claimed: boolean
+  /** Of water, the sides with land. 0 is in the east, and they go on clockwise. */
+  shore: number[] | null
 }
 
 export interface Scout {

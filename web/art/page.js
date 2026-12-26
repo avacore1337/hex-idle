@@ -87,6 +87,31 @@ function recolour(object, tint) {
   })
 }
 
+/** Only the grass of a model that has something else, too. */
+function recolourGrass(object, tint) {
+  const { r, g, b } = new THREE.Color(tint)
+  object.traverse((node) => {
+    if (!node.isMesh) return
+    node.material = node.material.clone()
+    node.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        if (diffuseColor.g > diffuseColor.r) diffuseColor.rgb *= vec3(${[r, g, b].map((part) => part.toFixed(4))});`,
+      )
+    }
+  })
+}
+
+/** Can't be seen, but still hides what is behind or below it. */
+function hide(object) {
+  object.traverse((node) => {
+    if (!node.isMesh) return
+    node.material = node.material.clone()
+    node.material.colorWrite = false
+  })
+}
+
 /** An invisible ground that only shows shadows. */
 function shadow() {
   const material = new THREE.ShadowMaterial({ opacity: 0.3 })
@@ -97,7 +122,9 @@ function shadow() {
 }
 
 /** Tints are made for the spring colours, so other seasons go without.
- * `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint, fan }].
+ * `parts` is a list of [model, { at: [x, z], y, scale, turn, lean, roll, tint, grass,
+ * fan, hidden }]. `grass` is a tint for the grass alone, and what is `hidden` only
+ * covers what is behind it.
  * Angles are in degrees. `lean` tips something back, so that the camera sees all
  * of it, and `roll` tips it sideways. */
 window.render = async (parts, paths, tinted, frame = FRAME) => {
@@ -121,16 +148,18 @@ window.render = async (parts, paths, tinted, frame = FRAME) => {
     } else {
       if (!paths[name]) throw new Error(`there is no model called ${name}`)
       object = await model(paths[name])
-      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint, fan } = options
+      const { at = [0, 0], y = 0, scale = 1, turn = 0, lean = 0, roll = 0, tint, grass, fan, hidden } = options
       if (tint && tinted) recolour(object, tint)
+      if (grass && tinted) recolourGrass(object, grass)
       if (fan) keepFan(object, fan)
+      if (hidden) hide(object)
       object.position.set(at[0], y, at[1])
       object.scale.setScalar(scale)
       const radians = [-lean, turn, roll].map((degrees) => (degrees * Math.PI) / 180)
       object.rotation.set(...radians, "YXZ")
     }
     object.traverse((node) => {
-      node.castShadow = name !== "shadow"
+      node.castShadow = name !== "shadow" && !options.hidden
       node.receiveShadow = true
     })
     scene.add(object)

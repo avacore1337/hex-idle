@@ -16,7 +16,43 @@ test("the castle looks different at every level", async ({ page }) => {
   expect(looks.size).toBe(5)
 })
 
-test("the ship sails out over open water and comes back", async ({ page }) => {
+test("the river has banks, the island a beach, and buildings stand with their back to the land", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto("/")
+  await page.getByRole("button", { name: "Reveal map", exact: true }).click()
+  const tile = (id: string) => page.locator(`[data-tile="${id}"]`)
+  const picture = (id: string, name: string) => tile(id).locator(`image[href*="${name}"]`)
+  await expect(tile("0,-10")).toBeAttached()
+  const plain = await page.locator("[data-tile]").evaluateAll((tiles) =>
+    tiles
+      .filter((tile) => /River|Ocean/.test(tile.textContent ?? "") && !tile.querySelector('image[href*="/bank-"]'))
+      .map((tile) => (/River/.test(tile.textContent ?? "") ? "river" : "ocean")),
+  )
+  // The pack has no beach for the ten that have land on only one side. One more
+  // has only the river's mouth and shallow water next to it.
+  expect(plain).toEqual(Array(11).fill("ocean"))
+  // The river goes from west to east here, with land above and below.
+  await expect(picture("0,3", "bank-river-1245")).toBeAttached()
+  // The land is in the west of the east coast, and in the north of the southern one.
+  await expect(picture("7,3", "bank-ocean-34")).toBeAttached()
+  await expect(picture("-3,10", "bank-ocean-45")).toBeAttached()
+
+  const place = async (id: string, building: string) => {
+    await tile(id).dispatchEvent("click")
+    await page.getByLabel("Building", { exact: true }).selectOption(building)
+    await page.getByRole("button", { name: `Place on ${id}`, exact: true }).click()
+  }
+  await place("0,3", "harbour")
+  await expect(picture("0,3", "building-harbour-0")).toBeAttached()
+  await place("7,3", "harbour")
+  await expect(picture("7,3", "building-harbour-1")).toBeAttached()
+  await place("-1,3", "watermill")
+  await expect(picture("-1,3", "building-watermill-0")).toBeAttached()
+  await place("1,3", "bridge")
+  await expect(picture("1,3", "building-bridge-1")).toBeAttached()
+})
+
+test("the ship sails out over open water and comes back",async ({ page }) => {
   await page.goto("/")
   const trips = await page.evaluate(async () => {
     // Only the page can load this path, so it isn't written as an import.

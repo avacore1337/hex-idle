@@ -47,8 +47,7 @@ function describe(building: Building, wiki: Wiki) {
 }
 const text = computed(() => describe(now.value, props.wiki))
 const oldText = computed(() => before.value && props.old && describe(before.value, props.old))
-// A bridge has a picture for each direction.
-const picture = computed(() => pictures(now.value.terrain[0] ?? "", now.value.bridge ? `${props.id}-0` : props.id))
+const picture = computed(() => pictures(now.value.terrain[0] ?? "", props.id, { way: 0 }))
 
 /** Only older versions have an extra step at level 2. */
 const perLevel = ({ level_growth, first_level }: Building) =>

@@ -22,7 +22,7 @@ pub use data::{
     Banks, Boost, Building, BuildingTable, Buildings, Claim, CoreLevel, Costs, DataError,
     DataFiles, Economy, Faith, GameData, Growth, LaterUpgrades, Levels, MapSpec, Maps, PerResource,
     Place, River, Ruins, RuinsPrize, SailMinimum, SourceData, Tables, Terrain, Terrains, TownHall,
-    Trades, Wall, Watchtower, terrain_income,
+    Trades, Wall, Watchtower, shore, terrain_income,
 };
 #[cfg(feature = "dev")]
 pub use dev::{Cheat, Inspection, Preset};

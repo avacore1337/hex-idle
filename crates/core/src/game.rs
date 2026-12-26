@@ -11,7 +11,7 @@ use crate::scouts::Scouts;
 use crate::tutorial::Progress;
 use crate::{
     Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Loose, Map, PerResource, Ruins, RuinsPrize,
-    ScoutsView, Spending, Step, Victory, generate,
+    ScoutsView, Spending, Step, Victory, generate, shore,
 };
 
 #[derive(Clone, Debug)]
@@ -364,6 +364,9 @@ pub struct TileView {
     /// Its ruins have been claimed, also if scouts still have something to
     /// fetch there.
     pub claimed: bool,
+    /// See [`shore`]. It counts land that can't be seen yet, so that the banks
+    /// don't change later.
+    pub shore: Option<Vec<usize>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -2106,6 +2109,7 @@ impl Game {
                     }),
                     loose: self.loose(tile),
                     claimed: self.state.run.claimed_ruins.contains(&tile),
+                    shore: shore(&self.data.terrain, &self.state.run.map, tile),
                 };
                 (tile, view)
             })
@@ -2277,6 +2281,28 @@ pub(crate) mod tests {
         // Five tiles at distance 2 from the new land weren't visible yet.
         let diff = game.dispatch(Action::Claim { tile: EAST }).unwrap();
         assert_eq!(diff.tiles.len(), 1 + 5);
+    }
+
+    #[test]
+    fn water_knows_its_shore_before_the_land_is_seen() {
+        let mut data = test_data();
+        data.economy.sight = 1;
+        data.terrain.get_mut("water").unwrap().water = true;
+        data.maps.get_mut("test").unwrap().mix = BTreeMap::from([("plains".to_owned(), 1)]);
+        let mut game = Game::new(data, "test", 1).unwrap();
+        // East of the core, with more water in the southeast of it.
+        let more = Hex { q: 1, r: 1 };
+        for tile in [EAST, more] {
+            game.state.run.map.insert(tile, "water".to_owned());
+        }
+        let tiles = game.tiles();
+        assert!(!tiles.contains_key(&FAR_EAST));
+        assert!(!tiles.contains_key(&more));
+        assert_eq!(tiles[&EAST].shore, Some(vec![0, 2, 3, 4, 5]));
+        assert_eq!(tiles[&Hex::CENTRE].shore, None);
+        // What is beyond the edge of the map isn't land.
+        game.state.run.map.remove(&FAR_EAST);
+        assert_eq!(game.tiles()[&EAST].shore, Some(vec![2, 3, 4, 5]));
     }
 
     #[test]
