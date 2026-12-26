@@ -362,7 +362,7 @@ What a lumberjack makes per second, without any bonuses:
 
 In the first try, the later levels were still worth much less per relic than the first, so the owner raised them again, and asked for food and metal too: 1,000 of each on level 2 and 2,000 on level 3. For that, the owner removed the rule that starting supplies never pay for anything that gives relics.
 
-**To look at in the pass:** level 2 already pays for the nearest ruins (800 metal). With all three levels, Full holds and one level of Master builders, castle level 3 and a harbour are paid for at the start. Check whether sailing again and again right away is then the fastest way to relics.
+Sailing again and again right away still doesn't work: a run must be worth 3 relics before it can end, and one more each time, up to 9. The supplies pay for 1 or 2 of those.
 
 ### 61. In general: go through the symbols (2026-12-26)
 **The owner:** a minor task for later. Faith should probably be a cross and not a church.

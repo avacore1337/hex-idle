@@ -196,7 +196,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - Dashed lines show where something hidden grows from an upgrade, so you know which ones are the last. [decided]
 - **Three goals next to the middle:** the bridge, the mountain pass and the Sea chart. They show up one at a time, each once you have the one before, with a line between them like all other upgrades. [decided] The bridge comes with the first upgrade. They are larger than the others, and say what they need. [default]
 - **Few directions at the start:** only wood, stone, metal, land and the first goal grow from the middle. Food, storage, faith and scouts grow from those. [decided: fewer than ten; default: which]
-- Starting supplies may pay for things that give relics. [decided]
+- Starting supplies may pay for things that give relics. Sailing again and again at once still doesn't work, because each run must be worth more relics before it can end. [decided]
 - **Each upgrade is worth its price when you can first afford it.** [decided] `cargo run --release -p hex-sim -- upgrades` measures how much time each one saves then, and writes [`reports/upgrades.md`](reports/upgrades.md).
 - **One cheap upgrade leads into each section**, so it is clear which is which. There is free space between the clusters; not every place has to be filled. [decided]
 - The ground behind each section has its own colour. [decided]
