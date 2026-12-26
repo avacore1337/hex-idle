@@ -31,6 +31,11 @@ const green = { tint: "#a9d683" }
 
 const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
 
+/** Next to something that gets cheaper. */
+const coin = (at, scale = 2.6) => ["dungeon/coin", { at, y: 0.35, scale, lean: -45 }]
+/** On everything about faith. Golden, because dark wood can't be seen on the dark page. */
+const cross = (at, scale) => ["halloween/gravemarker_A", { at, scale, lean: 15, tint: [3.6, 2.5, 1] }]
+
 // Several houses, with room for what they make.
 const village = [
   ["building_home_A_blue", { scale: 0.85, at: [-0.5, -0.05] }],
@@ -319,7 +324,7 @@ export const sprites = {
 
   // For the panels, not the map.
   "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
-  "icon-faith": [["building_church_blue", { scale: 1.5, at: [0, 0.1] }]],
+  "icon-faith": [cross([0, 0.85], 2)],
   "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
 
   // The middle of the shrine, which grows with what you own there.
@@ -366,23 +371,23 @@ export const sprites = {
   "upgrade-much_more_metal": [["resources/Iron_Bars_Stack_Large", { scale: 0.9 }]],
   "upgrade-more_storage": [["resources/Containers_Crate_Medium_Wood", { scale: 0.95 }]],
   "upgrade-much_more_storage": [["resources/Containers_Pile_Large", { scale: 0.7 }]],
-  "upgrade-supplies": [["resources/Food_Crate_Large_Apples", { scale: 1.4 }]],
+  "upgrade-supplies": [["resources/Wood_Planks_Stack_Medium", { scale: 0.85, at: [-0.36, -0.05] }], ["resources/Stone_Bricks_Stack_Small", { scale: 1.1, at: [0.45, 0.45] }]],
   "upgrade-free_claims": [["tools/map", { scale: 1 }]],
   "upgrade-longer_sight": [["building_tower_A_blue", { scale: 1 }]],
-  "upgrade-cheaper_churches": [["building_church_blue", { scale: 1.2 }]],
+  "upgrade-cheaper_churches": [["building_church_blue", { scale: 1.1, at: [-0.15, -0.1] }], coin([0.45, 0.6])],
   "upgrade-more_relics": [["building_shrine_blue", { scale: 1.3 }]],
 
-  "upgrade-cheap_lumberjacks": [["building_home_A_blue", { scale: 1.3, at: [-0.15, 0] }], ["resources/Gold_Bars", { at: [0.5, 0.5], scale: 0.9 }]],
+  "upgrade-cheap_lumberjacks": [["building_home_A_blue", { scale: 1.3, at: [-0.15, 0] }], coin([0.5, 0.6])],
   "upgrade-better_mills": [["tools/saw", { at: [0, 0.1], y: 0.35, scale: 1.2, lean: 55, roll: 20 }]],
   "upgrade-steady_timber": [["resources/Wood_Log_Stack", { scale: 0.75 }], ["tools/hammer", { at: [0.3, 0.5], y: 0.5, scale: 1, lean: 55, roll: 30 }]],
-  "upgrade-cheap_quarries": [["building_stage_C", { scale: 1.2, at: [-0.15, 0] }], ["resources/Gold_Bars", { at: [0.5, 0.5], scale: 0.9 }]],
+  "upgrade-cheap_quarries": [["building_stage_C", { scale: 1.2, at: [-0.15, 0] }], coin([0.5, 0.6])],
   "upgrade-steady_stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.3, at: [-0.1, 0] }], ["tools/mallet", { at: [0.35, 0.45], scale: 1, lean: 55, roll: -20 }]],
-  "upgrade-cheap_mines": [["building_mine_blue", { scale: 0.85 }], ["resources/Gold_Bars", { at: [0.5, 0.6], scale: 0.9 }]],
+  "upgrade-cheap_mines": [["building_mine_blue", { scale: 0.85 }], coin([0.5, 0.6])],
   "upgrade-better_smelters": [["tools/anvil", { scale: 1.2 }]],
-  "upgrade-steady_metal": [["tools/lantern", { at: [0, 0.4], scale: 1.2 }]],
+  "upgrade-steady_metal": [["tools/lantern", { at: [0, 0.6], scale: 1.9 }]],
   "upgrade-core_warehouse":[["building_castle_blue", { scale: 0.55, at: [0, -0.1] }], ["barrel", { scale: 2, at: [0.5, 0.6] }], ["barrel", { scale: 2, at: [0.1, 0.75] }]],
-  "upgrade-cheap_warehouses": [["building_home_B_blue", { scale: 1.3, at: [-0.15, -0.1] }], ["resources/Gold_Bars", { at: [0.5, 0.5], scale: 0.9 }]],
-  "upgrade-steady_storage": [["resources/Containers_Box_Large", { scale: 1 }]],
+  "upgrade-cheap_warehouses": [["building_home_B_blue", { scale: 1.3, at: [-0.15, -0.1] }], coin([0.5, 0.6])],
+  "upgrade-steady_storage": [["resources/Containers_Box_Large", { scale: 1.7, at: [0, 0.2] }]],
   "upgrade-mountain_warehouse": [["mountain_C", { scale: 0.8, at: [0, -0.2] }], ["crate_A_big", { scale: 2, at: [0.2, 0.6] }]],
   "upgrade-cheap_claims": [["tools/drafting_compass", { at: [0, 0], y: 0.4, scale: 2.2, lean: 55 }]],
   "upgrade-big_supplies": [["ship", { scale: 0.75 }]],
@@ -401,14 +406,14 @@ export const sprites = {
   "upgrade-metal_guild": [["building_tavern_blue", { scale: 0.85, at: [-0.1, -0.1] }], ["resources/Iron_Bars", { scale: 1, at: [0.45, 0.65] }]],
   "upgrade-master_smelters": [["tools/anvil", { scale: 0.9, at: [-0.3, -0.1] }], ["tools/anvil", { scale: 0.9, at: [0.35, 0.5] }]],
   "upgrade-great_smelters": [["building_blacksmith_blue", { scale: 1, at: [-0.1, -0.1] }], ["resources/Iron_Bars_Stack_Large", { scale: 0.6, at: [0.45, 0.7] }]],
-  "upgrade-core_vaults": [["resources/Gems_Chest", { scale: 1.5, at: [0, 0.2] }]],
-  "upgrade-grand_vaults": [["building_castle_blue", { scale: 0.55, at: [-0.1, -0.2] }], ["resources/Gems_Chest", { scale: 1.1, at: [0.35, 0.7] }]],
-  "upgrade-abbeys": [["building_church_blue", { scale: 0.85, at: [-0.2, -0.1] }], ["building_well_blue", { scale: 0.8, at: [0.5, 0.6] }]],
+  "upgrade-core_vaults": [["building_castle_blue", { scale: 0.55, at: [-0.1, -0.2] }], ["dungeon/chest_gold", { scale: 0.6, at: [0.4, 0.7] }]],
+  "upgrade-grand_vaults": [["building_castle_blue", { scale: 0.55, at: [0, -0.3] }], ["dungeon/chest_gold", { scale: 0.5, at: [-0.5, 0.5] }], ["dungeon/chest_gold", { scale: 0.5, at: [0.5, 0.85] }]],
+  "upgrade-abbeys": [["building_church_blue", { scale: 1, at: [-0.2, -0.15] }], cross([0.45, 0.8], 1.6)],
   "upgrade-more_food": [["building_grain", { scale: 0.75, at: [0, 0] }], ["tools/shovel", { at: [0.4, 0.5], scale: 0.9, lean: 55, roll: -15 }]],
   "upgrade-windmill": [["building_windmill_blue", { scale: 1 }]],
   "upgrade-better_windmills": [["building_windmill_blue", { scale: 0.85, at: [-0.2, -0.2] }], ["sack", { scale: 2.2, at: [0.45, 0.6] }]],
-  "upgrade-cheap_farms": [["building_grain", { scale: 0.75, at: [0, -0.1] }], ["resources/Gold_Bars", { at: [0.5, 0.6], scale: 0.9 }]],
-  "upgrade-forest_farm": [["haybale", { scale: 2.6, at: [0, 0.2] }]],
+  "upgrade-cheap_farms": [["building_grain", { scale: 0.75, at: [0, -0.1] }], coin([0.5, 0.6])],
+  "upgrade-forest_farm": [["haybale", { scale: 4.2, at: [0, 0.3] }]],
   "upgrade-steady_food": [["resources/Food_Crate_Large_Apples", { scale: 1.1, at: [-0.1, 0.1] }]],
   "upgrade-watermill": [["building_watermill_blue", { scale: 1 }]],
   "upgrade-better_watermills": [["building_watermill_blue", { scale: 0.8, at: [-0.2, -0.2] }], ["bucket_water", { scale: 2.4, at: [0.45, 0.6] }]],
@@ -417,27 +422,27 @@ export const sprites = {
   "upgrade-great_windmills": [["building_windmill_blue", { scale: 0.75, at: [-0.4, -0.2] }], ["building_windmill_blue", { scale: 0.75, at: [0.4, 0.3] }]],
   "upgrade-food_guild": [["building_tavern_blue", { scale: 0.85, at: [-0.1, -0.1] }], ["haybale", { scale: 1.6, at: [0.45, 0.65] }]],
   "upgrade-market": [["building_market_blue", { scale: 1.05 }]],
-  "upgrade-better_markets": [["resources/Money_Coins_Stack_Medium", { scale: 2, at: [0, 0.2] }]],
+  "upgrade-better_markets": [["dungeon/coin_stack_small", { scale: 1.8, at: [0, 0.2] }]],
   "upgrade-cheap_core": [["tools/blueprint", { scale: 1 }]],
-  "upgrade-more_faith": [["tools/journal_open", { at: [0, 0], y: 0.4, scale: 1.4, lean: 40 }]],
-  "upgrade-hymns": [["building_church_blue", { scale: 0.85, at: [-0.2, -0.15] }], ["tools/journal_closed", { at: [0.4, 0.5], y: 0.4, scale: 1, lean: 45 }]],
+  "upgrade-more_faith": [cross([-0.35, 0.3], 1.7), ["tools/journal_open", { at: [0.25, 0.6], y: 0.35, scale: 1.1, lean: 40 }]],
+  "upgrade-hymns": [cross([-0.28, 0.3], 1.7), ["halloween/candle_triple", { scale: 1.7, at: [0.5, 0.65] }]],
   "upgrade-field_church":[["building_grain", { scale: 0.7 }], ["building_church_blue", { scale: 0.95, at: [0, 0.1] }]],
-  "upgrade-much_more_faith": [["building_tower_B_blue", { scale: 1 }]],
-  "upgrade-cathedrals": [["building_church_blue", { scale: 1.1, at: [0, -0.1] }], ["resources/Gem_Large", { at: [0.5, 0.6], scale: 1.4, lean: 40 }]],
+  "upgrade-much_more_faith": [["building_tower_B_blue", { scale: 0.95, at: [-0.25, -0.1] }], cross([0.45, 0.8], 1.6)],
+  "upgrade-cathedrals": [["building_church_blue", { scale: 1.1, at: [-0.1, -0.2] }], coin([0.05, 0.75], 2.4), coin([0.6, 0.5], 2.4)],
   "upgrade-wood_villages": [...village, ["resource_lumber", { scale: 1.6, at: [0.45, 0.65] }]],
   "upgrade-stone_villages": [...village, ["resource_stone", { scale: 1.6, at: [0.45, 0.65] }]],
   "upgrade-metal_villages": [...village, ["resources/Iron_Bars", { scale: 0.7, at: [0.45, 0.6] }]],
   "upgrade-food_villages": [...village, ["haybale", { scale: 1.6, at: [0.45, 0.65] }]],
   "upgrade-storage_yards": [["resources/Containers_Crate_Medium_Wood", { scale: 0.65, at: [-0.4, -0.2] }], ["resources/Containers_Box_Large", { scale: 0.65, at: [0.45, 0] }], ["barrel", { scale: 2, at: [0, 0.65] }]],
   "upgrade-parishes": [["building_church_blue", { scale: 0.75, at: [-0.4, -0.25] }], ["building_church_blue", { scale: 0.75, at: [0.4, 0.25] }]],
-  "upgrade-old_maps": [["tools/map", { scale: 0.8, at: [-0.1, -0.15] }], ["resources/Gold_Bars", { at: [0.5, 0.55], scale: 0.9 }]],
+  "upgrade-old_maps": [["tools/map", { scale: 0.8, at: [-0.1, -0.15] }], coin([0.5, 0.6])],
   "upgrade-standard_plans": [["tools/blueprint", { scale: 0.8, at: [-0.1, -0.15] }], ["tools/hammer", { at: [0.35, 0.5], y: 0.5, scale: 1, lean: 55, roll: 30 }]],
 
   // Next to amounts, so they must be clear when small.
   "icon-timber": [["resources/Wood_Planks_Stack_Medium", { scale: 1.1 }]],
   "icon-stone": [["resources/Stone_Bricks_Stack_Small", { scale: 1.5 }]],
   "icon-metal": [["resources/Iron_Bar", { scale: 3, turn: 30, tint: "#9cc4ff" }]],
-  "icon-scout": [["unit_blue_full", { scale: 5.5, at: [0, 0.35] }]],
+  "icon-scout": [["unit_blue_full", { scale: 6.5, at: [0, 0.45] }]],
 
   // The way over the mountains, and scouts.
   "upgrade-mountain_pass": [["mountain_C", { scale: 0.62, at: [-0.45, -0.25] }], ["mountain_B", { scale: 0.55, at: [0.5, 0] }],["flag_blue", { at: [0, 0.55], scale: 4 }]],
@@ -447,16 +452,16 @@ export const sprites = {
   "upgrade-spyglass": [["tools/magnifying_glass", { at: [0, 0.4], y: 0.3, scale: 2, lean: 40, roll: 25 }]],
   "upgrade-swimming": [["hex_water", { scale: 0.72 }], ["unit_blue_full", { scale: 4, at: [0, 0.15], y: -0.12 }]],
   "upgrade-second_scout": [["unit_blue_full", { scale: 3.6, at: [-0.35, 0] }], ["unit_blue_full", { scale: 3.6, at: [0.35, 0.4] }]],
-  "upgrade-large_packs": [["sack", { scale: 4.6, at: [-0.3, 0] }], ["sack", { scale: 4.6, at: [0.3, 0.35], turn: 30 }]],
+  "upgrade-large_packs": [["sack", { scale: 7, at: [-0.35, 0.1] }], ["sack", { scale: 7, at: [0.35, 0.5], turn: 30 }]],
   "upgrade-rumours": [["tools/map_rolled", { scale: 1.2, at: [-0.15, 0.1], turn: 35 }], ["building_destroyed", { scale: 0.5, at: [0.4, 0.5] }]],
   "upgrade-trails": [["hex_road_A", { scale: 0.72, turn: 60 }], ["flag_blue", { scale: 3.4, at: [0.25, 0.3] }]],
   "upgrade-climbing_gear": [["mountain_C", { scale: 0.7, at: [0, -0.25] }], ["tools/rope_bundle_B", { scale: 0.9, at: [0.2, 0.65], y: 0.1 }]],
   "upgrade-third_scout": [["unit_blue_full", { scale: 3.2, at: [-0.45, 0.35] }], ["unit_blue_full", { scale: 3.2, at: [0, -0.15] }], ["unit_blue_full", { scale: 3.2, at: [0.45, 0.35] }]],
   "upgrade-deep_digging": [["building_destroyed", { scale: 0.8, at: [0, -0.1] }], ["tools/lantern", { scale: 0.9, at: [0.45, 0.65] }]],
   "upgrade-swift_horses": [["horse_C", { scale: 3.2, turn: 55, at: [0, 0.25] }], ["horse_saddle", { scale: 3.2, turn: 55, at: [0, 0.25] }]],
-  "icon-gold": [gold(-0.35, 0.3, 0.2, 0.42), gold(0.4, 0.25, 0.1, 0.36), gold(0.1, 0.2, 0.7, 0.34)],
+  "icon-gold": [["dungeon/coin", { at: [0, 0.1], y: 0.4, scale: 5, lean: -45 }]],
   "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
-  "icon-relics": [["resources/Gems_Chest", { scale: 1.15, at: [0, 0.2] }]],
+  "icon-relics": [["resources/Gem_Large", { y: 0.35, scale: 2.7, lean: 40 }]],
 
   "building-warehouse": [
     ["shadow"],

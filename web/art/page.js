@@ -79,11 +79,12 @@ function nugget({ colour = "#ffc93c", at = [0, 0], y = 0, scale = 0.1, turn = 0 
   return mesh
 }
 
+/** `tint` is a colour, or three numbers that may be above 1 to make it lighter. */
 function recolour(object, tint) {
   object.traverse((node) => {
     if (!node.isMesh) return
     node.material = node.material.clone()
-    node.material.color.multiply(new THREE.Color(tint))
+    node.material.color.multiply(new THREE.Color(...[tint].flat()))
   })
 }
 

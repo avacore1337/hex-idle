@@ -21,9 +21,9 @@ const output = mode ? join(web, "../target/art", mode.replace("--", "")) : join(
 // such as `tools/axe`.
 const paths = {}
 for (const file of await readdir(pack, { recursive: true })) {
-  if (!file.endsWith(".gltf")) continue
+  if (!/\.(gltf|glb)$/.test(file)) continue
   const [from] = file.split("/")
-  const name = file.split("/").pop().replace(".gltf", "")
+  const name = file.split("/").pop().replace(/(\.gltf|\.glb)+$/, "")
   paths[from === "hexagon" ? name : `${from}/${name}`] = file
 }
 
