@@ -1,5 +1,6 @@
 # `terrain` lists where it can stand. It starts with few places, and upgrades
-# in upgrades.toml add more.
+# in upgrades.toml add more. In the end no terrain has more than 9 buildings, and
+# each building has at least two terrains, except for the bridge and the pass.
 # A building either `boosts`, or `trades`, or has `faith_per_second`, or is a
 # `harbour`, a `bridge`, a `town_hall` or a `watchtower`, or has `produces_per_second`,
 # `capacity` or both.
@@ -100,7 +101,7 @@ boosts = { building = ["lumberjack", "quarry", "mine", "farm"], percent = 6 }
 # core fill up early.
 [town_hall]
 name = "Town hall"
-terrain = ["plains"]
+terrain = ["plains", "fields"]
 cost = { timber = "80", stone = "80" }
 town_hall = { percent = 2 }
 
@@ -108,7 +109,7 @@ town_hall = { percent = 2 }
 # has no levels, and more towers don't add up.
 [watchtower]
 name = "Watchtower"
-terrain = ["hills"]
+terrain = ["hills", "forested_hills"]
 cost = { timber = "1400", stone = "1400", metal = "170" }
 growth = { copies = "3", upgrade = "1" }
 watchtower = { near = 2, farther = 1 }

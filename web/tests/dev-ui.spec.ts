@@ -414,7 +414,7 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
-  await expect(plans).toHaveText([/^Mine.*238\.1/, /^Quarry/])
+  await expect(plans).toHaveText([/^Mine.*238\.1/, /^Church/, /^Quarry/, /^Warehouse/])
   // Hills that we own.
   await tile(page, "1,1").click()
   await expect(plans).toHaveCount(0)
@@ -435,9 +435,10 @@ test("upgrades that are missing are greyed out with their name", async ({ page }
   await expect(plan("Warehouse")).not.toHaveClass(/locked/)
   await expect(plan("Church")).not.toHaveClass(/locked/)
   await expect(plan("Smelter")).toHaveClass(/locked/)
-  await expect(plan("Lumberjack")).toContainText("Needs “Tree planting”")
   await setUpgrade(page, "smelter")
   await expect(plan("Smelter")).not.toHaveClass(/locked/)
+  await selectOnly(page, "-1,1")
+  await expect(plan("Farm")).toContainText("Needs “Cleared meadows”")
 })
 
 test("setting sail, buying upgrades and starting again", async ({ page }) => {
@@ -584,11 +585,24 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   // Nothing grows from the last one of a section.
   await zoomOut(page)
   await setUpgrade(page, "steady_stone")
-  await upgrade("gravel_pits").hover()
-  await expect(page.getByRole("tooltip")).toContainText("Gravel pits")
+  await upgrade("forest_quarry").hover()
+  await expect(page.getByRole("tooltip")).toContainText("Mossy boulders")
   await expect(page.getByRole("tooltip")).not.toContainText("Leads to more upgrades")
   await upgrade("supplies").hover()
   await expect(page.getByRole("tooltip")).toContainText("Leads to more upgrades")
+})
+
+test("only the harbour sets sail, and not a watermill on the river", async ({ page }) => {
+  await startPreset(page, "before_sailing")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  await placeHarbour(page)
+  await tile(page, "0,3").click()
+  await expect(panel.getByRole("button", { name: "Set sail" })).toBeVisible()
+  await tile(page, "-1,3").click()
+  await page.getByLabel("Building", { exact: true }).selectOption("Watermill")
+  await button(page, "Place on -1,3").click()
+  await expect(panel).toContainText("Watermill level 1")
+  await expect(panel.getByRole("button", { name: "Set sail" })).toHaveCount(0)
 })
 
 test("buildings show what they would change", async ({ page }) => {
@@ -1198,8 +1212,8 @@ test("on a phone, the tutorial and locked buildings take little room", async ({ 
   await tile(page, "0,-1").tap()
   const line = (name: string) => page.locator(".tile-panel li").filter({ has: button(page, name) })
   await expect(line("Quarry")).toContainText("stone/s")
-  await expect(line("Farm")).toContainText("Terraces")
-  await expect(line("Farm").locator(".changes")).toBeHidden()
+  await expect(line("Mason's yard")).toContainText("Needs “Mason's yard”")
+  await expect(line("Mason's yard").locator(".changes")).toBeHidden()
 
   // Closed, it is one line, and the next step opens by itself.
   await button(page, "Close").tap()

@@ -175,11 +175,11 @@ onUnmounted(stopPlanning)
         You can claim the land next to it, also on the other side. What you claimed stays yours without it.
       </p>
       <p v-else-if="!water">Nothing else can be built up here. Only a mountain pass leads to the land behind.</p>
-      <p v-else-if="tile.building" class="row">
+      <p v-else-if="tile.building?.building === 'harbour'" class="row">
         <button :disabled="tooEarly !== ''" @click="asking = true">Set sail</button>
         <span>{{ tooEarly || `The ship is ready, for ${earned} relics.` }}</span>
       </p>
-      <p v-else>
+      <p v-else-if="!tile.building">
         You need a harbour to set sail. Only a bridge lets you claim land from here.
       </p>
     </template>

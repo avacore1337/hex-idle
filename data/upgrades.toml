@@ -232,14 +232,6 @@ requires = "more_timber"
 costs = [1, 2, 4]
 effect = { discount = { building = "lumberjack", percent = 20 } }
 
-[tree_planting]
-name = "Tree planting"
-section = "wood"
-at = "-2,-4"
-requires = "cheap_lumberjacks"
-costs = [18]
-effect = { terrain = { building = "lumberjack", terrain = "plains" } }
-
 [steady_timber]
 name = "Seasoned foresters"
 section = "wood"
@@ -248,35 +240,19 @@ requires = "more_timber"
 costs = [6, 9, 13, 18, 24]
 effect = { income = { timber = 40 } }
 
-[field_mill]
-name = "Field sawmills"
-section = "wood"
-at = "3,-8"
-requires = "steady_timber"
-costs = [20]
-effect = { terrain = { building = "lumber_mill", terrain = "fields" } }
-
-[hedgerows]
-name = "Hedgerows"
-section = "wood"
-at = "0,-7"
-requires = "steady_timber"
-costs = [15]
-effect = { terrain = { building = "lumberjack", terrain = "fields" } }
-
-[hill_mill]
+[slope_mill]
 name = "Slope sawmills"
 section = "wood"
 at = "2,-8"
 requires = "steady_timber"
 costs = [25]
-effect = { terrain = { building = "lumber_mill", terrain = "hills" } }
+effect = { terrain = { building = "lumber_mill", terrain = "forested_hills" } }
 
 [master_mills]
 name = "Twin saws"
 section = "wood"
 at = "2,-7"
-requires = ["steady_timber", "hill_mill"]
+requires = ["steady_timber", "slope_mill"]
 costs = [10, 20, 40]
 effect = { boost = { building = "lumber_mill", percent = 5 } }
 
@@ -355,14 +331,6 @@ requires = "more_stone"
 costs = [2]
 effect = { terrain = { building = "quarry", terrain = "rich_mountain" } }
 
-[field_quarry]
-name = "Field stones"
-section = "stone"
-at = "3,-5"
-requires = "cheap_quarries"
-costs = [8]
-effect = { terrain = { building = "quarry", terrain = "fields" } }
-
 [steady_stone]
 name = "Iron wedges"
 section = "stone"
@@ -379,19 +347,11 @@ requires = "steady_stone"
 costs = [10, 20, 40]
 effect = { boost = { building = "masons_yard", percent = 5 } }
 
-[gravel_pits]
-name = "Gravel pits"
-section = "stone"
-at = "7,-6"
-requires = "steady_stone"
-costs = [10]
-effect = { terrain = { building = "quarry", terrain = "plains" } }
-
 [forest_quarry]
 name = "Mossy boulders"
 section = "stone"
 at = "8,-7"
-requires = ["steady_stone", "gravel_pits"]
+requires = "steady_stone"
 costs = [20]
 effect = { terrain = { building = "quarry", terrain = "forest" } }
 
@@ -576,13 +536,13 @@ requires = "more_food"
 costs = [1, 2, 4]
 effect = { discount = { building = "farm", percent = 20 } }
 
-[plains_farm]
+[forest_farm]
 name = "Cleared meadows"
 section = "food"
 at = "0,3"
 requires = "cheap_farms"
 costs = [3]
-effect = { terrain = { building = "farm", terrain = "plains" } }
+effect = { terrain = { building = "farm", terrain = "forest" } }
 
 [steady_food]
 name = "Crop rotation"
@@ -608,21 +568,21 @@ requires = ["steady_food", "watermill"]
 costs = [10, 20, 40]
 effect = { boost = { building = "watermill", percent = 5 } }
 
-[hill_farm]
-name = "Terraces"
+[river_watermill]
+name = "River mills"
 section = "food"
-at = "2,6"
-requires = "steady_food"
-costs = [6]
-effect = { terrain = { building = "farm", terrain = "hills" } }
+at = "2,8"
+requires = "watermill"
+costs = [16]
+effect = { terrain = { building = "watermill", terrain = "river" } }
 
-[hill_windmill]
-name = "Ridge mills"
+[shallow_windmill]
+name = "Polder mills"
 section = "food"
 at = "4,6"
 requires = "steady_food"
-costs = [16]
-effect = { terrain = { building = "windmill", terrain = "hills" } }
+costs = [6]
+effect = { terrain = { building = "windmill", terrain = "shallows" } }
 
 [much_more_food]
 name = "Golden harvest"
@@ -692,13 +652,13 @@ costs = [1, 2, 4]
 # More than for other buildings, because warehouse levels get expensive faster.
 effect = { discount = { building = "warehouse", percent = 30 } }
 
-[hill_warehouse]
-name = "Hillside stores"
+[mountain_warehouse]
+name = "Rock cellars"
 section = "storage"
 at = "-2,6"
 requires = "cheap_warehouses"
 costs = [10]
-effect = { terrain = { building = "warehouse", terrain = "hills" } }
+effect = { terrain = { building = "warehouse", terrain = "rich_mountain" } }
 
 [steady_storage]
 name = "Sorted stacks"
@@ -888,13 +848,13 @@ requires = "cheaper_churches"
 costs = [10, 25, 50]
 effect = { relics_per_church = 1 }
 
-[hill_church]
-name = "Hilltop chapels"
+[mountain_church]
+name = "Mountain chapels"
 section = "faith"
 at = "-4,-4"
 requires = "more_relics"
 costs = [12]
-effect = { terrain = { building = "church", terrain = "hills" } }
+effect = { terrain = { building = "church", terrain = "rich_mountain" } }
 
 [much_more_faith]
 name = "Bell towers"
