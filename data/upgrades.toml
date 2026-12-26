@@ -31,8 +31,6 @@
 # relic from faith adds to the price of the next: with 20, ×1.5 becomes ×1.4. They
 # are meant for deep runs, because the first of something costs the same as before.
 #
-# Starting stock must not pay for anything that gives relics, so it has no metal.
-#
 # After adding or changing one, run `cargo run --release -p hex-sim -- upgrades`.
 # It measures how much time each one saves when you can first afford it.
 
@@ -742,7 +740,10 @@ at = "-5,4"
 requires = "blessing"
 costs = [1, 2, 3]
 effect = { starting_stock = { timber = "1700", stone = "1700" } }
-later_stock = [{ timber = "3000", stone = "3000" }, { timber = "5000", stone = "5000" }]
+later_stock = [
+    { timber = "4000", stone = "4000", metal = "1000", food = "1000" },
+    { timber = "8000", stone = "8000", metal = "2000", food = "2000" },
+]
 
 [longer_sight]
 name = "Lookouts"

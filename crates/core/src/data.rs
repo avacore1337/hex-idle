@@ -641,13 +641,7 @@ impl SourceData {
         data.economy.validate()?;
         validate_terrain(&data.terrain)?;
         validate_buildings(&data.buildings, &data.terrain)?;
-        upgrades::validate(
-            &data.upgrades,
-            &data.buildings,
-            &data.terrain,
-            &data.economy,
-            &data.maps,
-        )?;
+        upgrades::validate(&data.upgrades, &data.buildings, &data.terrain, &data.maps)?;
         let levels = data.economy.core_levels.len();
         for (id, building) in &data.buildings {
             if usize::from(building.core_level) > levels {

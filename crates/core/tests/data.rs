@@ -526,13 +526,6 @@ fn rejects_upgrades_that_make_no_sense() {
             "supplies.later_stock",
             "one entry for each level",
         ),
-        // Three levels of this pay for ruins.
-        (
-            "timber = \"40\", stone = \"20\"",
-            "metal = \"70\"",
-            "starting_stock",
-            "relics at the start",
-        ),
     ] {
         assert_error(file, from, to, field, problem);
     }

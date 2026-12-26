@@ -5,9 +5,8 @@ use std::iter;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::data::{Buildings, Economy, Maps, Terrains};
+use crate::data::{Buildings, Maps, Terrains};
 use crate::game::Treasure;
-use crate::income::percent_of;
 use crate::{
     Action, Amount, DataError, DataFiles, Game, GameData, Hex, PerResource, Reason, Scouting,
 };
@@ -556,7 +555,6 @@ pub(crate) fn validate(
     upgrades: &Upgrades,
     buildings: &Buildings,
     terrain: &Terrains,
-    economy: &Economy,
     maps: &Maps,
 ) -> Result<(), DataError> {
     let mut total = Bonuses::default();
@@ -691,29 +689,6 @@ pub(crate) fn validate(
     if maps.keys().all(needs_chart) {
         let problem = "leaves no map that is open from the start";
         return Err(DataError::new(DataFiles::UPGRADES, "map", problem));
-    }
-
-    // Or sailing again and again at once would be the fastest way to relics.
-    let stock = economy.starting_stock.plus(&total.starting_stock);
-    let percent = 100_u32.saturating_sub(total.core_discount);
-    let levels = economy
-        .core_levels
-        .iter()
-        .filter(|level| level.relics > 0)
-        .map(|level| level.cost.map(|amount| percent_of(amount, percent)));
-    let ruins = terrain.values().filter_map(|t| t.ruins.as_ref());
-    let ruins = ruins
-        .flat_map(|r| &r.by_distance)
-        .map(|prize| prize.cost.clone());
-    if levels
-        .chain(ruins)
-        .any(|cost| stock.missing(&cost).is_none())
-    {
-        return Err(DataError::new(
-            DataFiles::UPGRADES,
-            "starting_stock",
-            "all levels together pay for relics at the start of a run",
-        ));
     }
     Ok(())
 }
