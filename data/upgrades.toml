@@ -109,16 +109,16 @@ requires = "scouts"
 costs = [3]
 effect = { scouts = { sight = 1 } }
 
-[own_judgement]
-name = "Own judgement"
+[swimming]
+name = "Swimming"
 section = "scouts"
 at = "-7,2"
 requires = "scouts"
-costs = [3, 8]
-effect = { scouts = { range = 1 } }
+costs = [5]
+effect = { scouts = { swimming = 1 } }
 
 [second_scout]
-name = "Second scout"
+name = "1 more scout"
 section = "scouts"
 at = "-10,2"
 requires = "scouts"
@@ -158,7 +158,7 @@ costs = [8]
 effect = { scouts = { climbing = 1 } }
 
 [third_scout]
-name = "Third scout"
+name = "1 more scout"
 section = "scouts"
 at = "-10,-1"
 requires = "second_scout"

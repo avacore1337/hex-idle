@@ -293,7 +293,8 @@ const roomAt = (wiki: Wiki, index: number) =>
         <template v-if="now.scouts">
           <h3>Scouts</h3>
           <p>
-            A scout walks one tile in {{ minutes(now.scouts.step_ticks) }} minutes, and sees {{ now.scouts.sight }} step around
+            A scout walks one tile in {{ minutes(now.scouts.step_ticks) }} minutes, plus {{ now.scouts.farther }}% for each step
+            that the tile is away from your land. It sees {{ now.scouts.sight }} step around
             it. The first relic of a ruin takes {{ minutes(now.scouts.dig_ticks) }} minutes to dig out, the second twice as long,
             the third three times, and so on. By itself it goes to ruins up to {{ now.scouts.range }} tiles from the castle, and
             {{ now.scouts.orders }} orders can wait for each scout. Ruins count as far away from {{ now.scouts.far }} tiles on.

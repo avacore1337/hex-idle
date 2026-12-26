@@ -95,6 +95,8 @@ export interface Scout {
   path: string[]
   /** Until it reaches the first of them, or is done digging. */
   next_in_ticks: number | null
+  /** The whole step to the first of them. */
+  step_ticks: number | null
   /** Until the end of its way, or until it is done digging. */
   done_in_ticks: number | null
   bag: number
@@ -108,8 +110,6 @@ export interface Scouts {
   /** Those that wait, the next one first. */
   orders: string[]
   most_orders: number
-  /** For walking one tile. */
-  step_ticks: number
   /** Relics that this run has brought home. */
   home: number
   /** Those that would be lost by setting sail now. */
@@ -317,14 +317,13 @@ export interface Scouting {
   walking?: number
   digging?: number
   sight?: number
-  /** How much farther away they fetch before they explore. */
-  range?: number
   bag?: number
   /** Ruins that show from the start. */
   rumours?: number
   /** How much nearer land counts where one has walked. */
   trails?: number
   climbing?: number
+  swimming?: number
   /** More loose relics in ruins that are far away. */
   far_relics?: number
 }

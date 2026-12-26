@@ -26,7 +26,6 @@ fn one_level() -> [(&'static str, Scouting); 10] {
             },
         ),
         ("sight", Scouting { sight: 1, ..none() }),
-        ("range", Scouting { range: 1, ..none() }),
         ("bag", Scouting { bag: 1, ..none() }),
         (
             "rumours",
@@ -46,6 +45,13 @@ fn one_level() -> [(&'static str, Scouting); 10] {
             "climbing",
             Scouting {
                 climbing: 1,
+                ..none()
+            },
+        ),
+        (
+            "swimming",
+            Scouting {
+                swimming: 1,
                 ..none()
             },
         ),
@@ -76,7 +82,14 @@ fn data() -> GameData {
         ..ScoutRules::default()
     };
     let mut river = data.terrain["water"].clone();
-    river.scouts_cross = true;
+    river.scouts_swim = true;
+    let mut shallows = data.terrain["plains"].clone();
+    shallows.scouts_swim = true;
+    let mut bridge = data.buildings["lumber_mill"].clone();
+    (bridge.boosts, bridge.bridge) = (None, true);
+    data.buildings.insert("bridge".to_owned(), bridge);
+    let table = data.tables.buildings["lumber_mill"].clone();
+    data.tables.buildings.insert("bridge".to_owned(), table);
     let mut peaks = data.terrain["water"].clone();
     peaks.scouts_climb = true;
     let mut ruins = data.terrain["ruins"].clone();
@@ -90,6 +103,7 @@ fn data() -> GameData {
     rich.ruins.as_mut().unwrap().by_distance = vec![prize(2)];
     for (id, terrain) in [
         ("river", river),
+        ("shallows", shallows),
         ("peaks", peaks),
         ("ruins", ruins),
         ("rich", rich),
@@ -121,15 +135,37 @@ fn east(steps: i32) -> Hex {
     Hex { q: steps, r: 0 }
 }
 
-/// A strip of land with the core on `c`. `.` is land, `~` river, `^` peaks, `R`
-/// and `T` are ruins with one and two loose relics.
+/// Without paying for it or owning the river.
+fn build_bridge(game: &mut Game, tile: Hex) {
+    let placed = crate::game::Placed {
+        building: "bridge".to_owned(),
+        level: 1,
+    };
+    game.state_mut().run.buildings.insert(tile, placed);
+    game.wake_scouts(game.state().run.tick);
+}
+
+/// A strip of land with the core on `c`. `.` is land, `~` river, `-` shallow
+/// water, `^` peaks, `R` and `T` are ruins with one and two loose relics.
 fn strip(land: &str, upgrades: &[(&str, u16)]) -> Game {
+    strip_of(data(), land, upgrades)
+}
+
+/// A step onto a tile takes 10 ticks, and 10 more for each step from your land.
+fn slow_strip(land: &str, upgrades: &[(&str, u16)]) -> Game {
+    let mut data = data();
+    data.economy.scouts.farther = 100;
+    strip_of(data, land, upgrades)
+}
+
+fn strip_of(data: GameData, land: &str, upgrades: &[(&str, u16)]) -> Game {
     let core = i32::try_from(land.find('c').unwrap()).unwrap();
     let map: Map = (0..)
         .zip(land.chars())
         .map(|(at, tile)| {
             let terrain = match tile {
                 '~' => "river",
+                '-' => "shallows",
                 '^' => "peaks",
                 'R' => "ruins",
                 'T' => "rich",
@@ -138,7 +174,7 @@ fn strip(land: &str, upgrades: &[(&str, u16)]) -> Game {
             (east(at - core), terrain.to_owned())
         })
         .collect();
-    let data = Arc::new(data());
+    let data = Arc::new(data);
     let mut meta = Meta::new(&data);
     for (id, level) in upgrades {
         meta.upgrades.insert((*id).to_owned(), *level);
@@ -243,15 +279,14 @@ fn speed_makes_both_parts_of_a_trip_shorter() {
 #[test]
 fn a_scout_explores_before_it_fetches_from_far_away() {
     // Ruins at 7 and the end at 12, which it sees from 11.
-    let far = "c......R.....";
-    let mut game = strip(far, ONE);
+    let mut game = strip("c......R.....", ONE);
     game.advance(120);
     assert!(game.is_revealed(east(12)));
     assert_eq!((view(&game).in_bags, view(&game).home), (0, 0));
     game.advance(10_000);
     assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Idle]));
-    // With the upgrade it is the other way round.
-    let mut game = strip(far, &[("crew", 1), ("range", 1)]);
+    // For ruins that are a step nearer it is the other way round.
+    let mut game = strip("c.....R......", ONE);
     game.advance(240);
     assert!(!game.is_revealed(east(12)));
     assert_eq!(view(&game).home, 1);
@@ -315,11 +350,101 @@ fn an_order_into_the_fog_decides_where_to_explore() {
 }
 
 #[test]
-fn rivers_can_be_crossed_and_peaks_only_with_gear() {
+fn water_needs_a_bridge() {
+    for land in ["c.~.R", "c.-.R"] {
+        let mut game = strip(land, &[("crew", 1), ("climbing", 1)]);
+        game.advance(1000);
+        assert_eq!(view(&game).home, 0, "{land}");
+        order(&mut game, east(1)).unwrap();
+        game.advance(1000);
+        assert_eq!(view(&game).crew[0].at, east(1), "{land}");
+        assert_eq!(order(&mut game, east(2)), Err(Reason::NoWay), "{land}");
+    }
     let mut game = strip("c.~.R", ONE);
+    build_bridge(&mut game, east(2));
     game.advance(1000);
     assert_eq!(view(&game).home, 1);
+}
 
+#[test]
+fn a_scout_in_the_water_only_goes_home() {
+    let mut game = strip("c.~....R", ONE);
+    build_bridge(&mut game, east(2));
+    game.advance(45);
+    game.state_mut().run.buildings.clear();
+    while view(&game).crew[0].at != east(2) {
+        game.advance(1);
+    }
+    assert!(game.is_revealed(east(3)));
+    assert_eq!(order(&mut game, east(3)), Err(Reason::NoWay));
+    for on in [false, true] {
+        game.dispatch(Action::SetAutoScouts { on }).unwrap();
+    }
+    game.advance(1000);
+    assert_eq!(view(&game).home, 0);
+    assert!(view(&game).crew[0].at.q < 2);
+}
+
+#[test]
+fn it_is_known_when_a_scout_without_its_bridge_is_home() {
+    let mut game = strip("c.~....T", &[("crew", 1), ("bag", 1)]);
+    build_bridge(&mut game, east(2));
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    game.state_mut().run.buildings.clear();
+    let ticks = view(&game).home_in_ticks.unwrap();
+    game.advance(u32::try_from(ticks).unwrap() - 1);
+    assert_eq!(view(&game).home, 0);
+    game.advance(1);
+    assert_eq!(view(&game).home, 2);
+}
+
+#[test]
+fn a_bridge_can_begin_in_shallow_water_that_you_own() {
+    let mut game = strip("c-~.R", ONE);
+    build_bridge(&mut game, east(2));
+    game.advance(1000);
+    assert_eq!(view(&game).home, 0);
+    game.state_mut().run.owned.insert(east(1));
+    game.wake_scouts(1000);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn some_scouts_can_swim() {
+    let swims = &[("crew", 1), ("swimming", 1)];
+    for land in ["c.~.R", "c.-.R"] {
+        let mut game = strip(land, swims);
+        game.advance(1000);
+        assert_eq!(view(&game).home, 1, "{land}");
+    }
+    // That doesn't get them over a mountain.
+    let mut game = strip("c.^.R", swims);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 0);
+}
+
+#[test]
+fn a_scout_comes_home_without_its_bridge() {
+    for bag in [0, 1] {
+        let mut game = strip("c.~....R", ONE);
+        build_bridge(&mut game, east(2));
+        // On the way to the ruins, or on the way back.
+        game.advance(if bag == 0 { 45 } else { 185 });
+        let scout = &view(&game).crew[0];
+        assert!(scout.bag == bag && scout.at.q > 3, "{scout:?}");
+        game.state_mut().run.buildings.clear();
+        game.advance(1000);
+        assert_eq!(view(&game).home, bag);
+        assert_eq!(doing(&game), [Doing::Idle]);
+        assert!(view(&game).crew[0].at.q < 2);
+    }
+}
+
+#[test]
+fn peaks_need_gear() {
     let mut game = strip("c.^.R", ONE);
     game.advance(1000);
     assert_eq!(view(&game).home, 0);
@@ -434,6 +559,53 @@ fn the_estimate_for_a_trip_is_right() {
     assert_eq!(view(&game).home, 0);
     game.advance(10);
     assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn walking_takes_longer_far_from_your_land() {
+    // 20 + 30 + 40 there, and 30 + 20 + 10 back. The estimate goes on from the
+    // tile that the scout is about to reach.
+    let mut game = slow_strip("c..R", &[("crew", 1), ("sight", 2)]);
+    let trip = game.trip(east(3)).unwrap();
+    assert_eq!((trip.ticks, trip.relics), (70 + 100 + 60, 1));
+    let scout = &view(&game).crew[0];
+    assert_eq!(
+        (scout.next_in_ticks, scout.step_ticks),
+        (Some(20), Some(20))
+    );
+    assert_eq!(scout.done_in_ticks, Some(90));
+    game.advance(249);
+    assert_eq!((view(&game).home, view(&game).home_in_ticks), (0, Some(1)));
+    game.advance(1);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn more_land_makes_scouts_quicker() {
+    let mut game = slow_strip("c..R", &[("crew", 1), ("sight", 2)]);
+    game.advance(5);
+    game.state_mut().run.owned.insert(east(1));
+    // The step that it is on takes as long as before.
+    let scout = &view(&game).crew[0];
+    assert_eq!(
+        (scout.next_in_ticks, scout.step_ticks),
+        (Some(15), Some(20))
+    );
+    assert_eq!(scout.done_in_ticks, Some(15 + 20 + 30));
+    // Home is nearer, too.
+    assert_eq!(game.trip(east(3)).unwrap().ticks, 20 + 30 + 100 + 20 + 10);
+}
+
+#[test]
+fn a_scout_explores_near_your_land_first() {
+    let mut game = slow_strip("......c......", ONE);
+    let walked = |game: &Game, steps| game.scouts().walked.contains(&east(steps));
+    while !walked(&game, 3) && !walked(&game, -3) {
+        game.advance(10);
+    }
+    assert!(walked(&game, 2) && walked(&game, -2));
+    game.advance(1000);
+    assert!(walked(&game, 5) && walked(&game, -5));
 }
 
 #[test]
@@ -554,9 +726,8 @@ fn scouts_empty_the_whole_island_without_any_order() {
         for seed in seeds {
             let data = &data;
             scope.spawn(move || {
-                // The mountains are in the way without the gear, and nothing else is.
-                for climbs in [false, true] {
-                    one_scout_empties(data, seed, climbs);
+                for (climbs, swims) in [(false, false), (true, false), (false, true)] {
+                    one_scout_empties(data, seed, climbs, swims);
                 }
             });
         }
@@ -565,9 +736,9 @@ fn scouts_empty_the_whole_island_without_any_order() {
 
 /// Within two weeks.
 #[track_caller]
-fn one_scout_empties(data: &Arc<GameData>, seed: u32, climbs: bool) {
+fn one_scout_empties(data: &Arc<GameData>, seed: u32, climbs: bool, swims: bool) {
     let mut game = island_with(data, seed, |id, scouts| {
-        id == "scouts" || (climbs && scouts.climbing > 0)
+        id == "scouts" || (climbs && scouts.climbing > 0) || (swims && scouts.swimming > 0)
     });
     assert_eq!(view(&game).crew.len(), 1);
     // A scout with nothing left to do never starts again by itself.
@@ -578,20 +749,25 @@ fn one_scout_empties(data: &Arc<GameData>, seed: u32, climbs: bool) {
         }
     }
     let ways = game.ways(Hex::CENTRE);
-    let (mut brought, mut behind) = (0, 0);
-    for tile in game.state().run.map.keys() {
+    let mut brought = 0;
+    for (tile, terrain) in &game.state().run.map {
         let Some(loose) = game.loose(*tile) else {
             continue;
         };
-        if ways.steps(*tile).is_some() {
+        // Without a bridge or swimming, the river is in the way, without the gear
+        // the mountains are, and nothing else is.
+        let in_reach = match terrain.as_str() {
+            "ruins_across_river" => swims,
+            "ruins_behind_peaks" => climbs,
+            _ => true,
+        };
+        assert_eq!(ways.steps(*tile).is_some(), in_reach, "island {seed}");
+        if in_reach {
             assert_eq!(loose.left, 0, "{tile:?} on island {seed}");
             brought += loose.all;
-        } else {
-            behind += loose.all;
         }
     }
     assert_eq!(view(&game).home, brought);
-    assert_eq!(behind == 0, climbs, "on island {seed}");
     assert_eq!(doing(&game), [Doing::Idle]);
 }
 
@@ -610,6 +786,8 @@ fn everything_is_found_and_fetched_in_the_end() {
     {
         let mut game = on_island(&data, seed);
         assert_eq!(view(&game).crew.len(), 3);
+        // The nearest part of the river.
+        build_bridge(&mut game, Hex { q: -1, r: 3 });
         for _ in 0..20 {
             game.advance(A_WEEK / 20);
             let _ = game.dispatch(Action::OrderRuins);
@@ -710,6 +888,7 @@ fn damaged_scouts_are_noticed() {
             scouts.crew[0].task = Task::Walk {
                 why: Why::Go,
                 path: Vec::new(),
+                since: 0,
                 next: 9999,
             };
         },

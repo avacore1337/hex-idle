@@ -233,10 +233,10 @@ pub struct Terrain {
     /// Can be seen but not claimed.
     #[serde(default)]
     pub blocked: bool,
-    /// Scouts cross it, although it is blocked.
+    /// Scouts cross it only with an upgrade, also if it isn't blocked.
     #[serde(default)]
-    pub scouts_cross: bool,
-    /// The same, but they need an upgrade for it.
+    pub scouts_swim: bool,
+    /// With an upgrade, scouts cross it, although it is blocked.
     #[serde(default)]
     pub scouts_climb: bool,
     /// What can be claimed here once you own the land.

@@ -4,8 +4,8 @@
 # `ruins` can be claimed once per run after claiming the land. That costs extra,
 # gives relics when setting sail, and leaves another terrain. `loose` relics are
 # for scouts: nobody else gets them, and they don't need the land.
-# `scouts_cross` lets scouts walk over blocked terrain, and `scouts_climb` only
-# with an upgrade.
+# Scouts cross blocked terrain and water only where you have built a bridge or a
+# pass, and `scouts_climb` and `scouts_swim` also with an upgrade for that.
 
 [plains]
 name = "Plains"
@@ -35,7 +35,7 @@ name = "Rich mountain"
 [river]
 name = "River"
 blocked = true
-scouts_cross = true
+scouts_swim = true
 
 # All around every island.
 [ocean]
@@ -45,6 +45,7 @@ blocked = true
 # Counts as land, but only a few things can be built on it.
 [shallows]
 name = "Shallow water"
+scouts_swim = true
 
 # The farther from the core, the better. `by_distance` has one entry for each
 # step, and the last one is also for everything beyond. maps.toml says how far

@@ -375,14 +375,16 @@ test("there is a picture for every terrain and building", async ({ page }) => {
 test("there is an icon for every upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const choice = page.getByLabel("Upgrade", { exact: true })
-  const names = await choice.locator("option").allTextContents()
-  for (const name of names) {
-    await choice.selectOption(name)
+  // Not by name, because two of them can have the same one.
+  const count = await choice.locator("option").count()
+  expect(count).toBeGreaterThan(100)
+  for (let index = 0; index < count; index++) {
+    await choice.selectOption({ index })
     await button(page, "Set upgrade").click()
   }
   await button(page, "Shrine").click()
-  await expect(page.locator("[data-upgrade]")).toHaveCount(names.length)
-  await expect(page.locator("[data-upgrade] img")).toHaveCount(names.length)
+  await expect(page.locator("[data-upgrade]")).toHaveCount(count)
+  await expect(page.locator("[data-upgrade] img")).toHaveCount(count)
 })
 
 test("the map shows what you own and what you can buy", async ({ page }) => {

@@ -50,9 +50,9 @@ export const walkers = computed((): Walker[] => {
     let [x, y] = spot(scout.at, index)
     let angle = 30
     const next = scout.path[0]
-    if (next && scout.next_in_ticks !== null) {
+    if (next && scout.next_in_ticks !== null && scout.step_ticks) {
       const [toX, toY] = spot(next, index)
-      const done = Math.max(0, 1 - scout.next_in_ticks / scouts.step_ticks)
+      const done = Math.max(0, 1 - scout.next_in_ticks / scout.step_ticks)
       angle = (Math.atan2((toY - y) / squash.value, toX - x) * 180) / Math.PI
       x += (toX - x) * done
       y += (toY - y) * done

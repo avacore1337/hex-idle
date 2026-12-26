@@ -140,7 +140,7 @@ map = "first"
 sailed = 10
 core_level = 3
 fill = "0.9"
-upgrades = { blessing = 1, supplies = 3, longer_sight = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, scouts = 1, good_boots = 3, sharp_spades = 3, spyglass = 1, own_judgement = 2, second_scout = 1, large_packs = 1, rumours = 2, trails = 2, climbing_gear = 1, third_scout = 1, deep_digging = 2, swift_horses = 1 }
+upgrades = { blessing = 1, supplies = 3, longer_sight = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, scouts = 1, good_boots = 3, sharp_spades = 3, spyglass = 1, swimming = 1, second_scout = 1, large_packs = 1, rumours = 2, trails = 2, climbing_gear = 1, third_scout = 1, deep_digging = 2, swift_horses = 1 }
 
 [many_scouts.buildings]
 lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }

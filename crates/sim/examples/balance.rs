@@ -52,7 +52,7 @@ const FIRST_SCOUTS: [&str; 5] = [
     "good_boots",
     "sharp_spades",
     "spyglass",
-    "own_judgement",
+    "swimming",
 ];
 
 /// All levels of these upgrades.

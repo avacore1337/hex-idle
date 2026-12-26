@@ -393,7 +393,7 @@ export const sprites = {
   "upgrade-good_boots": [["hex_road_A", { scale: 0.72 }], ["unit_blue_full", { scale: 2.8, at: [0.1, 0.1] }]],
   "upgrade-sharp_spades": [["building_dirt", { scale: 0.7 }], ["tools/shovel", { at: [0.15, 0.4], y: 0.3, scale: 1.2, lean: 55, roll: -20 }]],
   "upgrade-spyglass": [["tools/magnifying_glass", { at: [0, 0.4], y: 0.3, scale: 2, lean: 40, roll: 25 }]],
-  "upgrade-own_judgement": [["tools/compass_base", { scale: 2.4, lean: 25, y: 0.2 }]],
+  "upgrade-swimming": [["hex_water", { scale: 0.72 }], ["unit_blue_full", { scale: 4, at: [0, 0.15], y: -0.12 }]],
   "upgrade-second_scout": [["unit_blue_full", { scale: 3.6, at: [-0.35, 0] }], ["unit_blue_full", { scale: 3.6, at: [0.35, 0.4] }]],
   "upgrade-large_packs": [["sack", { scale: 4.6, at: [-0.3, 0] }], ["sack", { scale: 4.6, at: [0.3, 0.35], turn: 30 }]],
   "upgrade-rumours": [["tools/map_rolled", { scale: 1.2, at: [-0.15, 0.1], turn: 35 }], ["building_destroyed", { scale: 0.5, at: [0.4, 0.5] }]],

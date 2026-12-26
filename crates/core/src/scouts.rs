@@ -3,7 +3,8 @@
 //! In between there are only timers, so any amount of time is quick, and it
 //! doesn't matter in how many pieces it passes.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 use serde::{Deserialize, Serialize};
 
@@ -13,8 +14,14 @@ use crate::{Game, Hex, Reason};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct ScoutRules {
-    /// For walking one tile.
+    /// For walking one tile, on your land.
     pub step_ticks: u32,
+    /// How many percent longer that takes for each step that the tile is away
+    /// from your land.
+    pub farther: u32,
+    /// How many steps around itself a scout looks for the quickest tile to
+    /// explore from.
+    pub around: u32,
     /// For the first loose relic of a ruin. The second takes twice as long, the
     /// third three times, and so on.
     pub dig_ticks: u32,
@@ -36,6 +43,8 @@ impl Default for ScoutRules {
     fn default() -> ScoutRules {
         ScoutRules {
             step_ticks: 1200,
+            farther: 0,
+            around: 4,
             dig_ticks: 6000,
             range: 6,
             sight: 1,
@@ -65,8 +74,6 @@ pub struct Scouting {
     pub digging: u32,
     #[serde(skip_serializing_if = "is_zero")]
     pub sight: u32,
-    #[serde(skip_serializing_if = "is_zero")]
-    pub range: u32,
     /// How many more relics fit into a bag.
     #[serde(skip_serializing_if = "is_zero")]
     pub bag: u32,
@@ -79,6 +86,9 @@ pub struct Scouting {
     /// Whether they cross peaks.
     #[serde(skip_serializing_if = "is_zero")]
     pub climbing: u32,
+    /// Whether they cross the river and shallow water.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub swimming: u32,
     /// More loose relics in ruins that are far away.
     #[serde(skip_serializing_if = "is_zero")]
     pub far_relics: u32,
@@ -91,11 +101,11 @@ impl Scouting {
             &mut self.walking,
             &mut self.digging,
             &mut self.sight,
-            &mut self.range,
             &mut self.bag,
             &mut self.rumours,
             &mut self.trails,
             &mut self.climbing,
+            &mut self.swimming,
             &mut self.far_relics,
         ]
     }
@@ -158,6 +168,9 @@ pub(crate) enum Task {
         why: Why,
         /// The tiles that are left. It is between `at` and the first one.
         path: Vec<Hex>,
+        /// The tick when it left `at`.
+        #[serde(default)]
+        since: u64,
         /// The tick when it reaches the first one.
         next: u64,
     },
@@ -236,8 +249,6 @@ pub struct ScoutsView {
     /// Those that wait, the next one first.
     pub orders: Vec<Hex>,
     pub most_orders: u32,
-    /// For walking one tile.
-    pub step_ticks: u64,
     /// Loose relics that this run has brought home.
     pub home: u32,
     /// Those that would be lost by setting sail now.
@@ -254,6 +265,8 @@ pub struct ScoutView {
     pub path: Vec<Hex>,
     /// Until it reaches the first of them, or is done digging.
     pub next_in_ticks: Option<u64>,
+    /// The whole step to the first of them.
+    pub step_ticks: Option<u64>,
     /// Until it is at the end of its way, or is done digging.
     pub done_in_ticks: Option<u64>,
     pub bag: u32,
@@ -291,20 +304,24 @@ pub struct Trip {
 struct Ways {
     /// In the order in which they are reached.
     tiles: Vec<Hex>,
-    /// The tile before each one, and the number of steps.
-    from: BTreeMap<Hex, (Hex, u32)>,
+    /// The tile before each one, the number of steps, and how long they take.
+    from: BTreeMap<Hex, (Hex, u32, u64)>,
 }
 
 impl Ways {
     fn steps(&self, tile: Hex) -> Option<u32> {
-        self.from.get(&tile).map(|(_, steps)| *steps)
+        self.from.get(&tile).map(|(_, steps, _)| *steps)
+    }
+
+    fn ticks(&self, tile: Hex) -> Option<u64> {
+        self.from.get(&tile).map(|(_, _, ticks)| *ticks)
     }
 
     /// Without the first tile.
     fn path(&self, to: Hex) -> Vec<Hex> {
         let mut path = Vec::new();
         let mut at = to;
-        while let Some(&(before, steps)) = self.from.get(&at)
+        while let Some(&(before, steps, _)) = self.from.get(&at)
             && steps > 0
         {
             path.push(at);
@@ -324,9 +341,18 @@ impl Game {
         &mut self.scouts_mut().crew
     }
 
-    fn step_ticks(&self) -> u64 {
+    /// For walking onto this tile from the one before.
+    fn step_ticks(&self, tile: Hex) -> u64 {
+        let rules = &self.data().economy.scouts;
+        let land = self.state().run.owned.iter();
+        let away = land.map(|own| tile.distance(*own)).min().unwrap_or(0);
+        let longer = u64::from(rules.farther) * u64::from(away) + 100;
         let percent = u64::from(self.bonuses().scouts.walking) + 100;
-        (u64::from(self.data().economy.scouts.step_ticks) * 100 / percent).max(1)
+        (u64::from(rules.step_ticks) * longer / percent).max(1)
+    }
+
+    fn walk_ticks(&self, path: &[Hex]) -> u64 {
+        path.iter().map(|tile| self.step_ticks(*tile)).sum()
     }
 
     /// For the next loose relic of a ruin.
@@ -368,38 +394,72 @@ impl Game {
             return false;
         };
         let terrain = &self.data().terrain[terrain];
-        !terrain.blocked
-            || terrain.scouts_cross
+        !(terrain.blocked || terrain.scouts_swim)
             || (terrain.scouts_climb && self.bonuses().scouts.climbing > 0)
+            || (terrain.scouts_swim && self.bonuses().scouts.swimming > 0)
+            // Bridges can begin in shallow water that you own.
+            || (!terrain.blocked && self.is_owned_tile(tile))
             || self.has_bridge(tile)
     }
 
-    /// Everywhere that a scout can walk to from here, the nearest first.
+    /// Everywhere that a scout can walk to from here, by the quickest way. What
+    /// takes the least time comes first. A scout that lost its bridge may be in
+    /// the water, and from there it only goes home.
     fn ways(&self, from: Hex) -> Ways {
+        let stands = self.can_walk(from);
+        self.ways_over(from, |tile| stands && self.can_walk(tile))
+    }
+
+    /// To the nearest land of yours, or over anything if there is none.
+    fn way_home(&self, from: Hex, ways: &Ways) -> Option<Vec<Hex>> {
+        match self.nearest_land(ways) {
+            Some(home) => Some(ways.path(home)),
+            None => self.way_back(from),
+        }
+    }
+
+    /// To the core over anything, for a scout that is cut off from it, such as
+    /// after losing a bridge.
+    fn way_back(&self, from: Hex) -> Option<Vec<Hex>> {
+        let map = &self.state().run.map;
+        let path = self
+            .ways_over(from, |tile| map.contains_key(&tile))
+            .path(Hex::CENTRE);
+        (!path.is_empty()).then_some(path)
+    }
+
+    fn ways_over(&self, from: Hex, open: impl Fn(Hex) -> bool) -> Ways {
         let mut ways = Ways {
-            tiles: vec![from],
-            from: BTreeMap::from([(from, (from, 0))]),
+            tiles: Vec::new(),
+            from: BTreeMap::from([(from, (from, 0, 0))]),
         };
-        let mut next = VecDeque::from([(from, 0)]);
-        while let Some((tile, steps)) = next.pop_front() {
+        // Of those that take equally long, the first one found comes first.
+        let mut next = BinaryHeap::from([Reverse((0, 0, from))]);
+        let mut found: u32 = 0;
+        while let Some(Reverse((ticks, _, tile))) = next.pop() {
+            ways.tiles.push(tile);
+            let steps = ways.from[&tile].1 + 1;
             for near in tile.neighbours() {
-                if self.can_walk(near) && !ways.from.contains_key(&near) {
-                    ways.from.insert(near, (tile, steps + 1));
-                    ways.tiles.push(near);
-                    next.push_back((near, steps + 1));
+                // A step takes equally long from all sides, so nothing that
+                // comes later leads there sooner.
+                if open(near) && !ways.from.contains_key(&near) {
+                    let ticks = ticks + self.step_ticks(near);
+                    found += 1;
+                    ways.from.insert(near, (tile, steps, ticks));
+                    next.push(Reverse((ticks, found, near)));
                 }
             }
         }
         ways
     }
 
-    /// Land that can't be seen yet. The open sea doesn't count.
+    /// Land that can't be seen yet. Water doesn't count.
     fn dark(&self) -> Vec<Hex> {
         let map = &self.state().run.map;
         let hidden = map.iter().filter(|(tile, terrain)| {
             let terrain = &self.data().terrain[*terrain];
-            let is_sea = terrain.blocked && !terrain.scouts_cross && !terrain.scouts_climb;
-            !is_sea && !self.is_revealed(**tile)
+            let is_water = terrain.blocked && !terrain.scouts_climb;
+            !is_water && !self.is_revealed(**tile)
         });
         hidden.map(|(tile, _)| *tile).collect()
     }
@@ -422,14 +482,13 @@ impl Game {
     fn nearest_ruins(&self, index: usize, ways: &Ways, anywhere: bool) -> Option<Hex> {
         let scout = &self.scouts().crew[index];
         let rules = &self.data().economy.scouts;
-        let range = rules.range.saturating_add(self.bonuses().scouts.range);
         let is_near = |tile: Hex| {
             if anywhere {
                 true
             } else if scout.roams || scout.bag > 0 {
                 ways.steps(tile).is_some_and(|steps| steps <= rules.detour)
             } else {
-                tile.distance(Hex::CENTRE) <= range
+                tile.distance(Hex::CENTRE) <= rules.range
             }
         };
         let mut tiles = ways.tiles.iter().copied();
@@ -441,8 +500,10 @@ impl Game {
         })
     }
 
-    /// The nearest tile from which a scout sees something new.
-    fn nearest_dark(&self, index: usize, ways: &Ways) -> Option<Hex> {
+    /// A tile from which a scout sees something new. Of those around it, the one
+    /// that is the quickest to walk on, so that it stays near your land as long
+    /// as there is something to see. If there are none, the nearest one.
+    fn next_view(&self, index: usize, ways: &Ways) -> Option<Hex> {
         let others = self.scouts().crew.iter().enumerate();
         let others = others.filter(|(i, _)| *i != index);
         let goals: Vec<Hex> = others
@@ -451,8 +512,15 @@ impl Game {
         let sight = self.scout_sight();
         let mut dark = self.dark();
         dark.retain(|tile| goals.iter().all(|goal| goal.distance(*tile) > sight));
-        let mut tiles = ways.tiles.iter().copied();
-        tiles.find(|at| dark.iter().any(|tile| at.distance(*tile) <= sight))
+        let around = self.data().economy.scouts.around;
+        let is_near = |tile: &Hex| ways.steps(*tile).is_some_and(|steps| steps <= around);
+        let tiles = ways.tiles.iter().copied();
+        let mut views = tiles.filter(|at| dark.iter().any(|tile| at.distance(*tile) <= sight));
+        let first = views.next()?;
+        // The nearest one of those that are equally quick, because it comes first.
+        let near = std::iter::once(first).chain(views).filter(is_near);
+        near.min_by_key(|tile| self.step_ticks(*tile))
+            .or(Some(first))
     }
 
     fn nearest_land(&self, ways: &Ways) -> Option<Hex> {
@@ -483,8 +551,8 @@ impl Game {
         let ways = self.ways(self.scouts().crew[index].base());
         self.drop_lost_orders(index, &ways);
         if self.scouts().crew[index].bag > 0 {
-            let home = self.nearest_land(&ways)?;
-            return Some((Why::Carry, ways.path(home)));
+            let path = self.way_home(self.scouts().crew[index].base(), &ways)?;
+            return Some((Why::Carry, path));
         }
         loop {
             if let Some(tile) = self.scouts().crew[index].order {
@@ -509,6 +577,11 @@ impl Game {
             scout.order = Some(order);
             scout.roams = false;
         }
+        if ways.steps(Hex::CENTRE).is_none() {
+            self.crew_mut()[index].roams = false;
+            let path = self.way_back(self.scouts().crew[index].base())?;
+            return Some((Why::Go, path));
+        }
         if self.state().meta.scouts_wait {
             self.crew_mut()[index].roams = false;
             return None;
@@ -516,7 +589,7 @@ impl Game {
         if let Some(ruins) = self.nearest_ruins(index, &ways, false) {
             return Some((Why::Fetch, ways.path(ruins)));
         }
-        if let Some(dark) = self.nearest_dark(index, &ways) {
+        if let Some(dark) = self.next_view(index, &ways) {
             return Some((Why::Explore, ways.path(dark)));
         }
         self.crew_mut()[index].roams = false;
@@ -542,10 +615,11 @@ impl Game {
     /// first. Returns what it now sees.
     fn send(&mut self, index: usize, now: u64) -> Vec<Hex> {
         let choice = self.choose(index);
-        let step = self.step_ticks();
         let scout = &mut self.crew_mut()[index];
         let on_the_way = match &scout.task {
-            Task::Walk { path, next, .. } => path.first().map(|tile| (*tile, *next)),
+            Task::Walk {
+                path, since, next, ..
+            } => path.first().map(|tile| (*tile, *since, *next)),
             _ => None,
         };
         let (why, mut path) = match choice {
@@ -556,15 +630,22 @@ impl Game {
                 return Vec::new();
             }
         };
-        let mut next = now.saturating_add(step);
-        if let Some((tile, arrives)) = on_the_way {
+        if let Some((tile, ..)) = on_the_way {
             path.insert(0, tile);
-            next = arrives;
         }
-        if path.is_empty() {
+        let Some(first) = path.first() else {
             return self.arrive(index, now, why);
-        }
-        scout.task = Task::Walk { why, path, next };
+        };
+        let (since, next) = match on_the_way {
+            Some((_, since, next)) => (since, next),
+            None => (now, now.saturating_add(self.step_ticks(*first))),
+        };
+        self.crew_mut()[index].task = Task::Walk {
+            why,
+            path,
+            since,
+            next,
+        };
         Vec::new()
     }
 
@@ -606,7 +687,10 @@ impl Game {
 
     /// What happens when the timer of a scout runs out.
     fn scout_event(&mut self, index: usize, now: u64) -> Vec<Hex> {
-        let step = self.step_ticks();
+        let after = match &self.scouts().crew[index].task {
+            Task::Walk { path, .. } => path.get(1).map_or(0, |tile| self.step_ticks(*tile)),
+            _ => 0,
+        };
         let sight = self.scout_sight();
         let scout = &mut self.crew_mut()[index];
         match &mut scout.task {
@@ -637,12 +721,16 @@ impl Game {
                     };
                     if let Some(ruin) = more {
                         let path = ways.path(ruin);
-                        if path.is_empty() {
-                            changed.extend(self.arrive(index, now, Why::Fetch));
+                        if let Some(first) = path.first() {
+                            let next = now.saturating_add(self.step_ticks(*first));
+                            self.crew_mut()[index].task = Task::Walk {
+                                why: Why::Fetch,
+                                path,
+                                since: now,
+                                next,
+                            };
                         } else {
-                            let next = now.saturating_add(step);
-                            let why = Why::Fetch;
-                            self.crew_mut()[index].task = Task::Walk { why, path, next };
+                            changed.extend(self.arrive(index, now, Why::Fetch));
                         }
                         return changed;
                     }
@@ -650,9 +738,15 @@ impl Game {
                 changed.extend(self.send(index, now));
                 changed
             }
-            Task::Walk { why, path, next } => {
+            Task::Walk {
+                why,
+                path,
+                since,
+                next,
+            } => {
                 let (why, at) = (*why, path.remove(0));
-                *next = next.saturating_add(step);
+                *since = *next;
+                *next = next.saturating_add(after);
                 let ahead = path.first().copied();
                 let goal = path.last().copied();
                 scout.at = at;
@@ -796,8 +890,8 @@ impl Game {
             return Vec::new();
         }
         let free = crew.enumerate().filter(|(_, scout)| scout.is_free());
-        let steps = |scout: &Scout| self.ways(scout.base()).steps(tile);
-        let nearest = free.filter_map(|(index, scout)| Some((steps(scout)?, index)));
+        let ticks = |scout: &Scout| self.ways(scout.base()).ticks(tile);
+        let nearest = free.filter_map(|(index, scout)| Some((ticks(scout)?, index)));
         let Some((_, index)) = nearest.min() else {
             self.scouts_mut().orders.push(tile);
             return Vec::new();
@@ -834,11 +928,15 @@ impl Game {
         let crew = &self.scouts().crew;
         let any_free = crew.iter().any(Scout::is_free);
         let crew = crew.iter().filter(|scout| !any_free || scout.is_free());
-        let there = crew.filter_map(|scout| back.steps(scout.base())).min()?;
+        // The same way as back, but a step takes as long as the tile that it
+        // leads to says.
+        let there = crew.filter_map(|scout| {
+            let base = scout.base();
+            Some(back.ticks(base)? + self.step_ticks(tile) - self.step_ticks(base))
+        });
+        let mut ticks = there.min()?;
         let relics = self.loose(tile).map_or(0, |loose| loose.left);
         let relics = relics.min(self.room());
-        let step = self.step_ticks();
-        let mut ticks = u64::from(there) * step;
         if relics > 0 {
             let first = self.dig_ticks(tile);
             let gone = self.scouts().dug.get(&tile).copied().unwrap_or(0);
@@ -846,8 +944,8 @@ impl Game {
             for number in 0..u64::from(relics) {
                 ticks = ticks.saturating_add(first + each * number);
             }
-            let home = back.steps(self.nearest_land(&back)?)?;
-            ticks = ticks.saturating_add(u64::from(home) * step);
+            let home = self.way_home(tile, &back)?;
+            ticks = ticks.saturating_add(self.walk_ticks(&home));
         }
         Some(Trip { ticks, relics })
     }
@@ -859,7 +957,6 @@ impl Game {
             return None;
         }
         let now = self.state().run.tick;
-        let step = self.step_ticks();
         // From where it is until it has carried home what is in its bag.
         let until_home = |scout: &Scout| {
             if scout.bag == 0 {
@@ -868,9 +965,11 @@ impl Game {
             let (left, from) = match &scout.task {
                 Task::Idle => return None,
                 Task::Dig { until } => (until.saturating_sub(now), scout.at),
-                Task::Walk { path, next, why } => {
-                    let more = u64::try_from(path.len()).unwrap_or(u64::MAX) - 1;
-                    let walk = next.saturating_sub(now).saturating_add(more * step);
+                Task::Walk {
+                    path, next, why, ..
+                } => {
+                    let more = self.walk_ticks(path.get(1..)?);
+                    let walk = next.saturating_sub(now).saturating_add(more);
                     let end = path.last().copied()?;
                     if *why == Why::Fetch {
                         (walk.saturating_add(self.dig_ticks(end)), end)
@@ -879,15 +978,16 @@ impl Game {
                     }
                 }
             };
-            let ways = self.ways(from);
-            let home = ways.steps(self.nearest_land(&ways)?)?;
-            Some(left.saturating_add(u64::from(home) * step))
+            let home = self.way_home(from, &self.ways(from))?;
+            Some(left.saturating_add(self.walk_ticks(&home)))
         };
         let view = |scout: &Scout| {
             let (doing, path, next) = match &scout.task {
                 Task::Idle => (Doing::Idle, Vec::new(), None),
                 Task::Dig { until } => (Doing::Dig, Vec::new(), Some(*until)),
-                Task::Walk { why, path, next } => {
+                Task::Walk {
+                    why, path, next, ..
+                } => {
                     let doing = match why {
                         Why::Explore => Doing::Explore,
                         Why::Fetch => Doing::Fetch,
@@ -898,12 +998,18 @@ impl Game {
                 }
             };
             let next_in_ticks = next.map(|next| next.saturating_sub(now));
-            let more = u64::try_from(path.len()).unwrap_or(0).saturating_sub(1);
+            // Not from the rules, because your land may have grown since.
+            let step_ticks = match &scout.task {
+                Task::Walk { since, next, .. } => Some(next.saturating_sub(*since)),
+                _ => None,
+            };
+            let more = self.walk_ticks(path.get(1..).unwrap_or_default());
             ScoutView {
                 at: scout.at,
                 doing,
                 next_in_ticks,
-                done_in_ticks: next_in_ticks.map(|ticks| ticks.saturating_add(more * step)),
+                step_ticks,
+                done_in_ticks: next_in_ticks.map(|ticks| ticks.saturating_add(more)),
                 path,
                 bag: scout.bag,
                 order: scout.order,
@@ -914,7 +1020,6 @@ impl Game {
             auto: !self.state().meta.scouts_wait,
             orders: scouts.orders.clone(),
             most_orders: self.most_orders(),
-            step_ticks: step,
             home: scouts.home,
             in_bags: scouts.crew.iter().map(|scout| scout.bag).sum(),
             home_in_ticks: scouts.crew.iter().filter_map(until_home).max(),
@@ -979,11 +1084,14 @@ impl Game {
             changed.extend(self.move_scouts(then));
         }
         for scout in self.crew_mut() {
+            let gone = then.saturating_sub(now);
             match &mut scout.task {
                 Task::Idle => {}
-                Task::Walk { next: at, .. } | Task::Dig { until: at } => {
-                    *at = at.saturating_sub(then.saturating_sub(now));
+                Task::Walk { since, next, .. } => {
+                    *since = since.saturating_sub(gone);
+                    *next = next.saturating_sub(gone);
                 }
+                Task::Dig { until } => *until = until.saturating_sub(gone),
             }
         }
         changed
