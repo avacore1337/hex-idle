@@ -9,8 +9,12 @@ The pictures in `web/src/art` are rendered from 3D models, so the game itself on
 | [Medieval Hexagon Pack 1.0](https://kaylousberg.itch.io/kaykit-medieval-hexagon) | `hexagon` | terrain, buildings, some upgrades |
 | RPG Tools Bits 1.0 | `tools` | upgrades |
 | Resource Bits 1.0 | `resources` | resources, relics, upgrades |
+| [Halloween Bits 1.0](https://github.com/KayKit-Game-Assets/KayKit-Halloween-Bits-1.0), free version | `halloween` | the cross (`gravemarker_A`) and candles |
+| [Dungeon Remastered 1.0](https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0), free version | `dungeon` | coins and a wooden chest |
 
-The owner bought the Extra and Source versions of all three. The gold nuggets are our own.
+The owner bought the Extra and Source versions of the first three. The gold nuggets on the map are our own.
+
+**What the symbols mean:** a coin is something that gets cheaper (and gold itself), a cross is faith, and a gem is a relic.
 
 **Also considered:** [Kenney's Hexagon Pack](https://opengameart.org/content/hexagon-pack-310x), also CC0. It has ready-made pictures and good mills and warehouses, but no water, grain or hills.
 
@@ -29,9 +33,9 @@ The owner bought the Extra and Source versions of all three. The gold nuggets ar
 - `scene-<section>`: the large, faint picture behind a section of the shrine
 - `icon-<name>`: a resource, relics and other things in the panels
 
-Models from the other two packs are named with their pack, such as `tools/axe`.
+Models from the other packs are named with their pack, such as `tools/axe`.
 
-The models aren't in git. Unzip each Extra version and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`, then:
+The models aren't in git. Unzip each pack and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`, then:
 
 ```text
 cd web
