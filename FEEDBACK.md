@@ -354,13 +354,13 @@ What a lumberjack makes per second, without any bonuses:
 
 **Also for that pass:** Supplies. Its levels cost 1, 2 and 3 relics, but the later ones saved less, because income is higher by then. The owner had levels 2 and 3 raised right away, to be reviewed in the pass (2026-12-26). Minutes saved on the way to castle level 3, on 12 islands, with only the Blessing and with a few cheap upgrades more:
 
-| Level | Timber and stone before | Saved | Now | Saves |
-|---|---|---|---|---|
-| 1 | 1,700 | 5.4 and 4.4 | 1,700 | the same |
-| 2 | 1,700 | 2.8 and 2.3 | 3,000 | 3.9 and 3.7 |
-| 3 | 1,700 | 1.2 and 1.8 | 5,000 | 3.0 and 1.6 |
+| Level | Timber and stone before | Saved | First try | Saved | Now, not measured |
+|---|---|---|---|---|---|
+| 1 | 1,700 | 5.4 and 4.4 | 1,700 | the same | 1,700 |
+| 2 | 1,700 | 2.8 and 2.3 | 3,000 | 3.9 and 3.7 | 4,000 |
+| 3 | 1,700 | 1.2 and 1.8 | 5,000 | 3.0 and 1.6 | 8,000 |
 
-Per relic, the later levels are still worth much less than the first.
+In the first try, the later levels were still worth much less per relic than the first, so the owner raised them again.
 
 ### 61. In general: go through the symbols (2026-12-26)
 **The owner:** a minor task for later. Faith should probably be a cross and not a church.
