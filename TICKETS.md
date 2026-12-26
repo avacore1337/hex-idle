@@ -49,7 +49,7 @@ Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and cl
 
 ### 10. Playable slice
 Most of it exists: the map in Pixi, the panels, the tutorial and the tests in the browser. What is left:
-- The dev menu only in dev builds, and a real build without cheats.
+- **Saving as text, and starting over, for players.** Both are only in the dev menu, and the real build doesn't have one. Needed before the release.
 - **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
 
 ### E3. Evaluate the slice
