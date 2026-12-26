@@ -63,26 +63,26 @@ Income and relics are totals for the level, not added to the level before. The i
 
 A building starts with one or two kinds of land, and cheap upgrades at the shrine open up more, one by one. [decided]
 
-| Building | Stands on at first | Does |
-|---|---|---|
-| Lumberjack | forest | timber, and a little room for it |
-| Quarry | hills, forested hills | stone, and a little room for it |
-| Mine | hills, rich mountain | metal, and a little room for it |
-| Farm | fields | food, and a little room for it |
-| Warehouse | plains | raises the cap of every resource |
-| Lumber mill | plains | boosts neighbouring lumberjacks |
-| Smelter | plains, fields | boosts neighbouring mines |
-| Windmill | plains | boosts neighbouring farms |
-| Watermill | shallow water | boosts neighbouring lumberjacks, quarries, mines and farms |
-| Mason's yard | plains, hills | boosts neighbouring quarries |
-| Tavern | plains, fields | boosts everything next to it that makes something, a little. Costs mostly food |
-| Town hall | plains | raises all income for each different type of building next to it. One per run |
-| Watchtower | hills | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
-| Market | plains | sells what is above its cap for what is below it |
-| Harbour | river, ocean | lets the ship come that ends the run; see "Water" |
-| Church | plains | relics: a base for each level, and more over time |
+| Building | Stands on at first | With upgrades also on | Does |
+|---|---|---|---|
+| Lumberjack | forest | forested hills | timber, and a little room for it |
+| Quarry | hills, forested hills | rich mountain, forest | stone, and a little room for it |
+| Mine | hills, rich mountain | forested hills | metal, and a little room for it |
+| Farm | fields | forest | food, and a little room for it |
+| Warehouse | plains | fields, rich mountain, forest | raises the cap of every resource |
+| Lumber mill | plains | forest, forested hills | boosts neighbouring lumberjacks |
+| Smelter | plains, fields | hills | boosts neighbouring mines |
+| Windmill | plains | fields, shallow water | boosts neighbouring farms |
+| Watermill | shallow water | river | boosts neighbouring lumberjacks, quarries, mines and farms |
+| Mason's yard | plains, hills | | boosts neighbouring quarries |
+| Tavern | plains, fields | | boosts everything next to it that makes something, a little. Costs mostly food |
+| Town hall | plains, fields | | raises all income for each different type of building next to it. One per run |
+| Watchtower | hills, forested hills | | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
+| Market | plains | fields | sells what is above its cap for what is below it |
+| Harbour | river, ocean | | lets the ship come that ends the run; see "Water" |
+| Church | plains | fields, rich mountain | relics: a base for each level, and more over time |
 
-- The table is a starting point. [tune]
+- **No land is crowded, and every building has a choice.** [decided] With all upgrades there are at most 8 buildings on one kind of land, and 9 on plains, which are for everything that doesn't make a resource. Each building has at least two kinds, except for the bridge and the pass. [default: the numbers, and which]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - **Few levels that each do much:** each level after the first adds twice what the first one makes. Boosters add the same percent for every level. [decided: about half as many levels as before; tune]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
@@ -91,7 +91,7 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 - **Boosters for one kind of building** all give +10% per level. [decided] Those that help several kinds have their own number.
 - **Taverns** cost mostly food, to build and to upgrade, so that food has a use. They need nothing after that. [decided]
 - **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
-- **Shallow water** can be claimed and built on, other water can't. [default]
+- **Shallow water** can be claimed and built on like land. Other water is only for harbours, bridges and watermills. [default]
 - **Markets work by themselves:** they sell a part of the income of everything above its cap. You get half as much for it, split evenly over everything below its cap. If all is full, they do nothing. [default; tune]
 - Since a tile holds one building, every kind competes for the same land. That is where the choice comes from.
 - Several levels of a building can be bought at once, for the same price as one by one. [decided: multi-buy; default: how]
@@ -213,14 +213,14 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 | Section | First cluster, 1 to 5 relics | Second, from about 5 | Third, from about 25 [all tune] |
 |---|---|---|---|
-| Wood | **Lumber mill**, +25% timber, stronger mills, cheaper lumberjacks, lumberjacks on forested hills and plains, mills in forests | **+40%**, lumberjacks on fields, mills on hills and fields, stronger mills | **+100%**, cheaper lumberjacks, stronger mills. In this and the next four, prices of the same kind rise more slowly |
-| Stone | **Mason's yard**, +25% stone, stronger yards, cheaper quarries, quarries on fields and on rich mountains | **+40%**, quarries on plains, in forests, stronger yards | **+100%**, cheaper quarries, stronger yards |
+| Wood | **Lumber mill**, +25% timber, stronger mills, cheaper lumberjacks, lumberjacks on forested hills, mills in forests | **+40%**, mills on forested hills, stronger mills | **+100%**, cheaper lumberjacks, stronger mills. In this and the next four, prices of the same kind rise more slowly |
+| Stone | **Mason's yard**, +25% stone, stronger yards, cheaper quarries, quarries on rich mountains | **+40%**, quarries in forests, stronger yards | **+100%**, cheaper quarries, stronger yards |
 | Metal | **Smelter**, +25% metal, stronger smelters, cheaper mines, mines on forested hills, smelters on hills | **+40%**, stronger smelters | **+100%**, cheaper mines, stronger smelters |
-| Food | **Windmill**, +25% food, tavern, stronger windmills, cheaper farms, farms on plains, windmills on fields | **+40%**, watermill, stronger watermills, farms and windmills on hills | **+100%**, cheaper farms, stronger windmills |
-| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and hills | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
+| Food | **Windmill**, +25% food, tavern, stronger windmills, cheaper farms, farms in forests, windmills on fields | **+40%**, watermill, stronger watermills, watermills on the river, windmills in shallow water | **+100%**, cheaper farms, stronger windmills |
+| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and rich mountains | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
 | Land | **starting supplies**, see further, free claims, cheaper land | **much larger supplies**, cheaper core levels | prices of land and of levels rise more slowly |
 | Scouts | **a scout**, faster walking and digging, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
-| Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on hills, +100% faith | **even cheaper churches**, +200% faith, the price of the next church rises more slowly |
+| Faith | **cheaper churches**, +25% faith, churches on fields | **+1 relic per church**, churches on rich mountains, +100% faith | **even cheaper churches**, +200% faith, the price of the next church rises more slowly |
 
 - **The castle as a warehouse:** with Castle cellars, for 1 relic, the castle also has the room of a warehouse of its own level. It costs no land and grows with the castle. [decided] Castle vaults (+1 level, three times) and Grand vaults (+2 levels, three times) make that warehouse better than the castle's level. [decided: levels; tune: how many and prices] Everything that gives warehouses more room counts for it too. [default]
 

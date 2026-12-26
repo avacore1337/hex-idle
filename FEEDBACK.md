@@ -239,6 +239,26 @@ Measured on a screen of 390 × 844:
 - Suggestion: hills are for stone and metal, so keep the first 4 and the smelter. Take away the other 5 upgrades, or move them to other land. That leaves 5 holes in the shrine, and fewer places for late runs, so it needs a balance check.
 - Folding the locked ones (note 51) makes the menu shorter, but doesn't make hills any clearer.
 
+**The owner (2026-12-26):** do it, but go through all land, so that each kind has a reasonable amount and every building has more than one place once you have the upgrades.
+
+**Built on `places`.** Bold is new, and the rest was there. The table of all places is in `DESIGN.md`.
+
+| Land | Before | Now | What it is for |
+|---|---|---|---|
+| Plains | 12 | 9 | the village: everything that doesn't make a resource |
+| Fields | 10 | 8 | farms and a second place for the village, with the **town hall** |
+| Hills | 10 | 5 | stone and metal, and the watchtower |
+| Forested hills | 3 | 5 | also the **lumber mill** and the **watchtower** |
+| Forest | 4 | 5 | also the **farm** |
+| Rich mountain | 2 | 4 | also the **warehouse** and the **church** |
+| River | 2 | 3 | also the **watermill** |
+| Shallow water | 1 | 2 | also the **windmill** |
+
+- **Only the bridge and the mountain pass have one place,** because they are ways across. A test checks both rules.
+- **5 upgrades are gone,** 71 relics together: Tree planting, Hedgerows, Field sawmills, Field stones and Gravel pits.
+- **6 upgrades open another place than before:** Slope sawmills, Cleared meadows, Rock cellars (was Hillside stores), Mountain chapels (was Hilltop chapels), Polder mills (was Ridge mills, and costs 6 instead of 16) and River mills (was Terraces, and costs 16 instead of 6).
+- **The bots notice nothing:** 121 to 156 hours until winning for somebody who looks in three times a day, as before. They used to buy some of the 5 upgrades, such as Field stones and Gravel pits, but these didn't make them faster.
+
 ### 53. About `scouts`: the high peaks stand out in a bad way (2026-12-25)
 **The owner:**
 - The other pictures share a style, so don't change KayKit's models more than needed. Changed ones need the owner's approval before a merge (the rule is in `CLAUDE.md`).
@@ -334,6 +354,24 @@ What a lumberjack makes per second, without any bonuses:
 
 ### 61. In general: go through the symbols (2026-12-26)
 **The owner:** a minor task for later. Faith should probably be a cross and not a church.
+
+### 62. What do the church upgrades pay back in a deep run? (2026-12-26)
+**The owner** asked for napkin math, so this isn't measured. It takes a run like the owner's third one: 7 hours, four churches at level 3, which is 24 relics from the churches and 9 from faith. "Pays back" is the price divided by the relics it adds per run.
+
+| Upgrade | Price | More relics per run | Pays back after |
+|---|---|---|---|
+| Pilgrims, level 1, 2, 3 | 10, 25, 50 | 4 each | 2.5, 6 and 12 runs |
+| Volunteers, all five | 25 | 4 | 6 runs, and 2 in a deeper run |
+| Choirs, level 1 to 5 | 2 to 12 | 0.5 down to 0.3 | 4 runs, up to 42 |
+| Bell towers, level 1, 2, 3 | 15, 25, 40 | 0.9, 0.7, 0.5 | 17, 38 and 77 runs |
+| Cathedrals, both | 150 | 5 | 29 runs, and 16 to 21 in a deeper run |
+| Parishes, all three | 120 | 2 | 51 runs, and 8 to 13 in a deeper run |
+| Abbeys, level 1, 2 | 80, 120 | 0.8, 0.6 | 100 and 200 runs |
+
+- "A deeper run" spends 4 to 14 times as much on churches, for four at level 4 or five at level 5.
+- **More faith can't pay off.** Each relic needs ×1.5 the faith, so twice as much faith is always 1.7 relics more, however long the run is. Abbeys would have to cost about 5.
+- **To compare:** the game is won after about 15 to 19 runs, so whatever needs more than about 8 is never worth it before that.
+- **For the next balance pass (note 59):** either cheaper faith upgrades, or a gentler step than ×1.5, which would also make waiting pay more.
 
 ### Seen by the bots, not yet by the owner
 - **More expensive copies make simple play better** (ticket 16). Bots that buy whatever pays back soonest used to pile up quarries. Now they mix, and got 16 to 40% more relics from many short runs. Players who already mix gain nothing.

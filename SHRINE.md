@@ -89,7 +89,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | +40% timber, stone, metal, food, +60% room | 6, 9, 13, 18, 24 | About 15 to 20% more of one resource |
 | Twin saws, Stone cranes, Double bellows, Millraces | 10, 20, 40 | +5% again, so about a quarter more with grown boosters |
 | Castle vaults | 3, 5, 8 | One level more for the warehouse in the castle, so nearly twice its room. All three make 160,000 at castle level 4 |
-| Pilgrims | 10, 25, 50 | One relic more for each church, in every run. Pays for itself after 3 to 4 runs |
+| Pilgrims | 10, 25, 50 | One relic more for each church, in every run. With four churches, the three levels pay for themselves after 3, 6 and 12 runs |
 | Master builders | 10, 16, 25 | The castle 15% cheaper |
 
 ### Later: 30 to 50 relics each
@@ -105,9 +105,10 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Parishes | 20, 40, 60 | The next church costs ×3.25, ×3 and at last ×2.75 instead of ×3.5 |
 | Old maps | 25, 50, 100 | Land gets more expensive by 24.7% each time, then 23.4%, then 22.1%, instead of 26%. The 25th claim is 22% cheaper with one level, the 50th 40% |
 | Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.43 instead of ×2.5 at first. The strongest of these: a fifth less time to 60 relics with all three |
-| Watermill | 25 | A booster on water, where nothing else fits |
+| Watermill | 25 | A booster on water, where hardly anything else fits |
+| Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
 | Market | 30 | Uses what would be lost above the cap |
-| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches |
+| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Far too expensive for what they give, see note 62 in `FEEDBACK.md` |
 
 ### The three goals
 
