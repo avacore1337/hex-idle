@@ -404,4 +404,6 @@ How we work is in `CLAUDE.md`.
 
 - The owner will release the game for free. [decided]
 - First release: itch.io, desktop browser, local saves with text export. [default]
+- **Settings** are in a box over the game: tutorial, performance mode, effects on the map, and the game as text to copy, load or start over. [decided: a menu with saves and settings; default: what is in it] Whatever replaces the game asks first.
+- **Players can open the wiki.** [decided] The link is next to the settings.
 - **The real game has no dev menu and no cheats.** [decided] The cheats aren't in its files at all. Saved games fit both, also when cheats were used. The published page has the real game, and the one with the dev menu is in `dev/` next to it. Previews and localhost have the menu. [default]
