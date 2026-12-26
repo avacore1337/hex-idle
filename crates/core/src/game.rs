@@ -533,21 +533,23 @@ fn grown_slower(
     if percent == 0 {
         return cost.clone();
     }
+    cost.map(|amount| one_grown_slower(amount, growth, percent, steps))
+}
+
+fn one_grown_slower(amount: Amount, growth: Amount, percent: u32, steps: usize) -> Amount {
+    // The tables stop at the highest amount, so it may have grown fewer times.
+    if percent == 0 || amount == Amount::MAX {
+        return amount;
+    }
     let one = Amount::from_micros(Amount::UNIT).unwrap_or(Amount::MAX);
     let added = growth.saturating_sub(one);
     let slower = less_of(added, percent).saturating_add(one);
     let [from, to] = [growth, slower].map(|factor| i128::from(factor.micros()));
-    cost.map(|amount| {
-        // The tables stop here, so it may have grown fewer times.
-        if amount == Amount::MAX {
-            return amount;
-        }
-        let micros = (0..steps).fold(i128::from(amount.micros()), |micros, _| {
-            (micros * to + from / 2) / from
-        });
-        let micros = i64::try_from(micros).unwrap_or(i64::MAX);
-        Amount::from_micros(micros).unwrap_or(Amount::MAX)
-    })
+    let micros = (0..steps).fold(i128::from(amount.micros()), |micros, _| {
+        (micros * to + from / 2) / from
+    });
+    let micros = i64::try_from(micros).unwrap_or(i64::MAX);
+    Amount::from_micros(micros).unwrap_or(Amount::MAX)
 }
 
 impl Game {
@@ -1518,7 +1520,8 @@ impl Game {
         let mut from_faith = 0;
         let mut left = self.state.run.faith.micros();
         let mut next = None;
-        for &needed in &self.data.tables.faith {
+        for (relic, &needed) in self.data.tables.faith.iter().enumerate() {
+            let needed = self.slower_faith(needed, relic);
             if left < needed {
                 next = Some(needed);
                 break;
@@ -1549,6 +1552,14 @@ impl Game {
             next_needs: next.and_then(Amount::from_micros),
             next_in_ticks: waits.map(ticks),
         }
+    }
+
+    /// What the table says for the relic after this many, with the upgrades that
+    /// make it grow more slowly.
+    fn slower_faith(&self, needed: i64, relics: usize) -> i64 {
+        let growth = self.data.costs.faith.growth;
+        let needed = Amount::from_micros(needed).unwrap_or(Amount::MAX);
+        one_grown_slower(needed, growth, self.bonuses.faith_growth, relics).micros()
     }
 
     fn churches(&self) -> usize {
@@ -1881,7 +1892,11 @@ impl Game {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
                 let boost = self.boost(tile, &placed.building);
                 let level = self.data.economy.worth_of(placed.level);
-                income = income.plus(&rates.map(|rate| per_tick(rate, level, boost)));
+                let ground = &self.data.terrain[self.terrain(tile)].income;
+                let made = rates.zip(ground, |rate, more| {
+                    percent_of(per_tick(rate, level, boost), more.saturating_add(100))
+                });
+                income = income.plus(&made);
             }
         }
         let halls = self.state.run.buildings.iter();
@@ -2723,6 +2738,33 @@ pub(crate) mod tests {
         assert_eq!(relics.next_needs, Some(units(75, 0).timber));
         assert_eq!(relics.faith_per_second.to_string(), "0.02");
         assert_eq!(game.advance(100).relics.from_faith, 2);
+
+        // An upgrade makes each relic need less than the ×1.25 of before. The
+        // first one still needs 60, and the second one 69 now.
+        game.bonuses.faith_growth = 40;
+        let relics = game.view().relics;
+        assert_eq!(relics.from_faith, 2);
+        assert_eq!(relics.towards_next.to_string(), "6");
+        assert_eq!(relics.next_needs, Amount::parse("79.35").ok());
+    }
+
+    #[test]
+    fn land_can_make_a_building_on_it_better() {
+        let mut data = GameData::clone(&game(units(0, 0)).data);
+        let ground = &mut data.terrain.get_mut("forest").unwrap().income;
+        (ground.timber, ground.stone) = (50, 100);
+        let mut game = Game::new(data, "test", 1).unwrap();
+        game.state.run.stock = same(1000);
+        game.state.run.map.insert(EAST, "forest".to_owned());
+        game.state.run.owned.insert(EAST);
+        let before = game.view().full_income_per_second;
+        game.dispatch(build(EAST, "lumberjack")).unwrap();
+        let after = game.view().full_income_per_second;
+        let rate = game.data.buildings["lumberjack"]
+            .produces_per_second
+            .clone();
+        let more = after.minus(&before);
+        assert_eq!(more, rate.unwrap().map(|made| percent_of(made, 150)));
     }
 
     #[test]

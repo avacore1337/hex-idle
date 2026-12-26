@@ -211,6 +211,20 @@ export const newGame = (map: string, seed?: number) => replace(() => new Game(ma
 export const startPreset = (name: string) => replace(() => Game.devPreset(name))
 export const importSave = (text: string) => replace(() => Game.importSave(text))
 
+/** How much of a save this version can read, without loading it. `null` for nothing, with
+ * the reason in `message`. */
+export function readable(text: string): "all" | "part" | null {
+  try {
+    const read = Game.importSave(text)
+    const part = JSON.parse(read.rescued()) !== null
+    read.free()
+    return part ? "part" : "all"
+  } catch (error) {
+    failed(error)
+    return null
+  }
+}
+
 export function playReplay(text: string) {
   if (!replace(() => Game.playReplay(text))) return
   if (JSON.parse(text).state_hash !== game.stateHash()) {

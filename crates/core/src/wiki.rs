@@ -39,6 +39,8 @@ pub struct Wiki {
     upgrades: BTreeMap<String, WikiUpgrade>,
     /// Name by id.
     terrain: BTreeMap<String, String>,
+    /// How much more a building there makes, in percent, by terrain id.
+    terrain_income: BTreeMap<String, PerResource<u32>>,
 }
 
 /// How many times as much the next one is.
@@ -191,6 +193,7 @@ impl Wiki {
                 .map(|(id, u)| (id.clone(), upgrade(u)))
                 .collect(),
             terrain: names(&source.terrain),
+            terrain_income: crate::data::terrain_income(&source.terrain),
         })
     }
 }

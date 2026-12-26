@@ -424,8 +424,10 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
   await expect(plans).toHaveText([/^Mine.*238\.1/, /^Church/, /^Quarry/, /^Warehouse/])
+  await expect(page.getByText("What is built here makes 50% more metal.")).toBeVisible()
   // Hills that we own.
   await tile(page, "1,1").click()
+  await expect(page.getByText("What is built here makes")).toHaveCount(0)
   await expect(plans).toHaveCount(0)
   await expect(button(page, "Quarry")).toBeEnabled()
   await expect(page.getByText("/ 238.1").first()).toBeVisible()
@@ -781,9 +783,9 @@ test("ruins farther away give more relics, most of all behind the river and the 
   const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
   for (const [id, change] of [
     ["2,-3", "12 → 13"],
-    ["4,-2", "12 → 14"],
-    ["-1,4", "12 → 17"],
-    ["6,-6", "12 → 20"],
+    ["2,2", "12 → 14"],
+    ["-2,4", "12 → 17"],
+    ["5,-6", "12 → 20"],
   ] as const) {
     await tile(page, id).click()
     await expect(relics).toContainText(change)
@@ -1001,7 +1003,18 @@ test("a pasted save from another version keeps its upgrades", async ({ page }) =
   const box = page.getByLabel("Save or replay")
   const save = JSON.parse(await box.inputValue())
   await startPreset(page, "fresh_start")
-  await box.fill(JSON.stringify({ ...save, version: 99 }))
+  const newer = JSON.stringify({ ...save, version: 99 })
+  // The settings say so before they replace anything.
+  await button(page, "Settings").click()
+  const settings = page.getByRole("dialog", { name: "Settings" })
+  await settings.getByLabel("Your game as text").fill(newer)
+  await settings.getByRole("button", { name: "Load this text" }).click()
+  await expect(settings).toContainText("only a part of that game can be read")
+  await settings.getByRole("button", { name: "No" }).click()
+  await settings.getByRole("button", { name: "Close" }).click()
+  await expect(rescueCard(page)).toHaveCount(0)
+
+  await box.fill(newer)
   await button(page, "Load save").click()
   await expect(rescueCard(page)).toContainText("Your island starts over")
   await expect(rescueCard(page)).toContainText("a newer version")
@@ -1587,7 +1600,7 @@ test("a bridge opens the land across the river", async ({ page }) => {
   await tile(page, "-2,3").click()
   await button(page, "Destroy").click()
   await tile(page, "-3,4").click()
-  await expect(button(page, "Quarry")).toBeEnabled()
+  await expect(button(page, "Warehouse")).toBeEnabled()
 })
 
 test("land can be given back, but not if that cuts off other land", async ({ page }) => {

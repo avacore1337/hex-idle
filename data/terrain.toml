@@ -6,6 +6,7 @@
 # for scouts: nobody else gets them, and they don't need the land.
 # Scouts cross blocked terrain and water only where you have built a bridge or a
 # pass, and `scouts_climb` and `scouts_swim` also with an upgrade for that.
+# `income` is how much more a building there makes, in percent.
 
 [plains]
 name = "Plains"
@@ -30,6 +31,7 @@ scouts_climb = true
 
 [rich_mountain]
 name = "Rich mountain"
+income = { metal = 50 }
 
 # A bridge crosses it.
 [river]

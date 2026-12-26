@@ -60,6 +60,8 @@ export interface Wiki {
   buildings: Record<string, Building>
   upgrades: Record<string, Upgrade>
   terrain: Record<string, string>
+  /** How much more a building there makes, in percent. */
+  terrain_income?: Record<string, Partial<Record<Resource, number>>>
 }
 
 const files = import.meta.glob<Wiki>("./versions/*.json", { import: "default" })

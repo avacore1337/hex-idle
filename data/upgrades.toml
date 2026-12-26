@@ -22,13 +22,13 @@
 # Effects: unlock, terrain, map, win, discount, boost, income, storage, core_warehouse,
 # core_warehouse_levels, starting_stock, free_claims, claim_discount, sight,
 # core_discount, faith, relics_per_church, trade, copy_growth, claim_growth,
-# level_growth, scouts. Free claims don't raise the price of later ones.
+# level_growth, faith_growth, scouts. Free claims don't raise the price of later ones.
 # `scouts` can have: crew, walking and digging (percent), sight, range, bag,
 # rumours, trails, climbing, far_relics.
 #
-# The last three take some percent off what each building, claim or level adds to
-# the price of the next: with 20, ×1.5 becomes ×1.4. They are meant for deep runs,
-# because the first of something costs the same as before.
+# The four with `growth` take some percent off what each building, claim, level or
+# relic from faith adds to the price of the next: with 20, ×1.5 becomes ×1.4. They
+# are meant for deep runs, because the first of something costs the same as before.
 #
 # Starting stock must not pay for anything that gives relics, so it has no metal.
 #
@@ -830,7 +830,7 @@ section = "faith"
 at = "-5,-1"
 requires = "cheaper_churches"
 costs = [2, 3, 5, 8, 12]
-effect = { faith = 25 }
+effect = { faith = 50 }
 
 [field_church]
 name = "Village churches"
@@ -862,7 +862,15 @@ section = "faith"
 at = "-5,-4"
 requires = "more_relics"
 costs = [15, 25, 40]
-effect = { faith = 100 }
+effect = { faith = 200 }
+
+[hymns]
+name = "Hymns"
+section = "faith"
+at = "-6,-2"
+requires = "more_relics"
+costs = [10, 20, 40]
+effect = { faith_growth = 20 }
 
 [cathedrals]
 name = "Cathedrals"
@@ -878,7 +886,7 @@ section = "faith"
 at = "-8,-3"
 requires = "cathedrals"
 costs = [80, 120]
-effect = { faith = 200 }
+effect = { faith = 400 }
 
 [parishes]
 name = "Parishes"

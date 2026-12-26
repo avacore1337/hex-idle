@@ -35,7 +35,8 @@ later_upgrades = { from_level = 4, cost = { food = "50" } }
 name = "Mine"
 terrain = ["hills", "rich_mountain"]
 cost = { timber = "45", stone = "45" }
-produces_per_second = { metal = "0.4" }
+# On a rich mountain it is half as much again.
+produces_per_second = { metal = "0.32" }
 capacity = { metal = "65" }
 later_upgrades = { from_level = 4, cost = { food = "60" } }
 

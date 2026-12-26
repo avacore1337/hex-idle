@@ -27,7 +27,7 @@
 name = "Home island"
 tiles = 271
 seed = 36
-later_seeds = [1, 5, 9, 12, 19, 29, 32, 33, 34, 35, 37, 40, 42, 50, 52, 53, 55, 57, 58, 60]
+later_seeds = [5, 9, 12, 19, 21, 26, 32, 33, 35, 37, 38, 40, 42, 52, 53, 54, 57, 58, 60, 64]
 core_terrain = "plains"
 sea = "ocean"
 start = ["1,-1", "0,-1", "1,0"]
@@ -77,7 +77,7 @@ fields = 10
 forest = 20
 hills = 15
 forested_hills = 12
-rich_mountain = 10
+rich_mountain = 7
 
 [test]
 tiles = 20

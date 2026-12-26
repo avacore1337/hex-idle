@@ -250,6 +250,8 @@ export interface Choices {
   watchtowers: Record<string, { near: number; farther: number }>
   bridges: string[]
   terrain: Record<string, string>
+  /** How much more a building there makes, in percent. Only where it is more. */
+  terrain_income: Record<string, Record<Resource, number>>
   /** Terrain that isn't land. */
   blocked: string[]
   /** Also those that the shrine still hides. */
@@ -313,6 +315,7 @@ export interface Effect {
   copy_growth?: ForBuildings
   claim_growth?: number
   level_growth?: number
+  faith_growth?: number
   scouts?: Scouting
 }
 

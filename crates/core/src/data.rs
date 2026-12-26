@@ -226,6 +226,16 @@ pub struct CoreLevel {
 /// `terrain.toml`, by terrain id.
 pub type Terrains = BTreeMap<String, Terrain>;
 
+/// How much more buildings make, in percent, for the terrain where they do.
+pub fn terrain_income(terrain: &Terrains) -> BTreeMap<String, PerResource<u32>> {
+    let better = terrain
+        .iter()
+        .filter(|(_, terrain)| terrain.income != PerResource::default());
+    better
+        .map(|(id, terrain)| (id.clone(), terrain.income.clone()))
+        .collect()
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Terrain {
@@ -239,6 +249,9 @@ pub struct Terrain {
     /// With an upgrade, scouts cross it, although it is blocked.
     #[serde(default)]
     pub scouts_climb: bool,
+    /// How much more a building here makes, in percent.
+    #[serde(default)]
+    pub income: PerResource<u32>,
     /// What can be claimed here once you own the land.
     pub ruins: Option<Ruins>,
 }

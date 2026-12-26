@@ -102,6 +102,8 @@ pub enum Effect {
     ClaimGrowth(u32),
     /// The same for the levels of all buildings.
     LevelGrowth(u32),
+    /// The same for the faith that each relic needs.
+    FaithGrowth(u32),
     Scouts(Scouting),
 }
 
@@ -154,6 +156,7 @@ pub struct Bonuses {
     pub copy_growth: BTreeMap<String, u32>,
     pub claim_growth: u32,
     pub level_growth: u32,
+    pub faith_growth: u32,
     pub scouts: Scouting,
 }
 
@@ -224,6 +227,7 @@ impl Effect {
             }),
             Effect::ClaimGrowth(percent) => Effect::ClaimGrowth(times(*percent)),
             Effect::LevelGrowth(percent) => Effect::LevelGrowth(times(*percent)),
+            Effect::FaithGrowth(percent) => Effect::FaithGrowth(times(*percent)),
             Effect::Scouts(scouting) => Effect::Scouts(scouting.times(levels)),
         }
     }
@@ -286,6 +290,7 @@ impl Bonuses {
             }
             Effect::ClaimGrowth(percent) => add(&mut self.claim_growth, percent),
             Effect::LevelGrowth(percent) => add(&mut self.level_growth, percent),
+            Effect::FaithGrowth(percent) => add(&mut self.faith_growth, percent),
             Effect::Scouts(scouting) => self.scouts.add(scouting),
         }
     }
@@ -630,7 +635,11 @@ pub(crate) fn validate(
                 } else if total
                     .copy_growth
                     .values()
-                    .chain([&total.claim_growth, &total.level_growth])
+                    .chain([
+                        &total.claim_growth,
+                        &total.level_growth,
+                        &total.faith_growth,
+                    ])
                     .any(|&percent| percent >= 100)
                 {
                     "stops a price from growing"

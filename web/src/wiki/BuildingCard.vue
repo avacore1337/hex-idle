@@ -33,7 +33,13 @@ function describe(building: Building, wiki: Wiki) {
     },
     names.value,
   )
-  const ground = building.terrain.map((id) => wiki.terrain[id] ?? id).join(", ").toLowerCase()
+  const made = Object.keys(building.levels[0]?.makes ?? {})[0] as Resource | undefined
+  const more = (id: string) => (made && wiki.terrain_income?.[id]?.[made]) || 0
+  const places = building.terrain.map((id) => {
+    const name = (wiki.terrain[id] ?? id).toLowerCase()
+    return more(id) > 0 ? `${name} (+${more(id)}% ${made})` : name
+  })
+  const ground = places.join(", ")
   const needs = []
   if (building.needs) needs.push(`“${wiki.upgrades[building.needs]?.name}” from the shrine`)
   if (building.core_level) needs.push(`castle level ${building.core_level}`)

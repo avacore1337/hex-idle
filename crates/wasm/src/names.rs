@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use hex_core::{Amount, Building, PerResource};
+use hex_core::{Amount, Building, PerResource, terrain_income};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
@@ -32,6 +32,8 @@ struct Names {
     bridges: Vec<String>,
     /// Name by terrain id.
     terrain: BTreeMap<String, String>,
+    /// How much more a building makes there, in percent, by terrain id.
+    terrain_income: BTreeMap<String, PerResource<u32>>,
     /// The ids of terrain that isn't land.
     blocked: Vec<String>,
     /// By upgrade id, also those that the shrine still hides.
@@ -120,6 +122,7 @@ impl WasmGame {
                 .filter(|(_, t)| t.blocked)
                 .map(|(id, _)| id.clone())
                 .collect(),
+            terrain_income: terrain_income(&data.terrain),
             terrain: data
                 .terrain
                 .into_iter()

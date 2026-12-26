@@ -98,6 +98,9 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   if (effect.level_growth) {
     lines.push(`Each level of a building raises the price of the next ${effect.level_growth}% less`)
   }
+  if (effect.faith_growth) {
+    lines.push(`Each relic from faith raises what the next one needs ${effect.faith_growth}% less`)
+  }
   return [...lines, ...scoutLines(effect.scouts ?? {})]
 }
 

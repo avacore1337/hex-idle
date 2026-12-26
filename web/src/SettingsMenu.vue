@@ -1,14 +1,32 @@
 <script setup lang="ts">
 // Settings and saves, in a box over the game. The game goes on behind it.
 import { nextTick, ref, useTemplateRef } from "vue"
-import { dispatch, exportSave, importSave, mapEffects, message, newGame, performanceMode, plainMap, tutorial } from "./game"
+import {
+  dispatch,
+  exportSave,
+  importSave,
+  mapEffects,
+  message,
+  newGame,
+  performanceMode,
+  plainMap,
+  readable,
+  tutorial,
+} from "./game"
 
 const box = useTemplateRef("box")
 const open = ref(false)
 const text = ref("")
 const copied = ref(false)
 /** What the player is asked about, because it replaces their game. */
-const asking = ref<"load" | "new" | null>(null)
+const asking = ref<"load" | "part" | "new" | null>(null)
+const QUESTIONS = {
+  load: "Load this text? It replaces the game you have now.",
+  part:
+    "This text comes from another version, and only a part of that game can be read. You may lose its island or " +
+    "more. Load it anyway? It replaces the game you have now.",
+  new: "Start all over? You lose your island, your relics and all upgrades.",
+}
 const problem = ref("")
 
 async function show() {
@@ -20,8 +38,14 @@ async function show() {
   box.value?.showModal()
 }
 
-function ask(what: "load" | "new") {
-  asking.value = what
+function askToLoad() {
+  const found = readable(text.value)
+  asking.value = found === "all" ? "load" : found
+  problem.value = found ? "" : message.value
+}
+
+function askToStartOver() {
+  asking.value = "new"
   problem.value = ""
 }
 
@@ -88,15 +112,11 @@ function replaceGame() {
       @input="((copied = false), (asking = null))"
     />
     <div class="row">
-      <button :disabled="!text.trim()" @click="ask('load')">Load this text</button>
-      <button @click="ask('new')">Start all over</button>
+      <button :disabled="!text.trim()" @click="askToLoad">Load this text</button>
+      <button @click="askToStartOver">Start all over</button>
     </div>
     <p v-if="asking" class="ask">
-      {{
-        asking === "new"
-          ? "Start all over? You lose your island, your relics and all upgrades."
-          : "Load this text? It replaces the game you have now."
-      }}
+      {{ QUESTIONS[asking] }}
       <span class="row">
         <button class="danger" @click="replaceGame">{{ asking === "new" ? "Yes, start over" : "Yes, load it" }}</button>
         <button @click="asking = null">No</button>

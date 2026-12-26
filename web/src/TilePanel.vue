@@ -139,6 +139,14 @@ const options = computed(() => {
   })
 })
 
+/** Such as "50% more metal". Empty where land makes no difference. */
+const richer = computed(() => {
+  const income = choices.terrain_income[tile.value?.terrain ?? ""]
+  if (!income) return ""
+  const some = resources.value.filter((name) => income[name] > 0)
+  return some.map((name) => `${income[name]}% more ${name}`).join(" and ")
+})
+
 /** Whether the tutorial asks for this, here. */
 function wanted({ type, ...rest }: Action): boolean {
   const here = tutorial.value.step?.tiles.includes(selected.value) ?? false
@@ -167,6 +175,7 @@ onUnmounted(stopPlanning)
         <template v-if="tile.building.adds">· +{{ tile.building.adds }}% to all income</template>
       </template>
     </p>
+    <p v-if="richer">What is built here makes {{ richer }}.</p>
     <p v-if="far">
       {{ far.steps }} {{ far.steps === 1 ? "tile" : "tiles" }} beyond the castle's reach, so it costs
       {{ Number(far.times) }} times as much.
