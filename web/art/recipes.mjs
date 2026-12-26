@@ -33,8 +33,8 @@ const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: 
 
 /** Next to something that gets cheaper. */
 const coin = (at, scale = 2.6) => ["dungeon/coin", { at, y: 0.35, scale, lean: -45 }]
-/** On everything about faith. Golden, because dark wood can't be seen on the dark page. */
-const cross = (at, scale) => ["halloween/gravemarker_A", { at, scale, lean: 15, tint: [3.6, 2.5, 1] }]
+/** On everything about faith. Lighter wood, because the dark one can't be seen on the dark page. */
+const cross = (at, scale) => ["halloween/gravemarker_A", { at, scale, lean: 15, tint: [1.9, 1.6, 1.25] }]
 
 // Several houses, with room for what they make.
 const village = [
