@@ -128,7 +128,7 @@ All of them cost 211 relics together. The gains are measured with somebody who g
 | Scouts | 5, after spending 8 | 7 relics in 4 hours |
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
-| Own judgement | 3, 8 | Nothing if you give orders. For whoever doesn't |
+| Own judgement | 3, 8 | Nothing if you give orders. Without them, relics from farther away come sooner. Weaker since scouts fetch from everywhere in the end (2026-12-26), so it may need another effect |
 | Second scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |

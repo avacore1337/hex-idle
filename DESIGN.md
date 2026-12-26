@@ -123,7 +123,9 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - A scout is unlocked at the shrine, for 5 relics after spending 8. Without one, the game doesn't mention them.
 - **By itself it explores**, by the shortest way to the next dark place, and digs in ruins on the way. It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
 - **Loose relics count once they are home**, on your land. What a scout still carries is lost when you set sail, and the game warns about that.
-- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. Without orders, it only goes for ruins up to 6 steps away.
+- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there.
+- **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
+- **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
 - Walking and digging take time, and further relics of the same ruin take longer each. It crosses the river, and high peaks with Climbing gear.
 - **Their upgrades** make them faster, more, see further, carry more, and find more far away.
 - All of it runs on timers, so time away counts in full.
