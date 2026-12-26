@@ -41,7 +41,7 @@ See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion
 ### 12. A river and coast with real banks
 A larger ticket of its own, which needs a plan with the owner first. Now the water is plain tiles. The packs have pieces with banks, see `docs/pixi/rivers.webp`. It must both look good and be fun to play.
 - **The owner:** it needs many kinds of tiles to work, so river and beach tiles have to be made for it. Maybe the river has to be fixed, also if other land becomes random.
-- **To plan:** which pieces the course of the river needs, what happens at shallow water and at the ocean, how the harbour and bridges fit on them, and what performance mode shows.
+- **The plan is in [`docs/river-banks.md`](docs/river-banks.md)** (2026-12-26), with five questions for the owner. The first step is one still picture, to see whether it looks good.
 
 ### 9. Full `verify`
 Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and close the gaps.
