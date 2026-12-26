@@ -24,10 +24,8 @@ const ringWall = (far, tower) =>
     ]
   }).flat()
 
-const grass = ["hex_grass", { tint: "#a9d683" }]
-const soil = ["hex_grass", { tint: "#c9b070" }]
-const rock = ["hex_grass", { tint: "#9aa58c" }]
-const green = { tint: "#a9d683" }
+const grass = ["hex_grass"]
+const water = ["hex_water"]
 
 const gold = (x, y, z, scale = 0.1) => ["nugget", { at: [x, z], y, scale, turn: x * 9 }]
 
@@ -45,8 +43,8 @@ const village = [
 
 // The shrine's island is made of seven small tiles.
 const SMALL = 0.36
-const tile = ([x, z], ground, ...things) => [
-  [ground[0], { ...ground[1], at: [x, z], scale: SMALL }],
+const tile = ([x, z], ...things) => [
+  ["hex_grass", { at: [x, z], scale: SMALL }],
   ...things.map(([name, { at = [0, 0], y = 0, scale = 1, ...rest } = {}]) => [
     name,
     { ...rest, at: [x + at[0] * SMALL, z + at[1] * SMALL], y: y * SMALL, scale: scale * SMALL },
@@ -56,20 +54,20 @@ const [EAST, WEST] = [[2 * SMALL, 0], [-2 * SMALL, 0]]
 const [NORTH_WEST, NORTH_EAST] = [[-SMALL, -SMALL * Math.sqrt(3)], [SMALL, -SMALL * Math.sqrt(3)]]
 const [SOUTH_WEST, SOUTH_EAST] = [[-SMALL, SMALL * Math.sqrt(3)], [SMALL, SMALL * Math.sqrt(3)]]
 const MIDDLE = [0, 0]
-const shrineTile = tile(MIDDLE, grass, ["building_shrine_blue", { scale: 1.45 }])
+const shrineTile = tile(MIDDLE, ["building_shrine_blue", { scale: 1.45 }])
 const island = {
-  woods: tile(WEST, grass, ["trees_A_medium", { scale: 0.9 }]),
-  rocks: tile(EAST, rock, ["mountain_C", { scale: 0.85 }]),
-  field: tile(SOUTH_EAST, soil, ["building_grain", { scale: 0.9 }]),
-  camp: tile(SOUTH_WEST, grass, ["building_tent_blue", { scale: 1.3 }]),
-  forge: tile(NORTH_EAST, rock, ["building_blacksmith_blue", { scale: 1.2 }]),
-  homes: tile(NORTH_WEST, grass, ["building_home_A_blue", { scale: 1.3 }]),
-  mill: tile(SOUTH_EAST, soil, ["building_windmill_blue", { scale: 1.1 }]),
-  market: tile(SOUTH_WEST, grass, ["building_market_blue", { scale: 1.1 }]),
-  church: tile(NORTH_WEST, grass, ["building_church_blue", { scale: 1.3 }]),
-  tower: tile(NORTH_EAST, rock, ["building_tower_A_blue", { scale: 1.3 }]),
-  mine: tile(EAST, rock, ["building_mine_blue", { scale: 0.9 }]),
-  castle: tile(MIDDLE, grass, ["building_castle_blue", { scale: 0.75, at: [0, -0.25] }], ["building_shrine_blue", { scale: 0.9, at: [0, 0.7] }]),
+  woods: tile(WEST, ["trees_A_medium", { scale: 0.9 }]),
+  rocks: tile(EAST, ["mountain_C", { scale: 0.85 }]),
+  field: tile(SOUTH_EAST, ["building_grain", { scale: 0.9 }]),
+  camp: tile(SOUTH_WEST, ["building_tent_blue", { scale: 1.3 }]),
+  forge: tile(NORTH_EAST, ["building_blacksmith_blue", { scale: 1.2 }]),
+  homes: tile(NORTH_WEST, ["building_home_A_blue", { scale: 1.3 }]),
+  mill: tile(SOUTH_EAST, ["building_windmill_blue", { scale: 1.1 }]),
+  market: tile(SOUTH_WEST, ["building_market_blue", { scale: 1.1 }]),
+  church: tile(NORTH_WEST, ["building_church_blue", { scale: 1.3 }]),
+  tower: tile(NORTH_EAST, ["building_tower_A_blue", { scale: 1.3 }]),
+  mine: tile(EAST, ["building_mine_blue", { scale: 0.9 }]),
+  castle: tile(MIDDLE, ["building_castle_blue", { scale: 0.75, at: [0, -0.25] }], ["building_shrine_blue", { scale: 0.9, at: [0, 0.7] }]),
 }
 
 /** A road between two mountains. `turn` is 0 for a way from west to east, and goes
@@ -104,13 +102,13 @@ const BEACHES = ["01", "12", "23", "34", "45", "05"]
 const sea = ["hex_water", { hidden: true }]
 /** Banks without water, which lie on top of the river's or the ocean's. The tiles
  * in front are there because they hide the side of this one. */
-const bank = (model, turn, land, colour) => [
+const bank = (model, turn, land) => [
   sea,
   ...[1, 2].map((side) => [
     land.includes(side) ? "hex_grass" : "hex_water",
     { at: [side === 1 ? 1 : -1, Math.sqrt(3)], hidden: true },
   ]),
-  [`${model}_waterless`, { turn, ...colour }],
+  [`${model}_waterless`, { turn }],
 ]
 const riverBank = (shore) => {
   const land = SIDES.filter((side) => shore.includes(side))
@@ -118,7 +116,7 @@ const riverBank = (shore) => {
   for (const [piece, sides] of Object.entries(RIVERS)) {
     // Turned by one side, what was open in 1 is open in 0.
     const by = SIDES.find((by) => open.length === sides.length && open.every((side) => sides.includes((side + by) % 6)))
-    if (by !== undefined) return bank(`hex_river_${piece}`, 60 * by, land, green)
+    if (by !== undefined) return bank(`hex_river_${piece}`, 60 * by, land)
   }
   throw new Error(`there is no river piece with land at ${shore}`)
 }
@@ -126,7 +124,7 @@ const riverBank = (shore) => {
 const beach = (shore) => {
   const land = SIDES.filter((side) => shore.includes(side))
   const by = SIDES.find((by) => land.every((side) => [3, 4].includes((side + by) % 6)))
-  return bank("hex_coast_D", 60 * by, land, { grass: green.tint })
+  return bank("hex_coast_D", 60 * by, land)
 }
 
 /** The same building for each of `BANKS` in frame.mjs: `parts` gets how far it is
@@ -159,16 +157,16 @@ export const sprites = {
     Array.from({ length: SCOUT_HEADINGS }, (_, heading) => [`scout-${heading}`, rider((heading * 360) / SCOUT_HEADINGS)]),
   ),
   "base-plains": [grass],
-  "base-fields": [soil],
+  "base-fields": [grass],
   "base-forest": [grass],
-  "base-hills": [soil],
+  "base-hills": [grass],
   "base-forested_hills": [grass],
-  "base-mountain": [rock],
-  "base-rich_mountain": [rock],
+  "base-mountain": [grass],
+  "base-rich_mountain": [grass],
   "base-ruins": [grass],
-  "base-river": [["hex_water", {}]],
-  "base-ocean": [["hex_water", { tint: "#8fb4e8" }]],
-  "base-shallows": [["hex_water", { tint: "#d8fff0" }]],
+  "base-river": [water],
+  "base-ocean": [water],
+  "base-shallows": [water],
   ...Object.fromEntries(RIVER_BANKS.map((shore) => [`bank-river-${shore}`, riverBank(shore)])),
   ...Object.fromEntries(BEACHES.map((shore) => [`bank-ocean-${shore}`, beach(shore)])),
 
@@ -182,9 +180,9 @@ export const sprites = {
   "ground-forest": [
     ["shadow"], ["trees_A_large", { scale: 0.92 }]],
   "ground-hills": [
-    ["shadow"], ["hills_A", { scale: 1.05, tint: "#e8c890" }]],
+    ["shadow"], ["hills_A", { scale: 1.05 }]],
   "ground-forested_hills": [
-    ["shadow"], ["hills_C_trees", { scale: 1.05, ...green }]],
+    ["shadow"], ["hills_C_trees", { scale: 1.05 }]],
   "ground-mountain": [
     ["shadow"], ["mountain_A", {}]],
   "ground-rich_mountain": [
@@ -228,12 +226,12 @@ export const sprites = {
   ],
   "site-hills": [
     ["shadow"],
-    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, tint: "#e8c890" }],
-    ["hill_single_A", { at: [0.5, -0.5], scale: 0.9, tint: "#e8c890" }],
+    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8 }],
+    ["hill_single_A", { at: [0.5, -0.5], scale: 0.9 }],
   ],
   "site-forested_hills": [
     ["shadow"],
-    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8, ...green }],
+    ["hill_single_B", { at: [-0.5, -0.5], scale: 0.8 }],
     ["tree_single_A", { at: [0.25, -0.75] }],
     ["tree_single_A", { at: [0.65, -0.4] }],
   ],
@@ -325,10 +323,10 @@ export const sprites = {
   // For the panels, not the map.
   "icon-ship": [["hex_water"], ["ship", { scale: 0.75 }]],
   "icon-faith": [cross([0, 0.85], 2)],
-  "icon-shrine": [["hex_grass", green], ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
+  "icon-shrine": [grass, ["shadow"], ["building_shrine_blue", { scale: 1.2 }]],
 
   // The middle of the shrine, which grows with what you own there.
-  "shrine-1": [["hex_grass", { ...green, scale: 0.62 }], ["building_shrine_blue", { scale: 0.85 }]],
+  "shrine-1": [["hex_grass", { scale: 0.62 }], ["building_shrine_blue", { scale: 0.85 }]],
   "shrine-2": [...shrineTile, ...island.woods, ...island.rocks],
   "shrine-3": [...shrineTile, ...island.woods, ...island.rocks, ...island.field, ...island.camp],
   "shrine-4": [...shrineTile, ...island.woods, ...island.rocks, ...island.mill, ...island.camp, ...island.forge, ...island.homes],

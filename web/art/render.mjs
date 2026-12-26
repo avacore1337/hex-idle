@@ -33,7 +33,7 @@ const SEASONS = {
   fall: "hexagons_medieval_Fall.png",
   winter: "hexagons_medieval_Winter.png",
 }
-const season = mode in SEASONS ? mode : "spring"
+const season = mode in SEASONS ? mode : "summer"
 
 const types = { ".js": "text/javascript", ".mjs": "text/javascript", ".png": "image/png", ".gltf": "model/gltf+json" }
 const folders = { models: pack, three: join(web, "node_modules/three"), art: import.meta.dirname }
@@ -77,7 +77,7 @@ let count = 0
 for (const [name, parts] of Object.entries(jobs)) {
   if (onlyNew && existsSync(join(output, `${name}.webp`))) continue
   count++
-  const job = [parts, paths, season === "spring", mode === "--models" ? undefined : frameOf(name)]
+  const job = [parts, paths, mode === "--models" ? undefined : frameOf(name)]
   const image = await page.evaluate((job) => window.render(...job), job)
   const data = Buffer.from(image, "base64")
   bytes += data.length
