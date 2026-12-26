@@ -1,14 +1,15 @@
 # Checks and publishing on GitHub
 
-`workflows/publish.yml` runs `cargo xtask verify` on every push, and publishes what passes to the branch `gh-pages`, which GitHub Pages serves:
+`workflows/publish.yml` runs `cargo xtask verify` on every push, and publishes the game to the branch `gh-pages`, which GitHub Pages serves:
 
-| Branch | Address |
-|---|---|
-| `main` | https://avacore1337.github.io/hex-idle/ |
-| any other | `https://avacore1337.github.io/hex-idle/preview/<branch>/` |
+| Branch | Address | When |
+|---|---|---|
+| `main` | https://avacore1337.github.io/hex-idle/ | after every check has passed |
+| any other | `https://avacore1337.github.io/hex-idle/preview/<branch>/` | right away, next to the checks |
 
-- It takes five to seven minutes, and up to a minute more before Pages shows the new files. The browser may keep an old page for ten minutes.
-- If a check fails, nothing is published and the page stays as it was.
+- The two halves of the checks run on two computers, as `cargo xtask verify rust` and `cargo xtask verify web`.
+- Pages needs up to a minute more to show the new files. The browser may keep an old page for ten minutes.
+- If a check fails on `main`, nothing is published and the page stays as it was. A preview may have bugs that the checks find later.
 - A branch needs this workflow in it. Older ones get a preview once `main` is merged into them.
 - Each preview has its own saved game and settings (`web/src/storage.ts`). They stay in the browser after the branch is gone.
 - Every publish also removes the previews of deleted branches. Once the workflow is on `main`, deleting a branch does that right away.
