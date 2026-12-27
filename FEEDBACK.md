@@ -465,6 +465,8 @@ Sailing again and again right away still doesn't work: a run must be worth 3 rel
 | 67 | Maybe the bare mountains should be slightly bigger, to look more impenetrable | Shown as they were, 12% and 25% bigger. The owner took 12%, which closes the gaps between them |
 | 68 | Water shows behind the land on the river pieces | The moving water covered the whole tile and spilled a little onto the next one. Now it stays away from the sides with land, where the bank covers what is missing |
 | 69 | Replace the scout with the Rogue from KayKit's characters, with the KayKit Character Animations, or without them if that is too much for a phone | The Rogue walks, stands and digs with a shovel, and sits on the horse. The animations are drawn in advance as small pictures, so they cost a phone nothing extra but 180 kB to load. The horse itself doesn't move its legs, because the pack has no animations for animals. The icons and the upgrades at the shrine show the Rogue too |
+| 70 | At the shrine on a phone, the text about an upgrade is too big, and "Now" and "Next" in front of every line is too much | One line for both, such as "+25% → +50% stone", and equal amounts share a line. Smaller letters on phones. All of them fit now |
+| 71 | Told to go right, a scout first went up into the hills. Is finding the way broken? | It had already left for the hills, and finished that step first. Now it turns around on the spot if that is quicker |
 
 ## Decided on the way
 Those about the game itself are in `DESIGN.md`.
