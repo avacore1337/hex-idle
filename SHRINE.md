@@ -57,7 +57,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Smelter, Windmill | 1 each | The same for metal and food, which matter from castle level 3 on |
 | Supplies | 1, 2, 3 | 1,700, then 4,000 and 8,000 more timber and stone at the start. Levels 2 and 3 also give 1,000 and 2,000 food and metal. The first level saves about 5 minutes of each run |
 | Taller shelves | 1, 2, 3, 5, 8 | +40% room. For those who look in now and then |
-| Castle cellars | 1 | A warehouse in the castle that costs no land and grows with it. It has room for about what the castle's level costs: 22,000 at castle level 3, 98,000 at level 4 and 206,000 at level 5 |
+| Castle cellars | 2 | A warehouse in the castle that costs no land and grows with it. It has room for about what the castle's level costs: 22,000 at castle level 3, 98,000 at level 4 and 206,000 at level 5 |
 | Volunteers | 1, 2, 4, 7, 11 | 10% off churches. Nothing before run 3 |
 
 ### Before runs 3 and 4: 5 to 10 relics
