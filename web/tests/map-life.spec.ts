@@ -82,33 +82,38 @@ test("an old browser gets the map that stands still", async ({ page }) => {
   await expect(page.getByText("This browser can't draw the moving map")).toBeVisible()
 })
 
-test("a scout on foot has a picture for every moment", async ({ page }) => {
+test("scouts and the ship have a picture for every moment", async ({ page }) => {
   await page.goto("/")
   const found = await page.evaluate(async () => {
     const path = "/src/pictures.ts"
-    const { SCOUT_SHEET, scoutFrame, scoutSheet } = (await import(path)) as typeof import("../src/pictures")
-    const sheet = new Image()
-    sheet.src = scoutSheet
-    await sheet.decode()
-    const shown = (move: "walk" | "idle" | "dig") => {
+    const { SCOUT_SHEET, SHIP_SHEET, scoutFrame, shipFrame } = (await import(path)) as typeof import("../src/pictures")
+    // A sheet that was made for other numbers would show half scouts.
+    const cell = async ({ url, columns, rows }: typeof SCOUT_SHEET) => {
+      const sheet = new Image()
+      sheet.src = url
+      await sheet.decode()
+      return [sheet.width / columns, sheet.height / rows]
+    }
+    const shown = (frame: (degrees: number, time: number) => number) => {
       const frames = new Set<number>()
-      for (let degrees = -180; degrees <= 180; degrees += 5) {
-        for (let time = 0; time < 5; time += 0.02) frames.add(scoutFrame(move, degrees, time))
+      for (let degrees = -180; degrees <= 180; degrees += 2.5) {
+        for (let time = 0; time < 5; time += 0.02) frames.add(frame(degrees, time))
       }
       return [Math.min(...frames), Math.max(...frames), frames.size]
     }
-    const rows = Math.ceil(SCOUT_SHEET.frames / SCOUT_SHEET.columns)
+    const moves = ["walk", "idle", "dig", "ride"] as const
     return {
-      ...SCOUT_SHEET,
-      // A sheet that was made for other numbers would show half scouts.
-      cell: [sheet.width / SCOUT_SHEET.columns, sheet.height / rows],
-      shown: [shown("walk"), shown("idle"), shown("dig")],
+      cells: [await cell(SCOUT_SHEET), await cell(SHIP_SHEET)],
+      frames: [SCOUT_SHEET.frames, SHIP_SHEET.frames],
+      scout: moves.map((move) => shown((degrees, time) => scoutFrame(move, degrees, time))),
+      ship: shown(shipFrame),
     }
   })
-  expect(found.cell).toEqual([128, 128])
-  expect(found.frames).toBe(168)
+  expect(found.cells).toEqual([[128, 128], [189, 189]])
+  expect(found.frames).toEqual([184, 48])
   // The first one, the last one, and how many.
-  expect(found.shown).toEqual([[0, 143, 144], [144, 151, 8], [152, 167, 16]])
+  expect(found.scout).toEqual([[0, 143, 144], [144, 151, 8], [152, 167, 16], [168, 183, 16]])
+  expect(found.ship).toEqual([0, 47, 48])
 })
 
 test("the ship sails out over open water and comes back", async ({ page }) => {

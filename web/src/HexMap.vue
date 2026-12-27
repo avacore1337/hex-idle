@@ -3,10 +3,10 @@ import { computed } from "vue"
 import { useCamera } from "./camera"
 import { marked, select, selectedScout } from "./game"
 import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
-import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, icon, scoutPicture } from "./pictures"
+import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, icon, scoutFrame } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { moveScout, moving, scoutAt, walkers } from "./scouts"
+import { type Walker, moveScout, moving, scoutAt, walkers } from "./scouts"
 
 const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -24,6 +24,12 @@ const box = computed(() => {
   const [width, height] = [size.width / camera.zoom, size.height / camera.zoom]
   return `${camera.x - width / 2} ${camera.y - height / 2} ${width} ${height}`
 })
+
+/** The part of the sheet with a scout who doesn't move, counted in pictures. */
+function still({ move, heading }: Walker) {
+  const index = scoutFrame(move === "ride" ? move : "idle", heading)
+  return `${index % SCOUT_SHEET.columns} ${Math.floor(index / SCOUT_SHEET.columns)} 1 1`
+}
 
 function onClick(event: MouseEvent, tile: string) {
   if (dragging.value) return
@@ -136,11 +142,11 @@ function onClick(event: MouseEvent, tile: string) {
       <g v-for="(scout, index) in walkers" :key="`scout ${index}`" class="overlay scout">
         <path v-if="scout.way.length" :d="`M${scout.way.map((point) => point.join(' ')).join('L')}`" />
         <ellipse v-if="scout.chosen" :cx="scout.x" :cy="scout.y" rx="12" ry="7" />
-        <image
-          :href="scoutPicture(scout)"
-          v-bind="SCOUT_ON_MAP"
-          :transform="`translate(${scout.x} ${scout.y})`"
-        />
+        <g :transform="`translate(${scout.x} ${scout.y})`">
+          <svg v-bind="SCOUT_ON_MAP" :viewBox="still(scout)">
+            <image :href="SCOUT_SHEET.url" :width="SCOUT_SHEET.columns" :height="SCOUT_SHEET.rows" />
+          </svg>
+        </g>
         <image
           v-if="scout.carries"
           :href="icon('relics')"

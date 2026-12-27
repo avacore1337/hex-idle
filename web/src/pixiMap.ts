@@ -15,7 +15,7 @@ import {
   defaultFilterVert,
 } from "pixi.js"
 import { ARROW, BUILDING_SIZE, LOOSE, SIZE, type MapTile } from "./mapTiles"
-import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, SHIP_ON_MAP, icon, scoutFrame, scoutPicture, scoutSheet, shipPicture, windmill } from "./pictures"
+import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, SHIP_ON_MAP, SHIP_SHEET, type Sheet, icon, scoutFrame, shipFrame, windmill } from "./pictures"
 import type { Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
 
@@ -145,10 +145,10 @@ function spot(): Texture {
 }
 
 /** The pictures on a sheet, which all share its place in the graphics card. */
-function cut(url: string, { columns, frames }: { columns: number; frames: number }): Texture[] {
+function cut({ url, columns, rows, frames }: Sheet): Texture[] {
   const { source } = Texture.from(url)
   const width = source.width / columns
-  const height = source.height / Math.ceil(frames / columns)
+  const height = source.height / rows
   return Array.from({ length: frames }, (_, index) => {
     const frame = new Rectangle((index % columns) * width, Math.floor(index / columns) * height, width, height)
     return new Texture({ source, frame })
@@ -213,8 +213,10 @@ export class PixiMap {
   private readonly crew: Container[] = []
   /** Where each of them is by now. The map may still be on its way there. */
   private places: Walker[] = []
-  /** What they look like on foot, see `scoutFrame`. */
-  private steps: Texture[] = []
+  /** What they look like, see `scoutFrame`. */
+  private scoutLooks: Texture[] = []
+  /** See `shipFrame`. */
+  private shipLooks: Texture[] = []
   private readonly ways = new Graphics()
   /** What was shown last. */
   private scouts = { key: "[]", home: 0, tick: 0, squash: 1, carried: [] as boolean[] }
@@ -267,7 +269,8 @@ export class PixiMap {
       antialias: "inherit",
     })
     this.water.filters = [filter]
-    this.steps = cut(scoutSheet, SCOUT_SHEET)
+    this.scoutLooks = cut(SCOUT_SHEET)
+    this.shipLooks = cut(SHIP_SHEET)
     this.world.addChild(this.bases, this.water, this.banks, this.lines, this.wake, this.things, this.clouds)
     this.world.addChild(this.ways, this.effects, this.overlay)
     this.app.stage.addChild(this.world)
@@ -291,8 +294,8 @@ export class PixiMap {
   destroy() {
     this.app.destroy({ removeView: true }, { children: true })
     this.spot.destroy(true)
-    // Not the sheet they are cut from, which the next map uses again.
-    for (const step of this.steps) step.destroy()
+    // Not the sheets they are cut from, which the next map uses again.
+    for (const look of [...this.scoutLooks, ...this.shipLooks]) look.destroy()
   }
 
   /** How many pictures were drawn since the last time this was asked. */
@@ -408,8 +411,8 @@ export class PixiMap {
       scout.zIndex = (walker.y / (1.5 * SIZE * this.squash)) * 10_000 + 3000 + walker.x
     })
     const key = JSON.stringify(
-      walkers.map(({ x, y, heading, rides, move, carries, chosen }) => {
-        return [Math.round(x * 2), Math.round(y * 2), Math.round(heading), rides, move, carries, chosen]
+      walkers.map(({ x, y, heading, move, carries, chosen }) => {
+        return [Math.round(x * 2), Math.round(y * 2), Math.round(heading), move, carries, chosen]
       }),
     )
     if (key !== before.key) {
@@ -448,8 +451,7 @@ export class PixiMap {
   private dress(body: Sprite, walker: Walker, index: number) {
     // They don't walk in step.
     const time = this.time + index * 0.7
-    const step = walker.rides ? undefined : this.steps[scoutFrame(walker.move, walker.heading, time)]
-    body.texture = step ?? Texture.from(scoutPicture(walker))
+    body.texture = this.scoutLooks[scoutFrame(walker.move, walker.heading, time)] ?? Texture.EMPTY
   }
 
   /** In dots that stay where they are while the scout comes closer. */
@@ -613,7 +615,7 @@ export class PixiMap {
     const pose = ship.voyage.step(seconds)
     if (!pose) return this.dismissShip()
     const { sprite } = ship
-    sprite.texture = Texture.from(shipPicture(pose.heading))
+    sprite.texture = this.shipLooks[shipFrame(pose.heading)] ?? Texture.EMPTY
     sprite.setSize(SHIP_ON_MAP.width, SHIP_ON_MAP.height)
     // It rocks a little.
     const y = pose.y + 0.6 * Math.sin(this.time * 1.3)

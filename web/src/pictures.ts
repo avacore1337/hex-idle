@@ -3,13 +3,12 @@ import {
   BANK,
   BANKS,
   FRAME,
-  HEADINGS,
   SAILS,
   SCOUT,
-  SCOUT_HEADINGS,
   SCOUT_MOVES,
   SHEET_COLUMNS,
   SHIP,
+  SHIP_MOVES,
   TILT,
   WINDMILL,
 } from "../art/frame.mjs"
@@ -24,7 +23,7 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|bank|ground|site|building|part|ship|scout|sheet|icon-relics)[-.]/.test(name))
+  .filter(([name]) => /\/(base|bank|ground|site|building|part|sheet|icon-relics)[-.]/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {
@@ -49,24 +48,30 @@ export const windmill = {
   hub: file("part-windmill-hub") ?? "",
 }
 
-/** The ship that looks this way, in degrees. See `HEADINGS`. */
-export function shipPicture(degrees: number): string {
-  const step = Math.round((degrees * HEADINGS) / 360) % HEADINGS
-  return file(`ship-${(step + HEADINGS) % HEADINGS}`) ?? ""
+type Moves = Record<string, { frames: number; headings: number; from: number; seconds: number }>
+
+/** Many pictures in one, from left to right and from top to bottom. */
+export interface Sheet {
+  url: string
+  columns: number
+  rows: number
+  /** How many pictures are on it. */
+  frames: number
 }
 
-/** The picture with everything that a scout does on foot. */
-export const scoutSheet = file("sheet-scout") ?? ""
-/** How many pictures are on it, from left to right and from top to bottom. */
-export const SCOUT_SHEET = {
-  columns: SHEET_COLUMNS,
-  frames: Object.values(SCOUT_MOVES).reduce((sum, { frames, headings }) => sum + frames * headings, 0),
+function sheet(name: string, moves: Moves): Sheet {
+  const frames = Object.values(moves).reduce((sum, { frames, headings }) => sum + frames * headings, 0)
+  const rows = Math.ceil(frames / SHEET_COLUMNS)
+  return { url: file(`sheet-${name}`) ?? "", columns: SHEET_COLUMNS, rows, frames }
 }
+
+export const SCOUT_SHEET = sheet("scout", SCOUT_MOVES)
+export const SHIP_SHEET = sheet("ship", SHIP_MOVES)
 
 /** The number of the picture on the sheet, after this many seconds. */
-export function scoutFrame(move: keyof typeof SCOUT_MOVES, degrees: number, time: number): number {
+function frameAt(moves: Moves, move: string, degrees: number, time: number): number {
   let first = 0
-  for (const [name, { frames, headings, from, seconds }] of Object.entries(SCOUT_MOVES)) {
+  for (const [name, { frames, headings, from, seconds }] of Object.entries(moves)) {
     if (name === move) {
       const way = Math.round(((degrees - from) * headings) / 360) % headings
       const part = Math.floor((time / seconds) * frames) % frames
@@ -77,12 +82,11 @@ export function scoutFrame(move: keyof typeof SCOUT_MOVES, degrees: number, time
   return 0
 }
 
-/** A scout on a horse that looks this way, or standing on foot. */
-export function scoutPicture({ rides, heading: degrees }: { rides: boolean; heading: number }): string {
-  if (!rides) return file("scout-foot") ?? ""
-  const step = Math.round((degrees * SCOUT_HEADINGS) / 360) % SCOUT_HEADINGS
-  return file(`scout-${(step + SCOUT_HEADINGS) % SCOUT_HEADINGS}`) ?? ""
-}
+/** On `SCOUT_SHEET`, for a scout who looks this way, in degrees. */
+export const scoutFrame = (move: keyof typeof SCOUT_MOVES, degrees: number, time = 0) =>
+  frameAt(SCOUT_MOVES, move, degrees, time)
+/** On `SHIP_SHEET`, for a ship that looks this way. */
+export const shipFrame = (degrees: number) => frameAt(SHIP_MOVES, "sail", degrees, 0)
 
 /** What a terrain looks like. All ruins look the same, wherever they are. */
 export const looksLike = (terrain: string) => (terrain.startsWith("ruins") ? "ruins" : terrain)

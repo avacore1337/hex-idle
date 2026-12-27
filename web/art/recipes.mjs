@@ -7,7 +7,7 @@
 // which leaves room for a building, and then `building-*`. They are separate so
 // that the ring around the selected tile can lie on the ground, behind things.
 
-import { BANKS, HEADINGS, SCOUT_HEADINGS, SCOUT_MOVES, WINDMILL } from "./frame.mjs"
+import { BANKS, SCOUT_MOVES, SHIP_MOVES, WINDMILL } from "./frame.mjs"
 
 /** Six walls around the tile with a small tower on each corner. `far` is how
  * far the walls are from the middle, and `tower` how large the towers are. */
@@ -143,24 +143,29 @@ const rogue = (options, move = SCOUT_MOVES.idle, part = 0) => [
   "adventurers/Rogue",
   { ...options, pose: { clip: move.clip, part }, holds: move.holds },
 ]
-const ON_FOOT = 0.4
-/** On a horse that looks this way. 0 is to the right, and they go on towards the
- * viewer. */
-const rider = (heading) => [
-  ["horse_C", { scale: 1.1, turn: 90 - heading }],
-  ["horse_saddle", { scale: 1.1, turn: 90 - heading }],
-  rogue({ scale: 0.26, y: 0.24, turn: 90 - heading }, { clip: "animations/Rig_Medium_Simulation:Sit_Chair_Idle" }),
+const rider = (turn) => [
+  ["horse_C", { scale: 1.1, turn }],
+  ["horse_saddle", { scale: 1.1, turn }],
+  rogue({ scale: 0.26, y: 0.24, turn }, SCOUT_MOVES.ride),
 ]
 
-/** Many pictures in one, for what moves. `scoutFrame` in pictures.ts counts them
- * in the same order. */
-export const sheets = {
-  "sheet-scout": Object.values(SCOUT_MOVES).flatMap((move) =>
+/** The pictures on a sheet. `frameAt` in pictures.ts counts them in the same
+ * order. `parts` gets the move, how far to turn, and how much of the animation is
+ * over. */
+const sheet = (moves, parts) =>
+  Object.values(moves).flatMap((move) =>
     Array.from({ length: move.headings * move.frames }, (_, index) => {
       const heading = move.from + (Math.floor(index / move.frames) * 360) / move.headings
-      return [rogue({ scale: ON_FOOT, turn: 90 - heading }, move, (index % move.frames) / move.frames)]
+      return parts(move, 90 - heading, (index % move.frames) / move.frames)
     }),
+  )
+
+/** Many pictures in one, for what moves. */
+export const sheets = {
+  "sheet-scout": sheet(SCOUT_MOVES, (move, turn, part) =>
+    move === SCOUT_MOVES.ride ? rider(turn) : [rogue({ scale: 0.4, turn }, move, part)],
   ),
+  "sheet-ship": sheet(SHIP_MOVES, (_, turn) => [["ship", { scale: 0.55, turn }]]),
 }
 
 export const sprites = {
@@ -168,10 +173,6 @@ export const sprites = {
   "building-mountain_pass-0": pass(0),
   "building-mountain_pass-1": pass(-60),
   "building-mountain_pass-2": pass(60),
-  "scout-foot": [rogue({ scale: ON_FOOT, turn: 30 })],
-  ...Object.fromEntries(
-    Array.from({ length: SCOUT_HEADINGS }, (_, heading) => [`scout-${heading}`, rider((heading * 360) / SCOUT_HEADINGS)]),
-  ),
   "base-plains": [grass],
   "base-fields": [grass],
   "base-forest": [grass],
@@ -320,13 +321,6 @@ export const sprites = {
     ["building_windmill_blue", { scale: WINDMILL.scale, y: -WINDMILL.hub.y * WINDMILL.scale, fan: "sails" }],
   ],
   "part-windmill-hub": [["building_windmill_blue", { scale: WINDMILL.scale, fan: "hub" }]],
-  // The ship that sails around, looking all ways.
-  ...Object.fromEntries(
-    Array.from({ length: HEADINGS }, (_, heading) => [
-      `ship-${heading}`,
-      [["ship", { scale: 0.55, turn: 90 - (heading * 360) / HEADINGS }]],
-    ]),
-  ),
   // The wheel is on the other side of the house than the bank.
   ...onBank("watermill", (turn) => [sea, ["building_watermill_blue", { scale: 1.05, turn: 180 + turn }]]),
   "building-market": [["shadow"], ["building_market_blue", { scale: 1.1 }]],

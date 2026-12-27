@@ -1462,7 +1462,13 @@ test("a click on a scout selects it", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Selected tile" })
   // Away from the castle.
   for (let i = 0; i < 3; i++) await button(page, "+1 min").click()
-  await page.locator(".scout image").first().click({ force: true })
+  // Its picture is only a part of a large one, so a click on that would miss.
+  await page.locator(".map").scrollIntoViewIfNeeded()
+  const feet = await page.locator(".scout g").first().evaluate((scout) => {
+    const { d, e, f } = (scout as SVGGElement).getScreenCTM() as DOMMatrix
+    return { x: e, y: f, zoom: d }
+  })
+  await page.mouse.click(feet.x, feet.y - 9 * feet.zoom)
   await expect(card).toContainText("Explores")
   await expect(panel).toHaveCount(0)
   await expect(page.locator(".scout ellipse")).toHaveCount(1)

@@ -62,9 +62,8 @@ export interface Walker {
   y: number
   /** In degrees. 0 looks to the right, and 90 towards the viewer. */
   heading: number
-  /** On a horse, which hides the rest of what it does. */
-  rides: boolean
-  move: "walk" | "idle" | "dig"
+  /** On a horse, `ride` hides the rest of what it does. */
+  move: "walk" | "idle" | "dig" | "ride"
   /** The way that is left, from its end back to the scout. */
   way: Point[]
   carries: boolean
@@ -94,8 +93,7 @@ export const walkers = computed((): Walker[] => {
       x,
       y,
       heading: angle,
-      rides,
-      move,
+      move: rides ? "ride" : move,
       way: way.length ? [...way, [x, y]] : [],
       carries: scout.bag > 0,
       chosen: index === selectedScout.value,
