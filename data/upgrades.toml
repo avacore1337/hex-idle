@@ -633,13 +633,13 @@ requires = "more_storage"
 costs = [3]
 effect = { terrain = { building = "warehouse", terrain = "fields" } }
 
-# A convenience: the first warehouse for free. The two that need it make it last.
+# Holds about what the castle's level costs. The two that need it make it last.
 [core_warehouse]
 name = "Castle cellars"
 section = "storage"
 at = "-3,6"
 requires = "more_storage"
-costs = [1]
+costs = [2]
 effect = { core_warehouse = "warehouse" }
 
 [cheap_warehouses]
