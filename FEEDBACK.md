@@ -31,9 +31,8 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - Watch the careless bots. At ×2.6, two of the five needed 17 and 18 hours for their first 4 relics, on the old island.
 
 **Warehouses**
-- **The owner,** several times: they are too good, and one is enough. Since then their levels became much more expensive, and their room was cut in half (2026-12-27).
-- **What the owner wants (2026-12-27):** one isn't enough past the first few levels, unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably not only for long-term players.
-- Check that, and whether coming back in the morning of the first run is still worth it.
+- **What the owner wants:** one isn't enough past the first few levels, unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably not only for long-term players.
+- For that, their room was slashed several times until 2026-12-27, and their levels became much more expensive. Check whether it is enough now, and whether coming back in the morning of the first run is still worth it.
 - The castle's own warehouse got better in comparison, because it doesn't pay for levels.
 
 **Churches and long runs**

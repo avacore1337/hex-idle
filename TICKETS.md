@@ -45,6 +45,15 @@ Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for compa
 **The owner** (2026-12-27): it should be free. Between runs, one button takes back all upgrades and returns every relic that was spent on them. It asks first. The game already does this after a large change to the shrine (`refunds` in `data/economy.toml`).
 - **To check:** the goals need relics to be spent first, so buying, resetting and buying again must not count twice. And decide what happens to the Sea chart once the game is won.
 
+### 24. Scouts and a simpler base game
+**The owner** (2026-12-27):
+- **An upgrade that makes scouts faster while they follow an order.** It costs as much as the one for 25% speed.
+- **Swimming is much slower,** about +200% for each step, and scouts take that into account when they choose the way. A bridge has no penalty. Is there an animation for swimming?
+- **Time:** that walking and digging take time, and more for each further relic, isn't clear enough. Maybe show the expected time when choosing where a scout goes.
+- **Loose relics behind the mountains:** 3 in each of the ruins. It's weird that they have fewer than those across the river.
+- **Watchtowers and markets are switched off for now.** The base game without them isn't tuned enough to show whether they are needed.
+- **The minimum number of relics to set sail:** how does the player learn about it? Maybe in the tutorial.
+
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
 - **a. Turning windmill sails.** Once around in 16 seconds. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it got skewed when the flat picture turned. Now only the sails turn, below a hub that stands still.

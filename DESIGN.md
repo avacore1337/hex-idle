@@ -138,7 +138,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ### Water and mountains [decided: river, ocean, harbour, bridge, mountain pass]
 - **Ocean** surrounds the whole island. It doesn't count as land, and is only good for a harbour. You see it once you get near the coast, so the size of the island stays a surprise. [decided: ocean; default: how it is revealed]
 - **A river runs through the island**, from ocean to ocean, and cuts one side off. All of this water is connected. Shallow water, which counts as land, lies along the near bank. [decided: river, one side cut off; default: shallow water]
-- **A range of bare mountains** cuts off the other side, so that at first you can only grow sideways. [decided] Nothing can be built on them but a mountain pass, and there are none anywhere else on the island. [default]
+- **A range of bare mountains** cuts off the other side, so that at first you can only grow sideways. Nothing can be built on them but a mountain pass, at least until the Sea chart is reached. [decided] There are none anywhere else on the island. [default]
 - At its nearest point the river is 3 tiles from the core, and the mountains are 4. Both always lie in the same place. [decided: not too far away; tune: numbers]
 - Both far sides are worth wanting: the ruins there pay more. The nearest ruins are on your side, so the first reset works without crossing. [default]
 
