@@ -32,9 +32,7 @@ The owner bought the Extra and Source versions of the first three. The gold nugg
 - `site-<terrain>`: the same, but with room for a building
 - `building-<id>`: goes on top of a site. The castle is `building-core-<level>`. A bridge, a harbour and a watermill have a number for the way they are turned
 - `part-<name>`: pieces of a building that moves, for the normal map only
-- `ship-<number>`: the ship, looking all ways. See `HEADINGS` in `frame.mjs`
-- `scout-foot` and `scout-<number>`: a scout standing, and on a horse that looks all ways
-- `sheet-scout`: everything a scout does on foot, as many small pictures in one. `SCOUT_MOVES` in `frame.mjs` says which animations, from how many sides and how fast
+- `sheet-<name>`: whatever moves over the map, as many small pictures in one: the ship looking all ways, and everything a scout does, also on a horse. `SHIP_MOVES` and `SCOUT_MOVES` in `frame.mjs` say from how many sides, which animations and how fast
 - `upgrade-<id>`: an upgrade at the shrine
 - `scene-<section>`: the large, faint picture behind a section of the shrine
 - `icon-<name>`: a resource, relics and other things in the panels
