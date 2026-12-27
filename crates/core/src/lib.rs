@@ -31,7 +31,7 @@ pub use export::{pack, unpack};
 pub use game::Waited;
 pub use game::{
     Action, BuildingView, CoreView, Diff, Far, Game, Preview, Reason, Relics, TileView, Totals,
-    UnknownMap,
+    Treasure, UnknownMap,
 };
 pub use hex::Hex;
 pub use map::{Map, generate};

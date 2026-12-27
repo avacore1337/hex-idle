@@ -1468,6 +1468,41 @@ test("the Sea chart wins the game, which goes on", async ({ page }) => {
   await expect(tile(page, "0,0")).toBeVisible()
 })
 
+test("taking back all upgrades returns their relics, for something else", async ({ page }) => {
+  await startPreset(page, "before_winning")
+  const shrine = page.getByRole("region", { name: "Shrine" })
+  const upgrades = page.locator("[data-upgrade]")
+  const middle = page.locator('[data-upgrade="blessing"]')
+  const tree = page.locator(".tree")
+  const place = await tree.boundingBox()
+  const take = button(page, "Reset upgrades")
+  const { relics, spent } = await relicsAndUpgrades(page)
+  const all = relics + spent.relics
+
+  await take.click()
+  await expect(shrine).toContainText(`Reset upgrades? This gives back all relics (${spent.relics}).`)
+  expect(await tree.boundingBox()).toEqual(place)
+  await button(page, "No").click()
+  await expect(shrine).toContainText(`${relics} relics to spend`)
+  await take.click()
+  await button(page, "Yes").click()
+  await expect(shrine).toContainText(`${all} relics to spend`)
+  await expect(upgrades).toHaveCount(1)
+  await expect(take).toBeHidden()
+  await expect(button(page, "Yes")).toBeHidden()
+  expect(await tree.boundingBox()).toEqual(place)
+
+  await middle.click()
+  await page.locator('[data-upgrade="supplies"]').click()
+  await expect(take).toBeVisible()
+  expect((await relicsAndUpgrades(page)).upgrades).toEqual({ blessing: 1, supplies: 1 })
+  // Only between runs.
+  await button(page, "Next island").click()
+  await button(page, "Shrine").click()
+  await expect(shrine).toBeVisible()
+  await expect(take).toHaveCount(0)
+})
+
 test("a scout explores, and fetches relics when it is sent", async ({ page }) => {
   await startPreset(page, "first_scout")
   const scouts = page.getByRole("region", { name: "Scouts" })

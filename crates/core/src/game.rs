@@ -60,6 +60,10 @@ pub(crate) struct Meta {
     /// what isn't spent yet, this is all that the player ever earned.
     #[serde(default, skip_serializing_if = "Treasure::is_empty")]
     pub(crate) spent: Treasure,
+    /// The part of `spent` for the upgrade that wins the game, which nobody can
+    /// take back.
+    #[serde(default, skip_serializing_if = "Treasure::is_empty")]
+    pub(crate) spent_to_win: Treasure,
     /// `refunds` in `economy.toml` when the upgrades were bought.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub(crate) refunds: u32,
@@ -76,9 +80,9 @@ pub(crate) struct Meta {
 
 /// What is kept from run to run and buys upgrades.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Treasure {
-    pub(crate) relics: u32,
-    pub(crate) gold: Amount,
+pub struct Treasure {
+    pub relics: u32,
+    pub gold: Amount,
 }
 
 impl Treasure {
@@ -93,7 +97,6 @@ impl Treasure {
         }
     }
 
-    #[cfg(feature = "dev")]
     fn minus(self, other: Treasure) -> Treasure {
         Treasure {
             relics: self.relics.saturating_sub(other.relics),
@@ -122,15 +125,22 @@ impl Meta {
         }
     }
 
-    /// Games from before `spent` was counted: works it out from today's prices.
+    /// Games from before `spent` or `spent_to_win` was counted: works it out from
+    /// today's prices.
     pub(crate) fn count_spent(&mut self, data: &GameData) {
-        if !self.spent.is_empty() {
-            return;
+        let today = |only_to_win: bool| {
+            let known = self.upgrades.iter().filter_map(|(id, &level)| {
+                let upgrade = data.upgrades.get(id)?;
+                (upgrade.wins() || !only_to_win).then(|| upgrade.price_of(level))
+            });
+            known.fold(Treasure::default(), Treasure::plus)
+        };
+        let (all, to_win) = (today(false), today(true));
+        if self.spent.is_empty() {
+            self.spent = all;
         }
-        for (id, &level) in &self.upgrades {
-            if let Some(upgrade) = data.upgrades.get(id) {
-                self.spent = self.spent.plus(upgrade.price_of(level));
-            }
+        if self.spent_to_win.is_empty() {
+            self.spent_to_win = to_win;
         }
     }
 }
@@ -241,6 +251,9 @@ pub enum Action {
     BuyUpgrade {
         upgrade: String,
     },
+    /// Takes back all upgrades and returns what they really cost. Only between
+    /// runs. What won the game stays.
+    ResetUpgrades,
     /// Only between runs.
     StartRun {
         map: String,
@@ -339,6 +352,8 @@ pub enum Reason {
     RunEnded,
     /// Only possible between runs.
     RunNotEnded,
+    /// There are no upgrades to take back.
+    NoUpgrades,
     UnknownUpgrade,
     UnknownMap,
     UnknownHint,
@@ -910,7 +925,7 @@ impl Game {
     /// affordable. Fails if it isn't possible for any other reason.
     pub(crate) fn price(&self, action: &Action) -> Result<PerResource<Amount>, Reason> {
         let between_runs = match action {
-            Action::BuyUpgrade { .. } | Action::StartRun { .. } => true,
+            Action::BuyUpgrade { .. } | Action::ResetUpgrades | Action::StartRun { .. } => true,
             Action::DismissHint { .. } | Action::SetTutorial { .. } => self.state.run.ended,
             #[cfg(feature = "dev")]
             Action::Cheat { .. } => self.state.run.ended,
@@ -950,6 +965,13 @@ impl Game {
             Action::SetSail => self.check_sail().map(|()| PerResource::default()),
             Action::BuyUpgrade { upgrade } => {
                 self.check_upgrade(upgrade).map(|()| PerResource::default())
+            }
+            Action::ResetUpgrades => {
+                let mut upgrades = self.state.meta.upgrades.keys();
+                if upgrades.all(|id| self.wins(id)) {
+                    return Err(Reason::NoUpgrades);
+                }
+                Ok(PerResource::default())
             }
             Action::StartRun { map } => self.check_map(map).map(|()| PerResource::default()),
             Action::DismissHint { step } if !self.is_hint(step) => Err(Reason::UnknownHint),
@@ -1154,7 +1176,8 @@ impl Game {
                     gold: self.gold_price(&action),
                 };
                 self.state.meta.spent = self.state.meta.spent.plus(price);
-                if matches!(self.data.upgrades[upgrade].effect, Effect::Win(_)) {
+                if self.wins(upgrade) {
+                    self.state.meta.spent_to_win = self.state.meta.spent_to_win.plus(price);
                     let runs = self.state.meta.sailed;
                     let ticks = self.state.meta.played.saturating_add(self.state.run.tick);
                     let now = Victory { runs, ticks };
@@ -1162,6 +1185,18 @@ impl Game {
                 }
                 let level = self.upgrade_level(upgrade).saturating_add(1);
                 self.set_upgrade(upgrade.clone(), level);
+                Vec::new()
+            }
+            Action::ResetUpgrades => {
+                let back = self.paid_for_upgrades();
+                let mut upgrades = std::mem::take(&mut self.state.meta.upgrades);
+                upgrades.retain(|id, _| self.wins(id));
+                self.bonuses = Bonuses::new(&self.data.upgrades, &upgrades);
+                let meta = &mut self.state.meta;
+                meta.upgrades = upgrades;
+                meta.spent = meta.spent.minus(back);
+                meta.relics = meta.relics.saturating_add(back.relics);
+                meta.gold = meta.gold.saturating_add(back.gold);
                 Vec::new()
             }
             Action::StartRun { map } => {
@@ -1270,6 +1305,9 @@ impl Game {
                 let before = found.price_of(self.upgrade_level(&upgrade));
                 let spent = self.state.meta.spent.minus(before);
                 self.state.meta.spent = spent.plus(found.price_of(level));
+                if found.wins() {
+                    self.state.meta.spent_to_win = found.price_of(level);
+                }
                 self.set_upgrade(upgrade, level);
                 // It may help you see further, and change what buildings show.
                 let owned: Vec<Hex> = self.state.run.owned.iter().copied().collect();
@@ -1454,6 +1492,18 @@ impl Game {
             upgrades.insert(upgrade, level);
         }
         self.bonuses = Bonuses::new(&self.data.upgrades, upgrades);
+    }
+
+    fn wins(&self, upgrade: &str) -> bool {
+        let found = self.data.upgrades.get(upgrade);
+        found.is_some_and(crate::Upgrade::wins)
+    }
+
+    /// What taking back all upgrades returns: what was really paid, apart from
+    /// the price of what won the game.
+    pub(crate) fn paid_for_upgrades(&self) -> Treasure {
+        let meta = &self.state.meta;
+        meta.spent.minus(meta.spent_to_win)
     }
 
     /// Whether a run can start on this map.

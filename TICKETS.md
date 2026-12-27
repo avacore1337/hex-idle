@@ -8,8 +8,6 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
 
-**To build now, on the owner's word (2026-12-27):** ticket 23, with a plan below.
-
 **Then, in this order:** 10, 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
 ## How to balance
@@ -42,18 +40,6 @@ When the owner asks for it. Everything to look at is collected in note 59 of `FE
 5. **What if:** two upgrades or buildings, and their curves together.
 
 Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for comparing versions of the balance.
-
-### 23. A button that resets the shrine
-**The owner** (2026-12-27): it should be free. Between runs, one button takes back all upgrades and returns every relic that was spent on them. It asks first. The Sea chart stays bought, so a reset never undoes winning. [decided]
-
-**Plan** (Claude's, nothing is built):
-1. **Rule in `core`:** a new action `ResetUpgrades` in `game.rs`, only between runs, next to `BuyUpgrade`. It gives back what was really paid (`meta.spent`, relics and gold), not today's prices, and empties `meta.upgrades`. The upgrade with `Effect::Win` stays, and so does its price in `spent`. `meta.won` isn't touched. With nothing to give back, it says why not.
-2. **Bonuses:** go through `set_upgrade` or whatever works them out again, so that nothing of an old upgrade is left. Bridge, pass and scouts are gone in the next run until they are bought again.
-3. **Goals:** `spend_first` compares with `meta.spent`, so taking it back there is enough to never count relics twice. After winning, the 80 of the Sea chart still count, which only opens the bridge and the pass sooner. [default]
-4. **To check:** steps of the tutorial that were done stay done, and don't come back after a reset. A replay and a save with a reset in it load. `rescue.rs` still finds the same total of relics.
-5. **Page:** a small button in the header of `ShrineView.vue`, only between runs and only with something to give back. The first press turns it into "Take back all upgrades and get N relics?" with Yes and No, in room that is always there, so nothing below moves. N comes from `core`. It must fit on a phone.
-6. **Tests:** relics before and after are the same total, also after prices changed. Buying, resetting and buying again doesn't open a goal early. The Sea chart and having won stay. It is refused during a run. One test in the browser that resets and buys something else.
-7. **To try it:** `web/start.mjs` with a preset that has upgrades and is between runs. Check which one does, or add one. The dev menu's "Refund all upgrades" is something else and stays: it acts as if the shrine had changed.
 
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
@@ -109,6 +95,7 @@ Players should switch between maps to gain the most, instead of leaving map 1 be
 | 16 | One more building of the same kind costs ×2.3 instead of ×1.15, and eight upgrades for deep runs make prices rise more slowly |
 | 17 | Every level costs ×2.5 without a jump at level 2, bridges cost far more, and the wiki shows plain prices per level |
 | 18 | A larger island that is new in every run, between a river and bare mountains. Three goals, of which the last one wins, and scouts with a tree of their own. The plan was [`docs/scouts-plan.md`](docs/scouts-plan.md) |
+| 23 | A button at the shrine that takes back all upgrades and returns their relics |
 | 24 | A building on claimed ruins is 30% better |
 | 4 | Dropped: decision 8 is firm |
 

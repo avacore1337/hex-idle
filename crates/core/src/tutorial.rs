@@ -550,6 +550,9 @@ mod tests {
         let upgrade = "lumber_mill".to_owned();
         game.dispatch(Action::BuyUpgrade { upgrade }).unwrap();
         assert_eq!(shown(&game), "new_run");
+        // Taking it back doesn't bring its step back.
+        game.dispatch(Action::ResetUpgrades).unwrap();
+        assert_eq!(shown(&game), "new_run");
         let map = "first".to_owned();
         game.dispatch(Action::StartRun { map }).unwrap();
         assert_eq!(shown(&game), "lumberjack");

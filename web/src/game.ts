@@ -469,6 +469,7 @@ const reasons: Record<Exclude<Reason["type"], "cannot_afford" | "locked" | "not_
   max_level: "That level isn't possible.",
   run_ended: "This run is over. Start a new one at the shrine.",
   run_not_ended: "Only possible after setting sail.",
+  no_upgrades: "There are no upgrades to take back.",
   unknown_upgrade: "There is no such upgrade.",
   unknown_map: "There is no such map.",
   unknown_hint: "There is no such hint.",

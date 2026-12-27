@@ -86,6 +86,7 @@ impl Game {
         for meta in [&mut state.meta, &mut state.run.start] {
             meta.tutorial = Progress::default();
             meta.spent = Treasure::default();
+            meta.spent_to_win = Treasure::default();
             meta.refunds = 0;
         }
         to_json(SAVE_VERSION, &state)
