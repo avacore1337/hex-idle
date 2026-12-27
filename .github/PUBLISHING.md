@@ -14,6 +14,7 @@
 - If a check fails on `main`, nothing is published and the page stays as it was. A preview may have bugs that the checks find later.
 - A branch needs this workflow in it. Older ones get a preview once `main` is merged into them.
 - Each preview has its own saved game and settings (`web/src/storage.ts`). They stay in the browser after the branch is gone.
+- A preview opens with the preset in `web/start.mjs`, if that names its branch. That replaces the saved game there once, and again when the preset changes. `main` never does this.
 - Every publish also removes the previews of deleted branches. Once the workflow is on `main`, deleting a branch does that right away.
 - Folders on `gh-pages` outside `preview/` that were made by hand are left alone.
 

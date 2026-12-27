@@ -44,7 +44,7 @@ New fields in `data/` need `#[serde(default)]`, because the golden replays use a
 ## A change, from start to end
 
 1. Make a branch in the work folder.
-2. Build it, with tests. Keep the dev menu current: whatever is new can be set, triggered or inspected there, with a preset if it takes long to reach by playing.
+2. Build it, with tests. Keep the dev menu current: whatever is new can be set, triggered or inspected there, with a preset if it takes long to reach by playing. Name the branch and the best preset for trying it in `web/start.mjs`: the preview and port 5174 then open with it.
 3. Look at visible changes yourself, on a computer and a phone screen.
 4. `cargo xtask verify`, then the code-review skill (medium) for anything beyond numbers and text. Fix what it finds.
 5. Commit, push, and report: what changed, what to try and where, and whether a new game is needed.
