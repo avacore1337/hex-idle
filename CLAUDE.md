@@ -70,6 +70,7 @@ Two hooks watch this. A commit is refused if its files haven't passed `verify` a
 - It starts restrictive and opens up bit by bit, with something new about every run.
 - The first reset comes after 60 to 120 minutes. Then a few visits a day are enough.
 - Limits only nudge. Nothing forces long runs.
+- **Assume that players know the genre.** Keep tooltips and other text in the game short: what is special here and the numbers, not how idle games work.
 - **The first few runs come first.** Don't balance island 2, gold or the Sea chart until the owner is happy with those.
 
 ## How it should look
