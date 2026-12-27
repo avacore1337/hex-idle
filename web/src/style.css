@@ -1524,6 +1524,20 @@ fieldset p {
   justify-content: flex-end;
 }
 
+.settings.victory {
+  margin: auto;
+  border-color: #ffc46b;
+}
+
+.victory h2 {
+  color: #ffc46b;
+}
+
+.victory p {
+  margin: 10px 0;
+  color: inherit;
+}
+
 button,
 input,
 select,

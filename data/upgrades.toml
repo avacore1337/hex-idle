@@ -69,6 +69,8 @@ at = "-2,-1"
 requires = "mountain_pass"
 costs = [80]
 spend_first = 180
+# The end of what has been made so far. Move this when there is more, and change
+# the popup's text in `web/src/WonCard.vue`.
 effect = { win = true }
 
 # Scouts
