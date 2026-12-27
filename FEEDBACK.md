@@ -25,14 +25,15 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - The factor has to stay below that ×2.5, or higher levels pay off faster than lower ones. With ×1.8, level 8 makes 61 instead of 15. With any factor up to ×2, levels 2 and 3 make less than now, unless level 1 makes more.
 - High levels then matter more and land less, and stores fill faster.
 
-**More of the same kind**
+**More of the same kind: needs the closest attention**
 - **The owner (2026-12-27):** the way I've played it, it hasn't held me back very much at all early in the game. I might want a steeper curve, and upgrades that counter it later on, but that depends on how it feels now.
 - Now it is ×2.3 for each one you have. Four upgrades already bring it down to ×1.7, for one kind of producer each, but they come late. With a steeper curve they are worth more, and a first level could come earlier.
 - Watch the careless bots. At ×2.6, two of the five needed 17 and 18 hours for their first 4 relics, on the old island.
 
 **Warehouses**
 - **The owner,** several times: they are too good, and one is enough. Since then their levels became much more expensive, and their room was cut in half (2026-12-27).
-- Check whether a second one is worth its land now, and whether coming back in the morning of the first run still is.
+- **What the owner wants (2026-12-27):** one isn't enough past the first few levels, unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably not only for long-term players.
+- Check that, and whether coming back in the morning of the first run is still worth it.
 - The castle's own warehouse got better in comparison, because it doesn't pay for levels.
 
 **Churches and long runs**

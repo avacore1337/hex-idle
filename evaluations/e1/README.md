@@ -1,6 +1,6 @@
 # E1: core and engine
 
-Measured 2026-12-22 on commit `14c1852`. The questions and limits are in `DECISIONS.md`.
+Measured 2026-12-22 on commit `14c1852`. The questions and limits are in the table.
 
 **Recommendation: keep everything.** Accepted by the owner the same day. Seven of eight questions pass. The one about Rust misses its number, but the cases behind it were small.
 

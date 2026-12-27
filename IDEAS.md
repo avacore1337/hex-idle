@@ -57,9 +57,10 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
 
 ### Special ones
+- **A button that resets the tree** and gives all relics back, between runs. The owner is open to it (2026-12-27). The game already does this after a large change to the shrine, so it is little work. To decide: is it free, or does it cost something? If it is free, players may swap everything before each run.
 - **A harbour from the start** of each run, or one that has more to do.
 - **A capstone for each section:** one upgrade at the far end that changes a rule instead of a number. Wood: lumber mills reach two tiles. Stone: quarries also store other things. Faith: the first church of a run is free. Land: you start with six tiles instead of three.
-- **Either, or:** two upgrades of which you can only have one. This makes players different from each other, but we have no refunds, so a wrong pick would hurt. It needs a way to switch.
+- **Either, or:** two upgrades of which you can only have one. This makes players different from each other, but a wrong pick would hurt. It needs the button above.
 - **Upgrades between sections**, which need one from each: wood and stone for "Carpenters and masons", food and faith for "Harvest feast". These use the two-requirement rule that we already have.
 
 ## Open questions about the plan

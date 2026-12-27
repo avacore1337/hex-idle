@@ -21,6 +21,7 @@ Upgrades beyond the Sea chart:
 
 ## What the owner wants there
 Said on 2026-12-23 and 24, when the second island was still part of the game. Most of it was a "maybe":
+- **The core idea:** after setting sail, you replay this map or go to a harder one that pays more. Quick runs against deep runs. (Decision 18 until 2026-12-27.)
 - **It feels a bit like the start of island 1 again,** but with more to do. Costs are scaled up for that, and some upgrades for more places to build could move there.
 - **More complex boosts,** such as +X to everything of one kind within 2 or 3 tiles, with only one of them on each map.
 - **Players know that it is a goal,** and that there is gold to spend at the shrine. A hint says when they have so many relics that it is time to move on.

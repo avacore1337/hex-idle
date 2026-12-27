@@ -106,7 +106,7 @@ Below the cap, income is 100%. Above it, income falls along a smooth curve, not 
 
 Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: about a tenth of a warehouse of the same level]
 
-**A second warehouse should be worth its land.** [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 6 costs 90% of what fits before it, and level 7 more than fits. Carpenters (cheaper warehouses) and more room get you there.
+**One warehouse isn't enough past the first few levels,** unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably also early on. [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 6 costs 90% of what fits before it, and level 7 more than fits. Carpenters (cheaper warehouses) and more room get you there.
 
 Caps are rounded down to whole units.
 
@@ -188,7 +188,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **The nearest ones across the river and behind the mountains are right on the other side,** so you see them before you can get there. [decided: rules for where they are; default: these]
 
 ### Permanent upgrades: the shrine
-- A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. No refunds. [decided]
+- A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. [decided] No refunds for now, but the owner is open to a button that resets the tree.
 - It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
 - **Four are recommended:** the one in the middle, and then the lumber mill, the mason's yard and the smelter. [decided] They have a golden edge until you have them, and the box says so too. [decided: highlighted; default: how]
 - **An upgrade that unlocks a building says what it does:** what it makes or does for others, and where it stands. The map says the same where you can build it. [decided] The numbers come from the data.
@@ -388,7 +388,7 @@ The numbers here and in the evaluations are Claude's guesses, not the owner's. O
 - A mixed strategy beats storage-heavy play by at least 15%. For production-heavy play there is no target, because the bots that test it are never away.
 - Neither extreme gets stuck.
 - A careless bot, which picks things at random, finishes the first run within 4× the time of the best bot.
-- **A run lasts hours to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
+- **A run generally lasts 30 minutes to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
 - **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
 - **A player who looks in three times a day wins** after 4 to 7 days and 12 to 14 runs. The bridge comes around run 5 to 7, and the mountain pass around run 8 to 10. [default; tune]
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]

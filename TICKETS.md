@@ -8,7 +8,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
 
-**Then, in this order:** close E2, 9, 10, E3. Everything about island 2 waits for an expansion (`docs/expansion.md`).
+**Then, in this order:** 10, 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
 ## How to balance
 
@@ -29,7 +29,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 ## Open tickets
 
 ### 21. The next big balance pass
-When the owner asks for it. Everything to look at is collected in note 59 of `FEEDBACK.md`.
+When the owner asks for it. Everything to look at is collected in note 59 of `FEEDBACK.md`. The price of more buildings of the same kind needs the closest attention. It ends with the questions of E2 in `DECISIONS.md`, and with those of E3 once the owner has played it.
 
 ### 22. Numbers inside the game
 **The owner** (2026-12-25) really likes what Factorio and Oxygen Not Included have, and wants the wiki's data tied into the game, with less fluff and more charts. The steps are Claude's suggestion, and each works alone:
@@ -40,9 +40,6 @@ When the owner asks for it. Everything to look at is collected in note 59 of `FE
 5. **What if:** two upgrades or buildings, and their curves together.
 
 Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for comparing versions of the balance.
-
-### E2. Close the evaluation of the economy
-See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion: call it passed once the owner has played a full run and likes it.
 
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
@@ -63,9 +60,6 @@ Turn the section 6 targets into assertions. The bots' report still lists four th
 ### 10. Playable slice
 Most of it exists: the map in Pixi, the panels, the tutorial and the tests in the browser. What is left:
 - **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
-
-### E3. Evaluate the slice
-The owner plays it. See `DECISIONS.md`. Continue only if choosing the next tile is fun.
 
 ### E4. Evaluate unattended work
 After ten supervised tickets. See `DECISIONS.md`.
