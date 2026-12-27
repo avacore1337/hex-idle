@@ -41,6 +41,8 @@ Models from the other packs are named with their pack, such as `tools/axe`.
 
 **Characters:** `pose: { clip: "animations/Rig_Medium_Tools:Digging", part: 0.5 }` puts one in the middle of an animation, and `holds: "tools/shovel"` puts something in the right hand. A wrong name for an animation gives an error with the right ones. All characters from Adventurers share the same bones, so any animation in the `Rig_Medium` files fits.
 
+**Choosing an animation:** `node art/preview.mjs` in `web/` opens a page on http://localhost:5175 that plays all of them, with any character and tool. It draws the same small pictures as `render.mjs`, as large as on the map and four times larger. Below them is the line for `SCOUT_MOVES`.
+
 **The models aren't in git.** Download the packs as zips, without renaming or unpacking anything, and run `node art/packs.mjs <folder with the zips>` in `web/`. It puts the models into `web/art/pack`, gets the few free files of Halloween and Dungeon from GitHub, and says if a model is missing or isn't the version that the pictures were made of. Without a folder it only checks. The zips of the last two packs are kept in `art/pack/zips`.
 
 **`made.json` remembers what each picture was made of.** `render.mjs` writes it, and it belongs in the same commit as the pictures. `verify` fails if a recipe, the camera or the light has changed without rendering again, and `--new` renders just what is outdated.
