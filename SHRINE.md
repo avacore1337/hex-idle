@@ -57,7 +57,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Smelter, Windmill | 1 each | The same for metal and food, which matter from castle level 3 on |
 | Supplies | 1, 2, 3 | 1,700, then 4,000 and 8,000 more timber and stone at the start. Levels 2 and 3 also give 1,000 and 2,000 food and metal. The first level saves about 5 minutes of each run |
 | Taller shelves | 1, 2, 3, 5, 8 | +40% room. For those who look in now and then |
-| Castle cellars | 1 | A warehouse in the castle that costs no land and grows with it: 26,000 room at castle level 4. A convenience, and soon small next to a real one |
+| Castle cellars | 1 | A warehouse in the castle that costs no land and grows with it. It has room for about what the castle's level costs: 22,000 at castle level 3, 98,000 at level 4 and 206,000 at level 5 |
 | Volunteers | 1, 2, 4, 7, 11 | 10% off churches. Nothing before run 3 |
 
 ### Before runs 3 and 4: 5 to 10 relics
@@ -88,7 +88,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 |---|---|---|
 | +40% timber, stone, metal, food, +60% room | 6, 9, 13, 18, 24 | About 15 to 20% more of one resource |
 | Twin saws, Stone cranes, Double bellows, Millraces | 10, 20, 40 | +5% again, so about a quarter more with grown boosters |
-| Castle vaults | 3, 5, 8 | One level more for the warehouse in the castle, so nearly twice its room. All three make 160,000 at castle level 4 |
+| Castle vaults | 3, 5, 8 | One level more for the warehouse in the castle, so about twice its room. All three make 909,000 at castle level 4 |
 | Pilgrims | 10, 25, 50 | One relic more for each church, in every run. With four churches, the three levels pay for themselves after 3, 6 and 12 runs |
 | Master builders | 10, 16, 25 | The castle 15% cheaper |
 

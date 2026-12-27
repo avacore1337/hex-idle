@@ -206,8 +206,11 @@ const goneUpgrades = computed(() => {
     .map(([, { name }]) => name)
 })
 /** What a castle of this level holds once it counts as a warehouse. */
-const roomAt = (wiki: Wiki, index: number) =>
-  short(Number(wiki.buildings[storeId.value ?? ""]?.levels[index]?.room?.timber ?? 0))
+const roomAt = (wiki: Wiki, index: number) => {
+  // Older versions don't say, because it was the castle's own level.
+  const level = wiki.castle[index]?.warehouse_level ?? index + 1
+  return short(Number(wiki.buildings[storeId.value ?? ""]?.levels[level - 1]?.room?.timber ?? 0))
+}
 </script>
 
 <template>

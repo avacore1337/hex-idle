@@ -346,6 +346,32 @@ fn rejects_core_levels_that_make_no_sense() {
     assert!(error.problem.contains("4 tiles away"), "{error}");
 }
 
+/// After changing the room of warehouses or the price of the castle,
+/// `warehouse_level` has to change, too.
+#[test]
+fn the_castle_as_a_warehouse_holds_about_what_its_level_costs() {
+    let data = GameData::parse(DataFiles {
+        economy: include_str!("../../../data/economy.toml"),
+        buildings: include_str!("../../../data/buildings.toml"),
+        terrain: include_str!("../../../data/terrain.toml"),
+        maps: include_str!("../../../data/maps.toml"),
+        upgrades: include_str!("../../../data/upgrades.toml"),
+        costs: include_str!("../../../data/costs.toml"),
+        tables: include_str!("../../../data/tables.toml"),
+    })
+    .unwrap();
+    let table = data.tables.buildings["warehouse"]
+        .capacity
+        .as_ref()
+        .unwrap();
+    for level in &data.economy.core_levels[1..] {
+        let levels = 0..usize::from(level.warehouse_level.unwrap());
+        let added = levels.map(|index| table.entry(index).unwrap().timber.micros());
+        let (room, cost) = (added.sum::<i64>(), level.cost.timber.micros());
+        assert!(room * 3 >= cost * 2 && room * 2 <= cost * 3, "{level:?}");
+    }
+}
+
 #[test]
 fn rejects_ruins_that_make_no_sense() {
     let file = DataFiles::TERRAIN;

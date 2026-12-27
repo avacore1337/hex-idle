@@ -62,9 +62,11 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
     if (percent > 0 && !same) lines.push(`+${percent}% ${name}`)
   }
   if (effect.storage) lines.push(`+${effect.storage}% warehouse storage`)
-  const stock = effect.starting_stock
-  for (const name of Object.keys(stock ?? {}) as Resource[]) {
-    if (stock && Number(stock[name]) > 0) lines.push(`Start with ${Number(stock[name])} more ${name}`)
+  // Those with the same amount share a line.
+  const stock = Object.entries(effect.starting_stock ?? {}).map(([name, more]) => [name, Number(more)] as const)
+  for (const more of new Set(stock.map(([, more]) => more))) {
+    const names = stock.filter(([, other]) => other === more).map(([name]) => name)
+    if (more > 0) lines.push(`Start with ${more} more ${list(names)}`)
   }
   const claims = effect.free_claims
   if (claims) lines.push(`First ${claims === 1 ? "claim" : `${claims} claims`} free, without raising the price`)
@@ -79,7 +81,8 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
     lines.push(`${building(id)}: +${percent}% more boost per level`)
   }
   if (effect.core_warehouse) {
-    lines.push(`The castle is also a ${building(effect.core_warehouse).toLowerCase()} of its own level`)
+    const store = building(effect.core_warehouse).toLowerCase()
+    lines.push(`The castle is also a ${store}, with room for about what its level costs`)
   }
   const higher = effect.core_warehouse_levels
   if (higher) lines.push(`+${higher} ${higher === 1 ? "level" : "levels"} for the warehouse in the castle`)
@@ -102,6 +105,23 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
     lines.push(`Each relic from faith raises what the next one needs ${effect.faith_growth}% less`)
   }
   return [...lines, ...scoutLines(effect.scouts ?? {})]
+}
+
+/** What the next level changes, such as "+25% → +50% stone". `null` if a line of
+ * `now` has no counterpart in `next`, because then both have to be shown. */
+export function changeLines(now: string[], next: string[]): string[] | null {
+  const NUMBER = /\+?\d+(\.\d+)?%?/g
+  // "1 tile" becomes "2 tiles".
+  const kind = (line: string) => line.replace(NUMBER, "#").replace(/s\b/g, "")
+  if (!now.every((line) => next.some((other) => kind(other) === kind(line)))) return null
+  return next.map((line) => {
+    const before = now.find((other) => kind(other) === kind(line))?.match(NUMBER) ?? []
+    let index = 0
+    return line.replace(NUMBER, (number) => {
+      const old = before[index++]
+      return old && old !== number ? `${old} → ${number}` : number
+    })
+  })
 }
 
 function scoutLines(scouts: Scouting): string[] {

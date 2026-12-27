@@ -101,9 +101,9 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 
 Below the cap, income is 100%. Above it, income falls along a smooth curve, not in steps. A small drop right at the cap is allowed if it plays better.
 
-Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: about a twentieth of a warehouse of the same level]
+Each resource has its own cap. Warehouses raise all of them, and each production building raises the cap of what it makes a little. [decided; tune: about a tenth of a warehouse of the same level]
 
-**A second warehouse should be worth its land.** [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 7 costs 70% of what fits before it, and level 8 more than fits. Carpenters (cheaper warehouses) and more room get you there.
+**A second warehouse should be worth its land.** [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 6 costs 90% of what fits before it, and level 7 more than fits. Carpenters (cheaper warehouses) and more room get you there.
 
 Caps are rounded down to whole units.
 
@@ -123,7 +123,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - A scout is unlocked at the shrine, for 5 relics after spending 8. Without one, the game doesn't mention them.
 - **By itself it explores**, and digs in ruins on the way. Of the spots within 4 steps from which it sees something new, it takes the quickest one to walk on, so the one nearest to your land. If there is none, it goes to the nearest one farther off. [decided] It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
 - **Loose relics count once they are home**, on your land. What a scout still carries is lost when you set sail, and the game warns about that.
-- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. "Move" sends one scout of your choice, right away and instead of its last order. Only what it digs or carries comes first.
+- **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. "Move" sends one scout of your choice, right away and instead of its last order. Only what it digs or carries comes first. Between two tiles, a scout that you send turns around if that is quicker.
 - **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
 - Walking and digging take time, and further relics of the same ruin take longer each.
@@ -224,11 +224,11 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Scouts | **a scout**, faster walking and digging, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
 | Faith | **cheaper churches**, +50% faith, churches on fields | **+1 relic per church**, churches on rich mountains, +200% faith, the faith for each further relic rises more slowly | **even cheaper churches**, +400% faith, the price of the next church rises more slowly |
 
-- **The castle as a warehouse:** with Castle cellars, for 1 relic, the castle also has the room of a warehouse of its own level. It costs no land and grows with the castle. [decided] Castle vaults (+1 level, three times) and Grand vaults (+2 levels, three times) make that warehouse better than the castle's level. [decided: levels; tune: how many and prices] Everything that gives warehouses more room counts for it too. [default]
+- **The castle as a warehouse:** with Castle cellars, for 1 relic, the castle is also a warehouse, with room for about what its level costs. [decided] That is a warehouse of level 1, 2, 5, 7 and 8 for castle level 1 to 5: `warehouse_level` in `data/economy.toml`. [tune] It costs no land and grows with the castle. [decided] Castle vaults (+1 level, three times) and Grand vaults (+2 levels, three times) make that warehouse better than the castle's level. [decided: levels; tune: how many and prices] Everything that gives warehouses more room counts for it too. [default]
 
 ### The tutorial
 - One step at a time, in a card in the corner of the map: a short text, how far you are, and a dashed line around the tiles where it can be done. The button for it stands out too. [decided: a tutorial system; default: how]
-- **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 3 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, the three other recommended ones, then a new run. [decided: it says what to do there] When the relics don't pay for all three, the rest waits for the next visit. The card is beside the shrine, or below it on a phone, so that it covers nothing.
+- **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 4 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, the three other recommended ones, then a new run. [decided: it says what to do there] When the relics don't pay for all three, the rest waits for the next visit. The card is beside the shrine, or below it on a phone, so that it covers nothing.
 - **Hints** come up the first time something matters, and can be clicked away: a full store, lumber mills, churches, markets.
 - A step that is already done is skipped. Nothing blocks the player, who can ignore the card or hide it, and show it again later. What they do meanwhile still counts.
 - The steps are in `data/tutorial.toml`, and `core` decides which one it is. Somebody who only does what it says reaches the second run after a bit more than 3 hours. Everyone who also buys other things is much faster: the bots take about 1½ hours.
@@ -329,7 +329,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Food for higher levels | lumberjacks and quarries from level 4, starting at 50 food. Mines at 60 |
 | Next building of the same type | ×2.3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
 | Upgrade cost | ×2.5 per level, from the price of building it. The same step every time, also to level 2. [decided: no odd jump; tune: how much] Not for churches. At most level 25 |
-| Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 1,200, and each further level adds ×2.1 what the one before added. That is about 43,000 at level 5 and 865,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
+| Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 600, and each further level adds ×2.1 what the one before added. That is about 22,000 at level 5 and 433,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one, or down to ×1.2 with Hymns |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
@@ -374,6 +374,7 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
 - **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double. The owner is fine with this too.
 - **More than 14 runs until winning** for most of those who look in three times a day, and up to 20 for those who care little about storage. The target is 12 to 14.
+- **Half the warehouse storage (2026-12-27, note 72) makes that slower:** the bot that looks in three times a day now wins after 7½ days and 17 runs, before it was 5 days and 14 runs. The target is 4 to 7 days. Its runs bring fewer relics, because less fits while it is away. The first run takes as long as before, and somebody who never leaves wins about as fast. The other numbers in this section are from before that.
 - **The best first reset is a tie now:** 4 relics after 67 minutes pay about as much per hour as 20 after 5½ hours. The target is the first one alone.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.

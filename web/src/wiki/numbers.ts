@@ -51,7 +51,7 @@ export interface Wiki {
   starting_stock: Some
   base_cap: string
   castle_income: Some
-  castle: (Price & { claim_distance: number; income: number; relics: number })[]
+  castle: (Price & { claim_distance: number; income: number; relics: number; warehouse_level?: number | null })[]
   growth: { claim: string; room: string; first_room: string; faith: string }
   claims: Price[]
   faith: string[]

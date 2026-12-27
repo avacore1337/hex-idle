@@ -50,11 +50,12 @@ capacity = { food = "65" }
 [warehouse]
 name = "Warehouse"
 terrain = ["plains"]
-# Steeper than other buildings. From about level 8 on, a level costs more than
+# Steeper than other buildings. From about level 7 on, a level costs more than
 # fits, unless upgrades from the shrine make it cheaper or add room.
+# `warehouse_level` in economy.toml depends on this room.
 cost = { timber = "60", stone = "60" }
 growth = { copies = "2.3", upgrade = "3.2" }
-capacity = { timber = "1200", stone = "1200", metal = "1200", food = "1200" }
+capacity = { timber = "600", stone = "600", metal = "600", food = "600" }
 later_upgrades = { from_level = 3, cost = { metal = "120" } }
 
 # Each level raises the income of every neighbouring building of one type.

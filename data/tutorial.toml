@@ -73,8 +73,8 @@ goal = { build = { building = "farm" } }
 [[steps]]
 id = "big_warehouse"
 title = "Save up"
-text = "The next level of the castle costs far more than you can store. Upgrade your warehouse to level 3. Until then, keep making your other buildings better too."
-goal = { build = { building = "warehouse", level = 3 } }
+text = "The next level of the castle costs far more than you can store. Upgrade your warehouse to level 4. Until then, keep making your other buildings better too."
+goal = { build = { building = "warehouse", level = 4 } }
 
 [[steps]]
 id = "big_mine"

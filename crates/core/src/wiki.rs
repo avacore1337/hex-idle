@@ -66,6 +66,8 @@ struct CastleLevel {
     /// Added to all income, in percent.
     income: u32,
     relics: u32,
+    /// Once an upgrade makes it one.
+    warehouse_level: Option<u16>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -172,6 +174,7 @@ impl Wiki {
             claim_distance: level.claim_distance,
             income: level.income,
             relics: level.relics,
+            warehouse_level: level.warehouse_level,
         });
         let faith = tables.faith.iter().take(FAITH);
         Ok(Wiki {
