@@ -49,10 +49,9 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Saved time** | Time that a full store wasted is saved, up to a limit, and speeds the game up later. The owner isn't sure about it, so not now. Nothing is built | small |
 | **Two of a kind** | Two buildings of the same type next to each other raise each other by 5% | small |
 | **Relic hunter** | The first ruins of each run cost no metal | small |
-| **Old roads** | Land you owned in the last run costs half | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
 
-Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
+Try to have some for players who rush, like Head start, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
 
 ### Special ones
 - **A harbour from the start** of each run, or one that has more to do.

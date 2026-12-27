@@ -109,6 +109,8 @@ Each resource has its own cap. Warehouses raise all of them, and each production
 
 **One warehouse isn't enough past the first few levels,** unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably also early on. [decided] A level more costs 3.2 times as much, and 2.5 times for other buildings, but adds only 2.1 times as much room. So a second warehouse soon gives more for the price than another level of the first, and the tile is what it costs. **High levels are for later runs:** [decided] without upgrades from the shrine, level 6 costs 90% of what fits before it, and level 7 more than fits. Carpenters (cheaper warehouses) and more room get you there.
 
+**A price that doesn't fit** has a ▾ next to the resource, as long as you don't have enough of it. Its tooltip says how much fits, whether saving up is only slow (more than the cap) or impossible (three times the cap or more), and that warehouses give more room. [default: how it looks]
+
 Caps are rounded down to whole units.
 
 Starting curve: `income × ((3 × cap - stock) / (2 × cap))²`, and zero from 3× cap.

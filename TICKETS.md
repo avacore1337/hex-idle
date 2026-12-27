@@ -8,7 +8,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
 
-**Then, in this order:** 10, 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
+**Then:** 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
 ## How to balance
 
@@ -57,10 +57,6 @@ A larger ticket of its own, which needs a plan with the owner first. Now the wat
 Turn the section 6 targets into assertions. The bots' report still lists four that were dropped on 2026-12-27, so take them out of `crates/sim/src/report.rs`. Run `cargo-mutants` on `core` and close the gaps.
 - **Checks:** each target fails when its data is deliberately broken. Any surviving mutant has a written reason.
 
-### 10. Playable slice
-Most of it exists: the map in Pixi, the panels, the tutorial and the tests in the browser. What is left:
-- **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
-
 ## Much later
 
 The owner's thoughts (2026-12-25), not plans. Talk about each with them before anything is built.
@@ -89,6 +85,7 @@ Players should switch between maps to gain the most, instead of leaving map 1 be
 | 7d, 7e | River, ocean, harbour and bridge |
 | 7g | Mason's yard, tavern, town hall and watchtower |
 | 8 | Map 1. The region behind the pass became the far side of the river |
+| 10 | Playable slice: the map in Pixi, the panels, the tutorial, and a tooltip on prices that don't fit in the store |
 | 13 | A broken save gives back relics, gold and what the run had produced. How it works is in `DESIGN.md`, section 4 |
 | 15 | A wiki page with all prices and numbers, with charts and a comparison with older versions |
 | 14 | Balance round: wood and stone as equals, weaker warehouses, a tavern that doesn't eat, and the castle as a warehouse. Results in `DESIGN.md`, section 6 |
