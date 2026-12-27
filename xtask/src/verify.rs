@@ -78,6 +78,9 @@ const WEB: &[Step] = &[
         }
         wasm("target/wasm-web", "npm", "--prefix web ci")
     }),
+    ("pictures match their recipes", || {
+        output(Command::new("node").args(["web/art/render.mjs", "--check"])).map(drop)
+    }),
     // Also builds the package that the type check needs.
     ("dev UI in the browser", || {
         wasm("target/wasm-web", "npm", "--prefix web test")
