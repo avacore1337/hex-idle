@@ -457,6 +457,7 @@ export const sprites = {
   "upgrade-mountain_pass": [["mountain_C", { scale: 0.62, at: [-0.45, -0.25] }], ["mountain_B", { scale: 0.55, at: [0.5, 0] }],["flag_blue", { at: [0, 0.55], scale: 4 }]],
   "upgrade-scouts": [rogue({ scale: 0.95, at: [0, 0.4], turn: 25 })],
   "upgrade-good_boots": [["hex_road_A", { scale: 0.72 }], rogue({ scale: 0.6, at: [0.1, 0.1], turn: 25 }, SCOUT_MOVES.walk)],
+  "upgrade-marching_orders": [rogue({ scale: 0.72, at: [-0.3, 0.35], turn: 25 }, SCOUT_MOVES.walk), ["flag_blue", { scale: 4.6, at: [0.2, 0.2], turn: -70 }]],
   "upgrade-sharp_spades": [["building_dirt", { scale: 0.7 }], ["tools/shovel", { at: [0.15, 0.4], y: 0.3, scale: 1.2, lean: 55, roll: -20 }]],
   "upgrade-spyglass": [["tools/magnifying_glass", { at: [0, 0.4], y: 0.3, scale: 2, lean: 40, roll: 25 }]],
   "upgrade-swimming": [["hex_water", { scale: 0.72 }], rogue({ scale: 0.8, at: [0, 0.25], y: -0.3, turn: 25 })],

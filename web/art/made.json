@@ -172,6 +172,7 @@
     "upgrade-longer_sight": {"recipe":"bd43b77b96acfdde","models":"1ba23694756fd6fc","picture":"30153188854ed79d"},
     "upgrade-lumber_guild": {"recipe":"a9a74ef960970fef","models":"167b5bdfeffd6982","picture":"f1ea63337072b8ad"},
     "upgrade-lumber_mill": {"recipe":"c2a34bb86cc49940","models":"a39d039c127fcc83","picture":"0d20a91aa0a65f12"},
+    "upgrade-marching_orders": {"recipe":"7e6925ca3f266b7a","models":"146497934749f386","picture":"6b3a1c9ba595d52c"},
     "upgrade-market": {"recipe":"e8bedd0123232be6","models":"067dce69c22c8342","picture":"be3b7a489c68b6e4"},
     "upgrade-masons_yard": {"recipe":"999c2266a06a4000","models":"55d9843d4b89344e","picture":"c552a1c5bb62c612"},
     "upgrade-master_mills": {"recipe":"60f128a9b22c5f25","models":"7e657da926ffc7cb","picture":"ee7d9cdd42990f34"},
