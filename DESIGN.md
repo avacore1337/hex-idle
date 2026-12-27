@@ -79,8 +79,8 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 | Mason's yard | plains, hills | | boosts neighbouring quarries |
 | Tavern | plains, fields | | boosts everything next to it that makes something, a little. Costs mostly food |
 | Town hall | plains, fields | | raises all income for each different type of building next to it. One per run |
-| Watchtower | hills, forested hills | | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
-| Market | plains | fields | sells what is above its cap for what is below it |
+| Watchtower, switched off | hills, forested hills | | land up to 2 tiles away can be claimed 1 tile farther than the core allows. No levels |
+| Market, switched off | plains | fields | sells what is above its cap for what is below it |
 | Harbour | river, ocean | | lets the ship come that ends the run; see "Water" |
 | Church | plains | fields, rich mountain | relics: a base for each level, and more over time |
 
@@ -89,8 +89,9 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
 - **Few levels that each do much:** each level after the first adds twice what the first one makes. Boosters add the same percent for every level. [decided: few and large levels; tune: what they add]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
-- The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
-- The mason's yard, tavern, town hall and watchtower are unlocked at the shrine, for 1, 2, 5 and 14 relics. [decided: the buildings; default: how they work; tune: numbers]
+- **Watchtowers and markets are switched off for now,** with their upgrades, until the game without them is tuned well enough to show whether it needs them. [decided] They are still in `data/buildings.toml`, which says how to bring them back.
+- The lumber mill, smelter, windmill and watermill are unlocked at the shrine. [decided for the first two; default]
+- The mason's yard, tavern and town hall are unlocked at the shrine, for 1, 2 and 5 relics. [decided: the buildings; default: how they work; tune: numbers]
 - **Boosters for one kind of building** all give the same, +10% per level. [decided: the same for all; tune: how much] Those that help several kinds have their own number.
 - **Taverns** cost mostly food, to build and to upgrade, so that food has a use. They need nothing after that. [decided]
 - **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
@@ -129,9 +130,10 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. "Move" sends one scout of your choice, right away and instead of its last order. Only what it digs or carries comes first. Between two tiles, a scout that you send turns around if that is quicker.
 - **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided: everything comes home; default: the order]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
-- Walking and digging take time, and further relics of the same ruin take longer each.
+- Walking and digging take time, and further relics of the same ruin take longer each. The box of a scout says how long a tile takes, and a tile says how long sending one there takes, and how much of that is digging. [decided: it is shown; default: how]
+- **With an order they can be faster,** with the upgrade Marching orders, until what they found is home. [decided: faster with an order; default: also on the way home]
 - **A step takes 40% longer for each tile that it is away from your nearest land,** so claiming land makes scouts faster. [decided: slower far from your land; tune: how much]
-- **Scouts don't walk on water,** not even where it's shallow, unless you own the shallow tile. [decided: no water; default: the shallow part] They cross the river over a bridge or with Swimming, and bare mountains over a pass or with Climbing gear. Nothing gets them into the ocean. A scout that is cut off, because its bridge is gone, takes the shortest way home over anything. [default]
+- **Scouts don't walk on water,** not even where it's shallow, unless you own the shallow tile. [decided: no water; default: the shallow part] They cross the river over a bridge or with Swimming. **Swimming takes three times as long** as walking, a bridge doesn't, and they pick the way that is quickest. [decided] They cross bare mountains over a pass or with Climbing gear. Nothing gets them into the ocean. A scout that is cut off, because its bridge is gone, takes the shortest way home over anything. [default]
 - **Their upgrades** make them faster, more, see further, carry more, and find more far away.
 - All of it runs on timers, so time away counts in full.
 
@@ -158,7 +160,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Reset: setting sail
 - A ship ends the run. It needs a harbour, see "Water". Both the harbour and the relics panel have the button for it. [decided]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 9. [decided: it rises slowly and stops; tune: numbers] It is a nudge against tiny runs forever, and must never force long ones. If there are still too many quick runs, hints and goals are the answer, and not a higher minimum. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 9. [decided: it rises slowly and stops; tune: numbers] It is a nudge against tiny runs forever, and must never force long ones. If there are still too many quick runs, hints and goals are the answer, and not a higher minimum. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden, and a line beside the relics says how many are needed. The tutorial says it too, at the ruins and before the second run.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -221,9 +223,9 @@ Offline time follows the same rules at full speed, so storage is also what limit
 | Stone | **Mason's yard**, +25% stone, stronger yards, cheaper quarries, quarries on rich mountains | **+40%**, quarries in forests, stronger yards | **+100%**, cheaper quarries, stronger yards |
 | Metal | **Smelter**, +25% metal, stronger smelters, cheaper mines, mines on forested hills, smelters on hills | **+40%**, stronger smelters | **+100%**, cheaper mines, stronger smelters |
 | Food | **Windmill**, +25% food, tavern, stronger windmills, cheaper farms, farms in forests, windmills on fields | **+40%**, watermill, stronger watermills, watermills on the river, windmills in shallow water | **+100%**, cheaper farms, stronger windmills |
-| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and rich mountains | **+60%**, a better warehouse in the castle, warehouses in forests, market, markets on fields, better prices | **+150%**, a much better warehouse in the castle |
+| Storage | **+40% storage**, the castle is also a warehouse, cheaper warehouses, warehouses on fields and rich mountains | **+60%**, a better warehouse in the castle, warehouses in forests | **+150%**, a much better warehouse in the castle |
 | Land | **starting supplies**, see further, free claims, cheaper land | **much larger supplies**, cheaper core levels | prices of land and of levels rise more slowly |
-| Scouts | **a scout**, faster walking and digging, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
+| Scouts | **a scout**, faster walking and digging, faster with an order, further sight, farther ruins without orders | **a second scout**, larger bags, rumours of ruins, trails that make land cheaper, climbing | **a third scout**, more loose relics far away, horses |
 | Faith | **cheaper churches**, +50% faith, churches on fields | **+1 relic per church**, churches on rich mountains, +200% faith, the faith for each further relic rises more slowly | **even cheaper churches**, +400% faith, the price of the next church rises more slowly |
 
 - **The castle as a warehouse:** with Castle cellars, for 2 relics, the castle is also a warehouse, with room for about what its level costs. [decided] That is a warehouse of level 1, 2, 5, 7 and 8 for castle level 1 to 5: `warehouse_level` in `data/economy.toml`. [tune] It costs no land and grows with the castle. [decided] Castle vaults (+1 level, three times) and Grand vaults (+2 levels, three times) make that warehouse better than the castle's level. [decided: levels; tune: how many and prices] Everything that gives warehouses more room counts for it too. [default]
@@ -231,7 +233,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 ### The tutorial
 - One step at a time, in a card in the corner of the map: a short text, how far you are, and a dashed line around the tiles where it can be done. The button for it stands out too. [decided: a tutorial system; default: how]
 - **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 4 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, the three other recommended ones, then a new run. [decided: it says what to do there] When the relics don't pay for all three, the rest waits for the next visit. The card is beside the shrine, or below it on a phone, so that it covers nothing.
-- **Hints** come up the first time something matters, and can be clicked away: a full store, lumber mills, churches, markets.
+- **Hints** come up the first time something matters, and can be clicked away: a full store, lumber mills, churches.
 - A step that is already done is skipped. Nothing blocks the player, who can ignore the card or hide it, and show it again later. What they do meanwhile still counts.
 - The steps are in `data/tutorial.toml`, and `core` decides which one it is. Somebody who only does what it says reaches the second run after a bit more than 3 hours. Everyone who also buys other things is much faster: the bots take about 1½ hours.
 
@@ -325,8 +327,8 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Watermill | 140 timber + 140 stone + 50 metal, +12% per level to every neighbour that makes something |
 | Tavern | 30 timber + 30 stone + 140 food, +6% per level to every neighbour that makes something |
 | Town hall | 80 timber + 80 stone, +2% to all income per level and type of neighbour |
-| Watchtower | 1,400 timber + 1,400 stone + 170 metal, ×3 for each one you have |
-| Market | 200 timber + 200 stone + 65 metal + 65 food. Each level sells 10% of the income, for 50% of the amount |
+| Watchtower, switched off | 1,400 timber + 1,400 stone + 170 metal, ×3 for each one you have |
+| Market, switched off | 200 timber + 200 stone + 65 metal + 65 food. Each level sells 10% of the income, for 50% of the amount |
 | Harbour | 3,000 timber + 3,000 stone. No levels. Needs castle level 3 |
 | Food for higher levels | lumberjacks and quarries from level 4, starting at 50 food. Mines at 60 |
 | Next building of the same type | ×2.3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
@@ -336,7 +338,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one, or down to ×1.2 with Hymns |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
 | Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the mountains. In `data/terrain.toml` |
-| Scouts | 2 minutes a step on your land, and 40% more for each tile away from it. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
+| Scouts | 2 minutes a step on your land, and 40% more for each tile away from it. Swimming takes three times as long. The ruins behind the mountains have 3 loose relics each. Digging takes 10 minutes for the first loose relic in ruins, 20 for the second, and so on |
 | Upgrade prices | in `data/upgrades.toml` |
 
 **Warehouse capacity grows much slower than its cost** (×2.1 and ×3.2). With ×2.5, one warehouse was still enough. When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.

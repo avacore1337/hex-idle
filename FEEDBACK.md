@@ -45,6 +45,8 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - Loose relics run out after about 4 hours, so a second or third scout only brings them sooner. Should ruins hold more, or are scouts for the start of a run?
 - The first scout is strong: 41 relics after 8 hours in run 4 instead of 30. The owner wanted to see how that feels.
 
+- **Watchtowers and markets** are switched off since 2026-12-27. Once the rest is tuned, see whether anything is missing without them.
+
 **Smaller things**
 - **Metal** was cut by 20%, with fewer but better rich mountains, and not measured. How much later does castle level 3 come, and does anybody still build mines on hills?
 - **Supplies:** are levels 2 and 3 worth 2 and 3 relics now? They were raised twice, and the last time wasn't measured.

@@ -51,7 +51,6 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
 | **Same as last time** | One button builds what you had in the last run, as far as you can pay. The first visit after a reset takes up to 59 clicks | small |
-| **Marching orders** | Scouts with an order are a little faster than those on their own. The owner wants to see how scouts feel first | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
 
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]

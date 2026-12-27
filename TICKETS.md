@@ -24,7 +24,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 3. What gives relics: castle, ruins, churches. In short runs, no single one should give more than half. Long runs are church runs. [decided]
 4. The price of upgrades, last. The time one saves in the next run should be noticeable when you can first afford it: 10% or more for the big one of a cluster, 3 to 5% for a small one, and anything for those that open up a choice.
 
-**What the bots can't tell:** whether it is fun. They also buy what is recommended and then the cheapest upgrade, not the best, and never build markets or watchtowers. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.
+**What the bots can't tell:** whether it is fun. They also buy what is recommended and then the cheapest upgrade, not the best. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.
 
 ## Open tickets
 
@@ -44,15 +44,6 @@ Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for compa
 ### 23. A button that resets the shrine
 **The owner** (2026-12-27): it should be free. Between runs, one button takes back all upgrades and returns every relic that was spent on them. It asks first. The game already does this after a large change to the shrine (`refunds` in `data/economy.toml`).
 - **To check:** the goals need relics to be spent first, so buying, resetting and buying again must not count twice. And decide what happens to the Sea chart once the game is won.
-
-### 24. Scouts and a simpler base game
-**The owner** (2026-12-27):
-- **An upgrade that makes scouts faster while they follow an order.** It costs as much as the one for 25% speed.
-- **Swimming is much slower,** about +200% for each step, and scouts take that into account when they choose the way. A bridge has no penalty. Is there an animation for swimming?
-- **Time:** that walking and digging take time, and more for each further relic, isn't clear enough. Maybe show the expected time when choosing where a scout goes.
-- **Loose relics behind the mountains:** 3 in each of the ruins. It's weird that they have fewer than those across the river.
-- **Watchtowers and markets are switched off for now.** The base game without them isn't tuned enough to show whether they are needed.
-- **The minimum number of relics to set sail:** how does the player learn about it? Maybe in the tutorial.
 
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.

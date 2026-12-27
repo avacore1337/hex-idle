@@ -101,14 +101,14 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Grand vaults | 10, 15, 25 | Two levels more each, so about 4 times its room. In the end one big warehouse that takes no land |
 | Guilds | 25, 40 | 10% off, on top of the earlier discounts |
 | Forest villages, Quarry towns, Mining towns, Farming villages | 10, 20, 40 | The next building of the same kind costs ×2.1, ×1.9 and at last ×1.7 instead of ×2.3. The first one costs the same. Room to specialise in a deep run |
-| Storage yards | 6, 10, 15 | The same for warehouses and markets. Nothing for somebody who never leaves |
+| Storage yards | 6, 10, 15 | The same for warehouses. Nothing for somebody who never leaves |
 | Parishes | 20, 40, 60 | The next church costs ×3.25, ×3 and at last ×2.75 instead of ×3.5 |
 | Old maps | 25, 50, 100 | Land gets more expensive by 24.7% each time, then 23.4%, then 22.1%, instead of 26%. The 25th claim is 22% cheaper with one level, the 50th 40% |
 | Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.43 instead of ×2.5 at first. The strongest of these: a fifth less time to 60 relics with all three |
 | Hymns | 10, 20, 40 | Each relic from faith needs ×1.4, ×1.3 and at last ×1.2 the faith of the one before, instead of ×1.5. About 1, 2 and 3 relics more in a run of 7 hours with four churches, and much more together with the other faith upgrades. Worked out by hand, not measured |
 | Watermill | 25 | A booster on water, where hardly anything else fits |
 | Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
-| Market | 30 | Uses what would be lost above the cap |
+| Market, switched off | 30 | Uses what would be lost above the cap |
 | Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Probably still too expensive, although Bell towers and Abbeys give twice as much faith since 2026-12-26. See note 59 in `FEEDBACK.md` |
 
 ### The three goals
@@ -123,14 +123,15 @@ What you spend on the bridge and the pass counts too. Each should earn its price
 
 ### Scouts
 
-All of them cost 205 relics together. Except for Swimming, the gains are from before walking took longer far from your land. They are measured with somebody who gives orders, in a run with about 90 relics of other upgrades.
+All of them cost 218 relics together. Except for Swimming and Marching orders, the gains are from before walking took longer far from your land. They are measured with somebody who gives orders, in a run with about 90 relics of other upgrades.
 
 | Upgrade | Price | Gives |
 |---|---|---|
 | Scouts | 5, after spending 8 | 7 relics in 4 hours |
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
-| Swimming | 5 | 1.4 in 4 hours, most of it in the first 2, before you have the bridge. Little after that. In the place of Own judgement, which did almost nothing any more |
+| Marching orders | 2, 4, 7 | 1 relic in the first hour and less than half of one after 4, with all three levels. +40% speed each, more than Good boots, because it only helps with orders |
+| Swimming | 5 | About 1 in 4 hours, before you have the bridge, since swimming takes three times as long (it was 1.4). In the place of Own judgement, which did almost nothing any more |
 | 1 more scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |
