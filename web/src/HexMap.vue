@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { useCamera } from "./camera"
 import { marked, moving, select, selectedScout } from "./game"
-import { ARROW, BUILDING_SIZE, DIG, LOOSE, SHOVEL, TIME, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, DIG, LOOSE, SHOVEL, TIME, WALK, WALKER, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, icon, scoutFrame } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
@@ -132,15 +132,18 @@ function onClick(event: MouseEvent, tile: string) {
           <image :href="icon('relics')" x="-10" y="-6" width="12" height="12" />
           <text x="6" y="3.6">{{ tile.loose.left }}</text>
         </g>
-        <g v-if="tile.time" class="time" :style="{ fill: tile.time.swims ? TIME.water : TIME.land }">
+        <g v-if="tile.time && !tile.time.dig" class="time" :style="{ fill: tile.time.swims ? TIME.water : TIME.land }">
           <rect :x="TIME.x" :y="TIME.y" :width="TIME.width" :height="TIME.height" :rx="TIME.height / 2" />
           <text :y="TIME.y + 10.5">{{ tile.time.text }}</text>
         </g>
-        <g v-if="tile.time?.dig" class="time dig" :style="{ fill: DIG.color }">
+        <g v-if="tile.time?.dig" class="time dig">
           <polygon :points="outline" :transform="`scale(1 ${squash})`" :stroke="DIG.color" />
+          <rect :x="WALK.x" :y="WALK.y" :width="WALK.width" :height="WALK.height" :rx="WALK.height / 2" />
           <rect :x="DIG.x" :y="DIG.y" :width="DIG.width" :height="DIG.height" :rx="DIG.height / 2" />
+          <image :href="icon('scout')" v-bind="WALKER" />
           <image :href="icon('shovel')" v-bind="SHOVEL" />
-          <text :x="DIG.text" :y="DIG.y + 10.5">{{ tile.time.dig }}</text>
+          <text :x="WALK.end" :y="WALK.y + 10.5" :style="{ fill: tile.time.swims ? TIME.water : TIME.land }">{{ tile.time.text }}</text>
+          <text :x="DIG.end" :y="DIG.y + 10.5" :style="{ fill: DIG.color }">{{ tile.time.dig }}</text>
         </g>
         <text
           v-for="(line, index) in tile.lines"

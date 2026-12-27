@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { expect, type Page, test } from "@playwright/test"
+import { start } from "../start.mjs"
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile="${id}"]`)
 const stock = (page: Page, name: string) => page.locator(`[data-resource="${name}"] .stock`)
@@ -74,6 +75,40 @@ test.beforeEach(async ({ page }) => {
   })
   await page.goto("/")
   await button(page, "Pause").click()
+})
+
+test("a branch opens with its preset once", async ({ page }) => {
+  const scouts = page.getByRole("region", { name: "Scouts" })
+  await expect(scouts).toHaveCount(0)
+  let preset = "many_scouts"
+  await page.route("**/src/start.ts*", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `export const start = ${JSON.stringify({ branch: "some-branch", preset })}`,
+    }),
+  )
+  // Also in the place of a stored game.
+  await page.reload()
+  await expect(scouts).toBeVisible()
+  await expect(page.getByLabel("Preset")).toHaveValue("many_scouts")
+  // After that, it's a game like any other.
+  await startPreset(page, "fresh_start")
+  await expect(scouts).toHaveCount(0)
+  await page.reload()
+  await expect(button(page, "Pause")).toBeVisible()
+  await expect(scouts).toHaveCount(0)
+  // Until the branch gets another start. One that doesn't exist changes nothing.
+  preset = "no_such_preset"
+  await page.reload()
+  await expect(page.locator("body")).toContainText("there is no preset called `no_such_preset`")
+  await expect(scouts).toHaveCount(0)
+  preset = "first_scout"
+  await page.reload()
+  await expect(scouts).toBeVisible()
+})
+
+test("the start of the branch exists", async ({ page }) => {
+  await page.getByLabel("Preset").selectOption(start.preset)
 })
 
 test("a player can claim, build and upgrade", async ({ page }) => {

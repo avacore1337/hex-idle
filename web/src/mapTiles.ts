@@ -99,10 +99,13 @@ export const LOOSE = { x: -20, y: -13 }
 
 /** How long a tile takes a scout, in its middle. */
 export const TIME = { x: -20, y: -4, width: 40, height: 14, land: "#ffffff", water: "#7cc7ff" }
-/** How long it takes to dig out a relic there, below that. */
-export const DIG = { x: -32, y: 11, width: 64, text: 9, height: 14, color: "#9fe8ff" }
-/** The picture is taller than wide, and has air around the shovel. */
-export const SHOVEL = { x: DIG.x - 1, y: DIG.y - 9, width: 20, height: 33.6 }
+/** In ruins there are two times, as wide as each other: for walking there, and
+ * below that for digging out a relic. The numbers end at the same place. */
+export const WALK = { ...TIME, x: -32, width: 64, end: 29 }
+export const DIG = { ...WALK, y: 11, color: "#9fe8ff" }
+/** Pictures are taller than wide, and have air around what they show. */
+export const WALKER = { x: -32, y: -10.5, width: 17, height: 28.6 }
+export const SHOVEL = { x: -34, y: 4, width: 16, height: 26.9 }
 
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87

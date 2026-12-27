@@ -370,6 +370,10 @@ p {
   stroke: none;
 }
 
+.overlay .dig text {
+  text-anchor: end;
+}
+
 /* Under the one that is selected. */
 .scout ellipse {
   fill: #ffe3a833;

@@ -2,6 +2,7 @@
 // real time into ticks and passes actions on.
 import { computed, ref, shallowRef, watch } from "vue"
 import { Game } from "../pkg/hex_wasm.js"
+import { start } from "./start"
 import { storage } from "./storage"
 import {
   RESOURCES,
@@ -37,7 +38,9 @@ const SEEN_KEY = "hex-idle-dev-seen"
 const LIFELINE_KEY = "hex-idle-dev-lifeline"
 /** The card about a rescued game, until the player has read it. */
 const RESCUED_KEY = "hex-idle-dev-rescued"
-const CLOSED_KEY = "hex-idle-tutorial-closed"
+/** The last start of a branch that was used. */
+const START_KEY = "hex-idle-dev-start"
+const CLOSED_KEY ="hex-idle-tutorial-closed"
 /** Copies of whole saves, one of each: the last that couldn't be loaded, and the last time the player set sail. */
 const COPY_KEYS = { broken: "hex-idle-dev-broken", sailed: "hex-idle-dev-sailed" }
 /** Being away for less than this isn't worth a message. */
@@ -126,7 +129,27 @@ function keepCopy(of: keyof typeof COPY_KEYS, save: string): boolean {
   }
 }
 
+/** The game that a branch opens with, the first time. */
+function branchGame(): Game | null {
+  if (!start || !hasCheats) return null
+  const id = `${start.branch} ${start.preset}`
+  if (storage.getItem(START_KEY) === id) return null
+  try {
+    const created = Game.devPreset(start.preset)
+    // First, so that it can't happen again and again if there is no room.
+    storage.setItem(START_KEY, id)
+    // What belongs to the game that this replaces. `store` replaces the rest.
+    for (const key of [TIME_KEY, SEEN_KEY, RESCUED_KEY, CLOSED_KEY]) storage.removeItem(key)
+    return created
+  } catch (error) {
+    failed(error)
+    return null
+  }
+}
+
 function firstGame(): Game {
+  const created = branchGame()
+  if (created) return created
   const save = storage.getItem(STORAGE_KEY)
   const lifeline = storage.getItem(LIFELINE_KEY)
   if (!save && !lifeline) return new Game("first")

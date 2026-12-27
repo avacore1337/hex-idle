@@ -25,6 +25,7 @@ export default defineConfig({
     {
       // Vite allows one server per project, but yours may be open too.
       command: `npx vite --port ${port} --strictPort --bypass-lock`,
+      env: { NO_START: "yes" },
       url: `http://localhost:${port}`,
     },
     {

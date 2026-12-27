@@ -7,12 +7,13 @@ import DevState from "./DevState.vue"
 import * as game from "./game"
 import { choices, dispatch, freePurchases, mapEffects, plainMap, selected, shipCalls, showPictures, speed, speeds } from "./game"
 import { Game } from "../pkg/hex_wasm.js"
+import { start } from "./start"
 import type { Cheat, DevChoices } from "./types"
 
 const dev: DevChoices = JSON.parse(Game.devChoices())
 const steps = { "1 tick": 1, "1 s": 10, "1 min": 600, "1 h": 36_000, "1 day": 864_000 }
 
-const preset = ref(dev.presets[0]?.id ?? "")
+const preset = ref(start?.preset ?? dev.presets[0]?.id ?? "")
 const presets = {
   "Steps of the game": dev.presets.filter(({ stage }) => stage !== null),
   "For testing": dev.presets.filter(({ stage }) => stage === null),

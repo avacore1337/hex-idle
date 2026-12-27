@@ -14,7 +14,7 @@ import {
   UniformGroup,
   defaultFilterVert,
 } from "pixi.js"
-import { ARROW, BUILDING_SIZE, DIG, LOOSE, SHOVEL, SIZE, TIME, type MapTile } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, DIG, LOOSE, SHOVEL, SIZE, TIME, WALK, WALKER, type MapTile } from "./mapTiles"
 import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, SHIP_ON_MAP, SHIP_SHEET, type Sheet, icon, scoutFrame, shipFrame, windmill } from "./pictures"
 import { RIPPLE, type Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
@@ -598,27 +598,31 @@ export class PixiMap {
       overlay.addChild(mark)
     }
     if (tile.time) {
-      const time = (words: string, color: string, { x, y, width, height }: typeof DIG | typeof TIME) => {
+      const time = (words: string, color: string, { x, y, width, height, end }: typeof TIME & { end?: number }) => {
         const mark = new Graphics().roundRect(x, y, width, height, height / 2).fill({ color: 0x15181c, alpha: 0.75 })
         const text = write(words, color, 10.5, 0)
-        text.anchor.set(0.5)
-        text.y = y + height / 2
+        text.anchor.set(end === undefined ? 0.5 : 1, 0.5)
+        text.position.set(end ?? 0, y + height / 2)
         overlay.addChild(mark, text)
-        return text
+      }
+      const picture = (name: string, { x, y, width, height }: typeof SHOVEL) => {
+        const sprite = new Sprite({ texture: Texture.from(icon(name) ?? "") })
+        sprite.setSize(width, height)
+        sprite.position.set(x, y)
+        overlay.addChild(sprite)
       }
       const { text, swims, dig } = tile.time
+      const color = swims ? TIME.water : TIME.land
       if (dig) {
         const around = new Graphics().poly(numbers(lines.outline)).fill({ color: DIG.color, alpha: 0.15 })
         around.stroke({ width: 3, color: DIG.color, join: "round" })
         around.scale.y = lines.squash
         overlay.addChildAt(around, 0)
-        time(dig, DIG.color, DIG).x = DIG.text
-        const shovel = new Sprite({ texture: Texture.from(icon("shovel") ?? "") })
-        shovel.setSize(SHOVEL.width, SHOVEL.height)
-        shovel.position.set(SHOVEL.x, SHOVEL.y)
-        overlay.addChild(shovel)
-      }
-      time(text, swims ? TIME.water : TIME.land, TIME)
+        time(text, color, WALK)
+        time(dig, DIG.color, DIG)
+        picture("scout", WALKER)
+        picture("shovel", SHOVEL)
+      } else time(text, color, TIME)
     }
     tile.lines.forEach((line, index) => {
       const text = write(`${line}`, "#ffffff", 10.5, 3)
