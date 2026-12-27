@@ -22,7 +22,7 @@ export const SCOUT_HEADINGS = 16
  * slower than it was made, to stay calm. Twelve ways to walk are enough, because
  * from tile to tile it's always a multiple of 60 degrees, except at a bridge. */
 export const SCOUT_MOVES = {
-  walk: { clip: "animations/Rig_Medium_MovementBasic:Walking_A", frames: 12, headings: 12, from: 0, seconds: 2.4 },
+  walk: { clip: "animations/Rig_Medium_MovementBasic:Walking_A", frames: 12, headings: 12, from: 0, seconds: 4.8 },
   idle: { clip: "animations/Rig_Medium_General:Idle_A", frames: 8, headings: 1, from: 60, seconds: 2.4 },
   dig: { clip: "animations/Rig_Medium_Tools:Digging", frames: 16, headings: 1, from: 30, seconds: 2.4, holds: "tools/shovel" },
 }
