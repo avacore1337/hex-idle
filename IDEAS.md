@@ -51,7 +51,7 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
 | **Same as last time** | One button builds what you had in the last run, as far as you can pay. The first visit after a reset takes up to 59 clicks | small |
-| **Marching orders** | Scouts with an order walk 40% faster for each of three levels, for 2, 4 and 7 relics. Built and tried on 2026-12-27, and held back by the owner. It is on the branch `marching-orders`, and `core` already knows the rule | small |
+| **Marching orders** | Scouts with an order walk 40% faster for each of three levels, for 2, 4 and 7 relics. Built and tried on 2026-12-27, and held back by the owner. `core` still knows the rule, and `git revert 025ed51` brings the upgrade back | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
 
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
