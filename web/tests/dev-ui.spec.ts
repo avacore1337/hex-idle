@@ -383,13 +383,13 @@ test("a price that doesn't fit in the store says so", async ({ page }) => {
   const stone = page.locator('.tile-panel [data-amount="stone"]').first()
   const details = page.getByRole("tooltip")
   await stone.hover()
-  await expect(details).toContainText("income stops first. Warehouses raise it.")
+  await expect(details).toContainText("income stops before that. Build warehouses.")
   await expect(details).toBeInViewport({ ratio: 1 })
 
   await startPreset(page, "first_warehouse")
   await tile(page, "0,0").click()
   await stone.hover()
-  await expect(details).toContainText("Above your cap of 930.0: slow to save up")
+  await expect(details).toContainText("Above cap of 930.0: income slows down. Build warehouses.")
   // Whoever has enough doesn't need to know.
   await expect(stone.locator(".too-big")).toBeVisible()
   await button(page, "3× cap").click()
@@ -1483,8 +1483,8 @@ test("the three goals show up one at a time, and open after spending relics", as
   await waits(chart, "56/180")
   await chart.hover()
   const details = page.getByRole("tooltip")
-  await expect(details).toContainText("With this you have won")
-  await expect(details).toContainText("Spend 180 relics on other upgrades first. So far: 56")
+  await expect(details).toContainText("Wins the game")
+  await expect(details).toContainText("Needs 180 relics spent on other upgrades. So far: 56")
   await expect(details).toContainText("80 relics")
 })
 

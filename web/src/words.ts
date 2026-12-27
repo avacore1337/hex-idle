@@ -34,7 +34,7 @@ export function doesLines({ boost, trade, bridge, hall, tower }: Does, names: Na
       `Each level sells ${trade.percent}% of the income of what is above its cap, and gets ${trade.returns}% as much of what is below its cap`,
     )
   }
-  if (bridge) lines.push("Lets you claim the land next to it, also on the other side")
+  if (bridge) lines.push("Opens the land next to it, also on the other side")
   if (hall) lines.push(`+${hall}% to all income per level, for each different type of building next to it`)
   if (tower) {
     lines.push(`Land up to ${tower.near} tiles from it has the price of land ${tower.farther} tile nearer to the castle`)
@@ -49,7 +49,7 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   const lines: string[] = []
   if (effect.unlock) lines.push(`Unlocks the ${building(effect.unlock).toLowerCase()}`)
   if (effect.map) lines.push("Leads to a new island")
-  if (effect.win) lines.push("With this you have won")
+  if (effect.win) lines.push("Wins the game")
   if (effect.terrain) {
     const terrain = names.terrain[effect.terrain.terrain] ?? effect.terrain.terrain
     lines.push(`${building(effect.terrain.building)} on ${terrain.toLowerCase()}`)
@@ -66,12 +66,12 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
   const stock = Object.entries(effect.starting_stock ?? {}).map(([name, more]) => [name, Number(more)] as const)
   for (const more of new Set(stock.map(([, more]) => more))) {
     const names = stock.filter(([, other]) => other === more).map(([name]) => name)
-    if (more > 0) lines.push(`Start with ${more} more ${list(names)}`)
+    if (more > 0) lines.push(`+${more} ${list(names)} at the start of a run`)
   }
   const claims = effect.free_claims
   if (claims) lines.push(`First ${claims === 1 ? "claim" : `${claims} claims`} free, without raising the price`)
   const sight = effect.sight
-  if (sight) lines.push(`See ${sight} ${sight === 1 ? "tile" : "tiles"} further`)
+  if (sight) lines.push(`+${sight} ${sight === 1 ? "tile" : "tiles"} of sight`)
   if (effect.discount) {
     const { building: id, percent } = effect.discount
     lines.push(`${building(id)}: building and upgrading costs ${percent}% less`)

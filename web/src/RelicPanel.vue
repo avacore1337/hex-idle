@@ -37,7 +37,7 @@ onUnmounted(() => clearTimeout(timer))
         <dl>
           <template v-if="resources.includes('gold')">
             <dt>Gold there</dt>
-            <dd>{{ amount(relics.gold) }}, and more when you set sail</dd>
+            <dd>{{ amount(relics.gold) }}, and more after setting sail</dd>
           </template>
           <dt>Castle level {{ view.core.level }}</dt>
           <dd>+{{ relics.from_core }}</dd>

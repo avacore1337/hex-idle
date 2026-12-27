@@ -84,7 +84,7 @@ const wanted = computed(() => {
           <span class="left">{{ left(scout) }}</span>
           <button
             class="small"
-            title="Then press the tile where it should go"
+            title="Goes to the tile pressed next"
             :aria-pressed="moving && selectedScout === index"
             @click="startMoving(index)"
           >
@@ -97,14 +97,14 @@ const wanted = computed(() => {
           class="small"
           :class="{ wanted: isWanted('order_ruins') }"
           :disabled="!canOrderAll"
-          title="An order for each of them, the nearest to the castle first"
+          title="One order each, nearest to the castle first"
           @click="dispatch({ type: 'order_ruins' })"
         >
           Send to all known ruins
         </button>
         <span>{{ scouts.orders.length }} / {{ scouts.most_orders }} orders waiting</span>
       </div>
-      <label title="Otherwise they wait for your orders">
+      <label title="When off, scouts wait for orders">
         <input
           type="checkbox"
           :checked="scouts.auto"

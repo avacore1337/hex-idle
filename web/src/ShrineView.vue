@@ -424,8 +424,7 @@ watch(
             </template>
           </template>
           <p v-if="shown.spend_first">
-            Spend {{ shown.spend_first.needed }} relics on other upgrades first.
-            So far: {{ shown.spend_first.spent }}
+            Needs {{ shown.spend_first.needed }} relics spent on other upgrades. So far: {{ shown.spend_first.spent }}
           </p>
           <template v-else>
             <p v-for="name in shown.needs" :key="name">Also needs {{ name }}</p>

@@ -66,7 +66,7 @@ const perSecond = (amounts: Cost) =>
           <dt>2× in</dt>
           <dd>{{ row.twice_in }}</dd>
         </dl>
-        <p>Income falls when you have more than {{ row.cap }}, and stops at three times as much.</p>
+        <p>Above cap of {{ row.cap }}: income slows down, and stops at 3×.</p>
         <p v-if="view.trade && [view.trade.sold, view.trade.bought].some((amounts) => Number(amounts[row.name]) > 0)">
           Markets sell {{ perSecond(view.trade.sold) }} for {{ perSecond(view.trade.bought) }}.
         </p>
@@ -90,7 +90,7 @@ const perSecond = (amounts: Cost) =>
           <dt>So far</dt>
           <dd>+{{ faith.from_faith }} for {{ amount(faith.faith) }}</dd>
         </dl>
-        <p>Churches make faith. It turns into relics when you set sail, and each one needs more than the last.</p>
+        <p>Made by churches. Becomes relics when the ship sails, each for more faith than the last.</p>
       </template>
     </InfoBox>
   </section>
