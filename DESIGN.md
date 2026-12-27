@@ -247,7 +247,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **What stays the same:** the two rings around the core, the course of the river and the mountains, how much of each terrain there is at each distance, and the distances of the ruins. [default] So no layout is much better than another.
 - Fog covers everything again after setting sail. [default]
 
-**The end** [decided]: buying the Sea chart wins the game. A card says how long it took, and the game goes on if you like. The aim for somebody who looks in three times a day is 12 to 14 runs, in 4 to 7 days. [tune]
+**The end** [decided]: buying the Sea chart wins the game. A popup says how long it took and that this is the end of what has been made, for now, and the game goes on if you like. **Whoever builds something beyond it moves the popup** to the new last thing, in the same change: `win = true` in `data/upgrades.toml`, and the text in `web/src/WonCard.vue`. [decided] The aim for somebody who looks in three times a day is 12 to 14 runs, in 4 to 7 days. [tune]
 
 ## 4. Architecture
 
