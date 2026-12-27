@@ -360,6 +360,11 @@ p {
   fill: #15181cbf;
 }
 
+.dig polygon {
+  fill: #9fe8ff26;
+  stroke-width: 3;
+}
+
 .overlay .time text {
   fill: inherit;
   stroke: none;

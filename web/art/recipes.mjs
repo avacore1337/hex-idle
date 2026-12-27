@@ -468,6 +468,7 @@ export const sprites = {
   "upgrade-third_scout": [[-0.45, 0.45], [0, -0.05], [0.45, 0.45]].map((at) => rogue({ scale: 0.64, at, turn: 25 })),
   "upgrade-deep_digging": [["building_destroyed", { scale: 0.8, at: [0, -0.1] }], ["tools/lantern", { scale: 0.9, at: [0.45, 0.65] }]],
   "upgrade-swift_horses": [["horse_C", { scale: 3.2, turn: 55, at: [0, 0.25] }], ["horse_saddle", { scale: 3.2, turn: 55, at: [0, 0.25] }]],
+  "icon-shovel": [["tools/shovel", { at: [0.2, 0.1], y: 0.6, scale: 1.4, lean: 40, roll: -40 }]],
   "icon-gold": [["dungeon/coin", { at: [0, 0.1], y: 0.4, scale: 5, lean: -45 }]],
   "icon-food": [["resources/Food_Apple_Red", { scale: 5 }]],
   "icon-relics": [["resources/Gem_Large", { y: 0.35, scale: 2.7, lean: 40 }]],

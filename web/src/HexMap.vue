@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { useCamera } from "./camera"
 import { marked, moving, select, selectedScout } from "./game"
-import { ARROW, BUILDING_SIZE, LOOSE, TIME, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, DIG, LOOSE, SHOVEL, TIME, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, icon, scoutFrame } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
@@ -135,6 +135,12 @@ function onClick(event: MouseEvent, tile: string) {
         <g v-if="tile.time" class="time" :style="{ fill: tile.time.swims ? TIME.water : TIME.land }">
           <rect :x="TIME.x" :y="TIME.y" :width="TIME.width" :height="TIME.height" :rx="TIME.height / 2" />
           <text :y="TIME.y + 10.5">{{ tile.time.text }}</text>
+        </g>
+        <g v-if="tile.time?.dig" class="time dig" :style="{ fill: DIG.color }">
+          <polygon :points="outline" :transform="`scale(1 ${squash})`" :stroke="DIG.color" />
+          <rect :x="DIG.x" :y="DIG.y" :width="DIG.width" :height="DIG.height" :rx="DIG.height / 2" />
+          <image :href="icon('shovel')" v-bind="SHOVEL" />
+          <text :x="DIG.text" :y="DIG.y + 10.5">{{ tile.time.dig }}</text>
         </g>
         <text
           v-for="(line, index) in tile.lines"

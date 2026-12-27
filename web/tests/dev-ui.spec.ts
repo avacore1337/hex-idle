@@ -1487,11 +1487,13 @@ test("a click on a scout selects it", async ({ page }) => {
   await expect(times.filter({ hasText: "2m 48s" }).first()).toBeAttached()
   await expect(page.locator(".buy")).toHaveCount(0)
   await button(page, "Reveal map").click()
+  // Ruins with loose relics stand out, and say how long digging takes.
+  await expect(page.locator(".dig text", { hasText: "10m" }).first()).toBeAttached()
   await tile(page, "0,-4").click({ force: true })
   await expect(card).toContainText("No scout can get there. Press another tile.")
   await tile(page, "1,-1").click({ force: true })
   await expect(card).toContainText("Goes where you said")
-  await expect(card).toContainText("Press Move")
+  await expect(card).not.toContainText("Now press the tile")
   await expect(times).toHaveCount(0)
   await page.keyboard.press("Escape")
 
@@ -1503,7 +1505,7 @@ test("a click on a scout selects it", async ({ page }) => {
   await move.click()
   await expect(card).toContainText("Now press the tile")
   await page.keyboard.press("Escape")
-  await expect(card).toContainText("Press Move")
+  await expect(card).not.toContainText("Now press the tile")
   await other.click({ force: true })
   await expect(card).toHaveCount(0)
   await expect(page.locator(".scout ellipse")).toHaveCount(0)

@@ -166,6 +166,10 @@ pub(crate) struct Scout {
     /// It follows an order, or brings home what it found on one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(crate) hurries: bool,
+    /// It was moved with something in its bag, and brings that home only after
+    /// its order.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) sent: bool,
     pub(crate) task: Task,
 }
 
@@ -211,6 +215,7 @@ impl Scout {
             order: None,
             roams: false,
             hurries: false,
+            sent: false,
             task: Task::Idle,
         }
     }
@@ -222,10 +227,11 @@ impl Scout {
     }
 
     /// Taken back, not carried out. So it brings home what it has at its own
-    /// speed.
-    fn lose_order(&mut self) {
+    /// speed. Whether it has to decide again.
+    fn lose_order(&mut self) -> bool {
         self.order = None;
         self.hurries = false;
+        std::mem::take(&mut self.sent) || self.is_free()
     }
 
     fn next_event(&self) -> Option<u64> {
@@ -277,8 +283,8 @@ impl Scout {
             _ => 0,
         };
         let on = ticks(self.base()).map(|on| (left.saturating_add(on), false));
-        // What it carries comes first.
-        if self.bag > 0 || !matches!(self.task, Task::Walk { .. }) {
+        // What it carries comes first, unless it was moved.
+        if (self.bag > 0 && !self.sent) || !matches!(self.task, Task::Walk { .. }) {
             return on;
         }
         let back = ticks(self.at).map(|back| (self.gone(now).saturating_add(back), true));
@@ -313,6 +319,8 @@ pub struct ScoutsView {
 pub struct StepTime {
     pub ticks: u64,
     pub swims: bool,
+    /// For digging out the next loose relic there.
+    pub dig_ticks: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -647,14 +655,18 @@ impl Game {
     fn choose(&mut self, index: usize) -> Option<(Why, Vec<Hex>)> {
         let ways = self.ways(self.scouts().crew[index].base());
         self.drop_lost_orders(index, &ways);
-        if self.scouts().crew[index].bag > 0 {
+        let scout = &mut self.crew_mut()[index];
+        let reaches = scout.order.is_some_and(|tile| ways.steps(tile).is_some());
+        scout.sent &= reaches;
+        if scout.bag > 0 && !scout.sent {
             let path = self.way_home(self.scouts().crew[index].base(), &ways)?;
             return Some((Why::Carry, path));
         }
         loop {
             if let Some(tile) = self.scouts().crew[index].order {
                 if ways.steps(tile).is_some() {
-                    let why = if self.has_loose(tile) {
+                    let has_room = self.scouts().crew[index].bag < self.room();
+                    let why = if has_room && self.has_loose(tile) {
                         Why::Fetch
                     } else {
                         Why::Go
@@ -781,7 +793,13 @@ impl Game {
         let at = self.scouts().crew[index].at;
         let sight = self.scout_sight();
         let mut changed = self.reveal_within(at, sight);
-        self.crew_mut()[index].task = Task::Idle;
+        // It came with a full bag. So it digs here once that is empty.
+        let later = why == Why::Go && self.has_loose(at);
+        let scout = &mut self.crew_mut()[index];
+        scout.task = Task::Idle;
+        if std::mem::take(&mut scout.sent) {
+            self.unload(index);
+        }
         match why {
             // Something may have changed on the way.
             Why::Fetch if self.can_dig(index, at) => {
@@ -791,9 +809,10 @@ impl Game {
             }
             Why::Fetch | Why::Go => {
                 let scout = &mut self.crew_mut()[index];
-                if scout.order == Some(at) {
+                if scout.order == Some(at) && !later {
                     scout.order = None;
-                    scout.roams = true;
+                    // Not if it has to go home now.
+                    scout.roams = scout.bag == 0;
                 }
             }
             Why::Explore => {}
@@ -890,10 +909,14 @@ impl Game {
                     changed.extend(self.arrive(index, now, why));
                     return changed;
                 };
-                if why == Why::Carry && self.is_owned_tile(at) {
+                let sent = self.scouts().crew[index].sent;
+                if (why == Why::Carry || sent) && self.is_owned_tile(at) {
                     self.unload(index);
                 }
+                // With room in its bag, it may dig where it goes.
+                let unloaded = sent && self.scouts().crew[index].bag == 0;
                 let pointless = match why {
+                    _ if unloaded => true,
                     Why::Carry => self.scouts().crew[index].bag == 0,
                     Why::Fetch => goal.is_some_and(|goal| !self.has_loose(goal)),
                     Why::Explore => goal.is_some_and(|goal| {
@@ -1008,7 +1031,8 @@ impl Game {
         Ok(())
     }
 
-    /// Whoever digs or carries finishes that first.
+    /// It goes right away. What it was digging out stays there, and what it
+    /// carries comes home after that.
     pub(crate) fn move_scout(&mut self, scout: u32, tile: Hex) -> Vec<Hex> {
         let index = usize::try_from(scout).unwrap_or(usize::MAX);
         let now = self.state().run.tick;
@@ -1016,17 +1040,20 @@ impl Game {
         self.scouts_mut().orders.retain(|order| *order != tile);
         let mut crew = self.scouts().crew.iter();
         let other = crew.position(|scout| scout.order == Some(tile));
-        if let Some(other) = other {
-            self.crew_mut()[other].lose_order();
-        }
+        let other = other.filter(|other| self.crew_mut()[*other].lose_order());
         let scout = &mut self.crew_mut()[index];
         scout.take_order(tile);
         let mut changed = Vec::new();
-        if !matches!(scout.task, Task::Dig { .. }) {
+        let digs = matches!(scout.task, Task::Dig { .. });
+        if !digs || scout.at != tile {
+            if digs {
+                scout.task = Task::Idle;
+            }
+            scout.sent = scout.bag > 0;
             self.turn_around(index, tile);
             changed.extend(self.send(index, now));
         }
-        if let Some(other) = other.filter(|other| self.scouts().crew[*other].is_free()) {
+        if let Some(other) = other {
             changed.extend(self.send(other, now));
         }
         changed
@@ -1083,8 +1110,7 @@ impl Game {
         let Some(index) = crew.position(|scout| scout.order == Some(tile)) else {
             return Vec::new();
         };
-        self.crew_mut()[index].lose_order();
-        if self.scouts().crew[index].is_free() {
+        if self.crew_mut()[index].lose_order() {
             self.send(index, now)
         } else {
             Vec::new()
@@ -1104,6 +1130,7 @@ impl Game {
                 let time = StepTime {
                     ticks: self.step_ticks(*tile, true),
                     swims: self.swims(*tile),
+                    dig_ticks: self.has_loose(*tile).then(|| self.dig_ticks(*tile)),
                 };
                 (*tile, time)
             })
@@ -1166,6 +1193,11 @@ impl Game {
                 Task::Walk {
                     path, next, why, ..
                 } => {
+                    // It unloads on the way, if that leads over your land.
+                    let owned = path.iter().position(|tile| self.is_owned_tile(*tile));
+                    let steps = owned.filter(|_| scout.sent).map(|last| last + 1);
+                    let path = &path[..steps.unwrap_or(path.len())];
+                    let why = if steps.is_some() { &Why::Carry } else { why };
                     let more = self.walk_ticks(path.get(1..)?, scout.hurries);
                     let walk = next.saturating_sub(now).saturating_add(more);
                     let end = path.last().copied()?;

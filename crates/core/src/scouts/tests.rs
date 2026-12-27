@@ -274,7 +274,7 @@ fn a_scout_turns_around_between_two_tiles_if_that_is_quicker() {
     game.advance(43);
     assert_eq!(view(&game).crew[0].at, east(4));
 
-    // Not if going on is as quick, and not with something in the bag.
+    // Not if going on is as quick, but also with something in the bag.
     let mut game = strip("R.....c......", &[("crew", 1), ("sight", 9)]);
     game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
     move_to(&mut game, 0, east(2)).unwrap();
@@ -287,7 +287,140 @@ fn a_scout_turns_around_between_two_tiles_if_that_is_quicker() {
     }
     game.advance(3);
     move_to(&mut game, 0, east(-6)).unwrap();
+    assert_eq!(doing(&game), [Doing::Go]);
+    assert_eq!(view(&game).crew[0].done_in_ticks, Some(3));
+}
+
+#[test]
+fn a_moved_scout_brings_home_what_it_carries_after_that() {
+    let start = |bag| {
+        let upgrades: &[(&str, u16)] = &[("crew", 1), ("bag", bag), ("sight", 9)];
+        let mut game = strip("c..T...R..", upgrades);
+        game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+        move_to(&mut game, 0, east(3)).unwrap();
+        while view(&game).in_bags == 0 {
+            game.advance(1);
+        }
+        game
+    };
+    // Away from home, and back.
+    let mut game = start(0);
+    game.advance(5);
     assert_eq!(doing(&game), [Doing::Carry]);
+    move_to(&mut game, 0, east(6)).unwrap();
+    // It turns around, and the relic is home after the way back.
+    let crew = view(&game).crew;
+    assert_eq!(
+        (crew[0].doing, crew[0].done_in_ticks),
+        (Doing::Go, Some(35))
+    );
+    assert_eq!(view(&game).home_in_ticks, Some(35 + 60));
+    game.advance(35);
+    assert_eq!((view(&game).crew[0].at, view(&game).home), (east(6), 0));
+    game.advance(59);
+    assert_eq!(view(&game).home, 0);
+    game.advance(1);
+    assert_eq!(view(&game).home, 1);
+
+    // To ruins with a full bag: it comes back for what is there.
+    let mut game = start(0);
+    move_to(&mut game, 0, east(7)).unwrap();
+    game.advance(40);
+    let scout = &view(&game).crew[0];
+    assert_eq!((scout.at, scout.doing), (east(7), Doing::Carry));
+    assert_eq!(scout.order, Some(east(7)));
+    game.advance(1000);
+    assert_eq!((view(&game).home, view(&game).crew[0].order), (2, None));
+
+    // With room, it digs there first.
+    let mut game = start(1);
+    move_to(&mut game, 0, east(7)).unwrap();
+    game.advance(40);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    game.advance(100);
+    assert_eq!(view(&game).in_bags, 2);
+
+    // Without the order, it goes home right away.
+    let mut game = start(0);
+    move_to(&mut game, 0, east(6)).unwrap();
+    let tile = east(6);
+    game.dispatch(Action::CancelOrder { tile }).unwrap();
+    assert_eq!(doing(&game), [Doing::Carry]);
+}
+
+#[test]
+fn a_moved_scout_unloads_on_your_land_on_the_way() {
+    let mut game = strip("R..c..R", &[("crew", 1), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(3)).unwrap();
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    move_to(&mut game, 0, east(-3)).unwrap();
+    assert_eq!(view(&game).home_in_ticks, Some(30));
+    game.advance(30);
+    assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Fetch]));
+    game.advance(30);
+    assert_eq!(doing(&game), [Doing::Dig]);
+}
+
+#[test]
+fn a_moved_scout_unloads_before_it_digs_on_your_land() {
+    for bag in [0, 1] {
+        let mut game = strip(
+            "c..R...R",
+            &[("crew", 1), ("bag", bag), ("ordered", 0), ("sight", 9)],
+        );
+        game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+        move_to(&mut game, 0, east(3)).unwrap();
+        while view(&game).in_bags == 0 {
+            game.advance(1);
+        }
+        game.state_mut().run.owned.insert(east(7));
+        move_to(&mut game, 0, east(7)).unwrap();
+        let home = u32::try_from(view(&game).home_in_ticks.unwrap()).unwrap();
+        game.advance(home - 1);
+        assert_eq!(view(&game).home, 0, "{bag}");
+        game.advance(1);
+        assert_eq!((view(&game).home, doing(&game)), (1, vec![Doing::Dig]));
+    }
+}
+
+#[test]
+fn a_moved_scout_that_goes_home_fetches_first_again() {
+    let mut game = strip("c..R...", &[("crew", 1), ("sight", 9)]);
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    move_to(&mut game, 0, east(6)).unwrap();
+    while doing(&game) != [Doing::Carry] {
+        game.advance(1);
+    }
+    assert!(!game.scouts().crew[0].roams);
+}
+
+#[test]
+fn a_moved_scout_stops_digging() {
+    let mut game = strip("c.R...", &[("crew", 1), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(2)).unwrap();
+    game.advance(50);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    move_to(&mut game, 0, east(5)).unwrap();
+    assert_eq!(doing(&game), [Doing::Go]);
+    game.advance(30);
+    assert_eq!(view(&game).crew[0].at, east(5));
+    // The relic is still there.
+    assert_eq!(game.loose(east(2)), Some(Loose { left: 1, all: 1 }));
+    // Being sent to where it digs doesn't start that again.
+    game.dispatch(Action::SetAutoScouts { on: true }).unwrap();
+    while doing(&game) != [Doing::Dig] {
+        game.advance(1);
+    }
+    game.advance(40);
+    let left = view(&game).crew[0].done_in_ticks;
+    move_to(&mut game, 0, east(2)).unwrap();
+    assert_eq!(view(&game).crew[0].done_in_ticks, left);
 }
 
 #[test]
@@ -313,10 +446,10 @@ fn a_moved_scout_digs_nothing_else_on_the_way() {
         game.advance(60);
         game.dispatch(Action::SetAutoScouts { on: auto }).unwrap();
         move_to(&mut game, 0, east(7)).unwrap();
-        // The end of digging, home, and to the new place.
-        game.advance(60 + 20 + 70 - 1);
+        // Right to the new place, past the other ruin.
+        game.advance(50 - 1);
         let scout = &view(&game).crew[0];
-        assert_eq!((view(&game).home, scout.at), (1, east(6)), "{auto}");
+        assert_eq!((view(&game).in_bags, scout.at), (0, east(6)), "{auto}");
     }
     // The same if it is on the way to more, with a relic in its bag.
     let mut game = strip("c.R..R...", &[("crew", 1), ("bag", 2), ("sight", 9)]);
@@ -325,7 +458,10 @@ fn a_moved_scout_digs_nothing_else_on_the_way() {
     }
     assert_eq!(doing(&game), [Doing::Fetch]);
     move_to(&mut game, 0, east(8)).unwrap();
-    assert_eq!(doing(&game), [Doing::Carry]);
+    assert_eq!(doing(&game), [Doing::Go]);
+    game.advance(60);
+    let scout = &view(&game).crew[0];
+    assert_eq!((scout.at, scout.bag), (east(8), 1));
 }
 
 #[test]
@@ -628,7 +764,11 @@ fn each_tile_says_how_long_it_takes() {
         &[("crew", 1), ("swimming", 1), ("sight", 9)],
     );
     let times: Vec<_> = game.step_times(0).into_iter().collect();
-    let time = |ticks, swims| StepTime { ticks, swims };
+    let time = |ticks, swims| StepTime {
+        ticks,
+        swims,
+        dig_ticks: None,
+    };
     // Not behind the mountain, where it can't go.
     assert_eq!(
         times,
@@ -639,6 +779,13 @@ fn each_tile_says_how_long_it_takes() {
         ]
     );
     assert!(game.step_times(1).is_empty());
+
+    // In ruins also the next relic, until there is none left.
+    let mut ruins = strip("cR", &[("crew", 1), ("sight", 9)]);
+    let dig = |game: &Game| game.step_times(0)[&east(1)].dig_ticks;
+    assert_eq!(dig(&ruins), Some(100));
+    ruins.advance(1000);
+    assert_eq!(dig(&ruins), None);
 
     // Into the water, out of it, and on land again.
     let swims = |game: &Game| view(game).crew[0].swims;
@@ -696,13 +843,13 @@ fn a_scout_with_an_order_is_faster_until_it_is_home() {
 #[test]
 fn an_order_that_is_taken_back_makes_nobody_faster() {
     let mut game = strip("c...R", &[("crew", 1), ("ordered", 1), ("sight", 9)]);
-    game.advance(50);
-    assert_eq!(doing(&game), [Doing::Dig]);
+    game.advance(40 + 100 + 5);
+    assert_eq!(doing(&game), [Doing::Carry]);
     move_to(&mut game, 0, east(1)).unwrap();
     assert!(game.scouts().crew[0].hurries);
     let tile = east(1);
     game.dispatch(Action::CancelOrder { tile }).unwrap();
-    game.advance(90 + 39);
+    game.advance(34);
     assert_eq!(view(&game).home, 0);
     game.advance(1);
     assert_eq!(view(&game).home, 1);

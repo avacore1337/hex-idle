@@ -99,6 +99,10 @@ export const LOOSE = { x: -20, y: -13 }
 
 /** How long a tile takes a scout, in its middle. */
 export const TIME = { x: -20, y: -4, width: 40, height: 14, land: "#ffffff", water: "#7cc7ff" }
+/** How long it takes to dig out a relic there, below that. */
+export const DIG = { x: -32, y: 11, width: 64, text: 9, height: 14, color: "#9fe8ff" }
+/** The picture is taller than wide, and has air around the shovel. */
+export const SHOVEL = { x: DIG.x - 1, y: DIG.y - 9, width: 20, height: 33.6 }
 
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87
@@ -135,7 +139,9 @@ export const tiles = computed(() =>
         images,
         level,
         // While you choose where a scout goes, only that matters.
-        time: step ? { text: shortly(step.ticks), swims: step.swims } : null,
+        time: step
+          ? { text: shortly(step.ticks), swims: step.swims, dig: step.dig_ticks && shortly(step.dig_ticks) }
+          : null,
         buyable: claim === true && !moving.value,
         upgradable: upgradable.value.has(id) && !moving.value,
         opening: opening.value.has(id),

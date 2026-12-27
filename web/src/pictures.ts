@@ -23,7 +23,7 @@ const file = (name: string) => files[`./art/${name}.webp`]
 
 /** What Pixi loads before it draws the map. */
 export const allPictures = Object.entries(files)
-  .filter(([name]) => /\/(base|bank|ground|site|building|part|sheet|icon-relics)[-.]/.test(name))
+  .filter(([name]) => /\/(base|bank|ground|site|building|part|sheet|icon-relics|icon-shovel)[-.]/.test(name))
   .map(([, url]) => url)
 
 export interface Pictures {

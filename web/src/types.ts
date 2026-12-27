@@ -127,6 +127,8 @@ export interface Scouts {
 export interface StepTime {
   ticks: number
   swims: boolean
+  /** For digging out the next loose relic there. */
+  dig_ticks: number | null
 }
 
 /** What sending a scout somewhere takes, there and back, and what it brings. */
