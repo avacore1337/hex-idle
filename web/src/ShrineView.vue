@@ -222,13 +222,41 @@ const starts = computed(() => {
 })
 
 const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
+
+/** Whether the question about taking back all upgrades is open. */
+const resetting = ref(false)
+/** What that gives back. */
+const returned = computed(() => {
+  const { relics: count, gold } = shrine.value.gives_back ?? { relics: 0, gold: "0" }
+  return Number(gold) > 0 ? `${relics(count)} and ${amount(gold)} gold` : relics(count)
+})
+function reset() {
+  land()
+  dispatch({ type: "reset_upgrades" })
+}
+// Also after a new run or another game.
+watch(
+  () => shrine.value.gives_back === null,
+  () => (resetting.value = false),
+)
 </script>
 
 <template>
   <section class="shrine" aria-label="Shrine">
     <header>
       <div>
-        <h1>Shrine</h1>
+        <div class="title">
+          <h1>Shrine</h1>
+          <!-- Its room is always there, or the upgrades would move. -->
+          <button
+            v-if="view.ended"
+            class="small"
+            :class="{ covered: !shrine.gives_back }"
+            @click="resetting = !resetting"
+          >
+            Take back upgrades
+          </button>
+        </div>
         <p>
           <img class="small-icon" :src="icon('relics')" alt="" />
           <strong>{{ relicsShown }}</strong>
@@ -266,6 +294,14 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
         </button>
       </div>
       <button v-else @click="visiting = false">Back to the map</button>
+      <!-- Over the header, so that nothing moves and no second click buys what is below. -->
+      <p v-if="resetting && shrine.gives_back" class="ask">
+        Take back all upgrades and get {{ returned }}?
+        <span class="row">
+          <button @click="reset">Yes</button>
+          <button @click="resetting = false">No</button>
+        </span>
+      </p>
     </header>
 
     <div

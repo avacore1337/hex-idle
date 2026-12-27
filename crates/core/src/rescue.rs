@@ -240,6 +240,7 @@ fn kept(data: &GameData, save: &Value) -> Option<Meta> {
         gold: part_or_none(save, "/meta/gold")?,
         upgrades: part(save, "/meta/upgrades")?,
         spent: part_or_none(save, "/meta/spent")?,
+        spent_to_win: part_or_none(save, "/meta/spent_to_win")?,
         sailed: part_or_none(save, "/meta/sailed")?,
         best_core_level: part_or_none(save, "/meta/best_core_level")?,
         refunds: part_or_none(save, "/meta/refunds")?,
@@ -653,6 +654,19 @@ mod tests {
                 assert_eq!(rescue(&save, lifeline).1.stock, *expected);
             }
         }
+    }
+
+    #[test]
+    fn taking_back_upgrades_changes_nothing_about_what_was_earned() {
+        let mut state = fourth_run().state().clone();
+        state.run.ended = true;
+        let mut game = Game::from_state(test_data().into(), state);
+        let (before, line) = (earned(&game), game.lifeline());
+        game.dispatch(Action::ResetUpgrades).unwrap();
+        assert_eq!(earned(&game), before);
+        assert_eq!(game.lifeline(), line);
+        let save = broken(&game, "/run/core_level", json!(0));
+        assert_eq!(earned(&rescue(&save, None).0), before);
     }
 
     #[test]

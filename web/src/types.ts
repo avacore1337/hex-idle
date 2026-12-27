@@ -14,6 +14,7 @@ export type Action =
   | { type: "build"; tile: string; building: string }
   | { type: "set_sail" }
   | { type: "buy_upgrade"; upgrade: string }
+  | { type: "reset_upgrades" }
   | { type: "start_run"; map: string }
   | { type: "dismiss_hint"; step: string }
   | { type: "set_tutorial"; on: boolean }
@@ -71,6 +72,7 @@ export type Reason =
         | "max_level"
         | "run_ended"
         | "run_not_ended"
+        | "no_upgrades"
         | "unknown_upgrade"
         | "unknown_map"
         | "unknown_hint"
@@ -405,4 +407,6 @@ export interface Shrine {
   fits: Record<string, { building: string; needs: string | null; makes_gold: boolean }[]>
   /** The first time that the game was won, with all runs together. */
   won: { runs: number; ticks: number } | null
+  /** What taking back all upgrades returns, or `null` if that isn't possible now. */
+  gives_back: { relics: number; gold: string } | null
 }

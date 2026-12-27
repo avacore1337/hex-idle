@@ -165,6 +165,11 @@ pub struct Bonuses {
 }
 
 impl Upgrade {
+    /// Whether this is what wins the game.
+    pub(crate) fn wins(&self) -> bool {
+        matches!(self.effect, Effect::Win(_))
+    }
+
     /// Of the level after this one.
     pub fn gold_cost(&self, level: u16) -> Amount {
         let cost = self.gold.get(usize::from(level));
@@ -331,6 +336,8 @@ pub struct Shrine {
     /// By terrain id. Buildings that can never stand there are left out.
     pub fits: BTreeMap<String, Vec<Fit>>,
     pub won: Option<Victory>,
+    /// What taking back all upgrades returns. `None` if that isn't possible now.
+    pub gives_back: Option<Treasure>,
 }
 
 /// The first time that the game was won.
@@ -354,7 +361,7 @@ pub struct UpgradeView {
     pub at: Hex,
     pub section: String,
     pub requires: Vec<String>,
-    /// The names of those that are still missing.
+    /// The names of those that the next level still needs.
     pub needs: Vec<String>,
     /// Where the upgrades are that grow from it, also those that are hidden.
     pub leads_to: Vec<Hex>,
@@ -403,7 +410,8 @@ impl Game {
             let needs: Vec<&String> = upgrade.requires.iter().filter(missing).collect();
             let hidden = !needs.is_empty() && needs.len() == upgrade.requires.len();
             let shown = upgrade.shown_with.iter().any(|id| !missing(&id));
-            if hidden && !shown {
+            // What won the game stays after taking back the others.
+            if hidden && !shown && self.upgrade_level(id) == 0 {
                 return None;
             }
             let level = self.upgrade_level(id);
@@ -420,6 +428,7 @@ impl Game {
                 requires: upgrade.requires.clone(),
                 needs: needs
                     .into_iter()
+                    .filter(|_| cost.is_some())
                     .map(|id| self.data().upgrades[id].name.clone())
                     .collect(),
                 leads_to: self
@@ -437,7 +446,7 @@ impl Game {
                 cost,
                 gold,
                 affordable: cost.is_some_and(|cost| cost <= wallet.relics) && gold <= wallet.gold,
-                spend_first: self.left_to_spend(upgrade),
+                spend_first: cost.and_then(|_| self.left_to_spend(upgrade)),
                 recommended: upgrade.recommended && level == 0,
                 problem: self.check(&action).err(),
             })
@@ -495,6 +504,10 @@ impl Game {
                 .to_owned(),
             fits: terrain.map(|id| (id.clone(), fits(id))).collect(),
             won: self.state().meta.won,
+            gives_back: self
+                .check(&Action::ResetUpgrades)
+                .is_ok()
+                .then(|| self.paid_for_upgrades()),
         }
     }
 
@@ -725,6 +738,124 @@ mod tests {
         game.dispatch(Action::StartRun { map }).unwrap();
         let more = Amount::parse("160").unwrap();
         assert_eq!(game.stock().timber, own.saturating_add(more));
+    }
+
+    fn buy(game: &mut Game, upgrade: &str) -> Result<(), Reason> {
+        let upgrade = upgrade.to_owned();
+        game.dispatch(Action::BuyUpgrade { upgrade }).map(drop)
+    }
+
+    /// At the shrine with 100 relics and 100 gold. `chart` wins the game for 7
+    /// relics and 5 gold, once 2 were spent on others.
+    fn with_chart() -> Game {
+        let mut data = test_data();
+        let hundred = Amount::parse("100").unwrap();
+        data.upgrades.get_mut("smelter").unwrap().gold = vec![Amount::parse("3").unwrap()];
+        let mut chart = data.upgrades["more_stone"].clone();
+        chart.effect = Effect::Win(true);
+        chart.requires = vec!["more_stone".to_owned()];
+        chart.costs = vec![7];
+        chart.gold = vec![Amount::parse("5").unwrap()];
+        chart.spend_first = 2;
+        data.upgrades.insert("chart".to_owned(), chart);
+        let mut game = Game::new(data, "first", 1).unwrap();
+        let state = game.state_mut();
+        // Also what the run started with, so that a replay has them too.
+        for meta in [&mut state.meta, &mut state.run.start] {
+            meta.relics = 100;
+            meta.gold = hundred;
+        }
+        game.dispatch(Action::SetSail).unwrap();
+        game
+    }
+
+    #[test]
+    fn taking_back_all_upgrades_returns_what_they_really_cost() {
+        let mut game = with_chart();
+        let before = game.clone();
+        let refused = Err(Reason::NoUpgrades);
+        assert_eq!(game.dispatch(Action::ResetUpgrades), refused);
+        assert_eq!(game.shrine().gives_back, None);
+        buy(&mut game, "smelter").unwrap();
+        buy(&mut game, "more_stone").unwrap();
+        let paid = game.state().meta.spent;
+        assert_eq!(paid.gold, Amount::parse("3").unwrap());
+
+        // Prices that change later don't matter.
+        let mut data = game.data().clone();
+        for upgrade in data.upgrades.values_mut() {
+            upgrade.costs.iter_mut().for_each(|cost| *cost *= 3);
+        }
+        let mut game = Game::load(data, &game.save()).unwrap();
+        assert_eq!(game.shrine().gives_back, Some(paid));
+        game.dispatch(Action::ResetUpgrades).unwrap();
+        assert_eq!(game.state().meta, before.state().meta);
+        assert_eq!(game.bonuses(), before.bonuses());
+        assert_eq!(game.shrine().gives_back, None);
+
+        // What was given back doesn't count towards goals any more.
+        let needed = 2;
+        buy(&mut game, "more_stone").unwrap();
+        game.dispatch(Action::ResetUpgrades).unwrap();
+        game.state_mut()
+            .meta
+            .upgrades
+            .insert("more_stone".to_owned(), 1);
+        assert_eq!(buy(&mut game, "chart"), Err(Reason::TooFewSpent { needed }));
+    }
+
+    #[test]
+    fn what_won_the_game_stays_after_taking_back_the_rest() {
+        let mut game = with_chart();
+        for upgrade in ["smelter", "more_stone", "more_stone", "chart"] {
+            buy(&mut game, upgrade).unwrap();
+        }
+        let won = game.state().meta.won;
+        assert!(won.is_some());
+        // Also if the price of winning changes later.
+        for costs in [1, 9, 50] {
+            let mut data = game.data().clone();
+            data.upgrades.get_mut("chart").unwrap().costs = vec![costs];
+            let mut game = Game::load(data, &game.save()).unwrap();
+            assert_eq!(
+                game.shrine().gives_back.unwrap().relics,
+                100 - 7 - game.state().meta.relics
+            );
+            game.dispatch(Action::ResetUpgrades).unwrap();
+            assert_eq!(game.state().meta.relics, 93);
+        }
+        game.dispatch(Action::ResetUpgrades).unwrap();
+        let meta = &game.state().meta;
+        assert_eq!((meta.won, meta.upgrades.len()), (won, 1));
+        assert_eq!((meta.spent.relics, meta.relics), (7, 93));
+        assert_eq!(meta.gold, Amount::parse("95").unwrap());
+        // Complete, so it needs nothing any more.
+        let chart = &game.shrine().upgrades["chart"];
+        assert_eq!(
+            (chart.level, chart.cost, chart.spend_first),
+            (1, None, None)
+        );
+        assert!(chart.needs.is_empty());
+        assert_eq!(game.shrine().gives_back, None);
+        let refused = Err(Reason::NoUpgrades);
+        assert_eq!(game.dispatch(Action::ResetUpgrades), refused);
+
+        let loaded = Game::load(game.data().clone(), &game.save()).unwrap();
+        assert_eq!(loaded.state(), game.state());
+        let replay = game.replay();
+        let played = replay.play(game.data().clone()).unwrap();
+        assert_eq!(played.state(), game.state());
+    }
+
+    #[test]
+    fn upgrades_can_only_be_taken_back_between_runs() {
+        let mut game = with_chart();
+        buy(&mut game, "smelter").unwrap();
+        let map = "first".to_owned();
+        game.dispatch(Action::StartRun { map }).unwrap();
+        assert_eq!(game.shrine().gives_back, None);
+        let refused = Err(Reason::RunNotEnded);
+        assert_eq!(game.dispatch(Action::ResetUpgrades), refused);
     }
 
     #[test]
