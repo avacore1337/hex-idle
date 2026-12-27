@@ -20,10 +20,18 @@ function onKey() {
   byMouse.value = false
   open.value = !open.value
 }
-// On a phone it may open below what is in sight.
+/** Low on the screen there is only room above. Decided before anything is drawn. */
+const above = ref(false)
 watch(open, async () => {
+  above.value = false
   await nextTick()
-  if (!byMouse.value) box.value?.scrollIntoView({ block: "nearest" })
+  if (!all.value || !box.value) return
+  if (!byMouse.value) return box.value.scrollIntoView({ block: "nearest" })
+  // The side panel scrolls by itself.
+  const panel = all.value.closest(".side")?.getBoundingClientRect()
+  const { bottom, height } = box.value.getBoundingClientRect()
+  const roomAbove = all.value.getBoundingClientRect().top - Math.max(0, panel?.top ?? 0)
+  above.value = bottom > Math.min(innerHeight, panel?.bottom ?? innerHeight) && height <= roomAbove
 })
 const onElsewhere = (event: PointerEvent) => {
   if (!all.value?.contains(event.target as Node)) open.value = false
@@ -45,6 +53,8 @@ onUnmounted(() => document.removeEventListener("pointerdown", onElsewhere))
     @blur="open = false"
   >
     <slot />
-    <div v-if="open" ref="box" class="info-box" :class="{ hovered: byMouse }" role="tooltip"><slot name="box" /></div>
+    <div v-if="open" ref="box" class="info-box" :class="{ hovered: byMouse, above }" role="tooltip">
+      <slot name="box" />
+    </div>
   </div>
 </template>

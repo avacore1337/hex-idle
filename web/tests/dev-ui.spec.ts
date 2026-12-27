@@ -377,6 +377,44 @@ test("in the stuck preset, only destroying helps", async ({ page }) => {
   await expect(tile(page, "-1,0")).toContainText("Warehouse")
 })
 
+test("a price that doesn't fit in the store says so", async ({ page }) => {
+  await startPreset(page, "stuck")
+  await tile(page, "-1,0").click()
+  const stone = page.locator('.tile-panel [data-amount="stone"]').first()
+  const details = page.getByRole("tooltip")
+  await stone.hover()
+  await expect(details).toContainText("Income stops before you have enough")
+  await expect(details).toContainText("Warehouses give more room")
+  await expect(details).toBeInViewport({ ratio: 1 })
+
+  await startPreset(page, "first_warehouse")
+  await tile(page, "0,0").click()
+  await stone.hover()
+  await expect(details).toContainText("You have room for 930.0 stone. You can save up more, but less and less comes in")
+  // Whoever has enough doesn't need to know.
+  await expect(stone.locator(".too-big")).toBeVisible()
+  await button(page, "3× cap").click()
+  await expect(stone.locator(".too-big")).toHaveCount(0)
+})
+
+test("a tooltip low in the side panel opens upwards, and nothing moves", async ({ page }) => {
+  await startPreset(page, "stuck")
+  await tile(page, "-1,0").click()
+  const last = page.locator(".tile-panel .info").last()
+  const side = page.locator(".side")
+  const line = await last.boundingBox()
+  if (!line) throw new Error("no price is marked")
+  // The panel ends right below the line.
+  await page.setViewportSize({ width: 1500, height: Math.ceil(line.y + line.height) + 20 })
+  await last.scrollIntoViewIfNeeded()
+  const height = await side.evaluate((panel) => panel.scrollHeight)
+  const place = await last.boundingBox()
+  await last.hover()
+  await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 })
+  expect(await last.boundingBox()).toEqual(place)
+  expect(await side.evaluate((panel) => panel.scrollHeight)).toBe(height)
+})
+
 test("the map only moves when the player moves it", async ({ page }) => {
   await startPreset(page, "fresh_start")
   await expect(page.locator(".tile")).toHaveCount(30)

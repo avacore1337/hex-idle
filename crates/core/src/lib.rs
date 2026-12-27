@@ -30,8 +30,8 @@ pub use export::{pack, unpack};
 #[cfg(feature = "dev")]
 pub use game::Waited;
 pub use game::{
-    Action, BuildingView, CoreView, Diff, Far, Game, Preview, Reason, Relics, TileView, Totals,
-    Treasure, UnknownMap,
+    Action, BuildingView, CoreView, Diff, Far, Game, Preview, Reason, Relics, Room, TileView,
+    Totals, Treasure, UnknownMap,
 };
 pub use hex::Hex;
 pub use map::{Map, generate};

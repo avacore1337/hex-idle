@@ -33,6 +33,11 @@ pub fn soft_cap(income: Amount, stock: Amount, cap: Amount) -> Amount {
     clamp(scale(scale(income.micros())))
 }
 
+/// The stock from which [`soft_cap`] leaves nothing.
+pub fn income_stops_at(cap: Amount) -> Amount {
+    clamp(cap.micros().saturating_mul(3))
+}
+
 /// `cap × factor`, where `cap` is a whole number of units.
 #[cfg(feature = "dev")]
 pub fn times(cap: Amount, factor: Amount) -> Amount {

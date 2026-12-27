@@ -207,6 +207,10 @@ export interface Totals {
   watched: string[]
 }
 
+/** Whether the store has room to save up for a price. Above the cap that is slow,
+ * and at some point income stops. */
+export type Room = "fits" | "slowly" | "never"
+
 export interface Preview {
   cost: Cost
   /** For land beyond the castle's reach: how far, and how many times as expensive. */

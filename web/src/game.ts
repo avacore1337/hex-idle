@@ -15,6 +15,7 @@ import {
   type Rescued,
   type Resource,
   type Result,
+  type Room,
   type Shrine,
   type Tile,
   type StepTime,
@@ -313,6 +314,12 @@ export function check(action: Action): Result<Cost> {
 /** What an action on a tile costs and would change. Only actions change the answer. */
 export function preview(action: Action): Preview | null {
   return JSON.parse(game.preview(JSON.stringify(action)))
+}
+
+/** Whether each part of a price fits in the store. */
+export function roomFor(cost: Cost): Record<Resource, Room> {
+  void view.value
+  return JSON.parse(game.roomFor(JSON.stringify(cost)))
 }
 
 /** What claiming a tile costs, and why. */

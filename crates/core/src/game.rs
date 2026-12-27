@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::income::{per_second, per_tick, percent_of, soft_cap};
+use crate::income::{income_stops_at, per_second, per_tick, percent_of, soft_cap};
 use crate::scouts::Scouts;
 use crate::tutorial::Progress;
 use crate::{
@@ -490,6 +490,18 @@ pub struct Preview {
     pub gives: Option<u32>,
     pub before: Totals,
     pub after: Totals,
+}
+
+/// Whether the stores have room to save up for a price.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Room {
+    /// Up to the cap, or already there.
+    Fits,
+    /// Above the cap, where less and less comes in.
+    Slowly,
+    /// Income stops before there is enough.
+    Never,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -1928,6 +1940,24 @@ impl Game {
         reaching.next().map_or(u16::MAX, |(level, _)| level)
     }
 
+    /// Whether each part of a price fits in the stores as they are now.
+    pub fn room_for(&self, cost: &PerResource<Amount>) -> PerResource<Room> {
+        let room = cost.zip(&self.cap(), |cost, cap| {
+            if cost <= cap {
+                Room::Fits
+            } else if cost < income_stops_at(cap) {
+                Room::Slowly
+            } else {
+                Room::Never
+            }
+        });
+        let missing = cost.minus(&self.state.run.stock);
+        missing.zip(&room, |missing, room| match missing {
+            Amount::ZERO => Room::Fits,
+            _ => room,
+        })
+    }
+
     /// How much of each resource fits before the soft cap sets in, rounded
     /// down to a whole number of units.
     pub(crate) fn cap(&self) -> PerResource<Amount> {
@@ -2990,6 +3020,30 @@ pub(crate) mod tests {
         assert!(game.preview(&build(mill, "church")).is_some());
         let outside = Hex { q: 30, r: 0 };
         assert_eq!(game.preview(&build(outside, "church")), None);
+    }
+
+    #[test]
+    fn a_price_fits_up_to_the_cap_or_what_you_have() {
+        let mut game = settled();
+        game.state.run.stock = units(0, 0);
+        let cap = game.cap().stone.micros();
+        let room = |game: &Game, stone: i64| {
+            let stone = Amount::from_micros(stone).unwrap();
+            let cost = PerResource {
+                stone,
+                ..PerResource::default()
+            };
+            let room = game.room_for(&cost);
+            assert_eq!(room.timber, Room::Fits);
+            room.stone
+        };
+        assert_eq!(room(&game, cap), Room::Fits);
+        assert_eq!(room(&game, cap + 1), Room::Slowly);
+        assert_eq!(room(&game, 3 * cap - 1), Room::Slowly);
+        assert_eq!(room(&game, 3 * cap), Room::Never);
+        game.state.run.stock.stone = Amount::from_micros(4 * cap).unwrap();
+        assert_eq!(room(&game, 4 * cap), Room::Fits);
+        assert_eq!(room(&game, 4 * cap + 1), Room::Never);
     }
 
     #[test]

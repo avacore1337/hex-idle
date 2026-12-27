@@ -218,7 +218,7 @@ onUnmounted(stopPlanning)
           Gives this tile back, so the next claim costs less. You get nothing for it.
         </span>
         <template v-else>
-          <AmountList :amounts="option.cost" :missing="option.missing" />
+          <AmountList :amounts="option.cost" :missing="option.missing" explain />
           <!-- Always there, so that nothing moves when you can afford it. -->
           <button
             v-if="hasCheats && option.cost !== NOTHING && !option.key"
@@ -240,7 +240,7 @@ onUnmounted(stopPlanning)
       <ul v-if="!tile.owned" aria-label="After claiming the land">
         <li>
           <span>{{ ruins.label }}</span>
-          <AmountList :amounts="ruins.cost ?? NOTHING" />
+          <AmountList :amounts="ruins.cost ?? NOTHING" explain />
           <ChangeList :action="ruins.action" />
         </li>
       </ul>
@@ -260,7 +260,7 @@ onUnmounted(stopPlanning)
         <li v-for="building in fitting" :key="building.id" :class="{ locked: building.problem, later: building.later }">
           <span>{{ building.name }}</span>
           <span v-if="building.problem">{{ building.problem }}</span>
-          <AmountList v-else :amounts="building.cost" />
+          <AmountList v-else :amounts="building.cost" explain />
           <ChangeList :action="{ type: 'build', tile: selected, building: building.id }" />
         </li>
       </ul>

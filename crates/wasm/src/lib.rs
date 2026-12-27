@@ -124,6 +124,13 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.preview(&action))?)
     }
 
+    /// For each resource of a price, whether the stores have room to save up for it.
+    #[wasm_bindgen(js_name = roomFor)]
+    pub fn room_for(&self, cost: &str) -> Result<String, JsError> {
+        let cost = serde_json::from_str(cost)?;
+        Ok(serde_json::to_string(&self.0.room_for(&cost))?)
+    }
+
     /// The land that has its normal price only from the next level of the core on.
     #[wasm_bindgen(js_name = nextLevelReaches)]
     pub fn next_level_reaches(&self) -> Result<String, JsError> {

@@ -1036,6 +1036,11 @@ p {
   background: #1d2228;
 }
 
+.info-box.above {
+  top: auto;
+  bottom: 100%;
+}
+
 /* So that the mouse gets to the line below. A finger must not press what the
    box covers. */
 .info-box.hovered {
@@ -1426,6 +1431,16 @@ li {
 .amounts > div {
   display: flex;
   justify-content: space-between;
+}
+
+.too-big {
+  margin-left: 4px;
+  color: #ff8a80;
+}
+
+/* The line it belongs to may be red. */
+.amounts .info-box {
+  color: #e6e8ea;
 }
 
 li .changes {
