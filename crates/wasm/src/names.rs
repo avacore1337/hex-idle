@@ -34,6 +34,8 @@ struct Names {
     terrain: BTreeMap<String, String>,
     /// How much more a building makes there, in percent, by terrain id.
     terrain_income: BTreeMap<String, PerResource<u32>>,
+    /// How much better a building on claimed ruins is, in percent.
+    ruins_bonus: u32,
     /// The ids of terrain that isn't land.
     blocked: Vec<String>,
     /// By upgrade id, also those that the shrine still hides.
@@ -123,6 +125,7 @@ impl WasmGame {
                 .map(|(id, _)| id.clone())
                 .collect(),
             terrain_income: terrain_income(&data.terrain),
+            ruins_bonus: data.economy.ruins_bonus,
             terrain: data
                 .terrain
                 .into_iter()

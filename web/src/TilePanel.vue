@@ -173,7 +173,11 @@ onUnmounted(stopPlanning)
         <template v-if="hasLevels(tile.building)">{{ ` level ${tile.building.level} ` }}</template>
         <template v-if="tile.building.boost">· +{{ tile.building.boost }}% from neighbours</template>
         <template v-if="tile.building.adds">· +{{ tile.building.adds }}% to all income</template>
+        <template v-if="tile.building.on_ruins">· Claimed ruins: +{{ tile.building.on_ruins }}%</template>
       </template>
+    </p>
+    <p v-if="tile.claimed && !tile.building && choices.ruins_bonus">
+      Claimed ruins: +{{ choices.ruins_bonus }}% for most buildings.
     </p>
     <p v-if="richer">What is built here makes {{ richer }}.</p>
     <p v-if="far">
@@ -229,7 +233,10 @@ onUnmounted(stopPlanning)
       </li>
     </ul>
     <template v-if="ruins">
-      <p>Claiming the ruins gives relics when you set sail, and leaves land to build on.</p>
+      <p>
+        Claiming the ruins gives relics when you set sail, and leaves land to build on.
+        <template v-if="choices.ruins_bonus">Most buildings are {{ choices.ruins_bonus }}% better there.</template>
+      </p>
       <ul v-if="!tile.owned" aria-label="After claiming the land">
         <li>
           <span>{{ ruins.label }}</span>

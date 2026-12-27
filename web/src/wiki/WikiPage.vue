@@ -297,6 +297,10 @@ const roomAt = (wiki: Wiki, index: number) => {
         </p>
         <CostTable what="Level" :rows="castleRows" :gives="['All income', 'Land up to', 'Relics', 'Room as a warehouse']" />
         <h3>Ruins</h3>
+        <p v-if="now.ruins_bonus">
+          A building on claimed ruins is {{ now.ruins_bonus }}% better<small v-if="old && (old.ruins_bonus ?? 0) !== now.ruins_bonus">, was {{ old.ruins_bonus ?? 0 }}%</small>:
+          the room of a warehouse, the faith of a church, and what a booster gives its neighbours. A town hall gains nothing.
+        </p>
         <CostTable what="On the map" :rows="ruinRows" :gives="['Relics', 'For scouts']" />
         <template v-if="now.scouts">
           <h3>Scouts</h3>

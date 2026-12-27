@@ -810,6 +810,26 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   await expect(button(page, "Claim ruins")).toHaveCount(0)
 })
 
+test("a building on claimed ruins is better", async ({ page }) => {
+  await startPreset(page, "on_ruins")
+  const panel = page.getByRole("region", { name: "Selected tile" })
+  const room = panel.getByRole("listitem").filter({ hasText: "Warehouse" }).locator('[data-change="stone cap"]')
+  await selectOnly(page, "2,-2")
+  await expect(room).toContainText("51.00K → 51.60K")
+  await expect(panel).toContainText("Each lumberjack next to it makes +10% per level")
+  await expect(panel).not.toContainText("Claimed ruins")
+  await selectOnly(page, "2,-3")
+  await expect(panel).toContainText("Claimed ruins: +30% for most buildings.")
+  await expect(room).toContainText("51.00K → 51.78K")
+  await expect(panel).toContainText("Each lumberjack next to it makes +13% per level")
+  await button(page, "Warehouse").click()
+  await expect(panel).toContainText("Warehouse level 1 · Claimed ruins: +30%")
+  await expect(stock(page, "stone")).toContainText("/ 51.78K")
+  // Those that aren't claimed yet say so too.
+  await tile(page, "-2,4").click()
+  await expect(panel).toContainText("Most buildings are 30% better there.")
+})
+
 test("ruins farther away give more relics, most of all behind the river and the mountains", async ({ page }) => {
   await startPreset(page, "before_sailing")
   await button(page, "Reveal map").click()

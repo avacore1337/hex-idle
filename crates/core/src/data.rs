@@ -181,6 +181,9 @@ pub struct Economy {
     /// before anything farther away. Without it, they are for any land.
     #[serde(default)]
     pub free_claims_within: Option<u32>,
+    /// How much better a building on claimed ruins is, in percent.
+    #[serde(default)]
+    pub ruins_bonus: u32,
     #[serde(default)]
     pub scouts: crate::ScoutRules,
 }
@@ -467,6 +470,14 @@ impl Building {
 
     pub(crate) fn has_levels(&self) -> bool {
         !self.on_water() && self.watchtower.is_none()
+    }
+
+    /// Whether `ruins_bonus` does anything for it.
+    pub(crate) fn gains_on_ruins(&self) -> bool {
+        self.capacity.is_some()
+            || self.produces_per_second.is_some()
+            || self.faith_per_second.is_some()
+            || self.boosts.is_some()
     }
 
     /// Makes its terrain worth claiming, although that is blocked.

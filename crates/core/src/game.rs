@@ -377,6 +377,8 @@ pub struct BuildingView {
     pub boost: u32,
     /// What a town hall adds to all income, in percent.
     pub adds: u32,
+    /// How much better it is for standing on claimed ruins, in percent.
+    pub on_ruins: u32,
     /// `None` at the highest level.
     pub upgrade_cost: Option<PerResource<Amount>>,
 }
@@ -469,6 +471,8 @@ pub struct Preview {
     pub cost: PerResource<Amount>,
     /// For land that the core doesn't reach.
     pub far: Option<Far>,
+    /// What a new booster adds at level 1 to those next to it, in percent.
+    pub gives: Option<u32>,
     pub before: Totals,
     pub after: Totals,
 }
@@ -999,6 +1003,10 @@ impl Game {
         Some(Preview {
             cost,
             far,
+            gives: match action {
+                Action::Build { tile, building } => self.gives(*tile, building, 1),
+                _ => None,
+            },
             before: self.totals(),
             after: changed.totals(),
         })
@@ -1573,13 +1581,25 @@ impl Game {
     }
 
     fn faith_per_tick(&self) -> Amount {
-        let placed = self.state.run.buildings.values();
+        let placed = self.state.run.buildings.iter();
         placed
-            .filter_map(|p| {
+            .filter_map(|(&tile, p)| {
                 let rate = self.data.buildings[&p.building].faith_per_second?;
-                Some(per_tick(rate, p.level, self.bonuses.faith))
+                let faith = per_tick(rate, p.level, self.bonuses.faith);
+                Some(percent_of(faith, 100 + self.ruins_add(tile, &p.building)))
             })
             .fold(Amount::ZERO, Amount::saturating_add)
+    }
+
+    /// How much better this building is for standing on claimed ruins, in
+    /// percent. 0 for those that don't gain from it, such as a town hall.
+    fn ruins_add(&self, tile: Hex, building: &str) -> u32 {
+        let gains = self.data.buildings[building].gains_on_ruins();
+        if gains && self.state.run.claimed_ruins.contains(&tile) {
+            self.data.economy.ruins_bonus
+        } else {
+            0
+        }
     }
 
     fn claim_price(&self, tile: Hex) -> Result<PerResource<Amount>, Reason> {
@@ -1863,16 +1883,21 @@ impl Game {
     pub(crate) fn cap(&self) -> PerResource<Amount> {
         let base = self.data.economy.base_cap;
         let mut cap = PerResource::default().map(|_| base);
-        let placed = self.state.run.buildings.values();
-        let placed = placed.map(|placed| (&placed.building, placed.level));
-        for (building, level) in placed.chain(self.core_as_warehouse()) {
+        let placed = self.state.run.buildings.iter().map(|(&tile, placed)| {
+            let better = 100 + self.ruins_add(tile, &placed.building);
+            (&placed.building, placed.level, better)
+        });
+        let core = self.core_as_warehouse();
+        let core = core.map(|(building, level)| (building, level, 100));
+        for (building, level, better) in placed.chain(core) {
             if let Some(table) = &self.data.tables.buildings[building].capacity {
                 let only_stores = self.data.buildings[building].produces_per_second.is_none();
                 let bonus = if only_stores { self.bonuses.storage } else { 0 };
                 let percent = bonus.saturating_add(100);
                 let levels = 0..usize::from(level);
                 for added in levels.filter_map(|level| table.entry(level)) {
-                    cap = cap.plus(&added.map(|amount| percent_of(amount, percent)));
+                    let room = |amount| percent_of(percent_of(amount, percent), better);
+                    cap = cap.plus(&added.map(room));
                 }
             }
         }
@@ -1898,8 +1923,10 @@ impl Game {
                 let boost = self.boost(tile, &placed.building);
                 let level = self.data.economy.worth_of(placed.level);
                 let ground = &self.data.terrain[self.terrain(tile)].income;
+                let better = 100 + self.ruins_add(tile, &placed.building);
                 let made = rates.zip(ground, |rate, more| {
-                    percent_of(per_tick(rate, level, boost), more.saturating_add(100))
+                    let made = per_tick(rate, level, boost);
+                    percent_of(percent_of(made, more.saturating_add(100)), better)
                 });
                 income = income.plus(&made);
             }
@@ -1955,17 +1982,26 @@ impl Game {
         let neighbours = tile.neighbours();
         let placed = neighbours
             .iter()
-            .filter_map(|n| self.state.run.buildings.get(n));
+            .filter_map(|&n| Some((n, self.state.run.buildings.get(&n)?)));
         placed
-            .filter_map(|p| {
-                let info = &self.data.buildings[&p.building];
-                let boost = info.boosts.as_ref()?;
-                let more = self.bonuses.boost.get(&p.building).copied().unwrap_or(0);
-                let percent = u32::from(boost.percent).saturating_add(more);
+            .filter_map(|(at, p)| {
+                let boost = self.data.buildings[&p.building].boosts.as_ref()?;
                 let reaches = boost.buildings.iter().any(|target| target == building);
-                reaches.then(|| percent.saturating_mul(p.level.into()))
+                reaches.then(|| self.gives(at, &p.building, p.level))?
             })
             .sum()
+    }
+
+    /// Percent that `building` on `tile` adds to the income of those next to
+    /// it that it boosts. `None` if it boosts nothing.
+    fn gives(&self, tile: Hex, building: &str, level: u16) -> Option<u32> {
+        let boost = self.data.buildings[building].boosts.as_ref()?;
+        let more = self.bonuses.boost.get(building).copied().unwrap_or(0);
+        let percent = u32::from(boost.percent).saturating_add(more);
+        let all = percent.saturating_mul(level.into());
+        let better = 100 + self.ruins_add(tile, building);
+        // Rounding last, so that small percentages gain something too.
+        Some(all.saturating_mul(better) / 100)
     }
 
     /// The tiles that a building on `tile` can affect.
@@ -2107,6 +2143,7 @@ impl Game {
                         level: placed.level,
                         boost: self.boost(tile, &placed.building),
                         adds: self.town_hall_adds(tile, placed),
+                        on_ruins: self.ruins_add(tile, &placed.building),
                         upgrade_cost: self.upgrade_cost(placed),
                     }),
                     loose: self.loose(tile),
@@ -2903,6 +2940,104 @@ pub(crate) mod tests {
         assert!(game.preview(&build(mill, "church")).is_some());
         let outside = Hex { q: 30, r: 0 };
         assert_eq!(game.preview(&build(outside, "church")), None);
+    }
+
+    #[test]
+    fn buildings_are_better_on_claimed_ruins() {
+        let mut game = settled();
+        let mill = Hex { q: 1, r: -1 };
+        for action in [
+            build(EAST, "lumberjack"),
+            build(mill, "lumber_mill"),
+            build(WEST, "warehouse"),
+            build(SOUTH, "church"),
+        ] {
+            game.dispatch(action).unwrap();
+        }
+        let base = game.data.economy.base_cap;
+        let plain = game.clone();
+        // The numbers of the test data are older than this rule.
+        assert_eq!(game.data.economy.ruins_bonus, 0);
+        game.state.run.claimed_ruins = [EAST, mill, WEST, SOUTH].into();
+        assert_eq!(game.totals().cap, plain.totals().cap);
+        assert_eq!(game.full_income(), plain.full_income());
+        Arc::make_mut(&mut game.data).economy.ruins_bonus = 30;
+        let ruins = |tiles: &[Hex]| {
+            let mut game = game.clone();
+            game.state.run.claimed_ruins = tiles.iter().copied().collect();
+            game
+        };
+        let more = |amount| percent_of(amount, 130);
+        let none = ruins(&[]);
+        assert_eq!(none.totals(), plain.totals());
+
+        // Only the room of the warehouse itself, on top of upgrades.
+        for storage in [0, 50] {
+            let room = |game: &Game| {
+                let mut game = game.clone();
+                game.bonuses.storage = storage;
+                game.cap().stone.saturating_sub(base)
+            };
+            assert_eq!(room(&ruins(&[WEST])), more(room(&none)));
+        }
+        let church = ruins(&[SOUTH]);
+        assert_eq!(church.faith_per_tick(), more(none.faith_per_tick()));
+        assert_eq!(
+            church.view().tiles[&SOUTH]
+                .building
+                .as_ref()
+                .unwrap()
+                .on_ruins,
+            30
+        );
+
+        // Rounded after counting the levels.
+        let boost = none.boost(EAST, "lumberjack");
+        assert_eq!(ruins(&[mill]).boost(EAST, "lumberjack"), boost * 130 / 100);
+        // Also before it is built.
+        let gives = |mut game: Game| {
+            game.state.run.buildings.remove(&mill);
+            game.preview(&build(mill, "lumber_mill")).unwrap().gives
+        };
+        assert_eq!(gives(none.clone()), Some(boost));
+        assert_eq!(gives(ruins(&[mill])), Some(boost * 130 / 100));
+        let mut small = ruins(&[mill]);
+        let data = Arc::make_mut(&mut small.data);
+        let info = data.buildings.get_mut("lumber_mill").unwrap();
+        info.boosts.as_mut().unwrap().percent = 6;
+        for (level, expected) in [(1, 7), (2, 15), (5, 39)] {
+            small.state.run.buildings.get_mut(&mill).unwrap().level = level;
+            assert_eq!(small.boost(EAST, "lumberjack"), expected);
+        }
+
+        // Of the income, only what the lumberjack makes, not the castle.
+        let made = |game: &Game| {
+            let mut without = game.clone();
+            without.state.run.buildings.remove(&EAST);
+            let without = without.full_income().timber;
+            game.full_income().timber.saturating_sub(without)
+        };
+        assert_eq!(made(&ruins(&[EAST])), more(made(&none)));
+    }
+
+    #[test]
+    fn a_town_hall_gains_nothing_from_ruins() {
+        let mut data = GameData::clone(&settled().data);
+        data.economy.ruins_bonus = 30;
+        let info = data.buildings.get_mut("warehouse").unwrap();
+        info.capacity = None;
+        info.town_hall = Some(crate::TownHall { percent: 2 });
+        let mut game = settled();
+        game.data = Arc::new(data);
+        for (tile, building) in [(WEST, "warehouse"), (SOUTH, "church")] {
+            let building = building.to_owned();
+            let placed = Placed { building, level: 1 };
+            game.state.run.buildings.insert(tile, placed);
+        }
+        let income = game.full_income();
+        game.state.run.claimed_ruins.insert(WEST);
+        assert_eq!(game.full_income(), income);
+        assert_eq!(game.ruins_add(WEST, "warehouse"), 0);
     }
 
     #[test]

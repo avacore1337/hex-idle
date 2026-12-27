@@ -34,6 +34,8 @@ pub struct Wiki {
     faith: Vec<Amount>,
     /// Those that a map really has, from near to far.
     ruins: Vec<Ruins>,
+    /// How much better a building on claimed ones is, in percent.
+    ruins_bonus: u32,
     scouts: ScoutRules,
     buildings: BTreeMap<String, WikiBuilding>,
     upgrades: BTreeMap<String, WikiUpgrade>,
@@ -191,6 +193,7 @@ impl Wiki {
             claims: claims.map(|cost| price(&cost)).collect(),
             faith: faith.filter_map(|m| Amount::from_micros(*m)).collect(),
             ruins: ruins(&source),
+            ruins_bonus: economy.ruins_bonus,
             scouts: economy.scouts.clone(),
             buildings: buildings(&source, &tables),
             upgrades: source

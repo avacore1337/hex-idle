@@ -3,8 +3,9 @@
 import { choices, resources, shrine } from "./game"
 import { doesLines, list } from "./words"
 
-/** What a building does apart from its own income and room, one line for each thing. */
-export function whatItDoes(id: string): string[] {
+/** What a building does apart from its own income and room, one line for each thing.
+ * `gives` is what it adds to its neighbours on a certain tile, in percent. */
+export function whatItDoes(id: string, gives?: number | null): string[] {
   const { boost: boosts, trade: returns } = shrine.value.bonuses
   // Gold isn't mentioned before you can go there.
   const secret = resources.value.includes("gold")
@@ -16,7 +17,7 @@ export function whatItDoes(id: string): string[] {
     {
       boost: boost && {
         buildings: boost.buildings.filter((other) => !secret.some((fit) => fit.building === other)),
-        percent: boost.percent + (boosts[id] ?? 0),
+        percent: gives ?? boost.percent + (boosts[id] ?? 0),
       },
       trade: trade && { percent: trade.percent, returns: trade.returns + returns },
       bridge: choices.bridges.includes(id),

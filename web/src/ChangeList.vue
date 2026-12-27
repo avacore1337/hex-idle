@@ -45,7 +45,8 @@ const words = computed(() => {
   if (action.type === "upgrade" && action.tile === "0,0") {
     return view.value.core.opens.map((id) => `Allows the ${(choices.buildings[id] ?? id).toLowerCase()}`)
   }
-  return action.type === "build" ? whatItDoes(action.building) : []
+  void shrine.value
+  return action.type === "build" ? whatItDoes(action.building, preview(action)?.gives) : []
 })
 </script>
 

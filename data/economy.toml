@@ -15,6 +15,10 @@ distance_growth = "2.5"
 # Free claims are only for land this near to the castle, and have to be used
 # before you claim anything farther away.
 free_claims_within = 2
+# How much better a building on claimed ruins is, in percent: the room of a
+# warehouse, the faith of a church, what it makes, and what it gives its
+# neighbours.
+ruins_bonus = 30
 # Raise this by 1 after a big change to the shrine. Everybody who has upgrades
 # then gets all relics and gold back to spend again. Their run starts over with
 # what it had produced.

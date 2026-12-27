@@ -81,7 +81,8 @@ export type Result<T> = { Ok: T } | { Err: Reason }
 export interface Tile {
   terrain: string
   owned: boolean
-  building: { building: string; level: number; boost: number; adds: number; upgrade_cost: Cost | null } | null
+  /** `on_ruins` is how much better it is for standing on claimed ruins, in percent. */
+  building: { building: string; level: number; boost: number; adds: number; on_ruins: number; upgrade_cost: Cost | null } | null
   /** Relics that scouts can fetch, once there are scouts. */
   loose: { left: number; all: number } | null
   /** Its ruins have been claimed. Scouts may still have something to fetch. */
@@ -208,6 +209,8 @@ export interface Preview {
   cost: Cost
   /** For land beyond the castle's reach: how far, and how many times as expensive. */
   far: { steps: number; times: string } | null
+  /** What a new booster adds at level 1 to those next to it, in percent. */
+  gives: number | null
   before: Totals
   after: Totals
 }
@@ -266,6 +269,8 @@ export interface Choices {
   terrain: Record<string, string>
   /** How much more a building there makes, in percent. Only where it is more. */
   terrain_income: Record<string, Record<Resource, number>>
+  /** How much better a building on claimed ruins is, in percent. */
+  ruins_bonus: number
   /** Terrain that isn't land. */
   blocked: string[]
   /** Also those that the shrine still hides. */
