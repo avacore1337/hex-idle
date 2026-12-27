@@ -43,12 +43,15 @@ Models from the other packs are named with their pack, such as `tools/axe`.
 
 **Characters:** `pose: { clip: "animations/Rig_Medium_Tools:Digging", part: 0.5 }` puts one in the middle of an animation, and `holds: "tools/shovel"` puts something in the right hand. A wrong name for an animation gives an error with the right ones. All characters from Adventurers share the same bones, so any animation in the `Rig_Medium` files fits.
 
-The models aren't in git. Unzip each pack and copy its `Assets` and `Textures` folders to `web/art/pack/<name>`. The last two are different: copy the `.glb` files from `Characters/gltf` to `pack/adventurers`, and those from `Animations/gltf/Rig_Medium` to `pack/animations`. Then:
+**The models aren't in git.** Download the packs as zips, without renaming or unpacking anything, and run `node art/packs.mjs <folder with the zips>` in `web/`. It puts the models into `web/art/pack`, gets the few free files of Halloween and Dungeon from GitHub, and says if a model is missing or isn't the version that the pictures were made of. Without a folder it only checks. The zips of the last two packs are kept in `art/pack/zips`.
+
+**`made.json` remembers what each picture was made of.** `render.mjs` writes it, and it belongs in the same commit as the pictures. `verify` fails if a recipe, the camera or the light has changed without rendering again, and `--new` renders just what is outdated.
 
 ```text
 cd web
 node art/render.mjs             # the game's pictures
-node art/render.mjs --new       # only those that don't exist yet
+node art/render.mjs --new       # only those that don't exist yet, or whose recipe changed
+node art/render.mjs --check     # says which those are
 node art/render.mjs --only scout   # only those with this in their name
 node art/render.mjs winter      # the same in spring, fall or winter, into target/art
 node art/render.mjs --models    # an overview of all models, into target/art
