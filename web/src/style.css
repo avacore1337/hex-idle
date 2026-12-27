@@ -1617,6 +1617,17 @@ dd {
     grid-template-columns: 1fr 1fr;
   }
 
+  /* The shrine is so low here that a long text wouldn't fit. */
+  .details {
+    padding: 6px 8px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .details h3 {
+    font-size: 13px;
+  }
+
   .bonuses .summary div:first-child ul {
     columns: 1;
   }

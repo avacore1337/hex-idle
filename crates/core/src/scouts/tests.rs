@@ -238,6 +238,52 @@ fn a_chosen_scout_goes_where_it_is_sent() {
 }
 
 #[test]
+fn a_scout_turns_around_between_two_tiles_if_that_is_quicker() {
+    let mut game = strip("......c......", &[("crew", 1), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    // Right at the start of a run, so it would have left before that.
+    move_to(&mut game, 0, east(-3)).unwrap();
+    game.advance(3);
+    move_to(&mut game, 0, east(2)).unwrap();
+    let scout = view(&game).crew.remove(0);
+    let path = vec![Hex::CENTRE, east(1), east(2)];
+    assert_eq!((scout.at, scout.path), (east(-1), path));
+    // Still 3 of 10 away from the middle, so that it doesn't jump on the map.
+    assert_eq!((scout.next_in_ticks, scout.step_ticks), (Some(3), Some(10)));
+    assert_eq!(scout.done_in_ticks, Some(23));
+    // It can change its mind again.
+    move_to(&mut game, 0, east(-2)).unwrap();
+    let scout = view(&game).crew.remove(0);
+    assert_eq!(
+        (scout.at, scout.path),
+        (Hex::CENTRE, vec![east(-1), east(-2)])
+    );
+    assert_eq!((scout.next_in_ticks, scout.step_ticks), (Some(7), Some(10)));
+    // An order for whoever is nearest does the same.
+    game.dispatch(Action::CancelOrder { tile: east(-2) })
+        .unwrap();
+    order(&mut game, east(4)).unwrap();
+    assert_eq!(view(&game).crew[0].done_in_ticks, Some(43));
+    game.advance(43);
+    assert_eq!(view(&game).crew[0].at, east(4));
+
+    // Not if going on is as quick, and not with something in the bag.
+    let mut game = strip("R.....c......", &[("crew", 1), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(2)).unwrap();
+    game.advance(8);
+    move_to(&mut game, 0, east(1)).unwrap();
+    assert_eq!(view(&game).crew[0].done_in_ticks, Some(2));
+    move_to(&mut game, 0, east(-6)).unwrap();
+    while view(&game).in_bags == 0 {
+        game.advance(1);
+    }
+    game.advance(3);
+    move_to(&mut game, 0, east(-6)).unwrap();
+    assert_eq!(doing(&game), [Doing::Carry]);
+}
+
+#[test]
 fn two_scouts_never_dig_out_the_same_relic() {
     let mut game = strip("c.R....", &[("crew", 2), ("sight", 9)]);
     game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
@@ -667,21 +713,39 @@ fn an_order_for_ruins_lasts_until_nothing_loose_is_left() {
 fn the_estimate_for_a_trip_is_right() {
     let mut game = strip("cR", ONE);
     let trip = game.trip(east(1)).unwrap();
-    assert_eq!((trip.ticks, trip.relics), (110, 1));
-    // The scout is on its way already, so it goes on from the next tile.
-    game.advance(trip.ticks.try_into().unwrap());
+    // The step that the scout is on counts, too.
+    assert_eq!((trip.ticks, trip.relics), (120, 1));
+    game.advance(119);
     assert_eq!(view(&game).home, 0);
-    game.advance(10);
+    game.advance(1);
     assert_eq!(view(&game).home, 1);
 }
 
 #[test]
+fn an_order_goes_to_the_one_that_is_there_first_after_turning_around() {
+    let mut game = strip("......c......", &[("crew", 2), ("sight", 9)]);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(-3)).unwrap();
+    move_to(&mut game, 1, Hex::CENTRE).unwrap();
+    game.advance(100);
+    move_to(&mut game, 1, east(3)).unwrap();
+    // Without an order, it only goes on to the next tile, and is free.
+    let tile = east(3);
+    game.dispatch(Action::CancelOrder { tile }).unwrap();
+    game.advance(1);
+    assert_eq!(game.trip(east(-1)).unwrap().ticks, 11);
+    order(&mut game, east(-1)).unwrap();
+    let crew = view(&game).crew;
+    assert_eq!((crew[0].order, crew[1].order), (None, Some(east(-1))));
+    assert_eq!(crew[1].done_in_ticks, Some(11));
+}
+
+#[test]
 fn walking_takes_longer_far_from_your_land() {
-    // 20 + 30 + 40 there, and 30 + 20 + 10 back. The estimate goes on from the
-    // tile that the scout is about to reach.
+    // 20 + 30 + 40 there, and 30 + 20 + 10 back.
     let mut game = slow_strip("c..R", &[("crew", 1), ("sight", 2)]);
     let trip = game.trip(east(3)).unwrap();
-    assert_eq!((trip.ticks, trip.relics), (70 + 100 + 60, 1));
+    assert_eq!((trip.ticks, trip.relics), (90 + 100 + 60, 1));
     let scout = &view(&game).crew[0];
     assert_eq!(
         (scout.next_in_ticks, scout.step_ticks),
@@ -707,7 +771,8 @@ fn more_land_makes_scouts_quicker() {
     );
     assert_eq!(scout.done_in_ticks, Some(15 + 20 + 30));
     // Home is nearer, too.
-    assert_eq!(game.trip(east(3)).unwrap().ticks, 20 + 30 + 100 + 20 + 10);
+    let trip = game.trip(east(3)).unwrap();
+    assert_eq!(trip.ticks, 15 + 20 + 30 + 100 + 20 + 10);
 }
 
 #[test]

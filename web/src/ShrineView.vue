@@ -15,6 +15,7 @@ import { amount, arriving, dispatch, duration, freePurchases, isWanted, resource
 import { HEXAGON, middle, mix, position, surroundings, type Point } from "./scenery"
 import { icon, scene, shrinePicture, upgradeIcon } from "./pictures"
 import type { Upgrade } from "./types"
+import { changeLines } from "./words"
 
 const SECTIONS: Record<string, string> = {
   wood: "#5f9e4a",
@@ -129,6 +130,10 @@ const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = 
 // The details of one upgrade, beside it.
 const shownId = ref("")
 const shown = computed(() => nodes.value.find(({ id }) => id === shownId.value))
+const changes = computed(() => {
+  const { now, next } = shown.value ?? {}
+  return now && next ? changeLines(effectLines(now), effectLines(next)) : null
+})
 
 function hover(event: PointerEvent, id: string) {
   if (event.pointerType === "mouse") shownId.value = id
@@ -368,8 +373,13 @@ const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
           </h3>
           <p v-if="shown.recommended" class="good">★ Recommended</p>
           <template v-if="shown.now && shown.next">
-            <p v-for="line in effectLines(shown.now)" :key="line">Now: {{ line }}</p>
-            <p v-for="line in effectLines(shown.next)" :key="line">Next: {{ line }}</p>
+            <p v-for="line in changes" :key="line">{{ line }}</p>
+            <template v-if="!changes">
+              <p>Now:</p>
+              <p v-for="line in effectLines(shown.now)" :key="line">{{ line }}</p>
+              <p>Next:</p>
+              <p v-for="line in effectLines(shown.next)" :key="line">{{ line }}</p>
+            </template>
           </template>
           <template v-else>
             <p v-for="line in effectLines(shown.now ?? shown.effect)" :key="line">{{ line }}</p>
