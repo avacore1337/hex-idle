@@ -39,16 +39,10 @@ const rows = computed(() =>
         <span v-else>{{ amount(amounts[row.name], !total) }}</span>
       </template>
       <template #box>
-        <h3>More than fits in your store</h3>
-        <p v-if="row.room === 'never'">
-          You have room for {{ amount(view.cap[row.name]) }} {{ row.name }}. Income stops before you have enough for
-          this.
+        <p>
+          Above your cap of {{ amount(view.cap[row.name]) }}:
+          {{ row.room === "never" ? "income stops first" : "slow to save up" }}. Warehouses raise it.
         </p>
-        <p v-else>
-          You have room for {{ amount(view.cap[row.name]) }} {{ row.name }}. You can save up more, but less and less
-          comes in.
-        </p>
-        <p>Warehouses give more room, and so does each of their levels.</p>
       </template>
     </component>
     <div v-if="rows.length === 0">free</div>

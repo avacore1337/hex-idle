@@ -383,14 +383,13 @@ test("a price that doesn't fit in the store says so", async ({ page }) => {
   const stone = page.locator('.tile-panel [data-amount="stone"]').first()
   const details = page.getByRole("tooltip")
   await stone.hover()
-  await expect(details).toContainText("Income stops before you have enough")
-  await expect(details).toContainText("Warehouses give more room")
+  await expect(details).toContainText("income stops first. Warehouses raise it.")
   await expect(details).toBeInViewport({ ratio: 1 })
 
   await startPreset(page, "first_warehouse")
   await tile(page, "0,0").click()
   await stone.hover()
-  await expect(details).toContainText("You have room for 930.0 stone. You can save up more, but less and less comes in")
+  await expect(details).toContainText("Above your cap of 930.0: slow to save up")
   // Whoever has enough doesn't need to know.
   await expect(stone.locator(".too-big")).toBeVisible()
   await button(page, "3× cap").click()
