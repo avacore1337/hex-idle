@@ -191,7 +191,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Permanent upgrades: the shrine
 - A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. [decided]
-- **Between runs, a button takes back all upgrades** for free and gives back all relics and gold that were really paid for them. It asks first. The Sea chart stays bought, so a reset never undoes winning. [decided] What is given back no longer counts as spent, so the goals wait again. The 80 of the Sea chart still count. [default]
+- **Between runs, "Reset upgrades" in red takes back all upgrades** for free and gives back all relics and gold that were really paid for them. It asks first. The Sea chart stays bought, so a reset never undoes winning. [decided] What is given back no longer counts as spent, so the goals wait again. The 80 of the Sea chart still count. [default]
 - It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
 - **Four are recommended:** the one in the middle, and then the lumber mill, the mason's yard and the smelter. [decided] They have a golden edge until you have them, and the box says so too. [decided: highlighted; default: how]
 - **An upgrade that unlocks a building says what it does:** what it makes or does for others, and where it stands. The map says the same where you can build it. [decided] The numbers come from the data.
