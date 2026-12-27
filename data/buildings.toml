@@ -107,22 +107,29 @@ terrain = ["plains", "fields"]
 cost = { timber = "80", stone = "80" }
 town_hall = { percent = 2 }
 
+# Watchtowers and markets are switched off for now (2026-12-27), until the game
+# without them is tuned well enough to show whether it needs them. To bring one
+# back, take away the `#` here, in upgrades.toml and in tutorial.toml, and run
+# `cargo xtask tables`.
+#
 # Land up to `near` tiles away can be claimed `farther` than the core allows. It
 # has no levels, and more towers don't add up.
-[watchtower]
-name = "Watchtower"
-terrain = ["hills", "forested_hills"]
-cost = { timber = "1400", stone = "1400", metal = "170" }
-growth = { copies = "3", upgrade = "1" }
-watchtower = { near = 2, farther = 1 }
-
+#
+# [watchtower]
+# name = "Watchtower"
+# terrain = ["hills", "forested_hills"]
+# cost = { timber = "1400", stone = "1400", metal = "170" }
+# growth = { copies = "3", upgrade = "1" }
+# watchtower = { near = 2, farther = 1 }
+#
 # Sells what is above its cap for what is below it: `percent` of the income for
 # each level, for `returns` percent of the amount.
-[market]
-name = "Market"
-terrain = ["plains"]
-cost = { timber = "200", stone = "200", metal = "65", food = "65" }
-trades = { percent = 10, returns = 50 }
+#
+# [market]
+# name = "Market"
+# terrain = ["plains"]
+# cost = { timber = "200", stone = "200", metal = "65", food = "65" }
+# trades = { percent = 10, returns = 50 }
 
 # Where the ship comes that ends the run. One per run, and it has no levels.
 [harbour]

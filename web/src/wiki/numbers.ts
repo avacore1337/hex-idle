@@ -58,7 +58,7 @@ export interface Wiki {
   /** Older versions have only one kind and don't name it, or have no `distance` and one entry
    * for each step from 1 on. */
   ruins: (Price & { kind?: string; behind?: string | null; distance?: number; relics: number; loose?: number })[]
-  scouts?: { step_ticks: number; farther: number; dig_ticks: number; range: number; sight: number; orders: number; far: number }
+  scouts?: { step_ticks: number; farther: number; swimming?: number; dig_ticks: number; range: number; sight: number; orders: number; far: number }
   buildings: Record<string, Building>
   upgrades: Record<string, Upgrade>
   terrain: Record<string, string>

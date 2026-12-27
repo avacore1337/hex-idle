@@ -242,6 +242,7 @@ onUnmounted(stopPlanning)
       <p v-if="tile.loose">
         {{ tile.loose.left }} of {{ tile.loose.all }} loose {{ tile.loose.all === 1 ? "relic" : "relics" }} left. Only
         scouts can fetch them, and they don't need the land.
+        <template v-if="tile.loose.all > 1">Each one takes longer to dig out than the last.</template>
         <template v-if="tile.claimed">You can build here once they are gone.</template>
       </p>
       <p v-else-if="ruins">No loose relics here, so nothing for scouts.</p>

@@ -56,7 +56,7 @@ const here = computed(() => {
   if (!text && takes) {
     const time = shortly(takes.ticks)
     text = takes.relics > 0
-      ? `Brings ${takes.relics} ${takes.relics === 1 ? "relic" : "relics"} home in about ${time}.`
+      ? `Brings ${takes.relics} ${takes.relics === 1 ? "relic" : "relics"} home in about ${time}, ${shortly(takes.dig_ticks)} of that for digging.`
       : `There in about ${time}. Then it ${scouts.value.auto ? "explores from" : "waits"} here.`
   }
   return { place, label: "Send a scout", action, possible: "Ok" in result, text }

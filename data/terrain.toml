@@ -101,12 +101,12 @@ name = "Ruins"
 [ruins_behind_peaks.ruins]
 becomes = "plains"
 by_distance = [
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 8, loose = 1, cost = { metal = "500000" } },
-    { relics = 9, loose = 1, cost = { metal = "900000" } },
-    { relics = 10, loose = 2, cost = { metal = "1500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 8, loose = 3, cost = { metal = "500000" } },
+    { relics = 9, loose = 3, cost = { metal = "900000" } },
+    { relics = 10, loose = 3, cost = { metal = "1500000" } },
 ]

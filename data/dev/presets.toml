@@ -80,17 +80,16 @@ smelter = { "2,-2" = 2, "-1,-1" = 1 }
 warehouse = { "1,0" = 3, "-1,0" = 2 }
 
 [town]
-description = "A town hall with five different neighbours, a tavern, a mason's yard, and a watchtower that makes land one step farther away cheap."
+description = "A town hall with five different neighbours, a tavern and a mason's yard."
 map = "first"
 core_level = 2
 fill = "0.8"
-upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1, more_stone = 1, masons_yard = 1, more_food = 1, tavern = 1, supplies = 1, longer_sight = 1, town_hall = 1, watchtower = 1 }
+upgrades = { blessing = 1, more_timber = 1, lumber_mill = 1, more_metal = 1, smelter = 1, more_stone = 1, masons_yard = 1, more_food = 1, tavern = 1, supplies = 1, longer_sight = 1, town_hall = 1 }
 
 [town.buildings]
 town_hall = { "-1,0" = 2 }
 tavern = { "1,0" = 1 }
 masons_yard = { "-2,1" = 2 }
-watchtower = { "-3,1" = 1 }
 farm = { "0,1" = 2 }
 lumberjack = { "1,-1" = 3, "-1,1" = 2, "2,0" = 2 }
 quarry = { "0,-1" = 3, "-2,2" = 2, "1,1" = 2 }
@@ -140,7 +139,7 @@ map = "first"
 sailed = 10
 core_level = 3
 fill = "0.9"
-upgrades = { blessing = 1, supplies = 3, longer_sight = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, scouts = 1, good_boots = 3, sharp_spades = 3, spyglass = 1, swimming = 1, second_scout = 1, large_packs = 1, rumours = 2, trails = 2, climbing_gear = 1, third_scout = 1, deep_digging = 2, swift_horses = 1 }
+upgrades = { blessing = 1, supplies = 3, longer_sight = 1, lumber_mill = 1, masons_yard = 1, smelter = 1, scouts = 1, good_boots = 3, marching_orders = 3, sharp_spades = 3, spyglass = 1, swimming = 1, second_scout = 1, large_packs = 1, rumours = 2, trails = 2, climbing_gear = 1, third_scout = 1, deep_digging = 2, swift_horses = 1 }
 
 [many_scouts.buildings]
 lumberjack = { "1,-1" = 3, "-1,1" = 3, "2,0" = 2, "-1,2" = 2 }

@@ -92,6 +92,15 @@ requires = "scouts"
 costs = [2, 4, 7]
 effect = { scouts = { walking = 25 } }
 
+# More than `good_boots` for the same price, because it only helps with orders.
+[marching_orders]
+name = "Marching orders"
+section = "scouts"
+at = "-9,3"
+requires = "good_boots"
+costs = [2, 4, 7]
+effect = { scouts = { ordered = 40 } }
+
 [sharp_spades]
 name = "Sharp spades"
 section = "scouts"
@@ -705,31 +714,34 @@ section = "storage"
 at = "-6,11"
 requires = "much_more_storage"
 costs = [6, 10, 15]
-effect = { copy_growth = { buildings = ["warehouse", "market"], percent = 15 } }
+effect = { copy_growth = { buildings = ["warehouse"], percent = 15 } }
 
-[market]
-name = "Market"
-section = "storage"
-at = "-4,8"
-requires = "core_warehouse"
-costs = [30]
-effect = { unlock = "market" }
-
-[field_market]
-name = "Village fairs"
-section = "storage"
-at = "-3,8"
-requires = "market"
-costs = [12]
-effect = { terrain = { building = "market", terrain = "fields" } }
-
-[better_markets]
-name = "Honest scales"
-section = "storage"
-at = "-4,9"
-requires = "market"
-costs = [8, 12, 18]
-effect = { trade = 5 }
+# Markets are switched off for now, see buildings.toml. "Storage yards" was for
+# them too.
+#
+# [market]
+# name = "Market"
+# section = "storage"
+# at = "-4,8"
+# requires = "core_warehouse"
+# costs = [30]
+# effect = { unlock = "market" }
+#
+# [field_market]
+# name = "Village fairs"
+# section = "storage"
+# at = "-3,8"
+# requires = "market"
+# costs = [12]
+# effect = { terrain = { building = "market", terrain = "fields" } }
+#
+# [better_markets]
+# name = "Honest scales"
+# section = "storage"
+# at = "-4,9"
+# requires = "market"
+# costs = [8, 12, 18]
+# effect = { trade = 5 }
 
 # Land and the core
 
@@ -761,13 +773,15 @@ requires = "supplies"
 costs = [5]
 effect = { unlock = "town_hall" }
 
-[watchtower]
-name = "Watchtower"
-section = "land"
-at = "-6,3"
-requires = "longer_sight"
-costs = [14]
-effect = { unlock = "watchtower" }
+# Switched off for now, see buildings.toml.
+#
+# [watchtower]
+# name = "Watchtower"
+# section = "land"
+# at = "-6,3"
+# requires = "longer_sight"
+# costs = [14]
+# effect = { unlock = "watchtower" }
 
 [free_claims]
 name = "Land rights"

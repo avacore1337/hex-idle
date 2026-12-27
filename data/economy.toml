@@ -26,6 +26,9 @@ refunds = 2
 # the tile is away from your land.
 step_ticks = 1200
 farther = 40
+# Where they have to swim, a tile takes this many percent longer on top of that.
+# Not over bridges.
+swimming = 200
 # To explore, they pick the quickest tile up to this many steps from where they
 # are. If there is none, the nearest one.
 around = 4

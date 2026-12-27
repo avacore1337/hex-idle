@@ -1470,6 +1470,8 @@ test("a click on a scout selects it", async ({ page }) => {
   })
   await page.mouse.click(feet.x, feet.y - 9 * feet.zoom)
   await expect(card).toContainText("Explores")
+  await expect(card).toContainText(/\d+m \d\ds for this tile/)
+  await expect(card).toContainText("a tile takes 2m 00s on your land, and 0m 48s more for each step away from it.")
   await expect(panel).toHaveCount(0)
   await expect(page.locator(".scout ellipse")).toHaveCount(1)
   await expect(page.locator(".tile.selected")).toHaveCount(0)
@@ -1651,23 +1653,13 @@ test("land can be given back, but not if that cuts off other land", async ({ pag
   await expect(panel).toContainText("Some of your land would be cut off.")
 })
 
-test("a town hall, a tavern and a watchtower say what they do", async ({ page }) => {
+test("a town hall and a tavern say what they do", async ({ page }) => {
   await startPreset(page, "town")
   const panel = page.getByRole("region", { name: "Selected tile" })
   await tile(page, "-1,0").click()
   await expect(panel).toContainText("+20% to all income")
   await tile(page, "1,0").click()
   await expect(panel).toContainText("Tavern level 1")
-  // No level, and nothing to upgrade.
-  await tile(page, "-3,1").click()
-  await expect(panel).toContainText("Watchtower")
-  await expect(panel).not.toContainText("level")
-  await expect(button(page, "Upgrade")).toHaveCount(0)
-  // Four steps from the core, which only reaches three.
-  await button(page, "3× cap").click()
-  await selectOnly(page, "-4,1")
-  await expect(button(page, "Claim")).toBeEnabled()
-  await expect(panel).not.toContainText("beyond the castle's reach")
   await tile(page, "0,1").click()
   await button(page, "Destroy").click()
   // The empty field offers a tavern, but gold comes much later.

@@ -119,11 +119,16 @@ export interface Scouts {
   in_bags: number
   /** Until the last of those is home. */
   home_in_ticks: number | null
+  /** How long a tile takes with an order: on your land, and more for each step
+   * away from it. `swimming` is how many percent longer it takes in water. */
+  pace: { step_ticks: number; farther_ticks: number; swimming: number | null }
 }
 
 /** What sending a scout somewhere takes, there and back, and what it brings. */
 export interface Trip {
   ticks: number
+  /** The part of that for digging. */
+  dig_ticks: number
   relics: number
 }
 
@@ -327,6 +332,8 @@ export interface Scouting {
   crew?: number
   /** Speed, in percent. */
   walking?: number
+  /** On top of that, with an order. */
+  ordered?: number
   digging?: number
   sight?: number
   bag?: number

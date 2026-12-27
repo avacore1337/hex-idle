@@ -130,13 +130,14 @@ function scoutLines(scouts: Scouting): string[] {
   const { crew, walking, digging, sight, bag, rumours, trails, far_relics: far } = scouts
   if (crew) lines.push(`${crew} ${crew === 1 ? "scout" : "scouts"} to explore the island and fetch relics from ruins`)
   if (walking) lines.push(`Scouts walk ${walking}% faster`)
+  if (scouts.ordered) lines.push(`Scouts with an order walk ${scouts.ordered}% faster, also on the way home`)
   if (digging) lines.push(`Scouts dig ${digging}% faster`)
   if (sight) lines.push(`Scouts see ${steps(sight)} further`)
   if (bag) lines.push(`Scouts carry ${bag + 1} relics at a time`)
   if (rumours) lines.push(`${rumours} more ruins are on the map from the start`)
   if (trails) lines.push(`Land where a scout has walked counts as ${steps(trails)} nearer for its price`)
   if (scouts.climbing) lines.push("Scouts can cross bare mountains")
-  if (scouts.swimming) lines.push("Scouts can swim across the river and shallow water")
+  if (scouts.swimming) lines.push("Scouts can swim across the river and shallow water, but slowly")
   if (far) lines.push(`${far} more loose ${far === 1 ? "relic" : "relics"} in ruins that are far away`)
   return lines
 }

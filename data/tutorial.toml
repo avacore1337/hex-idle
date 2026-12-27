@@ -91,7 +91,7 @@ goal = { core_level = 3 }
 [[steps]]
 id = "ruins"
 title = "Ruins"
-text = "Most relics are in ruins. Two of them are near your castle. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
+text = "The ship only comes for at least 3 relics, and most of them are in ruins. Two are near your castle. Claim the land first and then the ruins themselves, for metal. Those farther away give more."
 goal = { ruins = 2 }
 
 [[steps]]
@@ -121,7 +121,7 @@ goal = { upgrades = ["lumber_mill", "masons_yard", "smelter"] }
 [[steps]]
 id = "new_run"
 title = "And again"
-text = "If you have relics left, spend them as you like or save them. Then start a new run with the button at the top. It is on another island, and it will go faster, but the next ship also wants more relics."
+text = "If you have relics left, spend them as you like or save them. Then start a new run with the button at the top. It is on another island, and it will go faster. But each ship wants 1 relic more than the last one, up to 9. The number is next to your relics."
 goal = { new_run = 1 }
 
 # Hints
@@ -166,9 +166,11 @@ text = "A church gives relics for each of its levels, and slowly makes faith, wh
 when = { core_level = 4 }
 goal = { build = { building = "church" } }
 
-[[steps]]
-id = "market"
-title = "Markets"
-text = "A market sells some of what you have too much of, and buys what you have room for. You get only half as much for it, but otherwise it would be lost."
-when = { upgrade = "market" }
-goal = { build = { building = "market" } }
+# Switched off for now, see buildings.toml.
+#
+# [[steps]]
+# id = "market"
+# title = "Markets"
+# text = "A market sells some of what you have too much of, and buys what you have room for. You get only half as much for it, but otherwise it would be lost."
+# when = { upgrade = "market" }
+# goal = { build = { building = "market" } }

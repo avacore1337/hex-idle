@@ -7,10 +7,17 @@ use crate::{Action, DataFiles, Effect, GameData, Map, RuinsPrize, Upgrade, gener
 
 /// What each level of the upgrades in these tests gives. Their ids are the
 /// names of the fields.
-fn one_level() -> [(&'static str, Scouting); 10] {
+fn one_level() -> [(&'static str, Scouting); 11] {
     let none = Scouting::default;
     [
         ("crew", Scouting { crew: 1, ..none() }),
+        (
+            "ordered",
+            Scouting {
+                ordered: 100,
+                ..none()
+            },
+        ),
         (
             "walking",
             Scouting {
@@ -584,6 +591,105 @@ fn some_scouts_can_swim() {
     let mut game = strip("c.^.R", swims);
     game.advance(1000);
     assert_eq!(view(&game).home, 0);
+}
+
+/// Swimming takes three times as long.
+fn deep() -> GameData {
+    let mut data = data();
+    data.economy.scouts.swimming = 200;
+    data
+}
+
+#[test]
+fn swimming_is_slow_but_a_bridge_is_not() {
+    let swims = &[("crew", 1), ("swimming", 1), ("sight", 9)];
+    let trip = |game: &Game| game.trip(east(4)).unwrap().ticks;
+    for land in ["c.~.R", "c.-.R"] {
+        let mut game = strip_of(deep(), land, swims);
+        // The way there and back, with one tile to swim each time.
+        assert_eq!(trip(&game), 2 * 60 + 100, "{land}");
+        if land.contains('~') {
+            build_bridge(&mut game, east(2));
+        } else {
+            // It wades where the shallow water is yours.
+            game.state_mut().run.owned.insert(east(2));
+        }
+        // Your land is nearer in the second case.
+        let back = if land.contains('~') { 40 } else { 20 };
+        assert_eq!(trip(&game), 40 + 100 + back, "{land}");
+    }
+}
+
+#[test]
+fn a_scout_walks_around_water_if_that_is_quicker() {
+    let swims = &[("crew", 1), ("swimming", 1), ("sight", 9)];
+    let mut game = strip_of(deep(), "c~.", swims);
+    // Two steps through the water, or three over land.
+    for tile in [Hex { q: 0, r: 1 }, Hex { q: 1, r: 1 }] {
+        let plains = "plains".to_owned();
+        game.state_mut().run.map.insert(tile, plains);
+    }
+    assert_eq!(
+        game.ways(Hex::CENTRE).path(east(2)),
+        [Hex { q: 0, r: 1 }, Hex { q: 1, r: 1 }, east(2)]
+    );
+    build_bridge(&mut game, east(1));
+    assert_eq!(game.ways(Hex::CENTRE).path(east(2)), [east(1), east(2)]);
+}
+
+#[test]
+fn a_scout_with_an_order_is_faster_until_it_is_home() {
+    let quick = &[("crew", 1), ("ordered", 1), ("sight", 9)];
+    let mut game = strip("c...T", quick);
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    game.advance(1000);
+    // It may have started to walk by itself, and is home again now.
+    move_to(&mut game, 0, Hex::CENTRE).unwrap();
+    game.advance(1000);
+    assert_eq!(view(&game).pace.step_ticks, 5);
+    order(&mut game, east(4)).unwrap();
+    // The two relics take two trips, and the second one longer to dig out.
+    game.advance(20 + 100 + 20 + 20 + 200 + 19);
+    assert_eq!(view(&game).home, 1);
+    game.advance(1);
+    assert_eq!(view(&game).home, 2);
+
+    // By itself it takes twice as long.
+    let mut game = strip("c...R", quick);
+    game.advance(40 + 100 + 39);
+    assert_eq!(view(&game).home, 0);
+    game.advance(1);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn an_order_that_is_taken_back_makes_nobody_faster() {
+    let mut game = strip("c...R", &[("crew", 1), ("ordered", 1), ("sight", 9)]);
+    game.advance(50);
+    assert_eq!(doing(&game), [Doing::Dig]);
+    move_to(&mut game, 0, east(1)).unwrap();
+    assert!(game.scouts().crew[0].hurries);
+    let tile = east(1);
+    game.dispatch(Action::CancelOrder { tile }).unwrap();
+    game.advance(90 + 39);
+    assert_eq!(view(&game).home, 0);
+    game.advance(1);
+    assert_eq!(view(&game).home, 1);
+}
+
+#[test]
+fn a_scout_without_its_bridge_stays_out_of_the_ocean() {
+    let mut data = deep();
+    let mut ocean = data.terrain["river"].clone();
+    (ocean.water, ocean.scouts_swim) = (true, false);
+    data.terrain.insert("ocean".to_owned(), ocean);
+    let mut game = strip_of(data, "c.~.", ONE);
+    for tile in [Hex { q: 2, r: -1 }, Hex { q: 3, r: -1 }] {
+        let ocean = "ocean".to_owned();
+        game.state_mut().run.map.insert(tile, ocean);
+    }
+    let home = game.way_back(east(3)).unwrap();
+    assert_eq!(home.first(), Some(&east(2)));
 }
 
 #[test]
