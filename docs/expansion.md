@@ -19,6 +19,14 @@ Upgrades beyond the Sea chart:
 | Treasure chambers | 25, 40, 60 | 2,000 to 40,000 | +200% storage each |
 | Prospectors | 40 | 5,000 | Gold mines on rich mountain, also at home |
 
+## What the owner wants there
+Said on 2026-12-23 and 24, when the second island was still part of the game. Most of it was a "maybe":
+- **It feels a bit like the start of island 1 again,** but with more to do. Costs are scaled up for that, and some upgrades for more places to build could move there.
+- **More complex boosts,** such as +X to everything of one kind within 2 or 3 tiles, with only one of them on each map.
+- **Players know that it is a goal,** and that there is gold to spend at the shrine. A hint says when they have so many relics that it is time to move on.
+- **You "finish" map 1 first,** and a later upgrade lets you start on map 2 directly. The map and the shrine are very separate screens, so a goal that you only buy at the shrine felt odd. Claude's idea for that: a lighthouse or a shipyard that you build on the map.
+- **Loading cargo for relics** belongs here.
+
 ## What to decide first
 - **What rule makes it different?** Scarce stone was one idea, a stretch of desert another (`IDEAS.md`).
 - **Do you go back to the first island?** The owner's idea was a wall there that gives more than the second island to whoever pushes through it (ticket "switching between maps" in `TICKETS.md`).

@@ -6,7 +6,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
 
-**Next: the owner plays ticket 18,** the larger island with scouts. The open questions are in notes 30, 37, 38, 40, 41, 49 and 50 of `FEEDBACK.md`. After that, the first step of numbers in the game (note 39), if the owner likes it.
+**Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
 
 **Then, in this order:** close E2, 9, 10, E3. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
@@ -27,6 +27,19 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 **What the bots can't tell:** whether it is fun. They also buy what is recommended and then the cheapest upgrade, not the best, and never build markets or watchtowers. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.
 
 ## Open tickets
+
+### 21. The next big balance pass
+When the owner asks for it. Everything to look at is collected in note 59 of `FEEDBACK.md`.
+
+### 22. Numbers inside the game
+**The owner** (2026-12-25) really likes what Factorio and Oxygen Not Included have, and wants the wiki's data tied into the game, with less fluff and more charts. The steps are Claude's suggestion, and each works alone:
+1. **Numbers where you decide.** The box of a building gets a "Numbers" part that opens: price and income for the next levels as a small chart, and how long the next level takes to pay for itself. With your own upgrades and boosters counted in, which the wiki can't do.
+2. **A book that knows what you look at.** A key or a "?" on any building, resource, land or upgrade opens its page over the game, with numbers, charts and links to what it needs and helps. On a phone it fills the screen.
+3. **It fills as you play.** What you haven't seen is a "?".
+4. **Your own history:** income and relics per hour over this run and the last ones. That shows when to set sail. It needs something new in the save.
+5. **What if:** two upgrades or buildings, and their curves together.
+
+Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for comparing versions of the balance.
 
 ### E2. Close the evaluation of the economy
 See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion: call it passed once the owner has played a full run and likes it, and drop "sailing 20% too early costs less than 10%", because the minimum number of relics now does that job.
@@ -70,7 +83,7 @@ The owner likes roads, as an idea to explore separately. Ruins could also hold o
 ### 19. Going back and forth between maps
 **On hold,** like everything about map 2, until we run out of fun things on the first island (decision 35).
 
-Players should switch between maps to gain the most, instead of leaving map 1 behind. It needs some kind of **wall:** whoever pushes through it on map 1 gains more there than on map 2, which is only a bit harder. How that works is open. It belongs with notes 4, 21 and 22 in `FEEDBACK.md`, about the way to island 2, and with question D12 below.
+Players should switch between maps to gain the most, instead of leaving map 1 behind. It needs some kind of **wall:** whoever pushes through it on map 1 gains more there than on map 2, which is only a bit harder. How that works is open. It belongs with the owner's wishes in [`docs/expansion.md`](docs/expansion.md), and with question D12 below.
 
 ## Done
 
@@ -99,7 +112,7 @@ Answer each with a simulation or by playing. Those that are answered are in `DES
 
 | # | Question | Starting point |
 |---|---|---|
-| D4 | Are more adjacency bonuses needed? | See note 22 in `FEEDBACK.md`: boosts with a range, on island 2 |
+| D4 | Are more adjacency bonuses needed? | Boosts with a range, on island 2: see `docs/expansion.md` |
 | D7 | What rule makes maps 2 and 3 different? | Map 2: scarce stone. Map 3: stock slowly decays. More in `IDEAS.md` |
 | D9 | Is there automation, such as auto-upgrade? | A late permanent upgrade, run inside `core` |
 | D11 | What are fields for? | Farms. Other buildings come with upgrades |

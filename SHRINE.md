@@ -109,7 +109,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Watermill | 25 | A booster on water, where hardly anything else fits |
 | Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
 | Market | 30 | Uses what would be lost above the cap |
-| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Probably still too expensive, although Bell towers and Abbeys give twice as much faith since 2026-12-26. See notes 62 and 63 in `FEEDBACK.md` |
+| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Probably still too expensive, although Bell towers and Abbeys give twice as much faith since 2026-12-26. See note 59 in `FEEDBACK.md` |
 
 ### The three goals
 

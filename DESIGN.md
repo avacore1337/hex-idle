@@ -355,7 +355,7 @@ Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mo
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
 - **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** is by far the slowest, because that bot values room more than income. It builds 7 warehouses, and the good player 3.
-- **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. Prices alone don't change that, see note 30 in `FEEDBACK.md`.
+- **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. Prices alone don't change that, see note 59 in `FEEDBACK.md`.
 - **Boosters:** the bots end up with 0.2 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
 ### What went wrong before
@@ -369,12 +369,12 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 
 ### What still misses its target
 
-- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs. The owner is fine with this (note 50 in `FEEDBACK.md`).
+- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs. The owner is fine with this.
 - **Careless play is slower than before:** 6 to 10 times as long as the best bot for the first 4 relics, and it was 5 to 6 times on the smaller island, with one at 14. The target is 4. Expensive land far away isn't the reason: without it they are no faster. With only five of them, part of it may be chance.
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
 - **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double. The owner is fine with this too.
 - **More than 14 runs until winning** for most of those who look in three times a day, and up to 20 for those who care little about storage. The target is 12 to 14.
-- **Half the warehouse storage (2026-12-27, note 72) makes that slower:** the bot that looks in three times a day now wins after 7½ days and 17 runs, before it was 5 days and 14 runs. The target is 4 to 7 days. Its runs bring fewer relics, because less fits while it is away. The first run takes as long as before, and somebody who never leaves wins about as fast. The other numbers in this section are from before that.
+- **Half the warehouse storage (2026-12-27) makes that slower:** the bot that looks in three times a day now wins after 7½ days and 17 runs, before it was 5 days and 14 runs. The target is 4 to 7 days. Its runs bring fewer relics, because less fits while it is away. The first run takes as long as before, and somebody who never leaves wins about as fast. The other numbers in this section are from before that.
 - **The best first reset is a tie now:** 4 relics after 67 minutes pay about as much per hour as 20 after 5½ hours. The target is the first one alone.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
 - Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.

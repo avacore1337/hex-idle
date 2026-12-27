@@ -20,16 +20,16 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 | Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for. The owner didn't want it as a fix for castle level 4 | small |
 
 ## Land
-- **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band (note 47 in `FEEDBACK.md`), or behind the mountain. It needs new pictures.
+- **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band between the river and the mountains, or behind the mountain. It needs new pictures.
 
 ## Other sources of relics
-- **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see note 21 in `FEEDBACK.md`.
+- **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see `docs/expansion.md`.
 - **More to find in ruins:** ticket 20 in `TICKETS.md`, much later.
 
 ## Upgrades
 
 ### More places to build
-The game should start more restrictive and open up bit by bit, so the first upgrades of this kind give back what is taken away at the start: see note 3 in `FEEDBACK.md`. [decided] After those, these could follow. They only need data.
+The game should start more restrictive and open up bit by bit, so the first upgrades of this kind give back what is taken away at the start. [decided] After those, these could follow. They only need data.
 - Churches in forests
 - Farms in forests
 - Lumberjacks on hills
@@ -49,6 +49,8 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Two of a kind** | Two buildings of the same type next to each other raise each other by 5% | small |
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
+| **Same as last time** | One button builds what you had in the last run, as far as you can pay. The first visit after a reset takes up to 59 clicks | small |
+| **Marching orders** | Scouts with an order are a little faster than those on their own. The owner wants to see how scouts feel first | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
 
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
