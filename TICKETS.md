@@ -41,6 +41,10 @@ When the owner asks for it. Everything to look at is collected in note 59 of `FE
 
 Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for comparing versions of the balance.
 
+### 23. A button that resets the shrine
+**The owner** (2026-12-27): it should be free. Between runs, one button takes back all upgrades and returns every relic that was spent on them. It asks first. The game already does this after a large change to the shrine (`refunds` in `data/economy.toml`).
+- **To check:** the goals need relics to be spent first, so buying, resetting and buying again must not count twice. And decide what happens to the Sea chart once the game is won.
+
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
 - **a. Turning windmill sails.** Once around in 16 seconds. The owner saw that the middle looks wrong in `docs/pixi/fan-real-vs-turned.webp`: the hub sticks out towards us, so it got skewed when the flat picture turned. Now only the sails turn, below a hub that stands still.
@@ -60,9 +64,6 @@ Turn the section 6 targets into assertions. The bots' report still lists four th
 ### 10. Playable slice
 Most of it exists: the map in Pixi, the panels, the tutorial and the tests in the browser. What is left:
 - **Tooltip:** a price that doesn't fit in the store says so and points to warehouses. `core` decides when that is, not the UI.
-
-### E4. Evaluate unattended work
-After ten supervised tickets. See `DECISIONS.md`.
 
 ## Much later
 

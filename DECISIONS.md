@@ -31,7 +31,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 11 | Smooth softcap from 1× to 3× cap, no steps | Trial, E2 | Low storage stays playable, without sudden changes | Fails E2 |
 | 12 | Relics from churches: a base per level, and faith over time where each relic needs more than the last. Replaces a reward from total production | Trial, E2 | Owner's idea; a goal to build towards that competes for land | Fails E2 |
 | 13 | Pixi for the map | Firm. The old map stays as a plain and static "performance mode" | Owner's choice; it looks better, and leaves room for effects | It is too slow on common phones |
-| 14 | One-ticket agent loop with an outside merge script | Trial, E4 | The agent shouldn't approve its own work | Fails E4 |
+| 14 | Claude builds and measures alone, also for longer stretches. Game design, tweaking and what is fun stay with the owner | Firm | Owner's choice; the game is heavy on numbers, and only playing shows whether they are fun | - |
 | 15 | Maps with fixed inner rings and the rest from terrain mix and seed | Trial, E3 | A reliable start, and easy to test without handmade content | Fails E3 |
 | 16 | One warehouse isn't enough past the first few levels, unless upgrades make up for it. Each level gives less room for its price than the one before | Trial, E2 | Owner's choice. How many warehouses to build, and how many other buildings instead, must be a choice. And the storage upgrades at the shrine need a purpose, preferably not only for long-term players | Fails E2 |
 | 19 | Each building of a type raises the price of the next | Trial, E2. **Needs close attention in the next balance pass** | Balance; discourages filling the map with one type. So far it hardly holds the owner back early in the game | Fails E2 |
@@ -41,7 +41,7 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 | 24 | Destroying a building is free and refunds nothing | Firm | Owner's choice; refunds get strange with storage caps | - |
 | 25 | A tutorial in the first run has the player build a warehouse, and a tooltip says when a price doesn't fit in the store. No extra rule against getting stuck | Firm | Owner's choice; in E1, one early warehouse was enough for the careless bot | Players still get stuck |
 | 26 | KayKit for all pictures. Packs used so far: Medieval Hexagon, RPG Tools Bits, Resource Bits, Halloween Bits, Dungeon Remastered, Adventurers and Character Animations | Firm | One style for everything, and free to use (CC0). The game loads only small images | Owner wants another style |
-| 27 | One permanent upgrade tree, bought with relics between runs. Levels add up. No refunds for now, but the owner is open to a button that resets the tree | Firm, except for refunds | Owner's choice | - |
+| 27 | One permanent upgrade tree, bought with relics between runs. Levels add up. A free button resets the tree and gives all relics back (ticket 23) | Firm | Owner's choice; a wrong pick shouldn't hurt | - |
 | 28 | A cap per resource, with a little storage in production buildings | Trial, E2 | Owner's choice | Fails E2, for example if warehouses stop mattering |
 | 29 | Old saves aren't read in full until the game has players, but nobody loses their relics, gold or what their run had produced | Firm | Owner's choice; saves work, and those are 90% of a player's progress | The game gets players |
 | 30 | Land beyond the core's reach costs ×2.5 more for each step, and higher core levels reach farther and give relics. Before 2026-12-25: a hard limit | Trial, E2 | Owner's idea; a goal for each run, and the map opens up step by step without a border | E2 shows that upgrading the core first is always best |
@@ -90,19 +90,6 @@ The questions were brought up to date on 2026-12-27. The limits are Claude's gue
 | Is it pleasant on a phone? | It runs smoothly, and nothing is in the way |
 
 **If fun fails:** change the rules first. More content or pictures don't fix it.
-
-## E4. Unattended work
-
-**When:** after 10 supervised tickets, before the first overnight run.
-
-| Question | Allow unattended runs if |
-|---|---|
-| Does the agent finish the work? | At least 7 of 10 merge without the owner editing code |
-| Does `verify` catch mistakes? | It catches at least 9 of 10 bugs planted by the owner |
-| Which effort level? | Low, medium and high compared by cost per merged ticket |
-| Is the cost acceptable? | Average cost fits the nightly budget |
-
-**If a limit fails:** each missed bug becomes a new check. Run 10 more supervised tickets.
 
 ## Results
 

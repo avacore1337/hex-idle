@@ -188,7 +188,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - **The nearest ones across the river and behind the mountains are right on the other side,** so you see them before you can get there. [decided: rules for where they are; default: these]
 
 ### Permanent upgrades: the shrine
-- A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. [decided] No refunds for now, but the owner is open to a button that resets the tree.
+- A tree, bought with relics. Some upgrades are bought once, others many times at a growing price. [decided] A button at the shrine resets the tree for free and gives all relics back. [decided] *Not built yet: ticket 23.*
 - It looks like a tree on a hex grid: the shrine in the middle and one section per theme. An upgrade stays hidden until you have a level of one that it grows from. [decided]
 - **Four are recommended:** the one in the middle, and then the lumber mill, the mason's yard and the smelter. [decided] They have a golden edge until you have them, and the box says so too. [decided: highlighted; default: how]
 - **An upgrade that unlocks a building says what it does:** what it makes or does for others, and where it stands. The map says the same where you can build it. [decided] The numbers come from the data.
