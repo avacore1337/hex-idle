@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Animations</title>
+    <link rel="icon" href="data:," />
+    <!-- The same as `importMap` in files.mjs. -->
+    <script type="importmap">
+      { "imports": { "three": "/three/build/three.module.js", "three/": "/three/" } }
+    </script>
+    <script type="module" src="/art/page.js"></script>
+    <style>
+      body { margin: 0 auto; max-width: 900px; padding: 16px; background: #14181d; color: #e8ebee; font: 15px/1.5 system-ui, sans-serif; }
+      h1 { font-size: 18px; margin: 0 0 12px; }
+      main { display: flex; flex-wrap: wrap; gap: 24px; }
+      form { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.5em; gap: 8px 12px; align-items: center; flex: 1 1 340px; }
+      select { grid-column: 2 / 4; }
+      select, button { background: #232a31; color: inherit; border: 1px solid #47505a; border-radius: 4px; padding: 5px 8px; font: inherit; min-width: 0; }
+      #ground { background: #5f9a44; border-radius: 6px; padding: 12px; display: flex; align-items: end; gap: 24px; height: 140px; box-sizing: content-box; }
+      code { display: block; margin-top: 16px; padding: 10px; background: #1d2329; border-radius: 4px; overflow-wrap: anywhere; }
+      #now { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+      #problem { color: #ff9a8a; }
+    </style>
+  </head>
+  <body>
+    <h1>Animations, as they look on the map</h1>
+    <div id="now"></div>
+    <main>
+      <form>
+        <label for="character">Character</label><select id="character"></select>
+        <label for="clip">Animation</label><select id="clip"></select>
+        <label for="holds">In the hand</label><select id="holds"><option value="">nothing</option></select>
+        <label for="frames">Pictures</label><input id="frames" type="range" min="2" max="30" value="12" /><output></output>
+        <label for="seconds">Seconds</label><input id="seconds" type="range" min="0.4" max="10" step="0.1" value="2.4" /><output></output>
+        <label for="heading">Looks to</label><input id="heading" type="range" min="0" max="330" step="30" value="30" /><output></output>
+        <label for="scale">Size</label><input id="scale" type="range" min="0.2" max="0.6" step="0.02" value="0.4" /><output></output>
+      </form>
+      <!-- As large as on the map without zoom, and at the most. -->
+      <div id="ground"><canvas data-zoom="1"></canvas><canvas data-zoom="4"></canvas></div>
+    </main>
+    <p id="problem"></p>
+    <code id="line"></code>
+    <script type="module">
+      const get = (id) => document.getElementById(id)
+      const known = await (await fetch("/known.json")).json()
+      const { frame } = known
+      // How many points a unit has on the map without zoom, see pictures.ts.
+      const UNIT = (Math.sqrt(3) * 40) / 2
+
+      const option = (value, text = value) => Object.assign(document.createElement("option"), { value, textContent: text })
+      get("character").append(...known.characters.map((name) => option(name, name.split("/")[1])))
+      get("character").value = "adventurers/Rogue"
+      get("holds").append(...known.tools.map((name) => option(name, name.split("/")[1])))
+      for (const [file, clips] of Object.entries(known.clips)) {
+        const group = Object.assign(document.createElement("optgroup"), { label: file.replace(/.*Rig_Medium_/, "") })
+        group.append(...clips.map(({ name, seconds }) => option(`${file}:${name}`, `${name} (${seconds.toFixed(1)} s)`)))
+        get("clip").append(group)
+      }
+
+      /** From how many sides the game shows it, as in the scout's move that was
+       * chosen last. With only one, it's the side that is shown here. */
+      let headings = 1
+      let strip = null
+      let turn = 0
+      /** Draws all pictures of the animation, like render.mjs does. */
+      async function draw() {
+        const mine = ++turn
+        const [frames, heading] = [Number(get("frames").value), Number(get("heading").value)]
+        const pictures = Array.from({ length: frames }, (_, index) => {
+          const pose = { clip: get("clip").value, part: index / frames }
+          const holds = get("holds").value || undefined
+          return [[get("character").value, { scale: Number(get("scale").value), turn: 90 - heading, pose, holds }]]
+        })
+        try {
+          const image = new Image()
+          image.src = `data:image/webp;base64,${await window.renderSheet(pictures, frames, known.paths, frame)}`
+          await image.decode()
+          // Something else may have been chosen meanwhile.
+          if (mine === turn) strip = { image, frames }
+          get("problem").textContent = ""
+        } catch (error) {
+          get("problem").textContent = error.message
+        }
+      }
+
+      function show() {
+        for (const input of document.querySelectorAll("input")) input.nextElementSibling.value = input.value
+        const holds = get("holds").value ? `, holds: "${get("holds").value}"` : ""
+        const [clip, frames, seconds] = ["clip", "frames", "seconds"].map((id) => get(id).value)
+        const from = headings === 1 ? get("heading").value : 0
+        const ways = `headings: ${headings}, from: ${from}`
+        get("line").textContent = `{ clip: "${clip}", frames: ${frames}, ${ways}, seconds: ${seconds}${holds} }`
+      }
+
+      // One at a time, because they share a canvas. Only the last one matters.
+      let busy = false
+      let again = false
+      async function change(event) {
+        show()
+        // The speed is only for playing.
+        if (event?.target.id === "seconds") return
+        again = true
+        if (busy) return
+        busy = true
+        while (again) {
+          again = false
+          await draw()
+        }
+        busy = false
+      }
+      document.querySelector("form").addEventListener("input", change)
+
+      for (const [name, move] of Object.entries(known.moves)) {
+        // A single picture has nothing to play.
+        if (move.frames === 1) continue
+        const button = Object.assign(document.createElement("button"), { textContent: `The scout now: ${name}` })
+        button.addEventListener("click", () => {
+          for (const id of ["clip", "frames", "seconds"]) get(id).value = move[id]
+          headings = move.headings
+          get("character").value = "adventurers/Rogue"
+          get("scale").value = get("scale").defaultValue
+          get("holds").value = move.holds ?? ""
+          get("heading").value = move.from || 30
+          change()
+        })
+        get("now").append(button)
+      }
+
+      const canvases = [...document.querySelectorAll("canvas")].map((canvas) => {
+        const size = (frame.right - frame.left) * UNIT * Number(canvas.dataset.zoom)
+        canvas.width = canvas.height = Math.round(size * devicePixelRatio)
+        canvas.style.width = canvas.style.height = `${size}px`
+        return canvas
+      })
+      function play(time) {
+        requestAnimationFrame(play)
+        if (!strip) return
+        const { image, frames } = strip
+        const now = Math.floor((time / 1000 / Number(get("seconds").value)) * frames) % frames
+        const width = image.width / frames
+        for (const canvas of canvases) {
+          const context = canvas.getContext("2d")
+          context.imageSmoothingQuality = "high"
+          context.clearRect(0, 0, canvas.width, canvas.height)
+          context.drawImage(image, now * width, 0, width, image.height, 0, 0, canvas.width, canvas.height)
+        }
+      }
+      get("now").firstChild.click()
+      requestAnimationFrame(play)
+    </script>
+  </body>
+</html>
