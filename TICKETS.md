@@ -8,7 +8,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 **Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
 
-**To build now, on the owner's word (2026-12-27):** ticket 23, then ticket 24. Each gets its own branch and pull request. Both have a plan below.
+**To build now, on the owner's word (2026-12-27):** ticket 23, with a plan below.
 
 **Then, in this order:** 10, 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
@@ -54,21 +54,6 @@ Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for compa
 5. **Page:** a small button in the header of `ShrineView.vue`, only between runs and only with something to give back. The first press turns it into "Take back all upgrades and get N relics?" with Yes and No, in room that is always there, so nothing below moves. N comes from `core`. It must fit on a phone.
 6. **Tests:** relics before and after are the same total, also after prices changed. Buying, resetting and buying again doesn't open a goal early. The Sea chart and having won stay. It is refused during a run. One test in the browser that resets and buys something else.
 7. **To try it:** `web/start.mjs` with a preset that has upgrades and is between runs. Check which one does, or add one. The dev menu's "Refund all upgrades" is something else and stays: it acts as if the shrine had changed.
-
-### 24. Claimed ruins make a building better
-**The owner** (2026-12-27): a building on claimed ruins is 30% better. It is fine that not all buildings gain from it. [decided] It makes ruins worth taking earlier, and building away from the centre worth more.
-
-**What to know:** claimed ruins become plains, where no building that makes a resource fits. So a bonus on income alone, like `income` in `data/terrain.toml`, would do nothing. Ruins with loose relics can't be built on before the scouts are done.
-
-**Plan** (Claude's, nothing is built):
-1. **Number:** `ruins_bonus = 30` in `data/economy.toml`, with `#[serde(default)]`, so that the golden replays stay as they are.
-2. **What gets it** [default]: the room of warehouses (`cap`), the faith of churches (`faith_per_tick`), what boosters give their neighbours (`boost`), and the income of resource buildings (`full_income`), in case one ever fits there. Not the town hall, market, harbour or anything on water, and not the castle as a warehouse.
-3. **How it adds up** [default]: 30% on top of everything else, so the same building is always 30% better there than next door. In `boost`, multiply the level first and round last: a lumber mill of level 1 gives 13% instead of 10%, a tavern 7% instead of 6%.
-4. **Where:** one helper in `game.rs` that says how much better a tile is. It looks at `claimed_ruins`, not at the terrain. `cap` and `faith_per_tick` only go through the buildings now, and need their tiles too.
-5. **Page:** the box of the tile says "Claimed ruins: +30%", and so does the button that claims them. The numbers in the building list come from `preview`, so they should follow by themselves. Check that, and mention it on the wiki page.
-6. **Balance:** run `cargo xtask keep "<date> before ruins bonus"` first. Then a quick look with the report: the time to the first goals may not change by more than 10%. No balance round.
-7. **Tests:** for each of the four kinds, the same building on claimed ruins and on plains. Ruins that aren't claimed and an old economy without the number give nothing.
-8. **Notes:** a line on ruins in `DESIGN.md`, before the code.
 
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
@@ -124,6 +109,7 @@ Players should switch between maps to gain the most, instead of leaving map 1 be
 | 16 | One more building of the same kind costs ×2.3 instead of ×1.15, and eight upgrades for deep runs make prices rise more slowly |
 | 17 | Every level costs ×2.5 without a jump at level 2, bridges cost far more, and the wiki shows plain prices per level |
 | 18 | A larger island that is new in every run, between a river and bare mountains. Three goals, of which the last one wins, and scouts with a tree of their own. The plan was [`docs/scouts-plan.md`](docs/scouts-plan.md) |
+| 24 | A building on claimed ruins is 30% better |
 | 4 | Dropped: decision 8 is firm |
 
 ## Design questions

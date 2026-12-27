@@ -175,6 +175,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - The farther from the core, the more relics, and the more metal it costs. [decided; tune: numbers]
 - The metal is there so that sailing again and again to the nearest ruin doesn't pay. [default]
 - Afterwards the tile is plains, for this run. [decided]
+- **A building on claimed ruins is 30% better.** [decided] That makes them worth taking earlier, and building away from the centre worth more. It counts for the room of a warehouse, the faith of a church and what a booster gives its neighbours, on top of everything else. A town hall gains nothing. [default] The number is `ruins_bonus` in `data/economy.toml`.
 - There are eleven, always at the same distances but in other places every run. [default]
 - Most also have loose relics for scouts. You can claim ruins before the scouts have been there, and they stay until the scouts are done. [default]
 - The big map is there to give choices, and mostly for when you have many upgrades. A first run uses only a part of it. [decided]
