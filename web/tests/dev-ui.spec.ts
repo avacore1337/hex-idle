@@ -383,7 +383,7 @@ test("a price that doesn't fit in the store says so", async ({ page }) => {
   const stone = page.locator('.tile-panel [data-amount="stone"]').first()
   const details = page.getByRole("tooltip")
   await stone.hover()
-  await expect(details).toContainText("income stops before that. Build warehouses.")
+  await expect(details).toContainText(/Above 3× cap of [\d.K]+:\s+income stops\. Build warehouses\./)
   await expect(details).toBeInViewport({ ratio: 1 })
 
   await startPreset(page, "first_warehouse")
@@ -1361,6 +1361,35 @@ test("on a phone, the tutorial and locked buildings take little room", async ({ 
   await button(page, "Close").tap()
   await startPreset(page, "fresh_start")
   await expect(card).toContainText("Select the forest")
+})
+
+test("on a phone, details at the shrine and in boxes can be read", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await phone.newPage()
+  await page.addInitScript(() => localStorage.setItem("hex-idle-performance", "yes"))
+  await page.goto("/")
+  await startPreset(page, "first_warehouse")
+  const details = page.getByRole("tooltip")
+  await page.locator(".relics .info").tap()
+  const level = details.locator("dt").first()
+  await expect(level).toHaveText("Castle level 1")
+  expect(await level.evaluate((text) => text.scrollWidth - text.clientWidth)).toBe(0)
+  await details.tap()
+
+  // During the tutorial, nothing lies over the middle of the shrine.
+  const card = page.getByRole("region", { name: "Tutorial" })
+  await expect(card).toBeVisible()
+  await button(page, "Shrine").tap()
+  await expect(card).toHaveCount(0)
+  await page.evaluate(() => scrollTo(0, 0))
+  const middle = await page.locator('[data-upgrade="blessing"]').boundingBox()
+  if (!middle) throw new Error("the middle isn't there")
+  await page.touchscreen.tap(middle.x + middle.width / 2, middle.y + middle.height / 2)
+  await expect(details).toContainText("Blessing")
+  const box = await details.boundingBox()
+  expect(box?.x).toBeGreaterThanOrEqual(0)
+  expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(390)
+  await phone.close()
 })
 
 test("on a phone, what you select is right below the map", async ({ browser }) => {

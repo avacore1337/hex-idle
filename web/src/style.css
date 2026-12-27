@@ -851,7 +851,11 @@ p {
 .details {
   position: absolute;
   z-index: 1;
-  left: calc(var(--x) * var(--step) + var(--size) * 0.6);
+  /* Beside the upgrade, but never over the edge of a narrow screen. */
+  left: min(
+    var(--x) * var(--step) + var(--size) * 0.6,
+    var(--camera-x) * var(--step) + var(--half) - 216px
+  );
   top: calc(var(--y) * var(--step));
   translate: 0 var(--up);
   box-sizing: border-box;
@@ -864,7 +868,10 @@ p {
 }
 
 .details.left {
-  left: calc(var(--x) * var(--step) - var(--size) * 0.6);
+  left: max(
+    var(--x) * var(--step) - var(--size) * 0.6,
+    var(--camera-x) * var(--step) - var(--half) + 216px
+  );
   translate: -100% var(--up);
 }
 
@@ -1045,6 +1052,11 @@ p {
    box covers. */
 .info-box.hovered {
   pointer-events: none;
+}
+
+/* Room for "Castle level 1". */
+.info-box dl {
+  grid-template-columns: 96px 1fr;
 }
 
 .info-box dt {

@@ -64,7 +64,8 @@ watch(showDev, (show) => storage.setItem(DEV_MENU_KEY, show ? "shown" : "hidden"
       <HexMap v-if="plainMap" :class="{ covered: atShrine }" />
       <PixiMap v-else :class="{ covered: atShrine }" />
       <ShrineView v-if="atShrine" />
-      <TutorialCard v-if="!view.ended" />
+      <!-- It is about the map, and on a phone it would cover the upgrades. -->
+      <TutorialCard v-if="!atShrine" />
       <RescueCard v-if="rescued" />
       <WonCard v-else-if="showWon" />
       <AwayCard v-else />

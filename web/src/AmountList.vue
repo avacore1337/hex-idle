@@ -40,8 +40,8 @@ const rows = computed(() =>
       </template>
       <template #box>
         <p>
-          Above cap of {{ amount(view.cap[row.name]) }}:
-          {{ row.room === "never" ? "income stops before that" : "income slows down" }}. Build warehouses.
+          Above {{ row.room === "never" ? "3× " : "" }}cap of {{ amount(view.cap[row.name]) }}:
+          {{ row.room === "never" ? "income stops" : "income slows down" }}. Build warehouses.
         </p>
       </template>
     </component>

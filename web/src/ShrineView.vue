@@ -144,7 +144,7 @@ const side = computed(() => {
   if (!shown.value) return {}
   const y = ((shown.value.y - camera.y) * camera.zoom) / (size.height / 2)
   const share = Math.min(1, Math.max(-1, y))
-  return { "--up": `${-50 - 48 * share}%` }
+  return { "--up": `${-50 - 48 * share}%`, "--half": `${size.width / 2}px` }
 })
 
 // Without a mouse, the first tap only shows the details and the second one
