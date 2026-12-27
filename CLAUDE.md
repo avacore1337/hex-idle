@@ -71,6 +71,7 @@ Two hooks watch this. A commit is refused if its files haven't passed `verify` a
 - The first reset comes after 60 to 120 minutes. Then a few visits a day are enough.
 - Limits only nudge. Nothing forces long runs.
 - **Assume that players know the genre.** Keep tooltips and other text in the game short: what is special here and the numbers, not how idle games work.
+- **The game describes, it doesn't talk to the player.** No "you" or "your". Such as "Above cap of 995: income slows down. Build warehouses."
 - **The first few runs come first.** Don't balance island 2, gold or the Sea chart until the owner is happy with those.
 
 ## How it should look
