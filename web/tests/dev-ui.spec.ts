@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { expect, type Page, test } from "@playwright/test"
 
 const tile = (page: Page, id: string) => page.locator(`[data-tile="${id}"]`)
@@ -391,7 +392,8 @@ test("there is an icon for every upgrade", async ({ page }) => {
   await startPreset(page, "fresh_start")
   const choice = page.getByLabel("Upgrade", { exact: true })
   const ids = await choice.locator("option").evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value))
-  expect(ids.length).toBeGreaterThan(100)
+  const data = readFileSync(new URL("../../data/upgrades.toml", import.meta.url), "utf8")
+  expect(ids).toHaveLength(data.match(/^\[\w+\]$/gm)?.length ?? 0)
   for (const id of ids) await setUpgrade(page, id)
   await button(page, "Shrine").click()
   await expect(page.locator("[data-upgrade]")).toHaveCount(ids.length)

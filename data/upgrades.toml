@@ -92,15 +92,6 @@ requires = "scouts"
 costs = [2, 4, 7]
 effect = { scouts = { walking = 25 } }
 
-# More than `good_boots` for the same price, because it only helps with orders.
-[marching_orders]
-name = "Marching orders"
-section = "scouts"
-at = "-9,3"
-requires = "good_boots"
-costs = [2, 4, 7]
-effect = { scouts = { ordered = 40 } }
-
 [sharp_spades]
 name = "Sharp spades"
 section = "scouts"
