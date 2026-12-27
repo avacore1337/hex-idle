@@ -1884,7 +1884,9 @@ impl Game {
     fn core_as_warehouse(&self) -> Option<(&String, u16)> {
         let building = self.bonuses.core_warehouse.as_ref()?;
         let more = self.bonuses.core_warehouse_levels;
-        Some((building, self.state.run.core_level.saturating_add(more)))
+        let level = self.core().warehouse_level;
+        let level = level.unwrap_or(self.state.run.core_level);
+        Some((building, level.saturating_add(more)))
     }
 
     /// Income per tick before the soft cap.
@@ -3153,7 +3155,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn the_core_can_be_a_warehouse_of_its_own_level() {
+    fn the_core_can_be_a_warehouse() {
         let mut game = small_core();
         let base = game.cap();
         let table = game.data.tables.buildings["warehouse"].capacity.clone();
@@ -3178,6 +3180,11 @@ pub(crate) mod tests {
         assert_eq!(diff.cap, room(2));
         game.bonuses.core_warehouse_levels = 2;
         assert_eq!(game.cap(), room(4));
+
+        // A level of the core can be a better warehouse than its number says.
+        let data = Arc::make_mut(&mut game.data);
+        data.economy.core_levels[1].warehouse_level = Some(5);
+        assert_eq!(game.cap(), room(7));
 
         // What makes warehouses better counts here too.
         let without = game.cap().minus(&base);
@@ -3580,6 +3587,7 @@ pub(crate) mod tests {
             claim_distance,
             income,
             relics,
+            warehouse_level: None,
         };
         data.economy.core_levels = vec![
             level(units(0, 0), 1, 0, 0),

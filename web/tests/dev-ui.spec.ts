@@ -112,7 +112,7 @@ test("several levels can be bought at once", async ({ page }) => {
   const several = page.getByRole("button", { name: /^Buy \d+ levels$/ })
   await expect(several).toHaveText("Buy 2 levels")
   await expect(several).toBeDisabled()
-  await button(page, "2× cap").click()
+  await button(page, "3× cap").click()
   await expect(several).toBeEnabled()
   const levels = Number((await several.textContent())?.match(/\d+/)?.[0])
   expect(levels).toBeGreaterThan(2)
@@ -317,9 +317,9 @@ test("soft cap presets show the promised income", async ({ page }) => {
 
 test("each resource has its own cap", async ({ page }) => {
   await startPreset(page, "first_warehouse")
-  await expect(stock(page, "timber")).toContainText("/ 1.595K")
-  await expect(stock(page, "stone")).toContainText("/ 1.530K")
-  await expect(stock(page, "metal")).toContainText("/ 1.530K")
+  await expect(stock(page, "timber")).toContainText("/ 995.0")
+  await expect(stock(page, "stone")).toContainText("/ 930.0")
+  await expect(stock(page, "metal")).toContainText("/ 930.0")
 })
 
 test("in the stuck preset, only destroying helps", async ({ page }) => {
@@ -623,7 +623,7 @@ test("buildings show what they would change", async ({ page }) => {
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
   await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 4.000")
-  await expect(change("Upgrade", "timber cap")).toContainText("1.595K → 1.731K")
+  await expect(change("Upgrade", "timber cap")).toContainText("995.0 → 1.131K")
   await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
 
   // Before you own the land. The mill counts the lumberjack beside it.
@@ -1530,7 +1530,7 @@ test("the shrine says what a new building does", async ({ page }) => {
   await page.locator('[data-upgrade="town_hall"]').hover()
   await expect(details).toContainText("+2% to all income per level, for each different type of building next to it")
   await page.locator('[data-upgrade="core_warehouse"]').hover()
-  await expect(details).toContainText("The castle is also a warehouse of its own level")
+  await expect(details).toContainText("The castle is also a warehouse, with room for about what its level costs")
   // Also the land that upgrades have opened.
   const windmill = page.locator('[data-upgrade="windmill"]')
   await windmill.hover()

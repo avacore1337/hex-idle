@@ -56,29 +56,35 @@ most = 9
 # level, and the rest replaces what the level before gave:
 # `claim_distance` is how many tiles away from the core you can claim land for the
 # normal price, `income` is added to all income, in percent, and `relics` is what
-# setting sail gives.
+# setting sail gives. `warehouse_level` is for the upgrade that makes the castle a
+# warehouse: the level with about as much room as this one of the castle costs.
 [[core_levels]]
 claim_distance = 2
+warehouse_level = 1
 
 [[core_levels]]
 cost = { timber = "1700", stone = "1700" }
 claim_distance = 3
 income = 10
+warehouse_level = 2
 
 [[core_levels]]
 cost = { timber = "18000", stone = "18000", metal = "3300", food = "2500" }
 claim_distance = 4
 income = 20
 relics = 1
+warehouse_level = 5
 
 [[core_levels]]
 cost = { timber = "70000", stone = "70000", metal = "17000", food = "13000" }
 claim_distance = 5
 income = 35
 relics = 2
+warehouse_level = 7
 
 [[core_levels]]
 cost = { timber = "275000", stone = "275000", metal = "65000", food = "53000" }
 claim_distance = 6
 income = 50
 relics = 3
+warehouse_level = 8

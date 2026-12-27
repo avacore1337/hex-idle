@@ -221,6 +221,10 @@ pub struct CoreLevel {
     /// What setting sail gives for it.
     #[serde(default)]
     pub relics: u32,
+    /// How good a warehouse the core is, once an upgrade makes it one. Without
+    /// it, the same as the core's level.
+    #[serde(default)]
+    pub warehouse_level: Option<u16>,
 }
 
 /// `terrain.toml`, by terrain id.
@@ -747,6 +751,11 @@ impl Economy {
                 ),
                 ("income", before.income, level.income),
                 ("relics", before.relics, level.relics),
+                (
+                    "warehouse_level",
+                    before.warehouse_level.unwrap_or(0).into(),
+                    level.warehouse_level.unwrap_or(u16::MAX).into(),
+                ),
             ] {
                 if now < before {
                     let problem = "must not be less than at the level before";

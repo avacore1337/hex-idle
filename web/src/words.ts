@@ -81,7 +81,8 @@ export function effectLines(effect: Effect, names: Names, resources: Resource[])
     lines.push(`${building(id)}: +${percent}% more boost per level`)
   }
   if (effect.core_warehouse) {
-    lines.push(`The castle is also a ${building(effect.core_warehouse).toLowerCase()} of its own level`)
+    const store = building(effect.core_warehouse).toLowerCase()
+    lines.push(`The castle is also a ${store}, with room for about what its level costs`)
   }
   const higher = effect.core_warehouse_levels
   if (higher) lines.push(`+${higher} ${higher === 1 ? "level" : "levels"} for the warehouse in the castle`)
