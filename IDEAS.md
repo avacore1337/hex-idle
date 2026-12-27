@@ -20,7 +20,7 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 | Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for. The owner didn't want it as a fix for castle level 4 | small |
 
 ## Land
-- **A boost for certain places,** so that building away from the centre is worth more. The owner's idea (2026-12-27): **+50% on the tile of claimed ruins.** Players would take ruins earlier, and it probably doesn't upset the balance much for a normal player. To solve: that tile becomes plains, where nothing that makes a resource can stand. So either the +50% also counts for warehouses, boosters and churches, or any building may stand there. More ideas of this kind are in [`docs/outward.md`](docs/outward.md).
+- **A boost for certain places,** so that building away from the centre is worth more. The first one, claimed ruins, is ticket 24. More ideas of this kind are in [`docs/outward.md`](docs/outward.md).
 - **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band between the river and the mountains, or behind the mountain. It needs new pictures.
 
 ## Other sources of relics
@@ -50,7 +50,6 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 | **Two of a kind** | Two buildings of the same type next to each other raise each other by 5% | small |
 | **Relic hunter** | The first ruins of each run cost no metal | small |
 | **Old roads** | Land you owned in the last run costs half | small |
-| **Same as last time** | One button builds what you had in the last run, as far as you can pay. The first visit after a reset takes up to 59 clicks | small |
 | **Foreman** | Buys the cheapest upgrade by itself. The automation from D9 | large |
 
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]

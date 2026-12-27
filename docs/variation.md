@@ -47,7 +47,7 @@ The simple bot played up to 32 islands of each kind. The first ring, the river a
 | **Distance as a price** | One best line outwards to learn by heart | The reason to go far is different each time |
 | **Towers** | The same hill every time | You look for a good hill |
 | **Ruins** | You know where they are | On the same rings, but in which direction? |
-| **"Rebuild my last town" button** (idea from the bots' notes) | Works, and saves up to 59 clicks | **Doesn't work.** A real loss for many short runs |
+| **"Rebuild my last town" button** (idea from the bots' notes) | Works, and saves up to 59 clicks | **Doesn't work.** Dropped for good by the owner (2026-12-27), because the map is new in every run |
 | **Knowing your island** | Yes, it becomes home | Lost, unless you can keep one |
 
 The last two are the price. Reading a new island is fun when a run lasts hours, and may be tiring when it lasts 20 minutes. That is why the choice below matters.
