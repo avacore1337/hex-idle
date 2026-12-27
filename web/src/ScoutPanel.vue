@@ -8,6 +8,7 @@ import {
   describe,
   dispatch,
   isWanted,
+  moving,
   selected,
   selectedScout,
   shortly,
@@ -17,7 +18,7 @@ import {
   view,
 } from "./game"
 import { icon } from "./pictures"
-import { doing, left, moving, startMoving } from "./scouts"
+import { doing, left, startMoving } from "./scouts"
 import type { Action } from "./types"
 
 const scouts = computed(() => view.value.scouts)

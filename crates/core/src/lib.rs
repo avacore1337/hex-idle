@@ -37,7 +37,7 @@ pub use hex::Hex;
 pub use map::{Map, generate};
 pub use rescue::{MissingMap, Opened, Rescued, Saved};
 pub use save::{LoadError, Replay, Step};
-pub use scouts::{Doing, Loose, ScoutRules, ScoutView, Scouting, ScoutsView, Trip, Why};
+pub use scouts::{Doing, Loose, ScoutRules, ScoutView, Scouting, ScoutsView, StepTime, Trip, Why};
 pub use tutorial::{BuildGoal, Goal, StepView, Tutorial, TutorialStep, TutorialView};
 pub use upgrades::{
     Bonuses, Effect, ExtraTerrain, Fit, ForBuilding, ForBuildings, Shrine, Spending, Upgrade,

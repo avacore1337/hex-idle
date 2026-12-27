@@ -1472,8 +1472,7 @@ test("a click on a scout selects it", async ({ page }) => {
   })
   await page.mouse.click(feet.x, feet.y - 9 * feet.zoom)
   await expect(card).toContainText("Explores")
-  await expect(card).toContainText(/\d+m \d\ds for this tile/)
-  await expect(card).toContainText("a tile takes 2m 00s on your land, and 0m 48s more for each step away from it.")
+  await expect(card).toContainText(/there in \d+m \d\ds/)
   await expect(panel).toHaveCount(0)
   await expect(page.locator(".scout ellipse")).toHaveCount(1)
   await expect(page.locator(".tile.selected")).toHaveCount(0)
@@ -1481,12 +1480,19 @@ test("a click on a scout selects it", async ({ page }) => {
   // The next tile is where it goes, and it stays selected.
   await card.getByRole("button", { name: "Move" }).click()
   await expect(card).toContainText("Now press the tile")
+  // Each tile says how long it takes, longer away from your land, and nothing
+  // that is in the way of that.
+  const times = page.locator(".time text")
+  await expect(times.filter({ hasText: "2m 00s" })).toHaveCount(4)
+  await expect(times.filter({ hasText: "2m 48s" }).first()).toBeAttached()
+  await expect(page.locator(".buy")).toHaveCount(0)
   await button(page, "Reveal map").click()
   await tile(page, "0,-4").click({ force: true })
   await expect(card).toContainText("No scout can get there. Press another tile.")
   await tile(page, "1,-1").click({ force: true })
   await expect(card).toContainText("Goes where you said")
   await expect(card).toContainText("Press Move")
+  await expect(times).toHaveCount(0)
   await page.keyboard.press("Escape")
 
   // Without that, any tile takes its place. The list has the same button.

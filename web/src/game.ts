@@ -16,6 +16,7 @@ import {
   type Result,
   type Shrine,
   type Tile,
+  type StepTime,
   type Trip,
   type Tutorial,
   type View,
@@ -75,6 +76,8 @@ export const shipCalls = ref(0)
 export const selected = ref("0,0")
 /** The number of the scout that is selected instead of a tile. */
 export const selectedScout = ref<number | null>(null)
+/** Whether the next tile you press is where that scout should go. */
+export const moving = ref(false)
 export function select(tile: string) {
   selected.value = tile
   selectedScout.value = null
@@ -301,6 +304,14 @@ export function nextLevelReaches(): string[] {
   void view.value
   return JSON.parse(game.nextLevelReaches())
 }
+
+/** How long each tile takes that the selected scout can be sent to, while you
+ * choose where. */
+export const stepTimes = computed((): Record<string, StepTime> => {
+  // Your land may grow meanwhile.
+  void view.value
+  return moving.value ? JSON.parse(game.stepTimes(selectedScout.value ?? 0)) : {}
+})
 
 /** What sending a scout there now would take. */
 export function trip(tile: string): Trip | null {

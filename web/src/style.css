@@ -356,11 +356,26 @@ p {
   stroke: none;
 }
 
+.time rect {
+  fill: #15181cbf;
+}
+
+.overlay .time text {
+  fill: inherit;
+  stroke: none;
+}
+
 /* Under the one that is selected. */
 .scout ellipse {
   fill: #ffe3a833;
   stroke: #ffe3a8;
   stroke-width: 2;
+}
+
+.scout .ripple {
+  fill: #ffffff2e;
+  stroke: #ffffff99;
+  stroke-width: 1;
 }
 
 /* The way that a scout still has to go, in dots. */

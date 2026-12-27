@@ -621,6 +621,37 @@ fn swimming_is_slow_but_a_bridge_is_not() {
 }
 
 #[test]
+fn each_tile_says_how_long_it_takes() {
+    let mut game = strip_of(
+        deep(),
+        "c~.^.",
+        &[("crew", 1), ("swimming", 1), ("sight", 9)],
+    );
+    let times: Vec<_> = game.step_times(0).into_iter().collect();
+    let time = |ticks, swims| StepTime { ticks, swims };
+    // Not behind the mountain, where it can't go.
+    assert_eq!(
+        times,
+        [
+            (Hex::CENTRE, time(10, false)),
+            (east(1), time(30, true)),
+            (east(2), time(10, false))
+        ]
+    );
+    assert!(game.step_times(1).is_empty());
+
+    // Into the water, out of it, and on land again.
+    let swims = |game: &Game| view(game).crew[0].swims;
+    game.dispatch(Action::SetAutoScouts { on: false }).unwrap();
+    move_to(&mut game, 0, east(2)).unwrap();
+    assert_eq!(swims(&game), (false, true));
+    game.advance(30);
+    assert_eq!(swims(&game), (true, false));
+    game.advance(10);
+    assert_eq!(swims(&game), (false, false));
+}
+
+#[test]
 fn a_scout_walks_around_water_if_that_is_quicker() {
     let swims = &[("crew", 1), ("swimming", 1), ("sight", 9)];
     let mut game = strip_of(deep(), "c~.", swims);
@@ -646,7 +677,7 @@ fn a_scout_with_an_order_is_faster_until_it_is_home() {
     // It may have started to walk by itself, and is home again now.
     move_to(&mut game, 0, Hex::CENTRE).unwrap();
     game.advance(1000);
-    assert_eq!(view(&game).pace.step_ticks, 5);
+    assert_eq!(game.step_times(0)[&east(1)].ticks, 5);
     order(&mut game, east(4)).unwrap();
     // The two relics take two trips, and the second one longer to dig out.
     game.advance(20 + 100 + 20 + 20 + 200 + 19);

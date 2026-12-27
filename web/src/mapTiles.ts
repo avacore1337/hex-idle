@@ -1,7 +1,7 @@
 // What the map shows, whoever draws it.
 import { computed } from "vue"
 import { TILT } from "../art/frame.mjs"
-import { choices, claimPrice, claims, hasLevels, isBlocked, marked, nextLevelReaches, planningCore, preview, selected, showPictures, shrine, tutorial, upgradable, view } from "./game"
+import { choices, claimPrice, claims, hasLevels, isBlocked, marked, moving, nextLevelReaches, planningCore, preview, selected, shortly, showPictures, shrine, stepTimes, tutorial, upgradable, view } from "./game"
 import { castle, looksLike, pictures } from "./pictures"
 
 export const SIZE = 40
@@ -97,6 +97,9 @@ export const ARROW = { x: 21, y: -13, path: "M-3.6 1.6L0 -2.2L3.6 1.6" }
 /** Where the number of loose relics is on ruins. */
 export const LOOSE = { x: -20, y: -13 }
 
+/** How long a tile takes a scout, in its middle. */
+export const TIME = { x: -20, y: -4, width: 40, height: 14, land: "#ffffff", water: "#7cc7ff" }
+
 // Leaves some ground visible when everything is built on.
 export const BUILDING_SIZE = 0.87
 
@@ -120,6 +123,7 @@ export const tiles = computed(() =>
       const looks = core ? castle(view.value.core.level) : building?.building
       const terrain = looksLike(tile.terrain)
       const images = showPictures.value ? pictures(terrain, looks, turned) : null
+      const step = stepTimes.value[id]
       return {
         id,
         ...tile,
@@ -130,12 +134,15 @@ export const tiles = computed(() =>
         state: tile.owned || building ? "owned" : claim ? "claimable" : claim === false ? "reachable" : "far",
         images,
         level,
-        upgradable: upgradable.value.has(id),
+        // While you choose where a scout goes, only that matters.
+        time: step ? { text: shortly(step.ticks), swims: step.swims } : null,
+        buyable: claim === true && !moving.value,
+        upgradable: upgradable.value.has(id) && !moving.value,
         opening: opening.value.has(id),
         wanted: wanted.value.has(id),
         border: tile.owned ? border(q, r) : "",
         // The name is only needed if there is no picture.
-        lines: [
+        lines: moving.value ? [] : [
           images ? null : name,
           level && (images ? `${level}` : `level ${level}`),
           building?.boost ? `+${building.boost}%` : null,

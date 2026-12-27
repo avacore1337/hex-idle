@@ -130,6 +130,12 @@ impl WasmGame {
         Ok(serde_json::to_string(&self.0.next_level_reaches())?)
     }
 
+    /// How long each tile takes that a scout can be sent to.
+    #[wasm_bindgen(js_name = stepTimes)]
+    pub fn step_times(&self, scout: u32) -> Result<String, JsError> {
+        Ok(serde_json::to_string(&self.0.step_times(scout))?)
+    }
+
     /// What sending a scout to a tile now would take and bring, or `null` if
     /// none can go there.
     pub fn trip(&self, tile: &str) -> Result<String, JsError> {

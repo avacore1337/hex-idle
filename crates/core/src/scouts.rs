@@ -306,24 +306,20 @@ pub struct ScoutsView {
     pub in_bags: u32,
     /// Until the last of those is home.
     pub home_in_ticks: Option<u64>,
-    pub pace: Pace,
 }
 
-/// How long a tile takes for a scout with an order.
+/// For walking onto a tile with an order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-pub struct Pace {
-    /// On your land.
-    pub step_ticks: u64,
-    /// More for each step away from it.
-    pub farther_ticks: u64,
-    /// How many percent longer a tile takes where they swim. `None` if they
-    /// can't.
-    pub swimming: Option<u32>,
+pub struct StepTime {
+    pub ticks: u64,
+    pub swims: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ScoutView {
     pub at: Hex,
+    /// Whether it swims there, and on the next tile that it goes to.
+    pub swims: (bool, bool),
     pub doing: Doing,
     /// The tiles that are left to walk.
     pub path: Vec<Hex>,
@@ -415,17 +411,12 @@ impl Game {
     /// For walking onto this tile from the one before. `hurries` is for a scout
     /// with an order.
     fn step_ticks(&self, tile: Hex, hurries: bool) -> u64 {
-        let land = self.state().run.owned.iter();
-        let away = land.map(|own| tile.distance(*own)).min().unwrap_or(0);
-        self.ticks_at(away, self.swims(tile), hurries)
-    }
-
-    /// For a tile that is this many steps away from your land.
-    fn ticks_at(&self, away: u32, swims: bool, hurries: bool) -> u64 {
         let rules = &self.data().economy.scouts;
         let bonuses = &self.bonuses().scouts;
+        let land = self.state().run.owned.iter();
+        let away = land.map(|own| tile.distance(*own)).min().unwrap_or(0);
         let farther = u64::from(rules.farther) * u64::from(away) + 100;
-        let swimming = if swims { rules.swimming } else { 0 };
+        let swimming = if self.swims(tile) { rules.swimming } else { 0 };
         let ordered = if hurries { bonuses.ordered } else { 0 };
         let faster = u64::from(bonuses.walking) + u64::from(ordered) + 100;
         let longer = farther * (u64::from(swimming) + 100);
@@ -1100,6 +1091,25 @@ impl Game {
         }
     }
 
+    /// How long each tile takes that this scout can be sent to.
+    pub fn step_times(&self, scout: u32) -> BTreeMap<Hex, StepTime> {
+        let index = usize::try_from(scout).unwrap_or(usize::MAX);
+        let Some(scout) = self.scouts().crew.get(index) else {
+            return BTreeMap::new();
+        };
+        let ways = self.ways_for(scout.base(), true);
+        let map = self.state().run.map.keys();
+        map.filter(|tile| self.is_revealed(**tile) && ways.steps(**tile).is_some())
+            .map(|tile| {
+                let time = StepTime {
+                    ticks: self.step_ticks(*tile, true),
+                    swims: self.swims(*tile),
+                };
+                (*tile, time)
+            })
+            .collect()
+    }
+
     /// What sending the nearest scout to a tile now would take. An estimate,
     /// because it may be busy first. `None` if no scout can go there.
     pub fn trip(&self, tile: Hex) -> Option<Trip> {
@@ -1194,8 +1204,10 @@ impl Game {
                 _ => None,
             };
             let more = self.walk_ticks(path.get(1..).unwrap_or_default(), scout.hurries);
+            let next_tile = path.first().unwrap_or(&scout.at);
             ScoutView {
                 at: scout.at,
+                swims: (self.swims(scout.at), self.swims(*next_tile)),
                 doing,
                 next_in_ticks,
                 step_ticks,
@@ -1213,12 +1225,6 @@ impl Game {
             home: scouts.home,
             in_bags: scouts.crew.iter().map(|scout| scout.bag).sum(),
             home_in_ticks: scouts.crew.iter().filter_map(until_home).max(),
-            pace: Pace {
-                step_ticks: self.ticks_at(0, false, true),
-                farther_ticks: self.ticks_at(1, false, true) - self.ticks_at(0, false, true),
-                swimming: (self.bonuses().scouts.swimming > 0)
-                    .then_some(self.data().economy.scouts.swimming),
-            },
         })
     }
 

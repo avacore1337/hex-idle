@@ -14,9 +14,9 @@ import {
   UniformGroup,
   defaultFilterVert,
 } from "pixi.js"
-import { ARROW, BUILDING_SIZE, LOOSE, SIZE, type MapTile } from "./mapTiles"
+import { ARROW, BUILDING_SIZE, LOOSE, SIZE, TIME, type MapTile } from "./mapTiles"
 import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SAILS_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, SHIP_ON_MAP, SHIP_SHEET, type Sheet, icon, scoutFrame, shipFrame, windmill } from "./pictures"
-import type { Walker } from "./scouts"
+import { RIPPLE, type Walker } from "./scouts"
 import { Voyage, findCourse } from "./voyage"
 
 /** The colour of the sparks, for whatever has something to find. */
@@ -169,6 +169,17 @@ interface Node {
   sails: Sprite | null
 }
 
+/** The parts of a scout. `air` is where its body can be seen in the water. */
+interface Crew {
+  scout: Container
+  ring: Graphics
+  ripple: Graphics
+  body: Sprite
+  bag: Sprite
+  air: Graphics
+  sunk: number
+}
+
 /** Something that moves for a while. It gets its age in seconds, and returns
  * whether it goes on. */
 type Moving = (age: number) => boolean
@@ -210,7 +221,7 @@ export class PixiMap {
   private nextPuff = 0
   private nextSparkle = 0
   private ship: { voyage: Voyage; course: string[]; sprite: Sprite; light: number; nextWake: number } | null = null
-  private readonly crew: Container[] = []
+  private readonly crew: Crew[] = []
   /** Where each of them is by now. The map may still be on its way there. */
   private places: Walker[] = []
   /** What they look like, see `scoutFrame`. */
@@ -347,8 +358,8 @@ export class PixiMap {
       left.delete(tile.id)
       const before = this.nodes.get(tile.id)
       const chosen = tile.id === lines.selected
-      const { state, opening, upgradable, wanted, border, images, loose } = tile
-      const key = JSON.stringify([state, opening, upgradable, wanted, border, images, loose?.left, tile.lines, chosen, lines.squash])
+      const { state, opening, buyable, upgradable, wanted, border, images, loose, time } = tile
+      const key = JSON.stringify([state, opening, buyable, time, upgradable, wanted, border, images, loose?.left, tile.lines, chosen, lines.squash])
       if (before?.key === key) continue
       const level = tile.level ?? 0
       if (before) this.remove(tile.id, before)
@@ -383,36 +394,42 @@ export class PixiMap {
     const jumps = !this.animated || !this.visible || tick < before.tick || this.squash !== before.squash
     const known = jumps ? 0 : this.crew.length
     this.places = walkers
-    // The same ones, with a pair of parts for each.
-    while (this.crew.length > walkers.length) this.crew.pop()?.destroy({ children: true })
+    // The same ones, with the same parts for each.
+    while (this.crew.length > walkers.length) this.crew.pop()?.scout.destroy({ children: true })
     while (this.crew.length < walkers.length) {
-      const scout = new Container()
+      const [scout, body] = [new Container(), new Sprite()]
       const bag = new Sprite({ texture: Texture.from(icon("relics") ?? "") })
       bag.setSize(BAG.width, BAG.height)
       bag.position.set(BAG.x, BAG.y)
       const ring = new Graphics().ellipse(0, 0, 12, 7).fill({ color: 0xffe3a8, alpha: 0.2 })
       ring.stroke({ width: 2, color: 0xffe3a8 })
-      scout.addChild(ring, new Sprite(), bag)
+      const ripple = new Graphics().ellipse(0, 0, RIPPLE.rx, RIPPLE.ry).fill({ color: 0xffffff, alpha: 0.18 })
+      ripple.stroke({ width: 1, color: 0xffffff, alpha: 0.6 })
+      const air = new Graphics().rect(-30, -60, 60, 60).fill(0xffffff)
+      scout.addChild(ring, ripple, body, bag, air)
       this.things.addChild(scout)
-      this.crew.push(scout)
+      this.crew.push({ scout, ring, ripple, body, bag, air, sunk: 0 })
     }
     walkers.forEach((walker, index) => {
-      const scout = this.crew[index]
-      const [ring, body, bag] = (scout?.children ?? []) as [Graphics?, Sprite?, Sprite?]
-      if (!scout || !ring || !body || !bag) return
+      const member = this.crew[index]
+      if (!member) return
+      const { scout, ring, body, bag } = member
       ring.visible = walker.chosen
       this.dress(body, walker, index)
       body.setSize(SCOUT_ON_MAP.width, SCOUT_ON_MAP.height)
-      body.position.set(SCOUT_ON_MAP.x, SCOUT_ON_MAP.y)
+      body.position.x = SCOUT_ON_MAP.x
       bag.visible = walker.carries
       const far = Math.hypot(walker.x - scout.x, walker.y - scout.y) > GLIDE_MOST
-      if (index >= known || far) scout.position.set(walker.x, walker.y)
+      if (index >= known || far) {
+        scout.position.set(walker.x, walker.y)
+        this.sink(member, walker.sunk)
+      }
       // In front of whatever is on its tile.
       scout.zIndex = (walker.y / (1.5 * SIZE * this.squash)) * 10_000 + 3000 + walker.x
     })
     const key = JSON.stringify(
-      walkers.map(({ x, y, heading, move, carries, chosen }) => {
-        return [Math.round(x * 2), Math.round(y * 2), Math.round(heading), move, carries, chosen]
+      walkers.map(({ x, y, heading, move, carries, sunk, chosen }) => {
+        return [Math.round(x * 2), Math.round(y * 2), Math.round(heading), move, carries, sunk, chosen]
       }),
     )
     if (key !== before.key) {
@@ -437,13 +454,28 @@ export class PixiMap {
 
   private glide(seconds: number) {
     const part = 1 - Math.exp(-seconds / GLIDE)
-    this.crew.forEach((scout, index) => {
+    this.crew.forEach((member, index) => {
       const walker = this.places[index]
       if (!walker) return
+      const { scout, body, sunk } = member
       const { x, y } = walker
       scout.position.set(scout.x + (x - scout.x) * part, scout.y + (y - scout.y) * part)
-      this.dress(scout.children[1] as Sprite, walker, index)
+      // Slower than the rest, because it happens all at once.
+      const deeper = walker.sunk - sunk
+      this.sink(member, Math.abs(deeper) < 0.1 ? walker.sunk : sunk + (deeper * part) / 3)
+      this.dress(body, walker, index)
     })
+  }
+
+  /** Lowers a scout into the water, and hides what is below the surface. */
+  private sink(member: Crew, sunk: number) {
+    const { ripple, body, bag, air } = member
+    member.sunk = sunk
+    body.y = SCOUT_ON_MAP.y + sunk
+    bag.y = BAG.y + sunk
+    ripple.visible = sunk > 0
+    air.visible = sunk > 0
+    body.mask = sunk > 0 ? air : null
   }
 
   /** The picture of a scout for this moment. Without movement, `time` stands
@@ -529,7 +561,7 @@ export class PixiMap {
       mark.label = "wanted"
       overlay.addChild(mark)
     }
-    if (tile.state === "claimable") {
+    if (tile.buyable) {
       const plus = new Graphics().circle(0, 0, 7).fill({ color: 0x15181c, alpha: 0.8 })
       plus.stroke({ width: 1.2, color: 0xffc46b })
       plus.moveTo(-3.5, 0).lineTo(3.5, 0).moveTo(0, -3.5).lineTo(0, 3.5)
@@ -564,6 +596,14 @@ export class PixiMap {
       number.x = 6
       mark.addChild(relic, number)
       overlay.addChild(mark)
+    }
+    if (tile.time) {
+      const { x, y, width, height } = TIME
+      const mark = new Graphics().roundRect(x, y, width, height, height / 2).fill({ color: 0x15181c, alpha: 0.75 })
+      const text = write(tile.time.text, tile.time.swims ? TIME.water : TIME.land, 10.5, 0)
+      text.anchor.set(0.5)
+      text.y = y + height / 2
+      overlay.addChild(mark, text)
     }
     tile.lines.forEach((line, index) => {
       const text = write(`${line}`, "#ffffff", 10.5, 3)

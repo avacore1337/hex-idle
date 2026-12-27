@@ -25,7 +25,7 @@ export function usePlus(
     const x = (mouse.x - size.width / 2) / camera.zoom + camera.x
     const y = (mouse.y - size.height / 2) / camera.zoom + camera.y
     const near = tiles.value.find(
-      (tile) => tile.state === "claimable" && Math.hypot(tile.x - x, tile.y - y) < NEAR,
+      (tile) => tile.buyable && Math.hypot(tile.x - x, tile.y - y) < NEAR,
     )
     return near?.id ?? null
   })

@@ -1,7 +1,7 @@
 // What scouts do, for the map and the panels. Where they go is worked out in the
 // core.
 import { computed, ref, watch } from "vue"
-import { check, choices, describe, dispatch, selectedScout, shortly, shrine, view } from "./game"
+import { check, choices, describe, dispatch, isBlocked, moving, selectedScout, shortly, shrine, view } from "./game"
 import { SIZE, WIDTH, squash, tiles } from "./mapTiles"
 import type { Action, Scout } from "./types"
 
@@ -9,14 +9,19 @@ type Point = [number, number]
 
 /** From the middle of a tile, one for each scout. */
 const SPOTS: Point[] = [[18, 12], [-18, 12], [0, 22]]
+/** The river is narrower than its tile. Not so near the middle that a click
+ * would select the tile, see `scoutAt`. */
+const WATER_SPOTS: Point[] = [[20, 5], [-20, 5], [8, 13]]
 
 /** Where a scout walks and stands on a tile: next to what is in its middle, but
  * on a bridge. The same for both, so that nobody jumps when they stop. */
 function spot(tile: string, scout: number): Point {
   const [q = 0, r = 0] = tile.split(",").map(Number)
-  const building = view.value.tiles[tile]?.building?.building
-  const onBridge = building && choices.bridges.includes(building)
-  const [x, y] = (!onBridge && SPOTS[scout % SPOTS.length]) || [0, 0]
+  const { building, shore, terrain = "" } = view.value.tiles[tile] ?? {}
+  const onBridge = building && choices.bridges.includes(building.building)
+  // They swim past a harbour, but walk around a windmill in shallow water.
+  const spots = shore && (!building || isBlocked(terrain)) ? WATER_SPOTS : SPOTS
+  const [x, y] = (!onBridge && spots[scout % spots.length]) || [0, 0]
   return [WIDTH * (q + r / 2) + x, 1.5 * SIZE * r * squash.value + y]
 }
 
@@ -30,8 +35,6 @@ export function scoutAt({ x, y }: { x: number; y: number }): number | null {
   return nearest <= 16 ? far.indexOf(nearest) : null
 }
 
-/** Whether the next tile you press is where the selected scout should go. */
-export const moving = ref(false)
 /** Why it can't go to the last one you pressed. */
 export const cannotMove = ref("")
 // Right away, so that `startMoving` comes after it.
@@ -57,6 +60,9 @@ export function moveScout(tile: string) {
   moving.value = false
 }
 
+/** Around a scout in the water. */
+export const RIPPLE = { rx: 11, ry: 4.5 }
+
 export interface Walker {
   x: number
   y: number
@@ -67,6 +73,8 @@ export interface Walker {
   /** The way that is left, from its end back to the scout. */
   way: Point[]
   carries: boolean
+  /** How far it is under water: to the waist, or to the belly of the horse. */
+  sunk: number
   chosen: boolean
   title: string
 }
@@ -77,18 +85,22 @@ export const walkers = computed((): Walker[] => {
   const rides = (shrine.value.upgrades.swift_horses?.level ?? 0) > 0
   return scouts.crew.map((scout, index) => {
     let [x, y] = spot(scout.at, index)
+    let done = 0
     let angle = 30
     let move: Walker["move"] = scout.doing === "dig" ? "dig" : "idle"
     const next = scout.path[0]
     if (next && scout.next_in_ticks !== null && scout.step_ticks) {
       move = "walk"
       const [toX, toY] = spot(next, index)
-      const done = Math.max(0, 1 - scout.next_in_ticks / scout.step_ticks)
+      done = Math.max(0, 1 - scout.next_in_ticks / scout.step_ticks)
       angle = (Math.atan2((toY - y) / squash.value, toX - x) * 180) / Math.PI
       x += (toX - x) * done
       y += (toY - y) * done
     }
     const way = scout.path.map((tile) => spot(tile, index)).reverse()
+    // The river's banks take up the rest of the way to land.
+    const [here, there] = scout.swims
+    const inWater = here && there ? true : here ? done < 0.25 : there && done > 0.75
     return {
       x,
       y,
@@ -96,6 +108,7 @@ export const walkers = computed((): Walker[] => {
       move: rides ? "ride" : move,
       way: way.length ? [...way, [x, y]] : [],
       carries: scout.bag > 0,
+      sunk: !inWater ? 0 : rides ? 5 : 2,
       chosen: index === selectedScout.value,
       title: doing(scout),
     }

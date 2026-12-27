@@ -2,13 +2,13 @@
 // The normal map. HexMap.vue shows the same in performance mode.
 import { onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch, watchEffect } from "vue"
 import { useCamera } from "./camera"
-import { hasCheats, mapEffects, marked, noPixi, select, selectedScout, shipCalls, view, visiting } from "./game"
+import { hasCheats, mapEffects, marked, moving, noPixi, select, selectedScout, shipCalls, view, visiting } from "./game"
 import { SIZE, WIDTH, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { allPictures } from "./pictures"
 import { PixiMap } from "./pixiMap"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { moveScout, moving, scoutAt, walkers } from "./scouts"
+import { moveScout, scoutAt, walkers } from "./scouts"
 
 const { camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),

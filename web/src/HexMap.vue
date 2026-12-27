@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useCamera } from "./camera"
-import { marked, select, selectedScout } from "./game"
-import { ARROW, BUILDING_SIZE, LOOSE, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
+import { marked, moving, select, selectedScout } from "./game"
+import { ARROW, BUILDING_SIZE, LOOSE, TIME, nextReach, outline, reach, shape, showReach, squash, tiles } from "./mapTiles"
 import { BAG, BANK_ON_TILE, FRAME_ON_TILE, SCOUT_ON_MAP, SCOUT_SHEET, icon, scoutFrame } from "./pictures"
 import { usePlus } from "./plus"
 import PlusPrice from "./PlusPrice.vue"
-import { type Walker, moveScout, moving, scoutAt, walkers } from "./scouts"
+import { RIPPLE, type Walker, moveScout, scoutAt, walkers } from "./scouts"
 
 const { area, camera, size, zoom, dragging, centre, onWheel, onDown, onMove, onUp } = useCamera(
   () => ({ x: 0, y: 0, zoom: 1.25 }),
@@ -98,6 +98,7 @@ function onClick(event: MouseEvent, tile: string) {
           class="ground pictured"
         />
       </g>
+      <clipPath id="above-water"><rect x="-30" y="-60" width="60" height="60" /></clipPath>
       <!-- On top of all pictures. -->
       <path
         v-if="nextReach !== null"
@@ -118,7 +119,7 @@ function onClick(event: MouseEvent, tile: string) {
           :transform="`scale(1 ${squash})`"
           class="wanted"
         />
-        <g v-if="tile.state === 'claimable'" class="buy">
+        <g v-if="tile.buyable" class="buy">
           <circle r="7" />
           <path d="M-3.5 0H3.5M0 -3.5V3.5" />
         </g>
@@ -130,6 +131,10 @@ function onClick(event: MouseEvent, tile: string) {
           <rect x="-12" y="-6.5" width="24" height="13" rx="6.5" />
           <image :href="icon('relics')" x="-10" y="-6" width="12" height="12" />
           <text x="6" y="3.6">{{ tile.loose.left }}</text>
+        </g>
+        <g v-if="tile.time" class="time" :style="{ fill: tile.time.swims ? TIME.water : TIME.land }">
+          <rect :x="TIME.x" :y="TIME.y" :width="TIME.width" :height="TIME.height" :rx="TIME.height / 2" />
+          <text :y="TIME.y + 10.5">{{ tile.time.text }}</text>
         </g>
         <text
           v-for="(line, index) in tile.lines"
@@ -143,15 +148,19 @@ function onClick(event: MouseEvent, tile: string) {
         <path v-if="scout.way.length" :d="`M${scout.way.map((point) => point.join(' ')).join('L')}`" />
         <ellipse v-if="scout.chosen" :cx="scout.x" :cy="scout.y" rx="12" ry="7" />
         <g :transform="`translate(${scout.x} ${scout.y})`">
-          <svg v-bind="SCOUT_ON_MAP" :viewBox="still(scout)">
-            <image :href="SCOUT_SHEET.url" :width="SCOUT_SHEET.columns" :height="SCOUT_SHEET.rows" />
-          </svg>
+          <ellipse v-if="scout.sunk" class="ripple" v-bind="RIPPLE" />
+          <!-- What is under water isn't shown. -->
+          <g :clip-path="scout.sunk ? 'url(#above-water)' : undefined">
+            <svg v-bind="SCOUT_ON_MAP" :y="SCOUT_ON_MAP.y + scout.sunk" :viewBox="still(scout)">
+              <image :href="SCOUT_SHEET.url" :width="SCOUT_SHEET.columns" :height="SCOUT_SHEET.rows" />
+            </svg>
+          </g>
         </g>
         <image
           v-if="scout.carries"
           :href="icon('relics')"
           v-bind="BAG"
-          :transform="`translate(${scout.x} ${scout.y})`"
+          :transform="`translate(${scout.x} ${scout.y + scout.sunk})`"
         />
       </g>
     </svg>

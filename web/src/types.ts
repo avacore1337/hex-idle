@@ -93,6 +93,8 @@ export interface Tile {
 export interface Scout {
   /** The last tile it reached. */
   at: string
+  /** Whether it swims there, and on the next tile that it goes to. */
+  swims: [boolean, boolean]
   doing: "idle" | "explore" | "fetch" | "go" | "carry" | "dig"
   /** The tiles that are left to walk. */
   path: string[]
@@ -119,9 +121,12 @@ export interface Scouts {
   in_bags: number
   /** Until the last of those is home. */
   home_in_ticks: number | null
-  /** How long a tile takes with an order: on your land, and more for each step
-   * away from it. `swimming` is how many percent longer it takes in water. */
-  pace: { step_ticks: number; farther_ticks: number; swimming: number | null }
+}
+
+/** For walking onto a tile with an order. */
+export interface StepTime {
+  ticks: number
+  swims: boolean
 }
 
 /** What sending a scout somewhere takes, there and back, and what it brings. */
