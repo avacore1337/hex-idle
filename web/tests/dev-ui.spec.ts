@@ -1455,12 +1455,12 @@ test("taking back all upgrades returns their relics, for something else", async 
   const middle = page.locator('[data-upgrade="blessing"]')
   const tree = page.locator(".tree")
   const place = await tree.boundingBox()
-  const take = button(page, "Take back upgrades")
+  const take = button(page, "Reset upgrades")
   const { relics, spent } = await relicsAndUpgrades(page)
   const all = relics + spent.relics
 
   await take.click()
-  await expect(shrine).toContainText(`Take back all upgrades and get ${spent.relics} relics?`)
+  await expect(shrine).toContainText(`Reset upgrades? This gives back all relics (${spent.relics}).`)
   expect(await tree.boundingBox()).toEqual(place)
   await button(page, "No").click()
   await expect(shrine).toContainText(`${relics} relics to spend`)

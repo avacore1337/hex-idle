@@ -223,12 +223,12 @@ const starts = computed(() => {
 
 const relics = (count: number) => `${count} ${count === 1 ? "relic" : "relics"}`
 
-/** Whether the question about taking back all upgrades is open. */
+/** Whether the question about resetting the upgrades is open. */
 const resetting = ref(false)
-/** What that gives back. */
+/** How many relics that gives back, and the gold. */
 const returned = computed(() => {
   const { relics: count, gold } = shrine.value.gives_back ?? { relics: 0, gold: "0" }
-  return Number(gold) > 0 ? `${relics(count)} and ${amount(gold)} gold` : relics(count)
+  return Number(gold) > 0 ? ` (${count}) and gold (${amount(gold)})` : ` (${count})`
 })
 function reset() {
   land()
@@ -250,11 +250,11 @@ watch(
           <!-- Its room is always there, or the upgrades would move. -->
           <button
             v-if="view.ended"
-            class="small"
+            class="small worse"
             :class="{ covered: !shrine.gives_back }"
             @click="resetting = !resetting"
           >
-            Take back upgrades
+            Reset upgrades
           </button>
         </div>
         <p>
@@ -296,7 +296,7 @@ watch(
       <button v-else @click="visiting = false">Back to the map</button>
       <!-- Over the header, so that nothing moves and no second click buys what is below. -->
       <p v-if="resetting && shrine.gives_back" class="ask">
-        Take back all upgrades and get {{ returned }}?
+        Reset upgrades? This gives back all relics{{ returned }}.
         <span class="row">
           <button @click="reset">Yes</button>
           <button @click="resetting = false">No</button>
