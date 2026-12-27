@@ -24,7 +24,7 @@ Said on 2026-12-23 and 24, when the second island was still part of the game. Mo
 - **It feels a bit like the start of island 1 again,** but with more to do. Costs are scaled up for that, and some upgrades for more places to build could move there.
 - **More complex boosts,** such as +X to everything of one kind within 2 or 3 tiles, with only one of them on each map.
 - **Players know that it is a goal,** and that there is gold to spend at the shrine. A hint says when they have so many relics that it is time to move on.
-- **You "finish" map 1 first,** and a later upgrade lets you start on map 2 directly. The map and the shrine are very separate screens, so a goal that you only buy at the shrine felt odd. Claude's idea for that: a lighthouse or a shipyard that you build on the map.
+- **You "finish" map 1 first,** and a later upgrade lets you start on map 2 directly. The map and the shrine are very separate screens, so a goal that you only buy at the shrine felt odd. For now that is fine, because more content comes after it (2026-12-27). Claude's idea for that: a lighthouse or a shipyard that you build on the map.
 - **Loading cargo for relics** belongs here.
 
 ## What to decide first

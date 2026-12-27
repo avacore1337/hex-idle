@@ -9,12 +9,6 @@ What the owner said while playing, as long as something is still to be done or w
 
 ## Open
 
-### 45. Building away from the centre, and a reward for active play (2026-12-25)
-**The owner:** I want more choice in area. Building further away should be a choice if there is some nice land. Churches pretty much only reward passive play, so something with a reward for active play is interesting. It shouldn't be strictly needed.
-
-- **Partly built:** the larger island between a river and mountains, better ruins farther out, and scouts, who are faster near your land.
-- **Still true:** far land itself is no better than near land. Ideas for that are in [`docs/outward.md`](docs/outward.md).
-
 ### 59. For the next big balance pass (2026-12-26)
 All of this waits until the owner asks for the pass (ticket 21). Add new ideas for it here.
 
@@ -31,14 +25,18 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - The factor has to stay below that ×2.5, or higher levels pay off faster than lower ones. With ×1.8, level 8 makes 61 instead of 15. With any factor up to ×2, levels 2 and 3 make less than now, unless level 1 makes more.
 - High levels then matter more and land less, and stores fill faster.
 
+**More of the same kind**
+- **The owner (2026-12-27):** the way I've played it, it hasn't held me back very much at all early in the game. I might want a steeper curve, and upgrades that counter it later on, but that depends on how it feels now.
+- Now it is ×2.3 for each one you have. Four upgrades already bring it down to ×1.7, for one kind of producer each, but they come late. With a steeper curve they are worth more, and a first level could come earlier.
+- Watch the careless bots. At ×2.6, two of the five needed 17 and 18 hours for their first 4 relics, on the old island.
+
 **Warehouses**
 - **The owner,** several times: they are too good, and one is enough. Since then their levels became much more expensive, and their room was cut in half (2026-12-27).
 - Check whether a second one is worth its land now, and whether coming back in the morning of the first run still is.
 - The castle's own warehouse got better in comparison, because it doesn't pay for levels.
 
 **Churches and long runs**
-- Churches give more than half of the relics in long runs, and the guideline is that nothing does. In the owner's run of 7 hours, on the old island, it was 33 of 40.
-- After about 2 hours, only the next church was left to wait for. Long runs need a second goal, best one that uses food, because most of it was left over.
+- **The owner (2026-12-27):** long runs are church runs. So it's fine that churches give most of the relics there.
 - Castle level 5 gives only 1 relic more than level 4, for as much as two or three churches. It needs a better reason.
 - **Faith was made stronger without measuring:** its boosts doubled, and Hymns are new. They multiply each other: together they turn 9 relics from faith into about 30, by hand. Check that waiting doesn't become better than playing.
 - Cathedrals and Parishes pay for themselves only after about 29 and 51 runs, by hand, and the game is won after 15 to 19. Bell towers and Abbeys are probably too expensive too.
@@ -57,6 +55,7 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 Wishes that outlive the numbers, and aren't in `CLAUDE.md` or `DESIGN.md`.
 
 - **Short and deep runs may take turns being the best.** Players who rush and players who push one run for long should both find upgrades for them at the shrine.
+- **Building away from the centre should be a choice,** and active play should have some reward without being needed. The larger island and the scouts have almost solved this. More encouragement may come later, see "Land" in `IDEAS.md`.
 - **Upgrades for more places to build** needn't be strong. They take away some frustration, and that is worth something too.
 - **The player looks in** about once a minute at first, and every 30 minutes later.
 - **The birds are gone** because they were distracting. They come back only if they get much better.

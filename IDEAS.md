@@ -20,6 +20,7 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 | Monument | plains | Very expensive, gives many relics once per map | A landmark to finish, as the ending in `DESIGN.md` asks for. The owner didn't want it as a fix for castle level 4 | small |
 
 ## Land
+- **A boost for certain places,** so that building away from the centre is worth more. The owner's idea (2026-12-27): **+50% on the tile of claimed ruins.** Players would take ruins earlier, and it probably doesn't upset the balance much for a normal player. To solve: that tile becomes plains, where nothing that makes a resource can stand. So either the +50% also counts for warehouses, boosters and churches, or any building may stand there. More ideas of this kind are in [`docs/outward.md`](docs/outward.md).
 - **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band between the river and the mountains, or behind the mountain. It needs new pictures.
 
 ## Other sources of relics
@@ -56,6 +57,7 @@ The game should start more restrictive and open up bit by bit, so the first upgr
 Try to have some for players who rush, like Head start and Old roads, and some for those who push one run for long. The ones that make prices rise more slowly are built. [decided]
 
 ### Special ones
+- **A harbour from the start** of each run, or one that has more to do.
 - **A capstone for each section:** one upgrade at the far end that changes a rule instead of a number. Wood: lumber mills reach two tiles. Stone: quarries also store other things. Faith: the first church of a run is free. Land: you start with six tiles instead of three.
 - **Either, or:** two upgrades of which you can only have one. This makes players different from each other, but we have no refunds, so a wrong pick would hurt. It needs a way to switch.
 - **Upgrades between sections**, which need one from each: wood and stone for "Carpenters and masons", food and faith for "Harvest feast". These use the two-requirement rule that we already have.

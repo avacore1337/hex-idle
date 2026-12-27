@@ -21,7 +21,7 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 **In this order**, because each step moves everything after it:
 1. Income and prices, until the first reset is right.
 2. Room in the store, until a visit after a night feels worth it.
-3. What gives relics: castle, ruins, churches. No single one should give more than half.
+3. What gives relics: castle, ruins, churches. In short runs, no single one should give more than half. Long runs are church runs. [decided]
 4. The price of upgrades, last. The time one saves in the next run should be noticeable when you can first afford it: 10% or more for the big one of a cluster, 3 to 5% for a small one, and anything for those that open up a choice.
 
 **What the bots can't tell:** whether it is fun. They also buy what is recommended and then the cheapest upgrade, not the best, and never build markets or watchtowers. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.

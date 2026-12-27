@@ -4,6 +4,8 @@ How the game is now. Working title. `CLAUDE.md` lists what the other files are f
 
 Tags: **[decided]** agreed. **[default]** assumed until someone objects. **[tune]** a starting number that the simulator should change.
 
+**What is decided is the intent, not the number.** A number next to [decided] is how we reach it today, and may change as long as the intent holds.
+
 ## 1. The game
 
 You grow one base on a hex map. You choose which tile to take next, what to build on it and what to upgrade. When growth slows, you choose when to reset for permanent upgrades.
@@ -26,14 +28,14 @@ A feature that doesn't sharpen one of these doesn't go in.
 - One core base in the middle. Any revealed tile next to owned land can be claimed. [decided]
 - **The castle's reach is not a border.** Each step beyond it makes land ×2.5 as expensive. [decided: no hard border; tune: how much] The tile says so.
 - Every run starts with a forest, hills and plains tile next to the core. They don't count as claimed, so the first claim still has the lowest price. [decided]
-- Free claims from permanent upgrades don't raise the price of later claims. They are the first ones you spend, and only for land in the first two circles. [decided]
+- Free claims from permanent upgrades don't raise the price of later claims. They are the first ones you spend, and only for land in the first two circles. [decided: only for land near the castle; tune: how near]
 - Claiming a tile reveals the tiles around it, 2 steps away for now. Each claim costs more than the last. [decided; tune: distance]
-- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, four kinds of ruins, river, ocean, shallow water. [decided: types; tune: list]
+- Terrain types: plains, fields, forest, hills, forested hills, bare mountain, rich mountain, ruins, river, ocean, shallow water. [decided: types; tune: list]
 - Water and bare mountains block: you see them but can't cross them early on. Later you cross them with a bridge and a mountain pass. See "Water". [decided]
 - Terrain limits which buildings a tile accepts. [decided]
 - A visible tile shows what can be built on it, also before you own it. Buildings that don't fit aren't mentioned, unless an upgrade could make them fit later: those are greyed out, with what they need. [decided]
 - Every building and upgrade shows the numbers it would change, before and after, also before you own the tile. `core` works them out. [decided]
-- Neighbouring tiles affect each other. [default]
+- Neighbouring tiles affect each other, through boosters. [decided]
 - Each tile holds **one building**, of any kind. [decided]
 
 ### The castle
@@ -53,12 +55,12 @@ A feature that doesn't sharpen one of these doesn't go in.
 | 5 | 275,000 timber and stone, 65,000 metal, 53,000 food | 6 | +50% | 3 |
 
 - **Buildings can need a castle level.** Until then they are greyed out and say which one. The harbour needs level 3. The castle's upgrade shows what the next level allows. [decided]
-- Relics are 1 for each level from level 3 on, so that ruins stay worth going for. [decided]
+- The castle gives few relics, 1 for each level from level 3 on, so that ruins stay worth going for. [decided; tune: how many]
 
 Income and relics are totals for the level, not added to the level before. The income adds up with permanent upgrades.
 
 ### Buildings
-- **Timber and stone are equals.** A level 1 lumberjack and quarry both make 1 per second. Each costs mostly the other resource, 2 to 1, and so do their boosters. What isn't a producer or a booster costs the same of both. [decided: 1 and 1, mirrored prices; default: the even split]
+- **Timber and stone are equals.** A level 1 lumberjack and quarry both make 1 per second. Each costs mostly the other resource, 2 to 1, and so do their boosters. What isn't a producer or a booster costs the same of both. [decided: equals, with mirrored prices; tune: the numbers; default: the even split]
 - Four resources: timber, stone, metal and food. [decided] Food is needed for core level 3 and up, and for higher levels of lumberjacks, quarries and mines. [default; tune: from level 4]
 
 A building starts with one or two kinds of land, and cheap upgrades at the shrine open up more, one by one. [decided]
@@ -67,7 +69,7 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 |---|---|---|---|
 | Lumberjack | forest | forested hills | timber, and a little room for it |
 | Quarry | hills, forested hills | rich mountain, forest | stone, and a little room for it |
-| Mine | hills, rich mountain | forested hills | metal, and a little room for it. Half as much again on a rich mountain, which there are fewer of [decided] |
+| Mine | hills, rich mountain | forested hills | metal, and a little room for it. Half as much again on a rich mountain |
 | Farm | fields | forest | food, and a little room for it |
 | Warehouse | plains | fields, rich mountain, forest | raises the cap of every resource |
 | Lumber mill | plains | forest, forested hills | boosts neighbouring lumberjacks |
@@ -82,13 +84,14 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 | Harbour | river, ocean | | lets the ship come that ends the run; see "Water" |
 | Church | plains | fields, rich mountain | relics: a base for each level, and more over time |
 
+- **Rich mountains are a find.** They look valuable, so they should be, and they were pretty much hills with fewer options before. [decided] Now a mine makes 50% more there, and there are fewer of them. If something else makes them interesting later, that bonus can change. [tune]
 - **No land is crowded, and every building has a choice.** [decided] With all upgrades there are at most 8 buildings on one kind of land, and 9 on plains, which are for everything that doesn't make a resource. Each building has at least two kinds, except for the bridge and the pass. [default: the numbers, and which]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
-- **Few levels that each do much:** each level after the first adds twice what the first one makes. Boosters add the same percent for every level. [decided: about half as many levels as before; tune]
+- **Few levels that each do much:** each level after the first adds twice what the first one makes. Boosters add the same percent for every level. [decided: few and large levels; tune: what they add]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - The lumber mill, smelter, windmill, watermill and market are unlocked at the shrine. [decided for the first two; default]
 - The mason's yard, tavern, town hall and watchtower are unlocked at the shrine, for 1, 2, 5 and 14 relics. [decided: the buildings; default: how they work; tune: numbers]
-- **Boosters for one kind of building** all give +10% per level. [decided] Those that help several kinds have their own number.
+- **Boosters for one kind of building** all give the same, +10% per level. [decided: the same for all; tune: how much] Those that help several kinds have their own number.
 - **Taverns** cost mostly food, to build and to upgrade, so that food has a use. They need nothing after that. [decided]
 - **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
 - **Shallow water** can be claimed and built on like land. Other water is only for harbours, bridges and watermills. [default]
@@ -121,13 +124,13 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ### Scouts [decided: scouts, their own tree; default: how; tune: all numbers]
 - A scout is unlocked at the shrine, for 5 relics after spending 8. Without one, the game doesn't mention them.
-- **By itself it explores**, and digs in ruins on the way. Of the spots within 4 steps from which it sees something new, it takes the quickest one to walk on, so the one nearest to your land. If there is none, it goes to the nearest one farther off. [decided] It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
+- **By itself it explores**, and digs in ruins on the way. Of the spots within 4 steps from which it sees something new, it takes the quickest one to walk on, so the one nearest to your land. If there is none, it goes to the nearest one farther off. [decided: the quickest spot around it; tune: 4 steps] It finds **loose relics** there, which nobody else can get. It doesn't need the land for that.
 - **Loose relics count once they are home**, on your land. What a scout still carries is lost when you set sail, and the game warns about that.
 - **Orders** make it better, and are never needed: send a scout to one tile, or to all ruins you know. Three can wait for each scout. Into the fog works too: it goes on exploring there. "Move" sends one scout of your choice, right away and instead of its last order. Only what it digs or carries comes first. Between two tiles, a scout that you send turns around if that is quicker.
-- **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided]
+- **Without orders** it first fetches from ruins up to 6 steps away, then explores, and then fetches from all other ruins that it can reach. So in the end everything is home. [decided: everything comes home; default: the order]
 - **That can be switched off**, and then scouts only follow orders. [decided] The choice stays for later runs.
 - Walking and digging take time, and further relics of the same ruin take longer each.
-- **A step takes 40% longer for each tile that it is away from your nearest land,** so claiming land makes scouts faster. [decided]
+- **A step takes 40% longer for each tile that it is away from your nearest land,** so claiming land makes scouts faster. [decided: slower far from your land; tune: how much]
 - **Scouts don't walk on water,** not even where it's shallow, unless you own the shallow tile. [decided: no water; default: the shallow part] They cross the river over a bridge or with Swimming, and bare mountains over a pass or with Climbing gear. Nothing gets them into the ocean. A scout that is cut off, because its bridge is gone, takes the shortest way home over anything. [default]
 - **Their upgrades** make them faster, more, see further, carry more, and find more far away.
 - All of it runs on timers, so time away counts in full.
@@ -150,13 +153,12 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - Water next to your land is never too far from the core, because the ocean lies beyond what any core reaches. [default]
 - Water that you own leads nowhere. Only from land or a bridge can you claim the next tile. [default]
 - The harbour needs core level 3, and is cheap compared to it: a goal, not another wait. It costs 3,000 timber and stone, has no levels, and can be moved by destroying it. Land can't be claimed from it. [default; tune: price]
-- The bridge and the pass are the first two goals at the shrine. The bridge has no levels. There is no limit to how many you build, but each has to be a choice that matters. So the first one is a bit expensive for where you are, and each further one costs 4 to 10 times as much as the last. [decided] The first costs 20,000 timber and stone and 4,000 metal, a little more than castle level 3, and each next one ×6. [tune] With today's river nobody needs a second one. [the owner's guess]
+- The bridge and the pass are the first two goals at the shrine. The bridge has no levels. There is no limit to how many you build, but each has to be a choice that matters. So the first one is a bit expensive for where you are, and each further one costs several times as much as the last. [decided] The first costs 20,000 timber and stone and 4,000 metal, a little more than castle level 3, and each next one ×6. [tune] With today's river nobody needs a second one. [the owner's guess]
 - A bridge has to lead to land that you can't claim yet, so you can't waste it. Destroying it doesn't take land away. [default]
-- Later upgrades could let you start with a harbour, or give it more to do. [idea]
 
 ### Reset: setting sail
 - A ship ends the run. It needs a harbour, see "Water". Both the harbour and the relics panel have the button for it. [decided]
-- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 9. [decided: 1 more; tune: the rest] It is a nudge against tiny runs forever, and must never force long ones. If there are still too many quick runs, hints and goals are the answer, and not a higher minimum. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
+- **A run must be worth a minimum number of relics before it can end.** [decided] 3 the first time, then 1 more each time, up to 9. [decided: it rises slowly and stops; tune: numbers] It is a nudge against tiny runs forever, and must never force long ones. If there are still too many quick runs, hints and goals are the answer, and not a higher minimum. [decided] Core level 3 gives 1 and the two nearest ruins 3, so that is how a first run usually ends. This keeps new players from resetting too early, and everyone from resetting again and again for a few relics. Until then the button is hidden.
 - Clears the run: tiles, buildings, resources, faith. Keeps relics, permanent upgrades and unlocked maps. [decided]
 - **Relics** are what a run earns. They come from the core's level, ruins and churches, not from total production. [decided]
 - Order: see what you would get, confirm, spend relics at the shrine, choose a map, start. You can always look at the shrine, but only buy between runs. [default]
@@ -164,7 +166,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 **Churches** give relics in two ways: [decided; tune: numbers]
 - **Base:** each level gives relics at once: 1 for level 1, 2 more for level 2, 3 more for level 3. Only churches that still stand count, so destroying and rebuilding one gains nothing.
 - **Over time:** churches make faith. Each relic in a run needs more faith than the one before, exponentially. A long time away therefore gives a few more relics, not a pile.
-- Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. [decided; tune: numbers]
+- Churches are far more expensive than other buildings, because they shouldn't be the main source of relics in the first few runs. Ruins and the core are. Long runs are church runs. [decided; tune: numbers]
 - The UI shows the relics you have and what this run would give, as two numbers. Everything else is in a box on mouseover: how much comes from the core, churches, ruins and faith, and how much faith and time the next relic needs. Resources work the same way: what you have and what fits, and a small arrow while less comes in. [decided: compact] Faith has a line there too, with how much there is towards the next relic. [decided] It is there from the start, like metal and food, so that nothing moves when the first church is built. [decided]
 
 **Ruins** are places on the map, a few rings out. First you claim the land, then the ruins themselves, with a button that shows what you get: relics when you set sail, in every run. [decided; default: every run]
@@ -203,13 +205,13 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - You drag and zoom the tree like the map, and it never moves by itself. [default]
 - Colours show the status: blue is complete, green can be bought, red is too expensive, grey needs something else first. [decided]
 - Each upgrade grows from the one that leads to it most logically. [decided]
-- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [decided] It is the first one to buy. [default] The 4 relics of a first run leave 3 for a real choice. [default; tune]
-- **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] *Not built yet.*
+- **In the middle is one central upgrade** that speeds up the whole game noticeably. [decided] It costs 1 relic and gives +50% income of everything. [tune] It is the first one to buy. [default] The 4 relics of a first run leave 3 for a real choice. [default; tune]
+- **The first batch of important upgrades is priced to match what a first run gives**, so that a first reset clearly pays off. [decided; tune: numbers] The four recommended ones cost 1 relic each, and a first run gives about 4.
 - The first run has no lumber mill or smelter. [decided]
 - Levels of one bonus add up, and so do all upgrades for the same thing: +25%, +40% and +100% give +165%. [decided]
 - **Upgrades for deep runs make prices rise more slowly:** for one more building of the same kind (one upgrade per section), for land, and for levels. The first of anything costs the same as before, so a short run gains little and a deep one a lot. [decided; tune] Each takes its percent off what a step adds: 20% off ×1.5 makes ×1.4. Their levels add up. `cargo run --release -p hex-sim -- deep` measures them and writes [`reports/deep.md`](reports/deep.md).
 - **Discounts multiply** instead: each one takes its percent off what is left, rounded to whole percent. They count for building and for upgrading, and the text says so. [decided]
-- **Wood, stone, metal and food start with their booster** for 1 relic, and the income upgrades come after it. Better boosters give +5% for each level of the building, and double in price: 2, 4, 8, then 10, 20, 40, then 40, 80, 160. [decided] The prices assume two boosters next to each producer. [decided; tune] [`SHRINE.md`](SHRINE.md) says when each upgrade is expected and what it should give.
+- **Wood, stone, metal and food start with their booster** for 1 relic, and the income upgrades come after it. Better boosters give +5% for each level of the building, and double in price: 2, 4, 8, then 10, 20, 40, then 40, 80, 160. [decided: the booster first, and prices that rise fast; tune: numbers] The prices assume two boosters next to each producer. [tune] [`SHRINE.md`](SHRINE.md) says when each upgrade is expected and what it should give.
 - A summary lists all bonuses in total and everything unlocked. It is shown at the shrine, and during a run when the mouse is over "Bonuses" next to the Shrine button. [decided]
 - All flat multipliers together stay at or below ×20. [tune]
 
@@ -245,7 +247,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 
 ## 4. Architecture
 
-Rust core, WASM in the browser, TypeScript with Vue for panels and Pixi for the map. [decided for now: Rust is evaluated in E1, Pixi in E3]
+Rust core, WASM in the browser, TypeScript with Vue for panels and Pixi for the map. [decided]
 
 ```text
 crates/core   pure simulation: no I/O, no clock
@@ -313,7 +315,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Claim cost | 55 timber + 55 stone, ×1.26 each, and ×2.5 for each step beyond the castle's reach |
 | Lumberjack | 14 timber + 29 stone, 1/s, and 2/s more per level |
 | Quarry | 29 timber + 14 stone, 1/s, and 2/s more per level |
-| Mine | 45 timber + 45 stone, 0.32/s, and 0.64/s more per level. On a rich mountain 50% more. [decided] |
+| Mine | 45 timber + 45 stone, 0.32/s, and 0.64/s more per level. On a rich mountain 50% more |
 | Farm | 35 timber + 17 stone, 0.6/s, and 1.2/s more per level |
 | Warehouse | 60 timber + 60 stone, ×3.2 per level. Upgrades from level 3 on also cost metal, starting at 120 |
 | Lumber mill | 40 timber + 75 stone, +10% per level to each neighbouring lumberjack |
@@ -355,7 +357,7 @@ Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mo
 - **Wood and stone:** neither is always the scarce one any more. Which one it is differs from run to run. Metal is hardly ever what a bot waits for, also with smelters at 10%.
 - **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** is by far the slowest, because that bot values room more than income. It builds 7 warehouses, and the good player 3.
-- **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. Prices alone don't change that, see note 59 in `FEEDBACK.md`.
+- **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. That is fine: long runs are church runs.
 - **Boosters:** the bots end up with 0.2 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
 ### What went wrong before
