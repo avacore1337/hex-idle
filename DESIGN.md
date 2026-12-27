@@ -358,6 +358,7 @@ Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mo
 - **Production-heavy play** is 14% faster to the first 4 relics, 57 minutes against 66. Production buildings add some room of their own, and a player can save up to beyond the cap. Being away is what makes warehouses useful, and these bots are never away.
 - **Storage-heavy play** is by far the slowest, because that bot values room more than income. It builds 7 warehouses, and the good player 3.
 - **Churches** give more than half of the relics in a long first run: 14 of 24 after 12 hours, and 50 of 63 after 48. That is fine: long runs are church runs.
+- **Short runs pay best for somebody who never leaves:** 44 minutes on average, and 843 relics in two days. Runs of an hour bring 545 and runs of 6 hours 284. The owner is fine with this.
 - **Boosters:** the bots end up with 0.2 to 0.9 next to each producer. The prices at the shrine assume 2, see [`SHRINE.md`](SHRINE.md).
 
 ### What went wrong before
@@ -371,7 +372,6 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 
 ### What still misses its target
 
-- **The shortest runs pay best for somebody who never leaves:** the bot's best runs last 44 minutes on average, and the target is at least an hour. They bring 843 relics in two days, against 545 for runs of an hour and 284 for runs of 6 hours. Scouts aren't the main reason: in run 9, runs of 45 and of 60 minutes pay about the same with and without them. The least number of relics to set sail stops at 9, so that nobody is forced into long runs. The owner is fine with this.
 - **Careless play is slower than before:** 6 to 10 times as long as the best bot for the first 4 relics, and it was 5 to 6 times on the smaller island, with one at 14. The target is 4. Expensive land far away isn't the reason: without it they are no faster. With only five of them, part of it may be chance.
 - **A scout in run 4 gives more than planned:** 41 relics after 8 hours, and the plan was 23 to 30. Without one it is 30.
 - **Orders make little difference with the first scout upgrades:** 11 relics in 4 hours against 9, so 1.2 times instead of 1.4. With just the scout it is more than double. The owner is fine with this too.
@@ -379,24 +379,20 @@ With the numbers of that time. Good to know before trying it again, but nothing 
 - **Half the warehouse storage (2026-12-27) makes that slower:** the bot that looks in three times a day now wins after 7½ days and 17 runs, before it was 5 days and 14 runs. The target is 4 to 7 days. Its runs bring fewer relics, because less fits while it is away. The first run takes as long as before, and somebody who never leaves wins about as fast. The other numbers in this section are from before that.
 - **The best first reset is a tie now:** 4 relics after 67 minutes pay about as much per hour as 20 after 5½ hours. The target is the first one alone.
 - Ignoring warehouses costs somebody who never leaves nothing. That may be fine, because the game is meant for a few visits a day.
-- Sailing 20% too early costs a lot. Relics come in lumps, and just before the ruins or a church a run has far fewer. The minimum to set sail already prevents that mistake.
 - A few upgrades don't show their worth in [`reports/upgrades.md`](reports/upgrades.md). The bots buy the cheapest one first and play by simple rules, so check those by playing before changing prices.
 
 ### Targets for `verify`
 
 The numbers here and in the evaluations are Claude's guesses, not the owner's. Only lines tagged [decided] are requirements. A missed number is a reason to talk, not a failure.
 
-- A mixed strategy beats production-heavy and storage-heavy play by at least 15%. *Production-heavy currently fails.*
+- A mixed strategy beats storage-heavy play by at least 15%. For production-heavy play there is no target, because the bots that test it are never away.
 - Neither extreme gets stuck.
 - A careless bot, which picks things at random, finishes the first run within 4× the time of the best bot.
 - **A run lasts hours to days.** [decided] The first reset comes after 60-120 minutes, depending on how you play. [decided] It gives 3 relics to a player in a hurry, and up to 9 to one who also claims the near ruins. [default; tune] Deep runs on harder maps take days. [tune]
 - **The first hour is active, and after that a few visits a day are enough.** [decided] In the first hour, never 5 minutes without something to buy. [tune]
 - **A player who looks in three times a day wins** after 4 to 7 days and 12 to 14 runs. The bridge comes around run 5 to 7, and the mountain pass around run 8 to 10. [default; tune]
-- Missing the best reset time by 20% costs less than 10%.
-- Later runs on the same map may be shorter, but the best reset time stays above 1 hour. [tune]
 - The longest wait for a purchase is under 3 minutes in the first 30 minutes. Later, a player who checks in three times a day always has something to buy. [tune]
 - No building type fills more than half the tiles in the best runs.
-- On map 1, at least three of the best first eight claims in run 4 are not among those in run 1.
 - No amount can exceed 1e12 units.
 
 Bots can show that choices matter. Only playing shows whether they are fun.

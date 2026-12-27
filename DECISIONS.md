@@ -88,12 +88,14 @@ Possible results: **keep**, **adjust** (same idea, new values) or **replace** (a
 
 | Question | Keep if |
 |---|---|
-| Is storage vs production a real choice? | Mixed play beats both extremes by at least 15% |
+| Is storage vs production a real choice? | Mixed play beats storage-heavy play by at least 15% |
 | Can a careless player push through? | The careless bot finishes a first run within 4× the best time |
 | Is low storage playable? | The production-heavy bot finishes a first run |
-| Is reset timing interesting? | Runs last hours to days; missing by 20% costs under 10% |
+| Is reset timing interesting? | Runs last hours to days |
 | Do upgrades change play? | At least two upgrades change the best bot's first eight claims |
 | Does each of the three resources pull its weight? | Removing one makes the best and second-best next purchase clearly easier to tell apart |
+
+The owner dropped two limits here on 2026-12-27, because the game has changed: mixed play against production-heavy play, and what it costs to sail 20% too early or too late.
 
 **If a limit fails:** change numbers first, then formulas, then rules. Two rounds of changing numbers without passing means moving to the next level.
 

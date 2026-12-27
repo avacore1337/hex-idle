@@ -42,7 +42,7 @@ When the owner asks for it. Everything to look at is collected in note 59 of `FE
 Start with 1 and 2, which reuse the wiki's charts. The wiki page stays for comparing versions of the balance.
 
 ### E2. Close the evaluation of the economy
-See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion: call it passed once the owner has played a full run and likes it, and drop "sailing 20% too early costs less than 10%", because the minimum number of relics now does that job.
+See `DECISIONS.md`. Its missed targets are in `DESIGN.md`, section 6. Suggestion: call it passed once the owner has played a full run and likes it.
 
 ### 11. Life on the map
 *Built and merged. Only a smoother ship is left, if the owner wants it.* Their picks from `docs/PIXI_ART_PLAN.md` (2026-12-24), each judged by looking. Performance mode stays still, and shows only the new castles.
@@ -57,7 +57,7 @@ A larger ticket of its own, which needs a plan with the owner first. Now the wat
 - **The plan is in [`docs/river-banks.md`](docs/river-banks.md)** (2026-12-26). **Built and merged** the same day: banks, beaches, and a harbour and a watermill that stand with their back to the land. What is left is only for the eye, if the owner wants it: small tufts of grass that stand alone where the river meets shallow water, and an islet under the windmill in shallow water.
 
 ### 9. Full `verify`
-Turn the section 6 targets into assertions. Run `cargo-mutants` on `core` and close the gaps.
+Turn the section 6 targets into assertions. The bots' report still lists four that were dropped on 2026-12-27, so take them out of `crates/sim/src/report.rs`. Run `cargo-mutants` on `core` and close the gaps.
 - **Checks:** each target fails when its data is deliberately broken. Any surviving mutant has a written reason.
 
 ### 10. Playable slice
