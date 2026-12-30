@@ -116,7 +116,7 @@ impl Game {
             start: run.start.clone(),
             map: run.map_id.clone(),
             seed: run.seed,
-            layout: run.map.clone(),
+            layout: Map::clone(&run.map),
             given: run.given.clone(),
             steps: run.steps.clone(),
             ticks: run.tick,

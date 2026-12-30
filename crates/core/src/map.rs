@@ -1,12 +1,52 @@
 //! Map generation. The same spec and seed always give the same map.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::island::deal;
 use crate::{Hex, MapSpec, River};
 
 /// The terrain id of every tile.
 pub type Map = BTreeMap<Hex, String>;
+
+/// A map that copies of a game share, because it is big and hardly ever changes.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct SharedMap(Arc<Map>);
+
+impl From<Map> for SharedMap {
+    fn from(map: Map) -> SharedMap {
+        SharedMap(Arc::new(map))
+    }
+}
+
+impl Deref for SharedMap {
+    type Target = Map;
+
+    fn deref(&self) -> &Map {
+        &self.0
+    }
+}
+
+impl DerefMut for SharedMap {
+    fn deref_mut(&mut self) -> &mut Map {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+impl Serialize for SharedMap {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for SharedMap {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<SharedMap, D::Error> {
+        Map::deserialize(deserializer).map(SharedMap::from)
+    }
+}
 
 pub fn generate(spec: &MapSpec, seed: u32) -> Map {
     let mut map = match spec.walls.is_empty() {

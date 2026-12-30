@@ -130,6 +130,7 @@ fn main() {
             look,
             longest: 24 * HOUR,
             shortest: 0,
+            goal: 0,
         };
         let seeded = |game: &Game| -> Found {
             let mut plans: Vec<_> = [

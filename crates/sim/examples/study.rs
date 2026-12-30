@@ -60,6 +60,7 @@ fn main() {
                 look: (looks * MINUTE).max(1),
                 longest: 48 * HOUR,
                 shortest: hours * HOUR,
+                goal: 0,
             };
             let from = seeds(&data, &start, rules, &[]);
             let found = search(
@@ -96,6 +97,7 @@ fn main() {
         look: 1,
         longest: 48 * HOUR,
         shortest: least * HOUR,
+        goal: 0,
     };
     // The base is searched just as hard as each of the others gets, on top.
     let from = seeds(&data, &start, rules, &[]);

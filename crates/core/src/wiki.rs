@@ -313,7 +313,7 @@ fn levels(building: &Building, table: &BuildingTable, economy: &Economy) -> Vec<
         let percent = boost.or(building.town_hall.as_ref().map(|hall| hall.percent));
         levels.push(Level {
             price: price(&cost),
-            makes: only_some(&makes.map(|rate| times(rate, economy.worth_of(level)))),
+            makes: only_some(&makes.map(|rate| economy.made_at(rate, level))),
             faith: building.faith_per_second.map(|rate| times(rate, level)),
             room: only_some(&room.map(Amount::whole_units)),
             percent: percent.map(|percent| u32::from(percent) * u32::from(level)),

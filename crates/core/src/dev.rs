@@ -206,7 +206,7 @@ impl Game {
     /// ruins. Neighbours get different ones, as far as the terrain allows.
     fn on_all_land(&self, level: u16, except: &[Hex]) -> Vec<Cheat> {
         let mut cheats = Vec::new();
-        for (&tile, terrain) in &self.state().run.map {
+        for (&tile, terrain) in self.state().run.map.iter() {
             if tile == Hex::CENTRE || self.is_blocked(tile) || except.contains(&tile) {
                 continue;
             }

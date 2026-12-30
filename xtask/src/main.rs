@@ -17,6 +17,7 @@ const USAGE: &str = "usage: cargo xtask <task>
   verified          fail if something staged hasn't passed verify
   tables            regenerate tables.toml
   tables --check    fail if tables.toml is out of date
+  tables <folder>   the same for a copy of the data, to try other numbers
   keep <name>       keep today's numbers, for the wiki page to compare with
   profile <what>    show where the time goes: page, bot, search or time";
 
@@ -38,6 +39,7 @@ fn main() -> ExitCode {
         ["verified"] => verified::check(),
         ["tables"] => tables::write(),
         ["tables", "--check"] => tables::check(),
+        ["tables", folder] => tables::write_in(Path::new(folder)),
         ["keep", name] => wiki::keep(name),
         ["profile", ref what @ ..] => profile::run(what),
         _ => Err(USAGE.to_owned()),

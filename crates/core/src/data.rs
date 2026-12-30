@@ -170,6 +170,10 @@ pub struct Economy {
     /// as the first one.
     #[serde(default = "same")]
     pub later_levels: u16,
+    /// Each level makes this many times as much as the one before, instead of
+    /// what `later_levels` adds.
+    #[serde(default)]
+    pub income_growth: Option<Amount>,
     /// Raising this gives everybody their relics and gold back to spend again.
     #[serde(default)]
     pub refunds: u32,
@@ -700,12 +704,14 @@ pub(crate) fn from_toml<T: DeserializeOwned>(file: &str, text: &str) -> Result<T
 }
 
 impl Economy {
-    /// How many times as much a building makes at this level as at the first.
-    pub(crate) fn worth_of(&self, level: u16) -> u16 {
-        level
-            .saturating_sub(1)
-            .saturating_mul(self.later_levels)
-            .saturating_add(1)
+    /// What a building makes at this level, if it makes `rate` at the first.
+    pub fn made_at(&self, rate: Amount, level: u16) -> Amount {
+        let steps = level.saturating_sub(1);
+        if let Some(growth) = self.income_growth {
+            return rate.grown(growth, steps);
+        }
+        let times = i64::from(steps) * i64::from(self.later_levels) + 1;
+        Amount::from_micros(rate.micros().saturating_mul(times)).unwrap_or(Amount::MAX)
     }
 
     fn validate(&self) -> Result<(), DataError> {
@@ -724,6 +730,12 @@ impl Economy {
         }
         if self.later_levels == 0 {
             return Err(err("later_levels", "must be at least 1"));
+        }
+        if self
+            .income_growth
+            .is_some_and(|growth| growth.micros() < Amount::UNIT)
+        {
+            return Err(err("income_growth", "must be at least 1"));
         }
         if self
             .distance_growth

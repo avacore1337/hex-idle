@@ -5,8 +5,39 @@ use std::path::Path;
 use std::time::Duration;
 
 use hex_core::{Action, Cheat, Game};
-use hex_sim::bots::{HOUR, Taste};
-use hex_sim::search::{Effort, Found, Rules, follow, prove, search, simple_plan};
+use hex_sim::bots::{HOUR, Taste, quick_plan};
+use hex_sim::search::{Effort, Found, Rules, discover, follow, prove, search, simple_plan, start};
+
+/// Who discovers the land plays a real run, always the same one, and starts
+/// with fog also when it isn't the first.
+#[test]
+fn a_discovered_run_is_real_and_starts_in_the_fog() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = hex_sim::load_data(&folder).unwrap();
+    let later = start(&data, "first", &[("blessing", 1), ("lumber_mill", 1)], 1);
+    for begin in [first_run(), later] {
+        assert!(begin.tiles().len() < 60, "{}", begin.tiles().len());
+        let rules = Rules {
+            shortest: HOUR,
+            longest: HOUR + 1200,
+            ..Rules::ALWAYS
+        };
+        let ideas = [quick_plan(&data, &begin, 0.02, Taste::SHARP, HOUR)];
+        let found = discover(&data, &begin, &ideas, rules, 20, 1);
+        let again = discover(&data, &begin, &ideas, rules, 20, 1);
+        assert_eq!(found.bought, again.bought);
+        assert!(found.relics > 0);
+        let mut game = begin;
+        for (tick, action) in found.bought {
+            game.advance(u32::try_from(tick - game.tick()).unwrap());
+            game.dispatch(action).unwrap();
+        }
+        let left = found.game.tick() - game.tick();
+        game.advance(u32::try_from(left).unwrap());
+        assert_eq!(game.worth(), found.relics);
+        assert!(game.tick() >= HOUR && game.tick() <= HOUR + 1200);
+    }
+}
 
 fn first_run() -> Game {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
@@ -100,6 +131,23 @@ fn replacing_a_building_and_a_least_length_are_real_too() {
         let found = search(&data, &start, std::slice::from_ref(&plan), rules, effort);
         prove(&data, &start, &found, rules).unwrap();
     }
+}
+
+#[test]
+fn a_run_with_a_goal_ends_when_it_is_there() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let data = hex_sim::load_data(&folder).unwrap();
+    let start = first_run();
+    let ideas = [quick_plan(&data, &start, 0.02, Taste::SHARP, 5 * HOUR)];
+    let rules = Rules {
+        goal: 4,
+        ..Rules::ALWAYS
+    };
+    let (score, _) = follow(&data, &start, &ideas[0], rules, None);
+    assert!(score.relics >= 4, "{score:?}");
+    let found = discover(&data, &start, &ideas, rules, 20, 1);
+    assert!(found.sails && found.relics >= 4);
+    assert!(found.game.tick() <= score.ticks);
 }
 
 #[test]

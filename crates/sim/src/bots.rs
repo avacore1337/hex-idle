@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use hex_core::{
     Action, Amount, Diff, Effect, Fit, Game, GameData, Hex, PerResource, Reason, ScoutsView,
-    Shrine, TICKS_PER_SECOND, TileView, Upgrade,
+    Shrine, TICKS_PER_SECOND, TileView, Totals, Upgrade, Waited,
 };
 
 use crate::{Random, possible_actions};
@@ -299,26 +299,41 @@ pub fn play_from(data: &GameData, game: Game, plan: Plan) -> Log {
     play_with(data, game, plan, Taste::default())
 }
 
+/// What the planner buys in a run until `end`, if it waits for each thing that
+/// it chose. A bit worse than how it really plays, and far quicker to find out,
+/// so that a search has something to begin with.
+pub fn quick_plan(
+    data: &GameData,
+    start: &Game,
+    storage: f64,
+    taste: Taste,
+    end: u64,
+) -> Vec<Action> {
+    let plan = Plan {
+        style: Style::Planner { storage },
+        buys_levels: false,
+        presence: Presence::Always,
+        // It never comes this far, but it builds a harbour for it.
+        sailing: Sailing::Every(u64::MAX),
+        ticks: end,
+    };
+    let mut bot = Bot::new(data, start.clone(), plan, taste);
+    let mut bought = Vec::new();
+    while bot.game.tick() < end {
+        if let Some(Goal { action, .. }) = bot.goal(storage)
+            && let Ok(Waited::Bought) = bot.game.buy_when_possible(&action, CLICK, 1, end)
+        {
+            bought.push(action);
+        } else {
+            bot.game.advance_quickly(MINUTE as u32);
+        }
+    }
+    bought
+}
+
 /// Plays on from the start of a run, with another taste.
 pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
-    let choices = match plan.style {
-        Style::Careless { choices } => choices,
-        Style::Planner { .. } => 0,
-    };
-    let mut bot = Bot {
-        data,
-        game,
-        plan,
-        taste,
-        random: Random(choices),
-        run: 1,
-        before: 0,
-        best_rate: 0.0,
-        best_core: 1,
-        here: true,
-        done: false,
-        log: Log::default(),
-    };
+    let mut bot = Bot::new(data, game, plan, taste);
     bot.log.maps.push(bot.game.map_id().to_owned());
     bot.sample();
     match (plan.style, plan.presence) {
@@ -345,6 +360,27 @@ struct Goal {
 }
 
 impl<'a> Bot<'a> {
+    fn new(data: &'a GameData, game: Game, plan: Plan, taste: Taste) -> Bot<'a> {
+        let choices = match plan.style {
+            Style::Careless { choices } => choices,
+            Style::Planner { .. } => 0,
+        };
+        Bot {
+            data,
+            game,
+            plan,
+            taste,
+            random: Random(choices),
+            run: 1,
+            before: 0,
+            best_rate: 0.0,
+            best_core: 1,
+            here: true,
+            done: false,
+            log: Log::default(),
+        }
+    }
+
     fn now(&self) -> u64 {
         self.before + self.game.tick()
     }
@@ -852,6 +888,7 @@ impl<'a> Bot<'a> {
         let mut options = Options {
             prizes: Vec::new(),
             growth: Vec::new(),
+            before: self.game.totals(),
         };
         options.add_ruins(self.data, &self.game, &view, &fits);
         let near = options.prizes.into_iter();
@@ -989,10 +1026,12 @@ fn grown_up(
     if value <= 0.0 || info.harbour || info.bridge || info.watchtower.is_some() {
         return (value, cost);
     }
-    let later = if info.produces_per_second.is_some() {
-        f64::from(data.economy.later_levels)
-    } else {
-        1.0
+    let times = |level: u16| {
+        if info.produces_per_second.is_some() {
+            units(data.economy.made_at(Amount::ONE, level))
+        } else {
+            f64::from(level)
+        }
     };
     let income = &view.income_per_second;
     let mut best = (value, cost);
@@ -1002,7 +1041,7 @@ fn grown_up(
             break;
         };
         total += in_seconds(&price, income);
-        let worth = value * (1.0 + f64::from(level) * later);
+        let worth = value * times(level + 1);
         if worth / total > best.0 / best.1 {
             best = (worth, total);
         }
@@ -1071,6 +1110,8 @@ struct Options {
     /// What gives relics.
     prizes: Vec<Choice>,
     growth: Vec<Choice>,
+    /// Without any of them.
+    before: Totals,
 }
 
 impl Options {
@@ -1078,6 +1119,7 @@ impl Options {
         let mut options = Options {
             prizes: Vec::new(),
             growth: Vec::new(),
+            before: game.totals(),
         };
         let fits = game.shrine().fits;
         for (&tile, info) in &view.tiles {
@@ -1135,7 +1177,7 @@ impl Options {
             Action::Build { building, tile } => Some((building.clone(), *tile)),
             _ => None,
         };
-        let Some(preview) = game.preview(&action) else {
+        let Some(preview) = game.preview_from(self.before.clone(), &action) else {
             return;
         };
         let mut cost = preview.cost;
@@ -1214,7 +1256,7 @@ impl Options {
                 continue;
             }
             let claim = Action::ClaimRuins { tile };
-            let Some(preview) = game.preview(&claim) else {
+            let Some(preview) = game.preview_from(self.before.clone(), &claim) else {
                 continue;
             };
             // The way by land, and a shorter one with a new bridge.

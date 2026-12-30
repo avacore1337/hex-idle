@@ -12,12 +12,16 @@ use crate::{Result, root};
 const FOLDERS: [&str; 2] = ["data", "crates/core/tests/golden/data"];
 
 pub fn write() -> Result {
-    for folder in FOLDERS {
-        let path = root().join(folder).join(DataFiles::TABLES);
-        let tables = generate(&root().join(folder))?;
-        fs::write(&path, tables).map_err(|e| format!("can't write {}: {e}", path.display()))?;
-    }
-    Ok(())
+    FOLDERS
+        .iter()
+        .try_for_each(|folder| write_in(&root().join(folder)))
+}
+
+/// Also for a copy of the data somewhere else, to try other numbers.
+pub fn write_in(folder: &Path) -> Result {
+    let path = folder.join(DataFiles::TABLES);
+    let tables = generate(folder)?;
+    fs::write(&path, tables).map_err(|e| format!("can't write {}: {e}", path.display()))
 }
 
 pub fn check() -> Result {

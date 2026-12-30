@@ -33,6 +33,40 @@ pub fn soft_cap(income: Amount, stock: Amount, cap: Amount) -> Amount {
     clamp(scale(scale(income.micros())))
 }
 
+/// The stock after this many ticks, or as soon as it reaches `goal`, and how
+/// many ticks that took. Exactly what adding [`soft_cap`] in each tick gives,
+/// but in one step up to the cap. For tools that play thousands of runs.
+#[cfg(feature = "dev")]
+pub fn stock_after(
+    income: Amount,
+    mut stock: Amount,
+    cap: Amount,
+    ticks: u64,
+    goal: Option<Amount>,
+) -> (u64, Amount) {
+    let mut passed = 0;
+    while passed < ticks && goal.is_none_or(|goal| stock < goal) {
+        let now = soft_cap(income, stock, cap);
+        if now == Amount::ZERO {
+            return (ticks, stock);
+        }
+        let steps = if stock <= cap {
+            let left = cap.micros() - stock.micros();
+            let full = left / now.micros() + 1;
+            let missing = goal.map(|goal| goal.micros() - stock.micros());
+            let needed = missing.map(|missing| (missing + now.micros() - 1) / now.micros());
+            let steps = needed.map_or(full, |needed| needed.min(full));
+            u64::try_from(steps).unwrap_or(1).min(ticks - passed)
+        } else {
+            1
+        };
+        let more = i64::try_from(steps).unwrap_or(i64::MAX);
+        stock = clamp(stock.micros() + now.micros().saturating_mul(more));
+        passed += steps;
+    }
+    (passed, stock)
+}
+
 /// The stock from which [`soft_cap`] leaves nothing.
 pub fn income_stops_at(cap: Amount) -> Amount {
     clamp(cap.micros().saturating_mul(3))
@@ -46,6 +80,10 @@ pub fn times(cap: Amount, factor: Amount) -> Amount {
 }
 
 pub fn percent_of(amount: Amount, percent: u32) -> Amount {
+    // By far the most common, and dividing is slow.
+    if percent == 100 || amount == Amount::ZERO {
+        return amount;
+    }
     // Dividing first, so that the largest amounts fit within 64 bits too.
     let (whole, rest) = (amount.micros() / 100, amount.micros() % 100);
     let percent = i64::from(percent);
@@ -137,6 +175,34 @@ mod tests {
         assert_eq!(percent_of(max, 100), max);
         assert_eq!(percent_of(max, 50), half);
         assert_eq!(percent_of(max, u32::MAX), max);
+    }
+
+    #[cfg(feature = "dev")]
+    #[test]
+    fn jumping_ahead_is_the_same_as_every_tick() {
+        for (income, from, cap) in [
+            ("0", "5", "100"),
+            ("0.7", "0", "100"),
+            ("0.7", "100", "100"),
+            ("33.333333", "0.5", "100"),
+            ("4", "180", "100"),
+            ("4", "300", "100"),
+            ("500", "0", "100"),
+        ] {
+            let (income, from, cap) = (units(income), units(from), units(cap));
+            for goal in [None, Some(units("99.9")), Some(units("100")), Some(cap)] {
+                for ticks in [0, 1, 2, 140, 143, 1000] {
+                    let (mut stock, mut passed) = (from, 0);
+                    while passed < ticks && goal.is_none_or(|goal| stock < goal) {
+                        stock = stock.saturating_add(soft_cap(income, stock, cap));
+                        passed += 1;
+                    }
+                    let found = stock_after(income, from, cap, ticks, goal);
+                    assert_eq!(found.1, stock, "{income:?} {from:?} {goal:?} {ticks}");
+                    assert_eq!(found.0, passed, "{income:?} {from:?} {goal:?} {ticks}");
+                }
+            }
+        }
     }
 
     #[test]

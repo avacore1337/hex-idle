@@ -6,11 +6,14 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "dev")]
+use crate::income::stock_after;
 use crate::income::{income_stops_at, per_second, per_tick, percent_of, soft_cap};
+use crate::map::SharedMap;
 use crate::scouts::Scouts;
 use crate::tutorial::Progress;
 use crate::{
-    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Loose, Map, PerResource, Ruins, RuinsPrize,
+    Amount, Bonuses, CoreLevel, Effect, GameData, Hex, Loose, PerResource, Ruins, RuinsPrize,
     ScoutsView, Spending, Step, Victory, generate, shore,
 };
 
@@ -160,7 +163,7 @@ pub(crate) struct Run {
     pub(crate) map_id: String,
     pub(crate) seed: u32,
     /// Saved in full, so that changing `maps.toml` can't break old saves.
-    pub(crate) map: Map,
+    pub(crate) map: SharedMap,
     pub(crate) tick: u64,
     /// Includes the core.
     pub(crate) owned: BTreeSet<Hex>,
@@ -545,15 +548,7 @@ fn less_of(amount: Amount, discount: u32) -> Amount {
 
 /// Rounds after each step, like the tables.
 fn grown(cost: &PerResource<Amount>, growth: Amount, steps: u16) -> PerResource<Amount> {
-    let unit = i128::from(Amount::UNIT);
-    let most = i128::from(Amount::MAX.micros());
-    cost.map(|amount| {
-        let micros = (0..steps).fold(i128::from(amount.micros()), |micros, _| {
-            ((micros * i128::from(growth.micros()) + unit / 2) / unit).min(most)
-        });
-        let micros = i64::try_from(micros).unwrap_or(i64::MAX);
-        Amount::from_micros(micros).unwrap_or(Amount::MAX)
-    })
+    cost.map(|amount| amount.grown(growth, steps))
 }
 
 /// What a price that has grown `steps` times by `growth` would be if each step
@@ -609,7 +604,7 @@ impl Game {
         data: Arc<GameData>,
         map_id: &str,
         seed: u32,
-        map: Map,
+        map: impl Into<SharedMap>,
         given: BTreeSet<Hex>,
         mut meta: Meta,
     ) -> Game {
@@ -623,7 +618,7 @@ impl Game {
         let run = Run {
             map_id: map_id.to_owned(),
             seed,
-            map,
+            map: map.into(),
             tick: 0,
             owned: BTreeSet::new(),
             given: given.clone(),
@@ -997,6 +992,12 @@ impl Game {
     /// can afford it, own the tile or have unlocked it. `None` if there is
     /// nothing to compare.
     pub fn preview(&self, action: &Action) -> Option<Preview> {
+        self.preview_from(self.totals(), action)
+    }
+
+    /// The same, for whoever compares many actions: `before` is what
+    /// [`Game::totals`] says now.
+    pub fn preview_from(&self, before: Totals, action: &Action) -> Option<Preview> {
         let run = &self.state.run;
         let cost = match action {
             Action::Claim { tile } => {
@@ -1041,7 +1042,7 @@ impl Game {
                 Action::Build { tile, building } => self.gives(*tile, building, 1),
                 _ => None,
             },
-            before: self.totals(),
+            before,
             after: changed.totals(),
         })
     }
@@ -1077,7 +1078,7 @@ impl Game {
         }
     }
 
-    fn totals(&self) -> Totals {
+    pub fn totals(&self) -> Totals {
         let relics = self.relics();
         Totals {
             income_per_second: self.full_income().map(per_second),
@@ -1378,6 +1379,32 @@ impl Game {
         let start = self.state.run.tick;
         let mut tick = start;
         let mut stock = self.state.run.stock.clone();
+        if market.percent == 0 {
+            // Then no resource depends on another, and each can jump ahead.
+            let most = end.saturating_sub(start);
+            let mut wait = pause;
+            for (((_, stock), (_, cost)), ((_, income), (_, cap))) in stock
+                .each()
+                .into_iter()
+                .zip(cost.each())
+                .zip(income.each().into_iter().zip(cap.each()))
+            {
+                let (ticks, reached) = stock_after(*income, *stock, *cap, most, Some(*cost));
+                if reached < *cost {
+                    return Ok(Waited::TooLate);
+                }
+                wait = wait.max(ticks);
+            }
+            tick = start.saturating_add(wait).next_multiple_of(look);
+            if tick > start && tick > end {
+                return Ok(Waited::TooLate);
+            }
+            let ticks = tick - start;
+            let rates = income.zip(&cap, |income, cap| (income, cap));
+            stock = stock.zip(&rates, |stock, (income, cap)| {
+                stock_after(income, stock, cap, ticks, None).1
+            });
+        }
         while tick < earliest || !tick.is_multiple_of(look) || stock.missing(&cost).is_some() {
             if tick >= end {
                 return Ok(Waited::TooLate);
@@ -2001,11 +2028,11 @@ impl Game {
         for (&tile, placed) in &self.state.run.buildings {
             if let Some(rates) = &self.data.buildings[&placed.building].produces_per_second {
                 let boost = self.boost(tile, &placed.building);
-                let level = self.data.economy.worth_of(placed.level);
                 let ground = &self.data.terrain[self.terrain(tile)].income;
                 let better = 100 + self.ruins_add(tile, &placed.building);
                 let made = rates.zip(ground, |rate, more| {
-                    let made = per_tick(rate, level, boost);
+                    let rate = self.data.economy.made_at(rate, placed.level);
+                    let made = per_tick(rate, 1, boost);
                     percent_of(percent_of(made, more.saturating_add(100)), better)
                 });
                 income = income.plus(&made);
@@ -2501,7 +2528,7 @@ pub(crate) mod tests {
     fn no_claim_cost_when_only_water_is_left() {
         let mut game = game(units(0, 0));
         assert!(game.claim_cost().is_some());
-        for (tile, terrain) in &mut game.state.run.map {
+        for (tile, terrain) in game.state.run.map.iter_mut() {
             if *tile != Hex::CENTRE {
                 *terrain = "water".to_owned();
             }
@@ -3332,6 +3359,24 @@ pub(crate) mod tests {
             game.state.run.buildings.insert(EAST, placed);
             let made = game.full_income().minus(&before).timber.micros();
             assert_eq!(made, times * 100_000, "at level {level}");
+        }
+    }
+
+    #[test]
+    fn levels_can_multiply_what_a_building_makes() {
+        let mut game = small_core();
+        let mut data = GameData::clone(&game.data);
+        data.economy.later_levels = 2;
+        data.economy.income_growth = Some(Amount::parse("1.5").unwrap());
+        game.data = data.into();
+        game.take(EAST);
+        let before = game.full_income();
+        for (level, made) in [(1, 100_000), (2, 150_000), (4, 337_500)] {
+            let building = "lumberjack".to_owned();
+            let placed = Placed { building, level };
+            game.state.run.buildings.insert(EAST, placed);
+            let more = game.full_income().minus(&before).timber.micros();
+            assert_eq!(more, made, "at level {level}");
         }
     }
 

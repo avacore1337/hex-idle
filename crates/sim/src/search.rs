@@ -29,6 +29,9 @@ pub struct Rules {
     pub longest: u64,
     /// No run ends before this.
     pub shortest: u64,
+    /// The run ends as soon as it has this many relics, and only how long that
+    /// takes counts. 0 for the most relics per hour instead.
+    pub goal: u32,
 }
 
 impl Rules {
@@ -36,6 +39,7 @@ impl Rules {
         look: 1,
         longest: 24 * HOUR,
         shortest: 0,
+        goal: 0,
     };
 }
 
@@ -86,7 +90,15 @@ impl Run<'_, '_> {
         let sails = self.game.check(&Action::SetSail).is_ok();
         // Otherwise it is only a hint at what is better.
         let weight = if sails { 1.0 } else { 0.001 };
-        let rate = weight * f64::from(relics) * HOUR as f64 / ticks as f64;
+        let goal = self.rules.goal;
+        let rate = if goal == 0 {
+            weight * f64::from(relics) * HOUR as f64 / ticks as f64
+        } else if relics < goal {
+            // How far it came, however long that took.
+            0.001 * weight * f64::from(relics)
+        } else {
+            weight * f64::from(goal) * HOUR as f64 / ticks as f64
+        };
         let small = if self.rules.look > MINUTE {
             let (income, _) = self.game.income_and_cap();
             let income: f64 = income.each().iter().map(|(_, i)| bots::units(**i)).sum();
@@ -106,6 +118,12 @@ impl Run<'_, '_> {
         }
     }
 
+    /// Whether the run has what it was for.
+    fn is_there(&self) -> bool {
+        let goal = self.rules.goal;
+        goal > 0 && self.best.relics >= goal && self.game.check(&Action::SetSail).is_ok()
+    }
+
     fn wait(&mut self, ticks: u64) {
         let tick = self.game.tick();
         let end = (tick + ticks).next_multiple_of(self.rules.look);
@@ -123,6 +141,7 @@ impl Run<'_, '_> {
             look,
             longest,
             shortest,
+            ..
         } = self.rules;
         let mut bought = Ok(Waited::TooLate);
         if self.game.tick() < shortest {
@@ -215,14 +234,15 @@ pub fn follow(
     let mut run = Run {
         data,
         game: start.clone(),
-        prays: false,
+        // Only a run that is under way can have a church already.
+        prays: start.tick() > 0 && has_church(data, start),
         rules,
         done: Vec::with_capacity(plan.len() + 8),
         best: Score::default(),
         watch,
     };
     for action in plan {
-        if matches!(run.follow(action), Outcome::Over) {
+        if matches!(run.follow(action), Outcome::Over) || run.is_there() {
             break;
         }
     }
@@ -233,7 +253,7 @@ pub fn follow(
     }
     // Faith comes in on its own.
     for _ in 0..12 {
-        if !run.prays || run.game.tick() + 10 * MINUTE > rules.longest {
+        if !run.prays || run.is_there() || run.game.tick() + 10 * MINUTE > rules.longest {
             break;
         }
         run.wait(10 * MINUTE);
@@ -244,6 +264,12 @@ pub fn follow(
     (run.best, done)
 }
 
+fn has_church(data: &GameData, game: &Game) -> bool {
+    let tiles = game.tiles();
+    let mut placed = tiles.values().filter_map(|tile| tile.building.as_ref());
+    placed.any(|b| data.buildings[&b.building].faith_per_second.is_some())
+}
+
 /// What can stand where, on the part of the map that a run can use.
 struct Places {
     /// Each tile, with what fits on it now.
@@ -252,11 +278,17 @@ struct Places {
 }
 
 impl Places {
+    /// The whole map, also what the player hasn't seen.
     fn new(data: &GameData, start: &Game) -> Places {
         let mut all = start.clone();
         let cheat = Cheat::RevealAll;
         all.dispatch_quickly(&Action::Cheat { cheat })
             .expect("a run has started");
+        Places::seen(data, &all)
+    }
+
+    /// Only what the player has seen.
+    fn seen(data: &GameData, all: &Game) -> Places {
         let fits = all.shrine().fits;
         let farthest = data.economy.core_levels.iter().map(|l| l.claim_distance);
         // Land beyond that can be had too, but hardly anybody builds that far out.
@@ -484,7 +516,106 @@ pub fn search(
     rules: Rules,
     effort: Effort,
 ) -> Found {
-    let places = Places::new(data, start);
+    let begin = Instant::now();
+    let part = |_| begin.elapsed().as_secs_f64() / effort.time.as_secs_f64();
+    search_among(
+        data,
+        start,
+        &Places::new(data, start),
+        from,
+        rules,
+        effort,
+        part,
+    )
+}
+
+/// How a player plays who plans well, but knows only the land they have seen.
+/// After an eighth of the purchases, and at least `STEP`, they plan the rest of
+/// the run anew.
+///
+/// It counts plans instead of time, so the same `seed` always plays the same,
+/// also on a busy computer.
+///
+/// They begin with the best of `ideas`, such as what the simple bot would do.
+/// Those take far longer to come up with than a plan, so they are worth sharing.
+///
+/// # Panics
+///
+/// If there are no ideas.
+pub fn discover(
+    data: &GameData,
+    start: &Game,
+    ideas: &[Vec<Action>],
+    rules: Rules,
+    tries: u64,
+    seed: u64,
+) -> Discovered {
+    let mut game = start.clone();
+    let mut from = ideas.to_vec();
+    let mut bought = Vec::new();
+    // Nobody plays on forever.
+    for round in 0..200 {
+        let effort = Effort {
+            time: Duration::ZERO,
+            threads: 1,
+            heat: 0.01,
+            seed: seed * 1000 + round,
+        };
+        let places = Places::seen(data, &game);
+        let part = |tried| tried as f64 / tries as f64;
+        let found = search_among(data, &game, &places, &from, rules, effort, part);
+        let step = STEP.max(found.score.used / 8);
+        let now = found.score.used.min(step).min(found.plan.len());
+        let mut next = None;
+        let mut watch = |after: &Game, action: &Action| {
+            bought.push((after.tick(), action.clone()));
+            next = Some(after.clone());
+        };
+        // Otherwise it would go on waiting for faith.
+        let short = Rules {
+            shortest: 0,
+            ..rules
+        };
+        follow(data, &game, &found.plan[..now], short, Some(&mut watch));
+        game = next.unwrap_or(game);
+        if found.score.used <= step {
+            let ticks = found.score.ticks.saturating_sub(game.tick());
+            game.advance_quickly(u32::try_from(ticks).unwrap_or(u32::MAX));
+            break;
+        }
+        from = vec![found.plan[now..].to_vec()];
+    }
+    Discovered {
+        relics: game.worth(),
+        sails: game.check(&Action::SetSail).is_ok(),
+        game,
+        bought,
+    }
+}
+
+/// How many purchases somebody plans ahead before they look again.
+const STEP: usize = 12;
+
+/// A run at the moment when the player wants to set sail.
+pub struct Discovered {
+    pub game: Game,
+    pub relics: u32,
+    /// Whether they can.
+    pub sails: bool,
+    pub bought: Vec<(u64, Action)>,
+}
+
+/// `part` says how much of the search is done, after this many plans of one
+/// thread. It stops at 1.
+fn search_among(
+    data: &GameData,
+    start: &Game,
+    places: &Places,
+    from: &[Vec<Action>],
+    rules: Rules,
+    effort: Effort,
+    part: impl Fn(u64) -> f64 + Sync,
+) -> Found {
     let first = from
         .iter()
         .map(|plan| follow(data, start, plan, rules, None))
@@ -495,10 +626,9 @@ pub fn search(
         .expect("there is a plan to start from")
         .clone();
     let shared = Mutex::new((top, 0_u64));
-    let begin = Instant::now();
     thread::scope(|scope| {
         for thread in 0..effort.threads {
-            let (shared, places, first) = (&shared, &places, &first);
+            let (shared, first, part) = (&shared, &first, &part);
             scope.spawn(move || {
                 let mut random = Random(effort.seed * 1000 + thread as u64);
                 let mut now = first[thread % first.len()].clone();
@@ -506,7 +636,7 @@ pub fn search(
                 let mut tried = 0_u64;
                 let mut joined = 0;
                 loop {
-                    let part = begin.elapsed().as_secs_f64() / effort.time.as_secs_f64();
+                    let part = part(tried);
                     if part >= 1.0 {
                         break;
                     }

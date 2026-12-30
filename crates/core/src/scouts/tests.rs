@@ -1213,7 +1213,7 @@ fn one_scout_empties(data: &Arc<GameData>, seed: u32, climbs: bool, swims: bool)
     }
     let ways = game.ways(Hex::CENTRE);
     let mut brought = 0;
-    for (tile, terrain) in &game.state().run.map {
+    for (tile, terrain) in game.state().run.map.iter() {
         let Some(loose) = game.loose(*tile) else {
             continue;
         };
@@ -1257,7 +1257,7 @@ fn everything_is_found_and_fetched_in_the_end() {
         }
         let map = game.state().run.map.clone();
         let mut all = 0;
-        for (tile, terrain) in &map {
+        for (tile, terrain) in map.iter() {
             if !data.terrain[terrain].blocked {
                 assert!(game.is_revealed(*tile), "{tile:?} on island {seed}");
             }

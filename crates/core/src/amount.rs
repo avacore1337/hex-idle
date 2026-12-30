@@ -44,6 +44,16 @@ impl Amount {
         Amount((self.0 - other.0).max(0))
     }
 
+    /// This many times `growth`. Rounds after each step, like the tables.
+    pub fn grown(self, growth: Amount, steps: u16) -> Amount {
+        let unit = i128::from(Amount::UNIT);
+        let most = i128::from(Amount::MAX.0);
+        let micros = (0..steps).fold(i128::from(self.0), |micros, _| {
+            ((micros * i128::from(growth.0) + unit / 2) / unit).min(most)
+        });
+        i64::try_from(micros).map_or(Amount::MAX, Amount)
+    }
+
     /// Parses a plain decimal such as `"15"` or `"0.75"` exactly.
     pub fn parse(text: &str) -> Result<Amount, String> {
         let invalid = || format!("`{text}` is not a plain decimal such as \"1.5\"");
