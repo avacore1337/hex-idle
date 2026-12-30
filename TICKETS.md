@@ -4,32 +4,46 @@ What comes next. `CLAUDE.md` says how a change goes from start to end, and the i
 
 ## Now
 
-**The first few runs must feel right to the owner.** They play, notes go into `FEEDBACK.md`, and balance changes are made from those.
-
-**Next: the owner plays ticket 18,** the larger island with scouts. After that, the first step of ticket 22, if the owner likes it. Ticket 21 comes when they ask for it.
+**The full balance pass (ticket 21) is under way** since 2026-12-30, on the branch `balance-pass`. It goes all the way to the Sea chart, and the owner plays a lot only after it. After that comes the first step of ticket 22, if the owner likes it.
 
 **Then:** 9. Everything about island 2 waits for an expansion (`docs/expansion.md`).
 
 ## How to balance
 
-**One goal at a time.** Each map ends with a goal. Balance the road to it with everything that is available on the way, and only then build the next one. New content may not change the time to an earlier goal by more than about 10%.
+**In chunks.** [decided] Before the river, before the mountains, before the Sea chart. Later content should leave the first chunk alone if possible, and may well mean doing the chunk just before it again. A finished chunk shouldn't shift by more than about 10%. [default: the 10%]
 
-**Two players, always the same.** One is always there, one looks in three times a day. The second is the target. The first is a check: being there all the time may be about twice as fast, not ten times.
+**A time budget is the yardstick.** [decided] With 12 hours to spend, how far does each way of resetting get? A run of 1 to 2 hours and then one of 4 to 5 should give more than a single run of 6. People should generally want to end the first run early.
+
+**Simple curves.** [decided] One starting price and one factor for each thing, without exceptions. If some point is too slow, a good upgrade at the shrine makes it faster, for the time when a player wants to push there.
+
+**The players:**
+- One is always there, as a check.
+- One looks in, and is the target. They come a couple of times a day, for a few minutes to spend what came in or for a longer session. They are there more early on, and take longer breaks once purchases are far apart and income hardly grows. Up to 4 times the time of the first one is fine. [decided]
+- One is semi-idle: away for an hour or so once there was nothing to buy for a few minutes.
+
+**What should matter:** [decided]
+- Which tile to buy and what to build there. The mix of land and the upgrades for where to build may change for that.
+- More of the same kind starts to hurt towards the end of a fast run, and clearly hurts in a longer one. The upgrades against it are nearly a must for church runs, and fast players buy them later.
+- The castle isn't mainly for relics. Where relics come from doesn't matter.
+- At least the first level of each upgrade is bought roughly from the centre outwards, for at least one way of playing.
+- Many levels or many buildings: neither has to win, as long as there is a choice.
+
+**An upgrade has two sides:** the time it saves, and how convenient it is for some way of playing. More places to build may be convenient and give little else.
 
 **Before changing numbers,** run `cargo xtask keep "<date> before <what>"`. The wiki page then shows that version next to the new one.
 
-**In this order**, because each step moves everything after it:
-1. Income and prices, until the first reset is right.
-2. Room in the store, until a visit after a night feels worth it.
-3. What gives relics: castle, ruins, churches. In short runs, no single one should give more than half. Long runs are church runs. [decided]
-4. The price of upgrades, last. The time one saves in the next run should be noticeable when you can first afford it: 10% or more for the big one of a cluster, 3 to 5% for a small one, and anything for those that open up a choice.
+**In this order** within a chunk, because each step moves everything after it:
+1. Income, prices and land.
+2. Room in the store.
+3. What gives relics: castle, ruins, churches.
+4. The price and the place of upgrades, last.
 
-**What the bots can't tell:** whether it is fun. They also buy what is recommended and then the cheapest upgrade, not the best. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.
+**What the bots can't tell:** whether it is fun. The simple ones also buy what is recommended and then the cheapest upgrade, not the best. `cargo run --release -p hex-sim --example balance` measures what scouts and the goals are worth, on 20 islands. The searching bot in `reports/plans.md` plays far better, but knows the whole map.
 
 ## Open tickets
 
 ### 21. The next big balance pass
-When the owner asks for it. Everything to look at is collected in note 59 of `FEEDBACK.md`. The price of more buildings of the same kind needs the closest attention. It ends with the questions of E2 in `DECISIONS.md`, and with those of E3 once the owner has played it.
+**Under way.** Everything to look at is collected in note 59 of `FEEDBACK.md`. It ends with the questions of E2 in `DECISIONS.md`, and with those of E3 once the owner has played it.
 
 ### 22. Numbers inside the game
 **The owner** (2026-12-25) really likes what Factorio and Oxygen Not Included have, and wants the wiki's data tied into the game, with less fluff and more charts. The steps are Claude's suggestion, and each works alone:
