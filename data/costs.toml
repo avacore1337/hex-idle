@@ -11,13 +11,14 @@ growth = "1.26"
 # Each building makes the next one of the same type this much more expensive.
 # Its levels aren't affected. In a varied town each claim adds only a third or a
 # quarter of a building of one type, so to matter next to land, this has to grow
-# about as much as 3 or 4 claims together: 1.26 × 1.26 × 1.26 × 1.26 is 2.5.
+# more than 3 or 4 claims together: 1.26 × 1.26 × 1.26 × 1.26 is 2.5. It starts
+# to hurt at about the fifth or sixth of a kind, near the end of a short run.
 [copies]
-growth = "2.3"
+growth = "3"
 
 # The price of a level: the one before times `growth`. The same step each time,
 # because an extra one at level 2 looked odd to players. A level is a big step:
-# see `later_levels` in economy.toml for what it gives.
+# see `income_growth` in economy.toml for what it gives.
 [upgrade]
 growth = "2.5"
 

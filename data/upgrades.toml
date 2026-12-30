@@ -231,7 +231,7 @@ name = "Woodland sawmills"
 section = "wood"
 at = "1,-4"
 requires = "lumber_mill"
-costs = [6]
+costs = [2]
 effect = { terrain = { building = "lumber_mill", terrain = "forest" } }
 
 [cheap_lumberjacks]
@@ -421,7 +421,7 @@ name = "Hillside forges"
 section = "metal"
 at = "6,-3"
 requires = "smelter"
-costs = [7]
+costs = [2]
 effect = { terrain = { building = "smelter", terrain = "hills" } }
 
 [better_smelters]
@@ -527,7 +527,7 @@ name = "Open skies"
 section = "food"
 at = "1,2"
 requires = "windmill"
-costs = [4]
+costs = [2]
 effect = { terrain = { building = "windmill", terrain = "fields" } }
 
 [better_windmills]
@@ -856,7 +856,7 @@ name = "Village churches"
 section = "faith"
 at = "-5,0"
 requires = "cheaper_churches"
-costs = [6]
+costs = [3]
 effect = { terrain = { building = "church", terrain = "fields" } }
 
 [more_relics]

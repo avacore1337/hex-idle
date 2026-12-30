@@ -497,14 +497,14 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
-  await expect(plans).toHaveText([/^Mine.*238\.1/, /^Church/, /^Quarry/, /^Warehouse/])
+  await expect(plans).toHaveText([/^Mine.*405\.0/, /^Church/, /^Quarry/, /^Warehouse/])
   await expect(page.getByText("What is built here makes 50% more metal.")).toBeVisible()
   // Hills that we own.
   await tile(page, "1,1").click()
   await expect(page.getByText("What is built here makes")).toHaveCount(0)
   await expect(plans).toHaveCount(0)
   await expect(button(page, "Quarry")).toBeEnabled()
-  await expect(page.getByText("/ 238.1").first()).toBeVisible()
+  await expect(page.getByText("/ 405.0").first()).toBeVisible()
   await expect(button(page, "Lumberjack")).toHaveCount(0)
   await expect(page.getByText("Wrong terrain")).toHaveCount(0)
 })
@@ -696,7 +696,7 @@ test("buildings show what they would change", async ({ page }) => {
     option(name).locator(`[data-change="${label}"]`)
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
-  await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 4.000")
+  await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 2.600")
   await expect(change("Upgrade", "timber cap")).toContainText("995.0 → 1.131K")
   await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
 
@@ -705,11 +705,11 @@ test("buildings show what they would change", async ({ page }) => {
   await tile(page, "0,-1").click()
   await expect(change("Quarry", "stone/s")).toContainText("1.000 → 2.000")
   await tile(page, "2,-2").click()
-  await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.100")
+  await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.150")
   await expect(change("Church", "relics")).toContainText("0 → 1")
-  await expect(option("Lumber mill")).toContainText("+10% per level")
-  await setUpgrade(page, "better_mills")
   await expect(option("Lumber mill")).toContainText("+15% per level")
+  await setUpgrade(page, "better_mills")
+  await expect(option("Lumber mill")).toContainText("+20% per level")
 })
 
 test.describe("on a small touch screen", () => {
@@ -853,12 +853,13 @@ test("a building on claimed ruins is better", async ({ page }) => {
   const room = panel.getByRole("listitem").filter({ hasText: "Warehouse" }).locator('[data-change="stone cap"]')
   await selectOnly(page, "2,-2")
   await expect(room).toContainText("51.00K → 51.60K")
-  await expect(panel).toContainText("Each lumberjack next to it makes +10% per level")
+  await expect(panel).toContainText("Each lumberjack next to it makes +15% per level")
   await expect(panel).not.toContainText("Claimed ruins")
   await selectOnly(page, "2,-3")
   await expect(panel).toContainText("Claimed ruins: +30% for most buildings.")
   await expect(room).toContainText("51.00K → 51.78K")
-  await expect(panel).toContainText("Each lumberjack next to it makes +13% per level")
+  // 19.5, rounded down.
+  await expect(panel).toContainText("Each lumberjack next to it makes +19% per level")
   await button(page, "Warehouse").click()
   await expect(panel).toContainText("Warehouse level 1 · Claimed ruins: +30%")
   await expect(stock(page, "stone")).toContainText("/ 51.78K")

@@ -21,7 +21,7 @@ terrain = ["forest"]
 cost = { timber = "14", stone = "29" }
 produces_per_second = { timber = "1" }
 capacity = { timber = "65" }
-later_upgrades = { from_level = 4, cost = { food = "50" } }
+later_upgrades = { from_level = 4, cost = { food = "120" } }
 
 [quarry]
 name = "Quarry"
@@ -29,7 +29,7 @@ terrain = ["hills", "forested_hills"]
 cost = { timber = "29", stone = "14" }
 produces_per_second = { stone = "1" }
 capacity = { stone = "65" }
-later_upgrades = { from_level = 4, cost = { food = "50" } }
+later_upgrades = { from_level = 4, cost = { food = "120" } }
 
 [mine]
 name = "Mine"
@@ -38,7 +38,7 @@ cost = { timber = "45", stone = "45" }
 # On a rich mountain it is half as much again.
 produces_per_second = { metal = "0.32" }
 capacity = { metal = "65" }
-later_upgrades = { from_level = 4, cost = { food = "60" } }
+later_upgrades = { from_level = 4, cost = { food = "140" } }
 
 [farm]
 name = "Farm"
@@ -63,26 +63,26 @@ later_upgrades = { from_level = 3, cost = { metal = "120" } }
 name = "Lumber mill"
 terrain = ["plains"]
 cost = { timber = "40", stone = "75" }
-boosts = { building = "lumberjack", percent = 10 }
+boosts = { building = "lumberjack", percent = 15 }
 
 [smelter]
 name = "Smelter"
 terrain = ["plains", "fields"]
 cost = { timber = "65", stone = "65" }
-boosts = { building = "mine", percent = 10 }
+boosts = { building = "mine", percent = 15 }
 
 # The equal of the lumber mill, with the price the other way around.
 [masons_yard]
 name = "Mason's yard"
 terrain = ["plains", "hills"]
 cost = { timber = "75", stone = "40" }
-boosts = { building = "quarry", percent = 10 }
+boosts = { building = "quarry", percent = 15 }
 
 [windmill]
 name = "Windmill"
 terrain = ["plains"]
 cost = { timber = "60", stone = "60" }
-boosts = { building = "farm", percent = 10 }
+boosts = { building = "farm", percent = 15 }
 
 # Helps everything around it, but needs water.
 [watermill]
@@ -166,5 +166,5 @@ bridge = true
 name = "Church"
 terrain = ["plains"]
 cost = { timber = "39000", stone = "39000", metal = "12500" }
-growth = { copies = "3.5", upgrade = "4" }
+growth = { copies = "5", upgrade = "6" }
 faith_per_second = "0.012"

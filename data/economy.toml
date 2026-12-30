@@ -6,8 +6,12 @@ core_income_per_second = { timber = "1", stone = "1" }
 base_cap = "330"
 # How many tiles away you can see from land you own.
 sight = 2
-# Each level of a building after the first makes this many times as much as the
-# first one.
+# Each level multiplies what a building makes by this. A level costs 2.5 times
+# as much as the one before (costs.toml), so income still flattens, but slowly
+# enough for upgrades from the shrine to matter in the end too.
+income_growth = "1.6"
+# Without `income_growth`, each level of a building after the first would make
+# this many times as much as the first one.
 later_levels = 2
 # Each step beyond the reach of the castle makes land this many times as
 # expensive.
