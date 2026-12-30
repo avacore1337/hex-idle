@@ -1,5 +1,5 @@
 //! The targets of DESIGN.md section 6 that need scouts and many islands:
-//! `balance [goals|runs|short|careers|worth]`, or everything. Bots play each case on
+//! `balance [goals|runs|short|careers|habits|worth]`, or everything. Bots play each case on
 //! the 20 islands, and the numbers are the middle ones. `worth <upgrade>`
 //! measures only that one.
 use std::collections::BTreeMap;
@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use hex_core::{Effect, GameData};
 use hex_sim::bots::{
-    HOUR, Log, MINUTE, Plan, Presence, Sailing, Style, Taste, play_from, play_with,
+    HOUR, Habits, Log, MINUTE, Plan, Presence, Sailing, Style, Taste, play, play_from, play_with,
 };
 use hex_sim::search::start;
 
@@ -73,7 +73,9 @@ fn all<T: Send, J: Sync>(jobs: &[J], work: impl Fn(&J) -> T + Sync) -> Vec<T> {
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::new());
     std::thread::scope(|scope| {
-        for _ in 0..14 {
+        // Fewer when started with `taskset`, to leave cores for others.
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        for _ in 0..cores.min(14) {
             scope.spawn(|| {
                 while let Some((index, job)) = {
                     let index = next.fetch_add(1, Ordering::Relaxed);
@@ -215,12 +217,16 @@ fn show_careers(data: &GameData) {
         "\nUntil winning | storage | bridge in run (after h) | scouts | pass | chart | the runs"
     );
     let mut jobs = Vec::new();
-    for presence in [Presence::Always, Presence::ThreeVisits] {
+    for (who, presence) in [
+        ("always", Presence::Always),
+        ("semi-idle", Presence::Sometimes(Habits::SEMI_IDLE)),
+        ("looks in", Presence::Sometimes(Habits::LOOKS_IN)),
+    ] {
         for storage in [0.2, 0.35, 0.5, 0.7, 1.0] {
-            jobs.push((presence, storage));
+            jobs.push((who, presence, storage));
         }
     }
-    let logs = all(&jobs, |(presence, storage)| {
+    let logs = all(&jobs, |(_, presence, storage)| {
         let plan = Plan {
             style: Style::Planner { storage: *storage },
             buys_levels: false,
@@ -231,7 +237,7 @@ fn show_careers(data: &GameData) {
         let game = start(data, "first", &Vec::new(), 0);
         play_from(data, game, plan)
     });
-    for ((presence, storage), log) in jobs.iter().zip(&logs) {
+    for ((who, _, storage), log) in jobs.iter().zip(&logs) {
         let bought = |id: &str| {
             let event = log
                 .events
@@ -248,17 +254,122 @@ fn show_careers(data: &GameData) {
             .iter()
             .map(|r| format!("{:.1}h:{}", r.ticks as f64 / HOUR as f64, r.relics));
         println!(
-            "{} | {storage} | {} | {} | {} | {} | {}",
-            if matches!(presence, Presence::Always) {
-                "always"
-            } else {
-                "visits"
-            },
+            "{who} | {storage} | {} | {} | {} | {} | {}",
             bought("bridge"),
             bought("scouts"),
             bought("mountain_pass"),
             bought("sea_chart"),
             runs.collect::<Vec<_>>().join(" ")
+        );
+    }
+}
+
+/// How much it matters when and how often a player is there. Each of them plays
+/// until winning, with other islands in another order each time. `habits <text>
+/// <times>` measures only the cases with that in their name, and so many times.
+fn show_habits(data: &GameData) {
+    let only = std::env::args().nth(2).unwrap_or_default();
+    let times = std::env::args().nth(3).and_then(|n| n.parse().ok());
+    let times: usize = times.unwrap_or(3);
+    println!(
+        "\nUntil winning, the middle of {times} | hours (least to most) | × always there | runs | hours per run | relics per run | present | sessions per day | minutes per session | longest break (h) | without a purchase"
+    );
+    let (idle, looks) = (Habits::SEMI_IDLE, Habits::LOOKS_IN);
+    let sometimes = Presence::Sometimes;
+    let mut cases = vec![
+        ("always there".to_owned(), Presence::Always),
+        ("semi-idle".to_owned(), sometimes(idle)),
+        ("looks in".to_owned(), sometimes(looks)),
+    ];
+    let mut add = |name: String, change: &dyn Fn(&mut Habits)| {
+        for (who, mut habits) in [("semi-idle", idle), ("looks in", looks)] {
+            change(&mut habits);
+            // The others already are like this.
+            if habits != idle && habits != looks {
+                cases.push((format!("{who}, {name}"), sometimes(habits)));
+            }
+        }
+    };
+    for minutes in [1, 2, 5, 10] {
+        let name = format!("leaves after {minutes} min");
+        add(name, &|habits| habits.patience = minutes * MINUTE);
+    }
+    for minutes in [20, 60, 120] {
+        let name = format!("stays up to {minutes} min");
+        add(name, &|habits| habits.longest_session = minutes * MINUTE);
+    }
+    for minutes in [30, 60, 120, 180] {
+        let name = format!("breaks of at least {minutes} min");
+        add(name, &|habits| {
+            habits.shortest_break = minutes * MINUTE;
+            habits.longest_break = habits.longest_break.max(habits.shortest_break);
+        });
+    }
+    for hours in [2, 4, 16] {
+        let name = format!("breaks up to {hours} h");
+        add(name, &|habits| habits.longest_break = hours * HOUR);
+    }
+    for hour in [8, 13, 22] {
+        let name = format!("begins at {hour}:00");
+        add(name, &|habits| habits.begins_at = hour * HOUR);
+    }
+    // The others are compared with whoever is always there.
+    cases.retain(|(name, presence)| {
+        *presence == Presence::Always || format!("{name},").contains(&only)
+    });
+    let worlds: Vec<GameData> = (0..times)
+        .map(|time| {
+            let mut data = data.clone();
+            let map = data.maps.get_mut("first").unwrap();
+            if time > 0 {
+                let by = time * map.later_seeds.len() / times;
+                map.later_seeds.rotate_left(by);
+                std::mem::swap(&mut map.seed, &mut map.later_seeds[0]);
+            }
+            data
+        })
+        .collect();
+    let jobs: Vec<(Presence, &GameData)> = (cases.iter())
+        .flat_map(|(_, presence)| worlds.iter().map(|world| (*presence, world)))
+        .collect();
+    let logs = all(&jobs, |(presence, data)| {
+        let plan = Plan {
+            style: Style::Planner { storage: 0.5 },
+            buys_levels: false,
+            presence: *presence,
+            sailing: Sailing::Towards("sea_chart"),
+            ticks: 400 * HOUR,
+        };
+        play(data, "first", plan)
+    });
+    let hours = |ticks: u64| ticks as f64 / HOUR as f64;
+    let won = |log: &Log| log.finished.map_or(f64::INFINITY, hours);
+    let logs: Vec<&[Log]> = logs.chunks(times).collect();
+    for ((name, _), these) in cases.iter().zip(&logs) {
+        let of = |value: &dyn Fn(&Log) -> f64| middle(these.iter().map(value).collect());
+        let runs = |log: &Log| log.sailed.len().max(1) as f64;
+        // Against somebody who is always there on the same islands.
+        let times = these.iter().zip(logs[0]);
+        let times = middle(times.map(|(log, always)| won(log) / won(always)).collect());
+        println!(
+            "{name} | {:.0} ({:.0} to {:.0}) | {times:.1} | {} | {:.1} | {:.0} | {:.0}% | {:.1} | {:.0} | {:.1} | {:.0}%",
+            of(&won),
+            these.iter().map(won).fold(f64::INFINITY, f64::min),
+            these.iter().map(won).fold(0.0, f64::max),
+            of(&runs),
+            of(&|log| won(log) / runs(log)),
+            of(&|log| f64::from(log.collected()) / runs(log)),
+            100.0 * of(&Log::share_present),
+            of(&|log| log.sessions_per_day().unwrap_or(f64::NAN)),
+            of(&|log| {
+                let day = 24.0 * 60.0 * log.share_present();
+                day / log.sessions_per_day().unwrap_or(f64::NAN)
+            }),
+            of(&|log| hours(log.breaks().into_iter().max().unwrap_or(0))),
+            of(&|log| {
+                let empty = log.sessions.iter().filter(|s| s.purchases == 0);
+                100.0 * empty.count() as f64 / log.sessions.len().max(1) as f64
+            }),
         );
     }
 }
@@ -401,7 +512,8 @@ fn main() {
     let data = hex_sim::load_data(Path::new("data")).unwrap();
     let what = std::env::args().nth(1).unwrap_or_default();
     type Show = fn(&GameData);
-    let parts: [(&str, Show); 5] = [
+    let parts: [(&str, Show); 6] = [
+        ("habits", show_habits),
         ("goals", show_goals),
         ("runs", show_runs),
         ("short", show_short),

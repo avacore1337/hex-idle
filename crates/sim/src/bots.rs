@@ -17,8 +17,18 @@ pub const DAY: u64 = 24 * HOUR;
 const CARELESS_PAUSE: u32 = 60 * TICKS_PER_SECOND as u32;
 /// And how long they save for it.
 const CARELESS_PATIENCE: u64 = 10 * MINUTE;
-/// How long a casual player stays each time.
-const VISIT: u64 = 20 * MINUTE;
+/// The day of a player who isn't always there. Most people find a new game in
+/// the evening.
+const GETS_UP: u64 = 7 * HOUR;
+const GOES_TO_BED: u64 = 23 * HOUR;
+const EVENING: u64 = 19 * HOUR;
+/// How long before going to bed they look in once more.
+const LAST_LOOK: u64 = HOUR / 2;
+/// Less growth of an income than this doesn't hold their attention.
+const NOTICEABLE: f64 = 0.05;
+/// After a visit that made income grow by less than this, the next break is
+/// longer.
+const WORTH_A_VISIT: f64 = 0.25;
 /// Relics come in slowly enough to sail below this share of the best rate.
 const SLOWING: f64 = 0.9;
 /// Even a quick player needs a moment for each purchase.
@@ -41,11 +51,54 @@ pub enum Style {
     Careless { choices: u64 },
 }
 
+/// When a player with other things to do is there. They sleep from 23 to 7, and
+/// look in once more before that. Everything they go by is on the screen:
+/// prices, stock and income. They never know what comes later.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Habits {
+    /// Leaves once nothing they bought for this long made a noticeable
+    /// difference, and nothing is left that they can pay for.
+    pub patience: u64,
+    /// Leaves after this long, even if there is more to do.
+    pub longest_session: u64,
+    /// The first break of each run is this long, and every other one after a
+    /// visit that was worth it. If it wasn't, the next one is twice as long as the
+    /// last. So breaks get longer as income flattens. They also last until the
+    /// next purchase is affordable.
+    pub shortest_break: u64,
+    /// Comes back after this long whatever happens.
+    pub longest_break: u64,
+    /// The time of day when the game begins, from 7 to 23.
+    pub begins_at: u64,
+}
+
+impl Habits {
+    /// Plays for as long as there is something to do, and then goes away for an
+    /// hour.
+    pub const SEMI_IDLE: Habits = Habits {
+        patience: 5 * MINUTE,
+        longest_session: DAY,
+        shortest_break: HOUR,
+        longest_break: HOUR,
+        begins_at: EVENING,
+    };
+    /// Has time for the active start of a run, and otherwise spends what came in
+    /// and leaves. Breaks of two hours or more leave room for a few sessions a
+    /// day, and with 8 hours at most there are always a couple.
+    pub const LOOKS_IN: Habits = Habits {
+        patience: 5 * MINUTE,
+        longest_session: HOUR,
+        shortest_break: 2 * HOUR,
+        longest_break: 8 * HOUR,
+        begins_at: EVENING,
+    };
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Presence {
     Always,
-    /// Plays the first hour, then looks in three times a day for a while.
-    ThreeVisits,
+    /// Comes and goes.
+    Sometimes(Habits),
     /// Looks in once a minute in the first runs, and then every 30 minutes, for
     /// two minutes.
     CheckIns {
@@ -182,6 +235,15 @@ pub struct EndedRun {
     pub boosters: Boosters,
 }
 
+/// One time that a player who isn't always there was there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Session {
+    /// Over all runs, from the start of the first.
+    pub from: u64,
+    pub until: u64,
+    pub purchases: usize,
+}
+
 /// How well the buildings that make something are placed, on average.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Boosters {
@@ -229,8 +291,8 @@ pub struct Log {
     pub maps: Vec<String>,
     /// Runs that ended by setting sail. The last run may not be among them.
     pub sailed: Vec<EndedRun>,
-    /// Purchases at each visit of a player who isn't always there.
-    pub visits: Vec<usize>,
+    /// Empty for a player who is always there.
+    pub sessions: Vec<Session>,
     /// When there was nothing left to work towards, as run and tick.
     pub stuck: Option<(u32, u64)>,
     /// What stands at the end of the last run, and on how many tiles.
@@ -252,6 +314,26 @@ impl Log {
 
     pub fn collected(&self) -> u32 {
         self.sailed.iter().map(|run| run.relics).sum()
+    }
+
+    /// The part of the time that the player was there, from 0 to 1.
+    pub fn share_present(&self) -> f64 {
+        let Some(last) = self.sessions.last() else {
+            return 1.0;
+        };
+        let there: u64 = self.sessions.iter().map(|s| s.until - s.from).sum();
+        there as f64 / last.until.max(1) as f64
+    }
+
+    pub fn sessions_per_day(&self) -> Option<f64> {
+        let last = self.sessions.last()?;
+        Some(self.sessions.len() as f64 * DAY as f64 / last.until.max(1) as f64)
+    }
+
+    /// Between two sessions, nights included.
+    pub fn breaks(&self) -> Vec<u64> {
+        let pairs = self.sessions.windows(2);
+        pairs.map(|pair| pair[1].from - pair[0].until).collect()
     }
 
     /// The tiles claimed first in a run, in order.
@@ -279,6 +361,14 @@ struct Bot<'a> {
     best_core: u16,
     /// Whether the player is looking.
     here: bool,
+    /// When they last got ahead or came back, over all runs.
+    last_active: u64,
+    /// Income and relics at that time.
+    mark: (PerResource<Amount>, u32),
+    /// The length of their last break in this run, and all income added up when
+    /// they left for it.
+    pause: u64,
+    income_then: f64,
     done: bool,
     log: Log,
 }
@@ -316,6 +406,10 @@ pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
         best_rate: 0.0,
         best_core: 1,
         here: true,
+        last_active: 0,
+        mark: (PerResource::default(), 0),
+        pause: 0,
+        income_then: 0.0,
         done: false,
         log: Log::default(),
     };
@@ -324,7 +418,9 @@ pub fn play_with(data: &GameData, game: Game, plan: Plan, taste: Taste) -> Log {
     match (plan.style, plan.presence) {
         (Style::Careless { .. }, _) => bot.play_carelessly(),
         (Style::Planner { storage }, Presence::Always) => bot.play_until(storage, plan.ticks),
-        (Style::Planner { storage }, Presence::ThreeVisits) => bot.look_in(storage),
+        (Style::Planner { storage }, Presence::Sometimes(habits)) => {
+            bot.come_and_go(storage, habits);
+        }
         (Style::Planner { storage }, Presence::CheckIns { eager_runs }) => {
             bot.check_in(storage, eager_runs);
         }
@@ -353,12 +449,20 @@ impl<'a> Bot<'a> {
         self.now() >= self.plan.ticks || self.done || self.log.finished.is_some()
     }
 
+    /// Whether it is time to do something else.
+    fn leaves(&self, end: u64) -> bool {
+        let quiet = self.now().saturating_sub(self.last_active);
+        let is_quiet =
+            matches!(self.plan.presence, Presence::Sometimes(habits) if quiet >= habits.patience);
+        self.now() >= end || self.is_over() || is_quiet && !self.is_spending()
+    }
+
     fn play_until(&mut self, storage: f64, end: u64) {
-        while self.now() < end && !self.is_over() {
+        while !self.leaves(end) {
             match self.goal(storage) {
                 Some(Goal { action, is_saving }) => {
                     let run = self.run;
-                    while self.now() < end && !self.is_over() && self.run == run {
+                    while !self.leaves(end) && self.run == run {
                         if self.buy(&action) {
                             self.wait(CLICK);
                             break;
@@ -378,24 +482,89 @@ impl<'a> Bot<'a> {
         }
     }
 
-    fn look_in(&mut self, storage: f64) {
-        self.play_until(storage, HOUR.min(self.plan.ticks));
-        // Morning, midday and evening. The first hour was in the evening.
-        let mut next = HOUR;
-        for pause in [11, 5, 8].into_iter().cycle() {
-            self.here = false;
-            next += pause * HOUR;
-            while self.now() < next && !self.is_over() {
-                self.wait(next - self.now());
-            }
+    fn come_and_go(&mut self, storage: f64, habits: Habits) {
+        while !self.is_over() {
+            let from = self.now();
+            let before = self.log.events.len();
+            self.here = true;
+            self.last_active = from;
+            self.mark = self.standing();
+            let time_of_day = (habits.begins_at + from) % DAY;
+            let bedtime = from + GOES_TO_BED.saturating_sub(time_of_day);
+            self.play_until(storage, bedtime.min(from + habits.longest_session));
+            self.log.sessions.push(Session {
+                from,
+                until: self.log.finished.unwrap_or(self.now()),
+                purchases: self.log.events.len() - before,
+            });
             if self.is_over() {
                 return;
             }
-            let before = self.log.events.len();
-            self.here = true;
-            self.play_until(storage, self.now() + VISIT);
-            self.log.visits.push(self.log.events.len() - before);
+            self.here = false;
+            let left = self.now();
+            let mut back = left + self.break_length(storage, habits);
+            let last_look = bedtime.saturating_sub(LAST_LOOK);
+            if back > last_look {
+                // Spends what is there before the night, unless they just did.
+                back = last_look;
+                if back < left + habits.shortest_break {
+                    back = bedtime + DAY - GOES_TO_BED + GETS_UP;
+                }
+            }
+            while self.now() < back && !self.is_over() {
+                self.wait(back - self.now());
+            }
         }
+    }
+
+    /// How long until coming back seems worth it, judged by the screen.
+    fn break_length(&mut self, storage: f64, habits: Habits) -> u64 {
+        let income = self.game.view().income_per_second;
+        let all: f64 = sum(&income.zip(&income, |amount, _| units(amount)));
+        let was_worth_it = all >= (1.0 + WORTH_A_VISIT) * self.income_then;
+        self.income_then = all;
+        self.pause = if was_worth_it {
+            habits.shortest_break
+        } else {
+            (2 * self.pause).clamp(habits.shortest_break, habits.longest_break)
+        };
+        let next = self.goal(storage).map(|goal| self.game.check(&goal.action));
+        let seconds = match next {
+            Some(Err(Reason::CannotAfford { missing })) => longest(&missing, &income),
+            _ => 0.0,
+        };
+        let affordable = (seconds * TICKS_PER_SECOND as f64) as u64;
+        self.pause.max(affordable).min(habits.longest_break)
+    }
+
+    /// Whether a purchase made something noticeably better since the last time.
+    fn note_progress(&mut self) {
+        if !matches!(self.plan.presence, Presence::Sometimes(_)) {
+            return;
+        }
+        let (income, relics) = self.standing();
+        let better = income.zip(&self.mark.0, |now, before| {
+            units(now) >= (1.0 + NOTICEABLE) * units(before).max(LOWEST_INCOME)
+        });
+        if relics > self.mark.1 || better.each().into_iter().any(|(_, better)| *better) {
+            self.last_active = self.now();
+            self.mark = (income, relics);
+        }
+    }
+
+    fn standing(&self) -> (PerResource<Amount>, u32) {
+        let view = self.game.view();
+        let relics = worth(&view);
+        (view.income_per_second, relics)
+    }
+
+    /// Whether there is still something to spend the stock on.
+    fn is_spending(&self) -> bool {
+        let Style::Planner { storage } = self.plan.style else {
+            return false;
+        };
+        let next = self.goal(storage);
+        next.is_some_and(|goal| self.game.check(&goal.action).is_ok())
     }
 
     fn check_in(&mut self, storage: f64, eager_runs: u32) {
@@ -528,6 +697,7 @@ impl<'a> Bot<'a> {
         if self.game.dispatch(self.click(action)).is_err() {
             return false;
         }
+        self.note_progress();
         let (action, tile, what) = match action {
             Action::Claim { tile } => ("claim", tile.to_string(), String::new()),
             Action::Build { tile, building } => ("build", tile.to_string(), building.clone()),
@@ -612,6 +782,11 @@ impl<'a> Bot<'a> {
         // Nobody leaves right before a scout comes home, or ruins can be claimed.
         let soon = |scouts: ScoutsView| scouts.home_in_ticks.is_some_and(|t| t <= 10 * MINUTE);
         let ruins = || self.way_to_ruins(self.taste.least_patience);
+        // Right after a break there is a lot to spend, and that may bring relics.
+        let comes_and_goes = matches!(self.plan.presence, Presence::Sometimes(_));
+        if wants && comes_and_goes && self.is_spending() {
+            return false;
+        }
         wants && ruins().is_none() && !self.game.view().scouts.is_some_and(soon)
     }
 
@@ -728,6 +903,9 @@ impl<'a> Bot<'a> {
             .dispatch(Action::StartRun { map })
             .expect(possible);
         self.run += 1;
+        self.last_active = self.now();
+        self.mark = self.standing();
+        self.income_then = 0.0;
         self.best_rate = 0.0;
         self.sample();
     }

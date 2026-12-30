@@ -6,7 +6,7 @@ use std::thread;
 
 use hex_core::{Amount, GameData, PerResource};
 
-use crate::bots::{HOUR, Log, MINUTE, Plan, Presence, Sailing, Sample, Style, play, units};
+use crate::bots::{HOUR, Habits, Log, MINUTE, Plan, Presence, Sailing, Sample, Style, play, units};
 use crate::parquet::{self, Column};
 
 /// A first run is worth ending at this many relics.
@@ -30,9 +30,10 @@ const STORAGE_LEVELS: [(&str, f64); 6] = [
 ];
 const RUN_MINUTES: [u64; 9] = [30, 60, 120, 180, 240, 360, 480, 720, 1440];
 const CARELESS_PLAYERS: u64 = 5;
-/// Two players who play until they have won.
+/// Three players who play until they have won.
 const ACTIVE_CAREER: &str = "wins, always there";
-const CASUAL_CAREER: &str = "wins, three visits a day";
+const IDLE_CAREER: &str = "wins, semi-idle";
+const CASUAL_CAREER: &str = "wins, looks in";
 /// The upgrade that wins the game.
 const GOAL: &str = "sea_chart";
 /// How many times as long as the others they play.
@@ -73,7 +74,7 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
     for (name, storage) in STORAGE_LEVELS {
         plans.push((name.to_owned(), plan(Style::Planner { storage })));
     }
-    let presence = Presence::ThreeVisits;
+    let presence = Presence::Sometimes(Habits::LOOKS_IN);
     plans.push((CASUAL.to_owned(), Plan { presence, ..good }));
     for choices in 1..=CARELESS_PLAYERS {
         let name = format!("{CARELESS} {choices}");
@@ -86,7 +87,8 @@ fn play_all(data: &GameData, map: &str, ticks: u64) -> Vec<(String, Log)> {
     }
     for (name, presence) in [
         (ACTIVE_CAREER, Presence::Always),
-        (CASUAL_CAREER, Presence::ThreeVisits),
+        (IDLE_CAREER, Presence::Sometimes(Habits::SEMI_IDLE)),
+        (CASUAL_CAREER, Presence::Sometimes(Habits::LOOKS_IN)),
     ] {
         let career = Plan {
             presence,
@@ -174,23 +176,37 @@ impl Page<'_> {
     }
 
     fn careers(&self, out: &mut String) {
-        out.push_str("## From the first run to winning\n\nThese players sail when relics come in more slowly than before, and buy the cheapest upgrades until they can save for the Sea chart. Each run is its length and its relics.\n\n| Player | Wins after | Runs | The first runs |\n|---|---|---|---|\n");
-        for (name, who) in [
+        out.push_str("## From the first run to winning\n\nThese players sail when relics come in more slowly than before, and buy the cheapest upgrades until they can save for the Sea chart. Two of them sleep from 23 to 7 and begin at 19. Both leave once nothing made a noticeable difference for a few minutes. The semi-idle one is back after an hour. The one who looks in also leaves after an hour of playing, and stays away for two hours or more, and longer each time as income grows less. The numbers are in `Habits` in `bots.rs`.\n\n| Player | Wins after | × always there | Runs | Present | Sessions a day | Longest break |\n|---|---|---|---|---|---|---|\n");
+        let players = [
             (ACTIVE_CAREER, "always there"),
-            (CASUAL_CAREER, "three visits a day"),
-        ] {
+            (IDLE_CAREER, "semi-idle"),
+            (CASUAL_CAREER, "looks in"),
+        ];
+        let fastest = self.log(ACTIVE_CAREER).finished;
+        for (name, who) in players {
             let log = self.log(name);
-            let runs = log.sailed.iter().take(12);
+            let times = log.finished.zip(fastest);
+            let _ = writeln!(
+                out,
+                "| {who} | {} | {} | {} | {:.0}% | {} | {} |",
+                maybe(log.finished),
+                times.map_or("-".to_owned(), |(own, fastest)| {
+                    format!("{:.1}", own as f64 / fastest as f64)
+                }),
+                log.sailed.len(),
+                100.0 * log.share_present(),
+                log.sessions_per_day()
+                    .map_or("-".to_owned(), |count| format!("{count:.1}")),
+                log.breaks().into_iter().max().map_or("-".to_owned(), time),
+            );
+        }
+        out.push_str("\nEach run is its length and its relics.\n\n");
+        for (name, who) in players {
+            let runs = self.log(name).sailed.iter();
             let runs: Vec<String> = runs
                 .map(|run| format!("{}: {}", time(run.ticks), run.relics))
                 .collect();
-            let _ = writeln!(
-                out,
-                "| {who} | {} | {} | {} |",
-                maybe(log.finished),
-                log.sailed.len(),
-                runs.join(", ")
-            );
+            let _ = writeln!(out, "- **{who}:** {}", runs.join(", "));
         }
         out.push('\n');
     }
@@ -224,7 +240,7 @@ impl Page<'_> {
             );
         }
         out.push_str(
-            "\nThe good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one plays for an hour, then looks in three times a day. The careless ones build the tutorial's warehouse and then pick things at random, every other time something that gives relics, and save up to 10 minutes for each.\n\n",
+            "\nThe good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one looks in now and then, as above. The careless ones build the tutorial's warehouse and then pick things at random, every other time something that gives relics, and save up to 10 minutes for each.\n\n",
         );
     }
 
@@ -341,7 +357,7 @@ impl Page<'_> {
             None => (self.ticks * CAREER >= latest).then_some(false),
         };
         all.push((
-            "A player who looks in three times a day wins after 4 to 7 days",
+            "A player who looks in now and then wins after 4 to 7 days",
             maybe(career.finished),
             judge(&|time| (4 * day..=latest).contains(&time)),
         ));
@@ -499,12 +515,14 @@ impl Page<'_> {
     }
 
     fn visits(&self) -> (&'static str, String, Verdict) {
-        let visits = &self.log(CASUAL).visits;
-        let counts: Vec<String> = visits.iter().map(ToString::to_string).collect();
+        // The first session is the one that starts the game.
+        let visits = self.log(CASUAL).sessions.iter().skip(1);
+        let bought: Vec<usize> = visits.map(|session| session.purchases).collect();
+        let counts: Vec<String> = bought.iter().map(ToString::to_string).collect();
         (
-            "A player who looks in three times a day always has something to buy",
+            "A player who looks in now and then always has something to buy",
             format!("purchases per visit: {}", counts.join(", ")),
-            visits.iter().min().map(|&least| least > 0),
+            bought.iter().min().map(|&least| least > 0),
         )
     }
 

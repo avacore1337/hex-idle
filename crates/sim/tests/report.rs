@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use hex_core::GameData;
-use hex_sim::bots::{DAY, HOUR, Plan, Presence, Sailing, Style, play};
+use hex_sim::bots::{DAY, HOUR, Habits, Log, MINUTE, Plan, Presence, Sailing, Style, play};
 
 fn data() -> GameData {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/golden/data");
@@ -25,20 +25,79 @@ fn the_report_is_always_the_same() {
     }
 }
 
-#[test]
-fn a_casual_player_only_buys_during_visits() {
+/// Two days in one run.
+fn comes_and_goes(habits: Habits) -> Log {
     let plan = Plan {
         style: Style::Planner { storage: 0.5 },
         buys_levels: false,
-        presence: Presence::ThreeVisits,
+        presence: Presence::Sometimes(habits),
         sailing: Sailing::Never,
-        ticks: DAY,
+        ticks: 2 * DAY,
+    };
+    play(&data(), "first", plan)
+}
+
+#[test]
+fn whoever_comes_and_goes_only_buys_while_there_and_sleeps_at_night() {
+    for habits in [Habits::SEMI_IDLE, Habits::LOOKS_IN] {
+        let log = comes_and_goes(habits);
+        let is_there = |tick| {
+            let mut sessions = log.sessions.iter();
+            sessions.any(|s| (s.from..=s.until).contains(&tick))
+        };
+        assert!(log.events.iter().all(|event| is_there(event.tick)));
+        let bought: usize = log.sessions.iter().map(|s| s.purchases).sum();
+        assert_eq!(bought, log.events.len());
+
+        let time = |tick| (habits.begins_at + tick) % DAY;
+        for session in &log.sessions {
+            assert!(time(session.from) >= 7 * HOUR, "{session:?}");
+            // At most the last click is after going to bed.
+            let until = session.from + (23 * HOUR - time(session.from));
+            assert!(session.until <= until + MINUTE, "{session:?}");
+            assert!(session.until - session.from <= habits.longest_session + MINUTE);
+        }
+        let breaks = log.breaks();
+        assert!(breaks.iter().all(|&length| length >= habits.shortest_break));
+        let nights = log.sessions.windows(2);
+        let nights = nights.filter(|pair| time(pair[1].from) < time(pair[0].from));
+        assert_eq!(nights.count(), 2);
+        assert!(log.share_present() > 0.0 && log.share_present() < 1.0);
+    }
+}
+
+#[test]
+fn breaks_get_longer_as_income_flattens() {
+    let log = comes_and_goes(Habits::LOOKS_IN);
+    let longest_at = |day: u64| {
+        let pairs = log.sessions.windows(2);
+        let breaks = pairs.map(|pair| (pair[0].until, pair[1].from - pair[0].until));
+        let awake = breaks.filter(|(at, length)| at / DAY == day && *length < 8 * HOUR);
+        awake.map(|(_, length)| length).max().unwrap_or(0)
+    };
+    assert_eq!(
+        log.breaks().iter().min(),
+        Some(&Habits::LOOKS_IN.shortest_break)
+    );
+    assert!(longest_at(1) > longest_at(0), "{:?}", log.sessions);
+    // And the first session of a run is the longest.
+    let lengths = log.sessions.iter().map(|s| s.until - s.from);
+    assert_eq!(lengths.max(), Some(log.sessions[0].until));
+}
+
+#[test]
+fn someone_always_there_has_no_sessions() {
+    let plan = Plan {
+        style: Style::Planner { storage: 0.5 },
+        buys_levels: false,
+        presence: Presence::Always,
+        sailing: Sailing::Never,
+        ticks: HOUR,
     };
     let log = play(&data(), "first", plan);
-    let mut hours: Vec<u64> = log.events.iter().map(|e| e.tick / HOUR).collect();
-    hours.dedup();
-    assert_eq!(hours, [0, 12, 17]);
-    assert_eq!(log.visits.len(), 2);
+    assert!(log.sessions.is_empty() && log.breaks().is_empty());
+    assert_eq!(log.share_present(), 1.0);
+    assert_eq!(log.sessions_per_day(), None);
 }
 
 /// Higher levels of a warehouse need metal.
