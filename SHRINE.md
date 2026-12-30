@@ -76,7 +76,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 | Upgrade | Price | Should give |
 |---|---|---|
-| Barns, Cleared meadows, Open skies, Woodland sawmills | 3 to 7 | Land for the buildings that crowd each other. The best ones are for boosters |
+| Barns, Cleared meadows, Open skies, Woodland sawmills, Hillside forges, Village churches | 2 to 3 | Land for the buildings that crowd each other. Convenient, but a good plan saves almost no time with them |
 | Town hall | 5 | About 10% more of everything at level 1, in a varied town |
 | Full holds | 6, 10, 15 | 18,000 wood and stone each, so the first 10 to 20 minutes of a run |
 | Choirs | 2, 3, 5, 8, 12 | +50% faith each: about 3 relics in a long run with all five |

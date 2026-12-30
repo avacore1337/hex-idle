@@ -87,12 +87,12 @@ A building starts with one or two kinds of land, and cheap upgrades at the shrin
 - **Rich mountains are a find.** They look valuable, so they should be, and they were pretty much hills with fewer options before. [decided] Now a mine makes 50% more there, and there are fewer of them. If something else makes them interesting later, that bonus can change. [tune]
 - **No land is crowded, and every building has a choice.** [decided] With all upgrades there are at most 8 buildings on one kind of land, and 9 on plains, which are for everything that doesn't make a resource. Each building has at least two kinds, except for the bridge and the pass. [default: the numbers, and which]
 - **Each building makes the next one of the same type more expensive**, exponentially. Upgrade costs don't depend on how many you have. Churches get more expensive faster than other buildings, both the next one and each level. [decided: growing price, churches faster; default: upgrades unaffected]
-- **Few levels that each do much:** each level after the first adds twice what the first one makes. Boosters add the same percent for every level. [decided: few and large levels; tune: what they add]
+- **Few levels that each do much:** each level makes 1.6 times as much as the one before, and costs 2.5 times as much. Boosters add the same percent for every level. [decided: few and large levels; default: a factor; tune: how much]
 - A building can be destroyed for free, leaving an empty tile. Nothing is refunded. [decided]
 - **Watchtowers and markets are switched off for now,** with their upgrades, until the game without them is tuned well enough to show whether it needs them. [decided] They are still in `data/buildings.toml`, which says how to bring them back.
 - The lumber mill, smelter, windmill and watermill are unlocked at the shrine. [decided for the first two; default]
 - The mason's yard, tavern and town hall are unlocked at the shrine, for 1, 2 and 5 relics. [decided: the buildings; default: how they work; tune: numbers]
-- **Boosters for one kind of building** all give the same, +10% per level. [decided: the same for all; tune: how much] Those that help several kinds have their own number.
+- **Boosters for one kind of building** all give the same, +15% per level. [decided: the same for all; tune: how much] Those that help several kinds have their own number.
 - **Taverns** cost mostly food, to build and to upgrade, so that food has a use. They need nothing after that. [decided]
 - **Watchtowers** don't add up, and land claimed with one stays yours without it. [default]
 - **Shallow water** can be claimed and built on like land. Other water is only for harbours, bridges and watermills. [default]
@@ -319,26 +319,27 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Starting stock | 160 timber, 160 stone: a lumberjack, a quarry, a warehouse and the first claim |
 | Core income | 1 timber/s, 1 stone/s |
 | Claim cost | 55 timber + 55 stone, ×1.26 each, and ×2.5 for each step beyond the castle's reach |
-| Lumberjack | 14 timber + 29 stone, 1/s, and 2/s more per level |
-| Quarry | 29 timber + 14 stone, 1/s, and 2/s more per level |
-| Mine | 45 timber + 45 stone, 0.32/s, and 0.64/s more per level. On a rich mountain 50% more |
-| Farm | 35 timber + 17 stone, 0.6/s, and 1.2/s more per level |
+| Lumberjack | 14 timber + 29 stone, 1/s |
+| Quarry | 29 timber + 14 stone, 1/s |
+| Mine | 45 timber + 45 stone, 0.32/s. On a rich mountain 50% more |
+| Farm | 35 timber + 17 stone, 0.6/s |
+| Income of a level | ×1.6 per level, for the four above |
 | Warehouse | 60 timber + 60 stone, ×3.2 per level. Upgrades from level 3 on also cost metal, starting at 120 |
-| Lumber mill | 40 timber + 75 stone, +10% per level to each neighbouring lumberjack |
-| Mason's yard | 75 timber + 40 stone, +10% per level to each neighbouring quarry |
-| Smelter | 65 timber + 65 stone, +10% per level to each neighbouring mine |
-| Windmill | 60 timber + 60 stone, +10% per level to each neighbouring farm |
+| Lumber mill | 40 timber + 75 stone, +15% per level to each neighbouring lumberjack |
+| Mason's yard | 75 timber + 40 stone, +15% per level to each neighbouring quarry |
+| Smelter | 65 timber + 65 stone, +15% per level to each neighbouring mine |
+| Windmill | 60 timber + 60 stone, +15% per level to each neighbouring farm |
 | Watermill | 140 timber + 140 stone + 50 metal, +12% per level to every neighbour that makes something |
 | Tavern | 30 timber + 30 stone + 140 food, +6% per level to every neighbour that makes something |
 | Town hall | 80 timber + 80 stone, +2% to all income per level and type of neighbour |
 | Watchtower, switched off | 1,400 timber + 1,400 stone + 170 metal, ×3 for each one you have |
 | Market, switched off | 200 timber + 200 stone + 65 metal + 65 food. Each level sells 10% of the income, for 50% of the amount |
 | Harbour | 3,000 timber + 3,000 stone. No levels. Needs castle level 3 |
-| Food for higher levels | lumberjacks and quarries from level 4, starting at 50 food. Mines at 60 |
-| Next building of the same type | ×2.3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
+| Food for higher levels | lumberjacks and quarries from level 4, starting at 120 food. Mines at 140 |
+| Next building of the same type | ×3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
 | Upgrade cost | ×2.5 per level, from the price of building it. The same step every time, also to level 2. [decided: no odd jump; tune: how much] Not for churches. At most level 25 |
 | Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 600, and each further level adds ×2.1 what the one before added. That is about 22,000 at level 5 and 433,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
-| Church | 39,000 timber + 39,000 stone + 12,500 metal, ×3.5 for each further church and ×4 per level. 0.012 faith/s per level |
+| Church | 39,000 timber + 39,000 stone + 12,500 metal, ×5 for each further church and ×6 per level. 0.012 faith/s per level |
 | Faith per relic | 20 for the first in a run, ×1.5 for each further one, or down to ×1.2 with Hymns |
 | Mountain pass | 100,000 timber + 100,000 stone + 20,000 metal, ×6 for each one you have |
 | Ruins | the metal pays for 1 to 4 relics on the near side, 5 and 6 across the river, 8 and 10 behind the mountains. In `data/terrain.toml` |
@@ -347,7 +348,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 **Warehouse capacity grows much slower than its cost** (×2.1 and ×3.2). With ×2.5, one warehouse was still enough. When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
 
-**One more of the same kind costs ×2.3.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
+**One more of the same kind costs ×3.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
 
 ## 6. Balance targets
 
@@ -355,6 +356,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 Measured on 2026-12-26, with the larger island, scouts, three goals, and bare mountains only as the wall. `cargo run --release -p hex-sim -- report` lets several bots play and writes [`reports/pacing.md`](reports/pacing.md), with the targets below. `cargo run --release -p hex-sim --example balance` measures scouts and goals on the 20 islands. Run both again after changing numbers. What stands out:
 
+- **After the first part of the balance pass (2026-12-31):** the first 4 relics take the good player 1h 39m. Somebody who looks in, and is there 14% of the time, wins after 3½ to 4 days and 16 runs. Always there it is 23 hours and 22 runs, and with breaks of an hour 44 to 49 hours. Careless players need 5 times as long as the best one for the first relics. The points below are from before that.
 - **The way to winning** takes players who look in three times a day 13 to 16 runs and 4½ to 6 days. Somebody who never stops playing needs about 28 runs and 24 to 26 hours.
 - **The goals,** looking in three times a day: the bridge in run 5 or 6, the pass in run 8 to 10, the Sea chart at the end.
 - **What the goals give** in a run of 12 hours, with about 90 relics of upgrades: 62 relics without either, 69 with the bridge, 78 with both. In 4 hours it is 37, 42 and 46. So the bridge earns its price back in about 3 runs, and the pass in 4 long ones or 8 of 4 hours.

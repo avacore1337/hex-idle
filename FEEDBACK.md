@@ -16,14 +16,12 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 **The player who looks in now and then**
 - **The owner (2026-12-27):** three times a day is a bit too little. Such a player still plays for up to 10 minutes at a time in the beginning, and has the longer waits towards the end. They complete the game with far less effort than somebody who is always there.
-- The bot for this plays for an hour at the very start, and after that comes back only three times a day, also right after starting a new run. Give it more visits early on and fewer later. How many is open, and so is the target of 4 to 7 days.
-- Do this first. The bot now needs 7½ days, since warehouses hold half as much, but that says little before it plays like such a person.
+- Since the branch `balance-pass`, the bot for this leaves when little happens and stays away longer as income flattens. It is there for about 15% of the time.
 
 **Income**
 - **The owner:** it should probably rise by a factor for each level too, and not by a small constant.
-- Now each level adds the same amount, twice what level 1 makes, and its price is ×2.5 the one before. So each level takes about 2.5 times as long to pay for itself as the last.
-- The factor has to stay below that ×2.5, or higher levels pay off faster than lower ones. With ×1.8, level 8 makes 61 instead of 15. With any factor up to ×2, levels 2 and 3 make less than now, unless level 1 makes more.
-- High levels then matter more and land less, and stores fill faster.
+- On the branch `balance-pass` it is ×1.6 per level. Levels 2 to 6 make less than before, and from level 7 on they make more. So the first run takes a bit longer.
+- Upgrades from the shrine then keep paying off, and 12 hours in a few short runs bring more than starting with one of 6 hours.
 
 **More of the same kind: needs the closest attention**
 - **The owner (2026-12-27):** the way I've played it, it hasn't held me back very much at all early in the game. I might want a steeper curve, and upgrades that counter it later on, but that depends on how it feels now.
