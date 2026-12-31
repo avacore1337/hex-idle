@@ -14,7 +14,7 @@ growth = "1.26"
 # more than 3 or 4 claims together: 1.26 × 1.26 × 1.26 × 1.26 is 2.5. It starts
 # to hurt at about the fifth or sixth of a kind, near the end of a short run.
 [copies]
-growth = "3"
+growth = "4"
 
 # The price of a level: the one before times `growth`. The same step each time,
 # because an extra one at level 2 looked odd to players. A level is a big step:

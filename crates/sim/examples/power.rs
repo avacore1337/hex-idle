@@ -53,10 +53,16 @@ fn cases(data: &GameData, have: &Levels, only: &[&str]) -> Vec<Case> {
     cases
 }
 
-/// Buys all of `first`, and from then on goes for ruins, however long they take.
-/// A bridge, the land behind it and ruins only pay together, so a search that
-/// makes small changes hardly ever finds the way there.
-fn then_ruins(data: &GameData, start: &Game, first: &[Action], end: u64) -> Vec<Action> {
+/// The same plan, and between its two parts the way to all ruins that a patient
+/// player goes for. A bridge, the land behind it and ruins only pay together, so
+/// a search that makes small changes hardly ever finds the way there.
+fn with_ruins(
+    data: &GameData,
+    start: &Game,
+    first: &[Action],
+    rest: &[Action],
+    end: u64,
+) -> Vec<Action> {
     let mut game = start.clone();
     let mut plan = Vec::new();
     for action in first {
@@ -69,7 +75,16 @@ fn then_ruins(data: &GameData, start: &Game, first: &[Action], end: u64) -> Vec<
         least_patience: 24.0 * 3600.0,
         ..Taste::SHARP
     };
-    plan.extend(quick_plan(data, &game, 0.02, patient, end));
+    let mut way = quick_plan(data, &game, 0.02, patient, end);
+    let is_ruins = |action: &Action| matches!(action, Action::ClaimRuins { .. });
+    way.truncate(way.iter().rposition(is_ruins).map_or(0, |last| last + 1));
+    way.retain(|action| match action {
+        Action::Build { building, .. } => data.buildings[building].bridge,
+        Action::Claim { .. } | Action::ClaimRuins { .. } => true,
+        _ => false,
+    });
+    plan.extend(way);
+    plan.extend_from_slice(rest);
     plan
 }
 
@@ -166,9 +181,9 @@ fn main() {
             ..Rules::ALWAYS
         };
         let mut ideas = vec![plan.clone(), idea(data, &game)];
-        ideas.extend([1, 2].map(|part| {
-            let first = &plan[..plan.len() * part / 3];
-            then_ruins(data, &game, first, 2 * shortest)
+        ideas.extend([1, 2, 3].map(|part| {
+            let (first, rest) = plan.split_at(plan.len() * part / 4);
+            with_ruins(data, &game, first, rest, 2 * shortest)
         }));
         let found = discover(data, &game, &ideas, rules, tries, 2);
         // Without a church there may be no way to so many.

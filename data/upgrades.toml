@@ -872,7 +872,7 @@ name = "Mountain chapels"
 section = "faith"
 at = "-4,-4"
 requires = "more_relics"
-costs = [12]
+costs = [3]
 effect = { terrain = { building = "church", terrain = "rich_mountain" } }
 
 [much_more_faith]
@@ -896,7 +896,7 @@ name = "Cathedrals"
 section = "faith"
 at = "-7,-3"
 requires = "more_relics"
-costs = [60, 90]
+costs = [20, 35]
 effect = { discount = { building = "church", percent = 15 } }
 
 [abbeys]
@@ -904,14 +904,14 @@ name = "Abbeys"
 section = "faith"
 at = "-8,-3"
 requires = "cathedrals"
-costs = [80, 120]
+costs = [25, 40]
 effect = { faith = 400 }
 
 [parishes]
 name = "Parishes"
 section = "faith"
 at = "-7,-4"
-requires = "cathedrals"
+requires = "more_relics"
 costs = [20, 40, 60]
-effect = { copy_growth = { buildings = ["church"], percent = 10 } }
+effect = { copy_growth = { buildings = ["church"], percent = 25 } }
 
