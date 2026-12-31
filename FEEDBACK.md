@@ -52,6 +52,11 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 - **Watchtowers and markets** are switched off since 2026-12-27. Once the rest is tuned, see whether anything is missing without them.
 
+**Fewer places to build at the start (collecting feedback, nothing changed yet)**
+- **The owner (2026-12-31):** Mason's yards shouldn't be possible on hills at the start. I want to start with more restrictions, or the upgrades for more places to build have no value.
+- At the start, five land buildings fit on two kinds of land: the mine on hills and rich mountains, the Mason's yard on plains and hills, and the Smelter, the Tavern and the Town hall on plains and fields.
+- No upgrade gives any of these second places, so each one taken away needs an upgrade that gives it back, or stays away for good.
+
 **Smaller things**
 - **Metal** was cut by 20%, with fewer but better rich mountains, and not measured. How much later does castle level 3 come, and does anybody still build mines on hills?
 - **Supplies:** are levels 2 and 3 worth 2 and 3 relics now? They were raised twice, and the last time wasn't measured.
