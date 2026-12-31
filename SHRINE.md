@@ -68,7 +68,8 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Apprentices, Stonemasons, Pit props, Farmhands | 1, 2, 4 | One kind of building 20% cheaper. A bit less than +25% income, but better when that building is what you buy most |
 | Carpenters | 1, 2, 4 | Warehouses 30% cheaper, so a third of the price with all three. Their high levels are priced for this |
 | Toothed saws, Block and tackle, Bellows, Wider sails | 2, 4, 8 | +5% for each level of the booster, so 14 to 22% more |
-| Wooded slopes, Mountain paths, Hidden shafts | 1 to 2 | One more kind of land. More choice, and room for a better layout |
+| Wooded slopes, Hidden shafts | 1, 2 | Open forested hills, where nothing can be built before. About 15% of the land |
+| Mountain paths | 2 | Quarries on rich mountains |
 | Land rights | 1, 3, 6, 12, 20 | A free claim, worth less for each one |
 | Tavern | 2 | A booster for every producer. Weaker, but paid with food, which there is plenty of |
 
@@ -76,7 +77,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 | Upgrade | Price | Should give |
 |---|---|---|
-| Barns, Cleared meadows, Open skies, Woodland sawmills, Hillside forges, Village churches | 2 to 3 | Land for the buildings that crowd each other. Convenient, but a good plan saves almost no time with them |
+| Barns, Cleared meadows, Open skies, Woodland sawmills, Hillside forges, Village churches | 1 each | Almost a free bonus, behind a good upgrade: more land for the buildings that crowd each other. A good plan saves almost no time with them. Later the same goes for Slope sawmills, Forest caches, Polder mills and River mills |
 | Town hall | 5 | About 10% more of everything at level 1, in a varied town |
 | Full holds | 6, 10, 15 | 18,000 wood and stone each, so the first 10 to 20 minutes of a run |
 | Choirs | 2, 3, 5, 8, 12 | +50% faith each: about 3 relics in a long run with all five |
@@ -107,7 +108,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.43 instead of ×2.5 at first. The strongest of these: a fifth less time to 60 relics with all three |
 | Hymns | 10, 20, 40 | Each relic from faith needs ×1.4, ×1.3 and at last ×1.2 the faith of the one before, instead of ×1.5. About 1, 2 and 3 relics more in a run of 7 hours with four churches, and much more together with the other faith upgrades. Worked out by hand, not measured |
 | Watermill | 25 | A booster on water, where hardly anything else fits |
-| Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
+| Polder mills, River mills | 1 each | Windmills in shallow water, and watermills on the river |
 | Market, switched off | 30 | Uses what would be lost above the cap |
 | Bell towers, Cathedrals, Abbeys | 15 to 40 | For long runs full of churches. The first levels save about 4 to 7% in a run of 5 hours. In one of 10 hours, Cathedrals save hardly anything |
 
@@ -131,7 +132,7 @@ The owner wants two marks for each upgrade: the time it saves, and how convenien
 | Full holds | 3 to 9%, measured | Looks in every hour: 11 to 14%, measured |
 | Taller shelves | nothing from level 2 on, measured | Nights and long breaks. Looking in every hour gains nothing either |
 | Carpenters, Barns | nothing, measured | Whoever wants many warehouses, or a free choice of where they go |
-| Cleared meadows, Open skies, Woodland sawmills, Hillside forges, Mountain chapels | almost nothing, measured | Whoever likes a tidy layout, or an unlucky island |
+| Cleared meadows, Open skies, Woodland sawmills, Hillside forges | almost nothing, measured | Whoever likes a tidy layout, or an unlucky island |
 | Marching orders | little | Whoever likes to send scouts |
 
 ### Scouts

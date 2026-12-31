@@ -21,7 +21,7 @@ Too far away to think about now. Kept only so that they aren't forgotten.
 
 ## Land
 - **A boost for certain places,** so that building away from the centre is worth more. The first one, claimed ruins, is ticket 24. More ideas of this kind are in [`docs/outward.md`](docs/outward.md).
-- **A stretch of desert.** The owner's idea (2026-12-25), maybe for map 2. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band between the river and the mountains, or behind the mountain. It needs new pictures.
+- **A stretch of desert.** The owner's idea (2026-12-25), for map 2 for now (2026-12-31). One rule for it: nothing can be built there until an upgrade such as Irrigation, and then farms make 50% more, so that the worst land becomes the best. The hexagon pack has sand colours in its summer version, but no cactus or dunes, and a winter version of every tile for snow. As a place it needs a rule of its own, or it is only land with worse numbers: for example hardly any food or wood, but room for many ruins, so that you cross it instead of settling there. On the first island it would fit at one end of the band between the river and the mountains, or behind the mountain. It needs new pictures.
 
 ## Other sources of relics
 - **Cargo:** load the ship with goods for relics, such as 1 for each 25,000 of anything, and more each time. The owner wants this for the way to map 2, see `docs/expansion.md`.
