@@ -53,6 +53,10 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 - **Watchtowers and markets** are switched off since 2026-12-27. Once the rest is tuned, see whether anything is missing without them.
 
+**The first ship that wants 5 relics (collecting feedback, nothing changed yet)**
+- **The owner (2026-12-31):** whoever takes only 4 relics in the first runs hits a wall in the third one, which needs 5. The game must tell them what to do.
+- The first 4 relics are castle level 3 and the two nearest ruins. The quickest way on is the third ruin, 5 steps away: 50,000 metal for 2 relics. After that come a church or castle level 4. With 4 relics' worth of upgrades, a good player reaches 6 relics after 52 minutes instead of 4 after 38.
+
 **Fewer places to build at the start (collecting feedback, nothing changed yet)**
 - **The owner (2026-12-31):** Mason's yards shouldn't be possible on hills at the start. I want to start with more restrictions, or the upgrades for more places to build have no value.
 - At the start, five land buildings fit on two kinds of land: the mine on hills and rich mountains, the Mason's yard on plains and hills, and the Smelter, the Tavern and the Town hall on plains and fields.
