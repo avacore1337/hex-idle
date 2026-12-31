@@ -25,17 +25,17 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 **More of the same kind: needs the closest attention**
 - **The owner (2026-12-27):** the way I've played it, it hasn't held me back very much at all early in the game. I might want a steeper curve, and upgrades that counter it later on, but that depends on how it feels now.
-- Now it is ×2.3 for each one you have. Four upgrades already bring it down to ×1.7, for one kind of producer each, but they come late. With a steeper curve they are worth more, and a first level could come earlier.
-- Watch the careless bots. At ×2.6, two of the five needed 17 and 18 hours for their first 4 relics, on the old island.
+- On the branch `balance-pass` it is ×3 for each one you have. Four upgrades bring it down, for one kind of producer each, but they come late. A first level could come earlier.
+- The careless bots all get through: 6½ to 15½ hours for their first 4 relics, and 5 times as long as the best one. It was 8 times.
 
 **Warehouses**
 - **What the owner wants:** one isn't enough past the first few levels, unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably not only for long-term players.
-- For that, their room was slashed several times until 2026-12-27, and their levels became much more expensive. Check whether it is enough now, and whether coming back in the morning of the first run is still worth it.
-- The castle's own warehouse got better in comparison, because it doesn't pay for levels.
+- For that, their room was slashed several times until 2026-12-27, and their levels became much more expensive. On the branch `balance-pass`, a good player builds 1 to 3.
+- **For whoever looks in once an hour,** Full holds saves 11 to 14% of the time and Castle cellars about 19%. Somebody who is always there saves 3 to 9% with the first, and nothing with the second. Carpenters and Barns save nothing for either.
 
 **Churches and long runs**
 - **The owner (2026-12-27):** long runs are church runs. So it's fine that churches give most of the relics there.
-- Castle level 5 gives only 1 relic more than level 4, for as much as two or three churches. It needs a better reason.
+- Castle level 5 gives only 1 relic more than level 4, but a good player with some upgrades has it after 1½ hours anyway. More relics or income there change neither the number of runs nor the time to win (2026-12-31).
 - **Faith was made stronger without measuring:** its boosts doubled, and Hymns are new. They multiply each other: together they turn 9 relics from faith into about 30, by hand. Check that waiting doesn't become better than playing.
 - Cathedrals and Parishes pay for themselves only after about 29 and 51 runs, by hand, and the game is won after 15 to 19. Bell towers and Abbeys are probably too expensive too.
 
