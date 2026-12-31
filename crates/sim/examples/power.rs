@@ -139,14 +139,19 @@ fn main() {
         };
         let found = discover(data, &game, &[idea(data, &game)], rules, tries * 2, 1);
         let plan: Vec<_> = found.bought.into_iter().map(|(_, a)| a).collect();
+        // Fewer than a run needs can't be compared.
+        let sail = &data.economy.sail;
+        let goal = found
+            .relics
+            .max((sail.first + sail.more * sailed).min(sail.most));
         let rules = Rules {
             look,
-            goal: found.relics,
+            goal,
             ..Rules::ALWAYS
         };
         let again = discover(data, &game, &[plan], rules, tries * 2, 1);
         let plan = again.bought.into_iter().map(|(_, a)| a).collect();
-        shared.lock().unwrap()[island] = (found.relics, plan);
+        shared.lock().unwrap()[island] = (goal, plan);
     });
     let shared = shared.into_inner().unwrap();
     let done: Mutex<Vec<Vec<f64>>> = Mutex::new(vec![vec![0.0; islands]; cases.len()]);
@@ -166,15 +171,25 @@ fn main() {
             then_ruins(data, &game, first, 2 * shortest)
         }));
         let found = discover(data, &game, &ideas, rules, tries, 2);
-        // It always finds a way, if only by waiting for faith.
+        // Without a church there may be no way to so many.
         let there = found.sails && found.relics >= *goal;
         let hours = found.game.tick() as f64 / HOUR as f64;
         done.lock().unwrap()[case][island] = if there { hours } else { f64::NAN };
     });
     let done = done.into_inner().unwrap();
-    let mean =
-        |values: &dyn Fn(usize) -> f64| (0..islands).map(values).sum::<f64>() / islands as f64;
+    // Without the islands where a run never got there.
+    let mean = |values: &dyn Fn(usize) -> f64| {
+        let known: Vec<f64> = (0..islands).map(values).filter(|v| !v.is_nan()).collect();
+        known.iter().sum::<f64>() / known.len() as f64
+    };
     let base = &done[0];
+    let lost = done.iter().flatten().filter(|hours| hours.is_nan()).count();
+    if lost > 0 {
+        println!(
+            "{lost} of {} runs never got there, and don't count.\n",
+            cases.len() * islands
+        );
+    }
     println!(
         "After {relics} relics: {:.1} more take {:.2} h, looking every {} minutes.\n",
         mean(&|i| f64::from(shared[i].0)),

@@ -515,6 +515,11 @@ impl Game {
         self.ways_over(from, hurries, |tile| stands && self.can_walk(tile))
     }
 
+    /// Only where it doesn't have to swim.
+    fn dry_ways(&self, from: Hex) -> Ways {
+        self.ways_over(from, false, |tile| self.can_walk(tile) && !self.swims(tile))
+    }
+
     /// To the nearest land of yours, or over anything if there is none.
     fn way_home(&self, from: Hex, ways: &Ways) -> Option<Vec<Hex>> {
         match self.nearest_land(ways) {
@@ -697,8 +702,7 @@ impl Game {
         // Swimming is slow, so everything on this side comes first. Otherwise a
         // scout that can swim brings home less than one that can't.
         if self.bonuses().scouts.swimming > 0 {
-            let base = self.scouts().crew[index].base();
-            let dry = self.ways_over(base, false, |tile| self.can_walk(tile) && !self.swims(tile));
+            let dry = self.dry_ways(self.scouts().crew[index].base());
             if let Some(next) = self.choose_among(index, &dry) {
                 return Some(next);
             }
@@ -877,7 +881,8 @@ impl Game {
                     scout.order = scout.order.filter(|order| *order != at);
                 }
                 if bag < self.room() {
-                    let ways = self.ways(at);
+                    // Across the water only after going home.
+                    let ways = self.dry_ways(at);
                     let waits = self.state().meta.scouts_wait;
                     // Somewhere else, if it was moved while it was digging.
                     let more = if self.scouts().crew[index]

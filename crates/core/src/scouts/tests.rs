@@ -743,6 +743,21 @@ fn scouts_swim_only_when_nothing_is_left_on_their_side() {
     assert!(game.is_revealed(east(40)));
 }
 
+#[test]
+fn a_scout_with_room_left_does_not_swim_for_more() {
+    // The nearest other ruins are across the river, and more are on this side.
+    let upgrades = &[("crew", 1), ("swimming", 1), ("sight", 9), ("bag", 1)];
+    let mut game = strip_of(deep(), "R.....cR~R", upgrades);
+    // Digs next to the core, and goes home with one relic.
+    game.advance(10 + 100 + 10);
+    assert_eq!(view(&game).home, 1);
+    // Then to the other end of its own side, and only then across.
+    game.advance(60 + 100 + 60);
+    assert_eq!(view(&game).home, 2);
+    game.advance(1000);
+    assert_eq!(view(&game).home, 3);
+}
+
 /// Swimming takes three times as long.
 fn deep() -> GameData {
     let mut data = data();
