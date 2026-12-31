@@ -55,7 +55,8 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 **The first ship that wants 5 relics (collecting feedback, nothing changed yet)**
 - **The owner (2026-12-31):** whoever takes only 4 relics in the first runs hits a wall in the third one, which needs 5. The game must tell them what to do.
-- The first 4 relics are castle level 3 and the two nearest ruins. The quickest way on is the third ruin, 5 steps away: 50,000 metal for 2 relics. After that come a church or castle level 4. With 4 relics' worth of upgrades, a good player reaches 6 relics after 52 minutes instead of 4 after 38.
+- The first 4 relics are castle level 3 and the two nearest ruins. What comes next is a church, for 1 relic, or the third ruin, 5 steps away: 50,000 metal for 2 relics. Which one is quicker depends on the upgrades, so a hint should name both.
+- **The owner's third run:** 4 relics after 38 minutes, 5 after 1 hour 3 minutes with a church, 7 after 1 hour 25 minutes with the third ruin. They bought nothing for 14 minutes before the church, while metal stood still at 12 per second. With the same upgrades, the search has 5 after 43 to 48 minutes. Wooded slopes was bought and never used.
 
 **Fewer places to build at the start (collecting feedback, nothing changed yet)**
 - **The owner (2026-12-31):** Mason's yards shouldn't be possible on hills at the start. I want to start with more restrictions, or the upgrades for more places to build have no value.
