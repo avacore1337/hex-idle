@@ -115,7 +115,7 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 | Goal | Price | After spending | Should give |
 |---|---|---|---|
-| Bridge | 15 | 30 | The far bank, with two ruins worth 11 relics. 4 to 9 more in a run |
+| Bridge | 15 | 30 | The far bank, with two ruins worth 11 relics. The same relics about 14% sooner in runs of 1 to 2 hours, and 4% in one of 5 hours |
 | Mountain pass | 40 | 80 | The land behind the mountains, with two ruins worth 18 relics. 5 to 11 more in a long run |
 | Sea chart | 80 | 180 | You have won |
 
@@ -131,7 +131,7 @@ All of them cost 218 relics together. Except for Swimming and Marching orders, t
 | Good boots, Sharp spades | 2, 4, 7 each | 1 to 2 relics in 4 hours with all three levels |
 | Spyglass, Rumours | 3, and 3, 6 | Almost nothing for the bots, which see the ruins soon enough anyway. For whoever wants to plan |
 | Marching orders | 2, 4, 7 | 1 relic in the first hour and less than half of one after 4, with all three levels. +40% speed each, more than Good boots, because it only helps with orders |
-| Swimming | 5 | About 1 in 4 hours, before you have the bridge, since swimming takes three times as long (it was 1.4). In the place of Own judgement, which did almost nothing any more |
+| Swimming | 3 | Little without orders, since scouts finish their own side first (2026-12-31): about 1 relic after 6 hours. Before that they went across at once, and brought home less than without it. Better for whoever sends them |
 | 1 more scout | 12 | 2 to 4 relics in the first 2 hours, nothing after 4 |
 | Climbing gear | 8 | 3 relics in 4 hours |
 | Large packs | 8 | The same relics, a little sooner |
