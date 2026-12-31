@@ -3,4 +3,4 @@
 // stored game once, and again when this changes. On localhost all branches share
 // one stored game, so there it also does when you switch between them. Only the branch named here
 // uses it, and `main` never does, so it can stay after a merge.
-export const start = { branch: "save-buttons", preset: "first_warehouse" }
+export const start = { branch: "upgrade-gains", preset: "town" }

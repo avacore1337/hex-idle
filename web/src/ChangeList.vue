@@ -4,7 +4,8 @@ import { whatItDoes } from "./buildings"
 import { amount, choices, preview, resources, shrine, view } from "./game"
 import type { Action } from "./types"
 
-// What an action on a tile would change, as "before → after".
+// What an action on a tile would add or take away, over the whole island. Only
+// the difference, because the island's totals look like those of the building.
 const props = defineProps<{ action: Action }>()
 
 const changes = computed(() => {
@@ -25,18 +26,18 @@ const changes = computed(() => {
       to: after.cap[name],
     })),
     { label: "faith/s", from: before.faith_per_second, to: after.faith_per_second },
-  ].map((line) => ({ ...line, better: Number(line.to) > Number(line.from) }))
-  const changed = lines
-    .filter(({ from, to }) => from !== to)
-    .map((line) => ({ ...line, from: amount(line.from), to: amount(line.to) }))
+  ].map(({ label, from, to }) => ({ label, more: Number(to) - Number(from), show: amount }))
   const counts = [
-    { label: "relics", from: before.relics, to: after.relics },
-    { label: "claim distance", from: before.claim_distance, to: after.claim_distance },
+    { label: "relics", more: after.relics - before.relics, show: String },
+    { label: "claim distance", more: after.claim_distance - before.claim_distance, show: String },
   ]
-  for (const { label, from, to } of counts) {
-    if (from !== to) changed.push({ label, from: `${from}`, to: `${to}`, better: to > from })
-  }
-  return changed
+  return [...lines, ...counts]
+    .filter(({ more }) => more !== 0)
+    .map(({ label, more, show }) => ({
+      label,
+      better: more > 0,
+      text: (more > 0 ? "+" : "−") + show(String(Math.abs(more))),
+    }))
 })
 
 /** What it does in words, also if there is nothing to change here yet. */
@@ -54,7 +55,7 @@ const words = computed(() => {
   <div class="changes">
     <div v-for="line in changes" :key="line.label" :data-change="line.label">
       <span>{{ line.label }}</span>
-      <span :class="line.better ? 'better' : 'worse'">{{ line.from }} → {{ line.to }}</span>
+      <span :class="line.better ? 'better' : 'worse'">{{ line.text }}</span>
     </div>
     <div v-for="line in words" :key="line">{{ line }}</div>
   </div>

@@ -696,17 +696,17 @@ test("buildings show what they would change", async ({ page }) => {
     option(name).locator(`[data-change="${label}"]`)
   // A lumberjack at level 1, next to the core.
   await tile(page, "1,-1").click()
-  await expect(change("Upgrade", "timber/s")).toContainText("2.000 → 4.000")
-  await expect(change("Upgrade", "timber cap")).toContainText("995.0 → 1.131K")
-  await expect(change("Destroy", "timber/s")).toContainText("2.000 → 1.000")
+  await expect(change("Upgrade", "timber/s")).toHaveText("timber/s+2.000")
+  await expect(change("Upgrade", "timber cap")).toHaveText("timber cap+136.0")
+  await expect(change("Destroy", "timber/s")).toHaveText("timber/s−1.000")
 
   // Before you own the land. The mill counts the lumberjack beside it.
   await setUpgrade(page, "lumber_mill")
   await tile(page, "0,-1").click()
-  await expect(change("Quarry", "stone/s")).toContainText("1.000 → 2.000")
+  await expect(change("Quarry", "stone/s")).toHaveText("stone/s+1.000")
   await tile(page, "2,-2").click()
-  await expect(change("Lumber mill", "timber/s")).toContainText("2.000 → 2.100")
-  await expect(change("Church", "relics")).toContainText("0 → 1")
+  await expect(change("Lumber mill", "timber/s")).toHaveText("timber/s+0.100")
+  await expect(change("Church", "relics")).toHaveText("relics+1")
   await expect(option("Lumber mill")).toContainText("+10% per level")
   await setUpgrade(page, "better_mills")
   await expect(option("Lumber mill")).toContainText("+15% per level")
@@ -807,8 +807,8 @@ test("land beyond the core's reach costs more, until its level goes up", async (
   await button(page, "Set").click()
   await expect(opening).toHaveCount(0)
   const change = (label: string) => panel.locator(`[data-change="${label}"]`)
-  await expect(change("claim distance")).toContainText("3 → 4")
-  await expect(change("relics")).toContainText("9 → 10")
+  await expect(change("claim distance")).toHaveText("claim distance+1")
+  await expect(change("relics")).toHaveText("relics+1")
   const width = async () => (await reach.boundingBox())?.width ?? 0
   const before = await width()
   await button(page, "Upgrade").click()
@@ -834,12 +834,12 @@ test("ruins are claimed for relics and become plains", async ({ page }) => {
   const relics = panel.locator('[data-change="relics"]')
   await expect(page.getByRole("heading", { name: "Ruins", exact: true })).toBeVisible()
   // Before owning the land, too.
-  await expect(relics).toContainText("9 → 10")
+  await expect(relics).toHaveText("relics+1")
   await button(page, "Claim").click()
   await expect(button(page, "Set sail for +13")).toBeVisible()
 
   await expect(panel.locator('[data-amount="metal"]')).toContainText("/ 800.0")
-  await expect(relics).toContainText("9 → 10")
+  await expect(relics).toHaveText("relics+1")
   await button(page, "Claim ruins").click()
   await expect(button(page, "Set sail for +14")).toBeVisible()
   await expect(page.getByRole("heading", { name: "Plains" })).toBeVisible()
@@ -852,12 +852,12 @@ test("a building on claimed ruins is better", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Selected tile" })
   const room = panel.getByRole("listitem").filter({ hasText: "Warehouse" }).locator('[data-change="stone cap"]')
   await selectOnly(page, "2,-2")
-  await expect(room).toContainText("51.00K → 51.60K")
+  await expect(room).toHaveText("stone cap+600.0")
   await expect(panel).toContainText("Each lumberjack next to it makes +10% per level")
   await expect(panel).not.toContainText("Claimed ruins")
   await selectOnly(page, "2,-3")
   await expect(panel).toContainText("Claimed ruins: +30% for most buildings.")
-  await expect(room).toContainText("51.00K → 51.78K")
+  await expect(room).toHaveText("stone cap+780.0")
   await expect(panel).toContainText("Each lumberjack next to it makes +13% per level")
   await button(page, "Warehouse").click()
   await expect(panel).toContainText("Warehouse level 1 · Claimed ruins: +30%")
@@ -875,13 +875,13 @@ test("ruins farther away give more relics, most of all behind the river and the 
   await button(page, "Set castle level").click()
   const relics = page.getByRole("region", { name: "Selected tile" }).locator('[data-change="relics"]')
   for (const [id, change] of [
-    ["2,-3", "12 → 13"],
-    ["2,2", "12 → 14"],
-    ["-2,4", "12 → 17"],
-    ["5,-6", "12 → 20"],
+    ["2,-3", "relics+1"],
+    ["2,2", "relics+2"],
+    ["-2,4", "relics+5"],
+    ["5,-6", "relics+8"],
   ] as const) {
     await tile(page, id).click()
-    await expect(relics).toContainText(change)
+    await expect(relics).toHaveText(change)
   }
 })
 
