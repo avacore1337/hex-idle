@@ -497,7 +497,7 @@ test("a tile shows only what fits, also before you own it", async ({ page }) => 
   const plans = page.getByRole("list", { name: "Can be built here" }).getByRole("listitem")
   // A rich mountain that isn't ours yet.
   await selectOnly(page, "-2,0")
-  await expect(plans).toHaveText([/^Mine.*720\.0/, /^Church/, /^Quarry/, /^Warehouse/])
+  await expect(plans).toHaveText([/^Mine.*720\.0/, /^Quarry/])
   await expect(page.getByText("What is built here makes 50% more metal.")).toBeVisible()
   // Hills that we own.
   await tile(page, "1,1").click()
@@ -669,8 +669,8 @@ test("the first run ends once it is worth 3 relics, and the middle comes first",
   // Nothing grows from the last one of a section.
   await zoomOut(page)
   await setUpgrade(page, "steady_stone")
-  await upgrade("forest_quarry").hover()
-  await expect(page.getByRole("tooltip")).toContainText("Mossy boulders")
+  await upgrade("master_yards").hover()
+  await expect(page.getByRole("tooltip")).toContainText("Stone cranes")
   await expect(page.getByRole("tooltip")).not.toContainText("Leads to more upgrades")
   await upgrade("supplies").hover()
   await expect(page.getByRole("tooltip")).toContainText("Leads to more upgrades")

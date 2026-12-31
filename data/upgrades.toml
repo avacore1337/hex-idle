@@ -230,8 +230,8 @@ effect = { boost = { building = "lumber_mill", percent = 5 } }
 name = "Woodland sawmills"
 section = "wood"
 at = "1,-4"
-requires = "lumber_mill"
-costs = [2]
+requires = "better_mills"
+costs = [1]
 effect = { terrain = { building = "lumber_mill", terrain = "forest" } }
 
 [cheap_lumberjacks]
@@ -255,7 +255,7 @@ name = "Slope sawmills"
 section = "wood"
 at = "2,-8"
 requires = "steady_timber"
-costs = [25]
+costs = [1]
 effect = { terrain = { building = "lumber_mill", terrain = "forested_hills" } }
 
 [master_mills]
@@ -357,14 +357,6 @@ requires = "steady_stone"
 costs = [10, 20, 40]
 effect = { boost = { building = "masons_yard", percent = 5 } }
 
-[forest_quarry]
-name = "Mossy boulders"
-section = "stone"
-at = "8,-7"
-requires = "steady_stone"
-costs = [20]
-effect = { terrain = { building = "quarry", terrain = "forest" } }
-
 [much_more_stone]
 name = "Deep quarries"
 section = "stone"
@@ -420,8 +412,8 @@ effect = { unlock = "smelter" }
 name = "Hillside forges"
 section = "metal"
 at = "6,-3"
-requires = "smelter"
-costs = [2]
+requires = "better_smelters"
+costs = [1]
 effect = { terrain = { building = "smelter", terrain = "hills" } }
 
 [better_smelters]
@@ -525,9 +517,9 @@ effect = { unlock = "windmill" }
 [field_windmill]
 name = "Open skies"
 section = "food"
-at = "1,2"
-requires = "windmill"
-costs = [2]
+at = "4,2"
+requires = "better_windmills"
+costs = [1]
 effect = { terrain = { building = "windmill", terrain = "fields" } }
 
 [better_windmills]
@@ -551,7 +543,7 @@ name = "Cleared meadows"
 section = "food"
 at = "0,3"
 requires = "cheap_farms"
-costs = [3]
+costs = [1]
 effect = { terrain = { building = "farm", terrain = "forest" } }
 
 [steady_food]
@@ -583,7 +575,7 @@ name = "River mills"
 section = "food"
 at = "2,8"
 requires = "watermill"
-costs = [16]
+costs = [1]
 effect = { terrain = { building = "watermill", terrain = "river" } }
 
 [shallow_windmill]
@@ -591,7 +583,7 @@ name = "Polder mills"
 section = "food"
 at = "4,6"
 requires = "steady_food"
-costs = [6]
+costs = [1]
 effect = { terrain = { building = "windmill", terrain = "shallows" } }
 
 [much_more_food]
@@ -641,7 +633,7 @@ name = "Barns"
 section = "storage"
 at = "-2,4"
 requires = "more_storage"
-costs = [3]
+costs = [1]
 effect = { terrain = { building = "warehouse", terrain = "fields" } }
 
 # Holds about what the castle's level costs. The two that need it make it last.
@@ -661,14 +653,6 @@ requires = "more_storage"
 costs = [1, 2, 4]
 # More than for other buildings, because warehouse levels get expensive faster.
 effect = { discount = { building = "warehouse", percent = 30 } }
-
-[mountain_warehouse]
-name = "Rock cellars"
-section = "storage"
-at = "-2,6"
-requires = "cheap_warehouses"
-costs = [10]
-effect = { terrain = { building = "warehouse", terrain = "rich_mountain" } }
 
 [steady_storage]
 name = "Sorted stacks"
@@ -691,7 +675,7 @@ name = "Forest caches"
 section = "storage"
 at = "-6,8"
 requires = "steady_storage"
-costs = [18]
+costs = [1]
 effect = { terrain = { building = "warehouse", terrain = "forest" } }
 
 [much_more_storage]
@@ -856,7 +840,7 @@ name = "Village churches"
 section = "faith"
 at = "-5,0"
 requires = "cheaper_churches"
-costs = [3]
+costs = [1]
 effect = { terrain = { building = "church", terrain = "fields" } }
 
 [more_relics]
@@ -866,14 +850,6 @@ at = "-5,-3"
 requires = "cheaper_churches"
 costs = [10, 25, 50]
 effect = { relics_per_church = 1 }
-
-[mountain_church]
-name = "Mountain chapels"
-section = "faith"
-at = "-4,-4"
-requires = "more_relics"
-costs = [3]
-effect = { terrain = { building = "church", terrain = "rich_mountain" } }
 
 [much_more_faith]
 name = "Bell towers"

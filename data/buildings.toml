@@ -25,7 +25,7 @@ later_upgrades = { from_level = 4, cost = { food = "120" } }
 
 [quarry]
 name = "Quarry"
-terrain = ["hills", "forested_hills"]
+terrain = ["hills"]
 cost = { timber = "29", stone = "14" }
 produces_per_second = { stone = "1" }
 capacity = { stone = "65" }
