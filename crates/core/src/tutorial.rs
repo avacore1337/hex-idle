@@ -430,10 +430,17 @@ impl Game {
             .collect()
     }
 
-    /// Whether the player can click this step away.
-    pub(crate) fn is_hint(&self, id: &str) -> bool {
-        let mut steps = self.data().tutorial.steps.iter();
-        steps.any(|step| step.id == id && step.when.is_some())
+    /// What is done once the player clicks this step away. For a hint that is
+    /// the hint, and for the last step everything but the hints, which still come
+    /// after that. Empty for steps that can't be clicked away.
+    pub(crate) fn dismissed_with(&self, id: &str) -> Vec<String> {
+        let steps = &self.data().tutorial.steps;
+        let (hints, lessons): (Vec<_>, Vec<_>) = steps.iter().partition(|s| s.when.is_some());
+        if lessons.last().is_some_and(|step| step.id == id) {
+            return lessons.iter().map(|step| step.id.clone()).collect();
+        }
+        let hint = hints.iter().find(|step| step.id == id);
+        hint.map(|step| step.id.clone()).into_iter().collect()
     }
 }
 
@@ -584,7 +591,13 @@ mod tests {
         // Without relics the next step says how to go on.
         game.dispatch(buy("more_stone")).unwrap();
         assert_eq!(shown(&game), "new_run");
-        // The next visit goes on where this one stopped.
+        // Finishing the last step ends it, also with a step still open.
+        let mut finished = game.clone();
+        let step = "new_run".to_owned();
+        finished.dispatch(Action::DismissHint { step }).unwrap();
+        finished.state_mut().meta.relics = price("lumber_mill");
+        assert!(finished.tutorial().on && finished.tutorial().step.is_none());
+        // Otherwise the next visit goes on where this one stopped.
         game.state_mut().meta.relics = price("lumber_mill");
         assert_eq!(game.tutorial().step.unwrap().what, ["lumber_mill"]);
         game.dispatch(buy("lumber_mill")).unwrap();
