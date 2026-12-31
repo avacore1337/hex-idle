@@ -21,6 +21,8 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 **The full pass of 2026-12-31, on the branch `balance-pass`**
 - Time to win on 20 islands: always there 22 to 23 hours in 22 runs, semi-idle 39 to 44 hours in 19 (two islands: 60), looking in 69 to 95 hours in 15 runs.
 - That is 3 to 4 days when looking in, against the target of 4 to 7, and 15 runs against 12 to 14.
+- **The owner played the first run and is happy with it (2026-12-31):** 4 relics in 1 hour 20 minutes, with time skips. The bot that is always there takes 1 hour 44 minutes, because it doesn't save for the castle. The search that tries many plans takes about 55 minutes.
+- **`budget` makes short runs look too weak:** it tries too few plans. For the first run it found 3 relics after 1½ hours, and a longer search finds 4 every time. Measure again before using it to compare lengths of runs.
 
 **Income**
 - **The owner:** it should probably rise by a factor for each level too, and not by a small constant.
