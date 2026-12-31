@@ -18,6 +18,10 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - **The owner (2026-12-27):** three times a day is a bit too little. Such a player still plays for up to 10 minutes at a time in the beginning, and has the longer waits towards the end. They complete the game with far less effort than somebody who is always there.
 - Since the branch `balance-pass`, the bot for this leaves when little happens and stays away longer as income flattens. It is there for about 15% of the time.
 
+**The full pass of 2026-12-31, on the branch `balance-pass`**
+- Time to win on 20 islands: always there 22 to 23 hours in 22 runs, semi-idle 39 to 44 hours in 19 (two islands: 60), looking in 69 to 95 hours in 15 runs.
+- That is 3 to 4 days when looking in, against the target of 4 to 7, and 15 runs against 12 to 14.
+
 **Income**
 - **The owner:** it should probably rise by a factor for each level too, and not by a small constant.
 - On the branch `balance-pass` it is ×1.6 per level. Levels 2 to 6 make less than before, and from level 7 on they make more. So the first run takes a bit longer.

@@ -121,6 +121,19 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 
 What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs. Measured on 8 islands on 2026-12-31, give or take 3 to 5%.
 
+### Bought for convenience
+
+The owner wants two marks for each upgrade: the time it saves, and how convenient it is for some ways to play. These save little time for whoever is always there, and are worth their price for another reason. **Measured** is by the bots on 2026-12-31, the rest is a judgement.
+
+| Upgrade | Always there | For whom it is anyway |
+|---|---|---|
+| Castle cellars | nothing, measured | Looks in every hour: about 19% of the time, measured. Also one building less to place |
+| Full holds | 3 to 9%, measured | Looks in every hour: 11 to 14%, measured |
+| Taller shelves | nothing from level 2 on, measured | Nights and long breaks. Looking in every hour gains nothing either |
+| Carpenters, Barns | nothing, measured | Whoever wants many warehouses, or a free choice of where they go |
+| Cleared meadows, Open skies, Woodland sawmills, Hillside forges, Mountain chapels | almost nothing, measured | Whoever likes a tidy layout, or an unlucky island |
+| Marching orders | little | Whoever likes to send scouts |
+
 ### Scouts
 
 All of them cost 218 relics together. Except for Swimming and Marching orders, the gains are from before walking took longer far from your land. They are measured with somebody who gives orders, in a run with about 90 relics of other upgrades.
