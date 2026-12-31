@@ -124,7 +124,7 @@ name = "Swimming"
 section = "scouts"
 at = "-7,2"
 requires = "scouts"
-costs = [5]
+costs = [3]
 effect = { scouts = { swimming = 1 } }
 
 [second_scout]

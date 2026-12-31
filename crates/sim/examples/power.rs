@@ -1,16 +1,17 @@
 //! The power of each upgrade: how much sooner somebody who plans well has the
 //! same relics with one more level of it, on several islands.
 //!
-//! `power <relics> <hours> [islands] [look] [quick|deep] [tries]`: what was spent
-//! at the shrine before, how long the run is without any more, on how many
-//! islands, the minutes between two looks at the game, and what was bought first.
-//! Uses `data` in the current folder.
+//! `power <relics> <hours> [islands] [look] [quick|deep] [tries] [upgrades]`: what
+//! was spent at the shrine before, how long the run is without any more, on how
+//! many islands, the minutes between two looks at the game, what was bought
+//! first, how many plans to try before each step, and which upgrades to measure,
+//! with commas between them, or all. Uses `data` in the current folder.
 mod baskets;
 use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use hex_core::{Action, Game, GameData};
+use hex_core::{Action, Game, GameData, Waited};
 use hex_sim::bots::{HOUR, MINUTE, Taste, quick_plan};
 use hex_sim::search::{Rules, discover, start};
 
@@ -23,8 +24,8 @@ struct Case {
     levels: Levels,
 }
 
-/// What could be bought next.
-fn cases(data: &GameData, have: &Levels) -> Vec<Case> {
+/// What could be bought next, of those in `only` if there are any.
+fn cases(data: &GameData, have: &Levels, only: &[&str]) -> Vec<Case> {
     let level = |id: &str| have.iter().find(|h| h.0 == id).map_or(0, |h| h.1);
     let mut cases = vec![Case {
         name: "nothing".to_owned(),
@@ -36,7 +37,8 @@ fn cases(data: &GameData, have: &Levels) -> Vec<Case> {
         let Some(&cost) = upgrade.costs.get(usize::from(now)) else {
             continue;
         };
-        if upgrade.requires.iter().any(|id| level(id) == 0) {
+        let is_left_out = !only.is_empty() && !only.contains(&id.as_str());
+        if is_left_out || upgrade.requires.iter().any(|id| level(id) == 0) {
             continue;
         }
         let mut levels = have.clone();
@@ -49,6 +51,26 @@ fn cases(data: &GameData, have: &Levels) -> Vec<Case> {
         });
     }
     cases
+}
+
+/// Buys all of `first`, and from then on goes for ruins, however long they take.
+/// A bridge, the land behind it and ruins only pay together, so a search that
+/// makes small changes hardly ever finds the way there.
+fn then_ruins(data: &GameData, start: &Game, first: &[Action], end: u64) -> Vec<Action> {
+    let mut game = start.clone();
+    let mut plan = Vec::new();
+    for action in first {
+        let bought = game.buy_when_possible(action, 0, 1, end);
+        if matches!(bought, Ok(Waited::Bought)) {
+            plan.push(action.clone());
+        }
+    }
+    let patient = Taste {
+        least_patience: 24.0 * 3600.0,
+        ..Taste::SHARP
+    };
+    plan.extend(quick_plan(data, &game, 0.02, patient, end));
+    plan
 }
 
 fn main() {
@@ -71,7 +93,10 @@ fn main() {
         _ => 12,
     };
     let (have, _) = baskets::basket(&data, deep, relics);
-    let cases = cases(&data, &have);
+    let only: Vec<&str> = args
+        .get(6)
+        .map_or(Vec::new(), |ids| ids.split(',').collect());
+    let cases = cases(&data, &have, &only);
     let all: Vec<GameData> = (0..islands)
         .map(|island| {
             let mut data = data.clone();
@@ -135,7 +160,11 @@ fn main() {
             goal: *goal,
             ..Rules::ALWAYS
         };
-        let ideas = [plan.clone(), idea(data, &game)];
+        let mut ideas = vec![plan.clone(), idea(data, &game)];
+        ideas.extend([1, 2].map(|part| {
+            let first = &plan[..plan.len() * part / 3];
+            then_ruins(data, &game, first, 2 * shortest)
+        }));
         let found = discover(data, &game, &ideas, rules, tries, 2);
         // It always finds a way, if only by waiting for faith.
         let there = found.sails && found.relics >= *goal;

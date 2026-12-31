@@ -8,15 +8,15 @@ These players sail when relics come in more slowly than before, and buy the chea
 
 | Player | Wins after | × always there | Runs | Present | Sessions a day | Longest break |
 |---|---|---|---|---|---|---|
-| always there | 23h 22m | 1.0 | 23 | 100% | - | - |
-| semi-idle | 49h 11m | 2.1 | 20 | 35% | 8.8 | 8h 52m |
-| looks in | 84h 42m | 3.6 | 17 | 16% | 6.2 | 10h 13m |
+| always there | 22h 21m | 1.0 | 27 | 100% | - | - |
+| semi-idle | 47h 06m | 2.1 | 24 | 35% | 8.7 | 8h 46m |
+| looks in | 91h 15m | 4.1 | 18 | 12% | 6.6 | 9h 36m |
 
 Each run is its length and its relics.
 
-- **always there:** 1h 41m: 4, 57 min: 4, 1h 16m: 5, 53 min: 6, 53 min: 7, 59 min: 8, 1h 15m: 10, 1h 13m: 9, 1h 09m: 15, 2h 02m: 26, 1h 15m: 16, 1h 15m: 15, 1h 13m: 16, 51 min: 14, 53 min: 13, 51 min: 13, 43 min: 14, 39 min: 12, 42 min: 13, 42 min: 12, 40 min: 11, 38 min: 11, 42 min: 13
-- **semi-idle:** 1h 41m: 4, 57 min: 4, 1h 16m: 5, 10h 45m: 10, 2h 11m: 13, 54 min: 8, 1h 15m: 10, 2h 50m: 13, 1h 05m: 15, 2h 45m: 19, 10h 39m: 21, 2h 28m: 13, 47 min: 13, 57 min: 16, 1h 50m: 20, 1h 27m: 15, 35 min: 12, 1h 25m: 16, 1h 42m: 20, 1h 42m: 20
-- **looks in:** 3h 02m: 4, 57 min: 4, 32h 03m: 30, 51 min: 7, 4h 20m: 8, 3h 05m: 19, 4h 55m: 20, 10h 50m: 21, 2h 58m: 24, 49 min: 11, 4h 48m: 25, 2h 49m: 25, 38 min: 14, 2h 22m: 15, 39 min: 12, 9h 01m: 21, 35 min: 12
+- **always there:** 1h 41m: 4, 57 min: 4, 1h 16m: 5, 53 min: 6, 53 min: 7, 59 min: 8, 1h 15m: 10, 1h 13m: 9, 1h 08m: 15, 54 min: 11, 55 min: 11, 54 min: 11, 1h 14m: 16, 1h 11m: 17, 37 min: 10, 37 min: 10, 36 min: 10, 36 min: 10, 31 min: 10, 30 min: 10, 29 min: 10, 30 min: 10, 30 min: 10, 28 min: 10, 32 min: 10, 32 min: 10, 30 min: 10
+- **semi-idle:** 1h 41m: 4, 57 min: 4, 1h 16m: 5, 10h 45m: 10, 2h 11m: 13, 54 min: 8, 1h 15m: 10, 2h 25m: 11, 1h 29m: 13, 59 min: 12, 1h 34m: 11, 1h 30m: 11, 11h 19m: 28, 35 min: 11, 38 min: 10, 1h 23m: 11, 1h 19m: 14, 26 min: 10, 29 min: 10, 30 min: 10, 29 min: 10, 1h 16m: 13, 1h 18m: 14, 28 min: 10
+- **looks in:** 3h 02m: 4, 57 min: 4, 32h 03m: 30, 51 min: 7, 4h 24m: 12, 2h 40m: 12, 16h 04m: 26, 2h 27m: 13, 2h 38m: 15, 2h 26m: 14, 36 min: 11, 2h 23m: 14, 2h 21m: 11, 2h 27m: 13, 28 min: 10, 12h 39m: 39, 2h 23m: 16, 26 min: 10
 
 ## One long run, without sailing
 
@@ -31,9 +31,9 @@ Each run is its length and its relics.
 | careless 3 | 6h 36m | 0 | 1 | 4 | 30 | 52 | 5 | 9 |
 | careless 4 | 11h 25m | 0 | 0 | 4 | 22 | 48 | 5 | 10 |
 | careless 5 | 8h 26m | 0 | 1 | 4 | 24 | 47 | 5 | 14 |
-| wins, always there | 1h 39m | 3 | - | - | 13 | 36 | 3 | 4401 |
-| wins, semi-idle | 1h 39m | 3 | - | - | 20 | 34 | 4 | 3011 |
-| wins, looks in | 3h 01m | 3 | - | - | 12 | 32 | 3 | 2374 |
+| wins, always there | 1h 39m | 3 | - | - | 10 | 30 | 3 | 4692 |
+| wins, semi-idle | 1h 39m | 3 | - | - | 10 | 30 | 3 | 3274 |
+| wins, looks in | 3h 01m | 3 | - | - | 10 | 30 | 3 | 2013 |
 
 The good player buys what grows the economy fastest, and relics once they cost less than 15% of the time played. The two heavy ones ignore storage, or value it 16 times as much. The casual one looks in now and then, as above. The careless ones build the tutorial's warehouse and then pick things at random, every other time something that gives relics, and save up to 10 minutes for each.
 
@@ -68,13 +68,13 @@ The good player sails again and again, and buys the cheapest upgrades in between
 
 | Planned run | Real average | Runs | Relics in all | First run | Last run |
 |---|---|---|---|---|---|
-| 30 min | 39 min | 73 | 1867 | 4 | 74 |
-| 1h | 1h 03m | 45 | 1589 | 4 | 82 |
-| 2h | 2h | 24 | 1540 | 4 | 128 |
-| 3h | 3h | 15 | 1264 | 9 | 162 |
-| 4h | 4h | 11 | 923 | 12 | 175 |
-| 6h | 6h | 8 | 881 | 21 | 188 |
-| 8h | 8h | 6 | 618 | 26 | 196 |
+| 30 min | 38 min | 74 | 1815 | 4 | 67 |
+| 1h | 1h 03m | 45 | 1585 | 4 | 74 |
+| 2h | 2h | 24 | 1530 | 4 | 123 |
+| 3h | 3h | 15 | 1176 | 9 | 148 |
+| 4h | 4h | 12 | 1090 | 12 | 169 |
+| 6h | 6h | 8 | 894 | 21 | 188 |
+| 8h | 8h | 6 | 612 | 26 | 196 |
 | 12h | 12h | 4 | 446 | 38 | 196 |
 | 24h | 24h | 2 | 221 | 70 | 151 |
 
@@ -86,11 +86,11 @@ The good player sails again and again, and buys the cheapest upgrades in between
 | Neither extreme gets stuck | neither did | yes |
 | A careless player gets 4 relics within 4× the best time | 8h 26m, against 1h 35m for the best (production-heavy) | **no** |
 | The first reset is possible after 60 to 120 minutes | 1h 39m for the good player | yes |
-| A player who looks in now and then wins after 4 to 7 days | 84h 42m | **no** |
-| That takes 12 to 14 runs | 17 runs | **no** |
+| A player who looks in now and then wins after 4 to 7 days | 91h 15m | **no** |
+| That takes 12 to 14 runs | 18 runs | **no** |
 | The best first reset comes after 60 to 120 minutes and gives 3 to 9 relics | most relics per hour at 4h 56m, with 20 relics | **no** |
 | Missing the best reset time by 20% costs less than 10% | 25% when early, 12% when late | **no** |
-| Over many runs, the best reset time stays above 1 hour | runs of 39 min on average | **no** |
+| Over many runs, the best reset time stays above 1 hour | runs of 38 min on average | **no** |
 | The longest wait for a purchase is under 3 minutes in the first 30 minutes | 116 s | yes |
 | The first hour is active: never 5 minutes without a purchase | 127 s | yes |
 | A player who looks in now and then always has something to buy | purchases per visit: 54, 15, 1, 18, 77, 17, 11 | yes |
