@@ -62,6 +62,19 @@ async function copy() {
   }
 }
 
+/** The same text as `copy`, as a file. */
+function download() {
+  const url = URL.createObjectURL(new Blob([exportSave()], { type: "text/plain" }))
+  const link = document.createElement("a")
+  link.href = url
+  const now = new Date()
+  const two = (number: number) => String(number).padStart(2, "0")
+  link.download = `hex-idle-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.txt`
+  link.click()
+  // Some browsers only start reading it after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 function replaceGame() {
   const done = asking.value === "new" ? newGame("first") : importSave(text.value)
   asking.value = null
@@ -100,10 +113,11 @@ function replaceGame() {
     <h2>Wiki</h2>
     <a href="./wiki.html" target="_blank">All prices and numbers</a>
 
-    <h2>Your game</h2>
-    <p>It is kept in this browser. To move it or keep a copy, take it along as text.</p>
+    <h2>Saved game</h2>
+    <p>Kept in this browser, and saved all the time. A copy as text can be loaded anywhere.</p>
     <div class="row">
-      <button @click="copy">Copy as text</button>
+      <button @click="copy">Copy save</button>
+      <button @click="download">Download save</button>
       <span v-if="copied">Copied</span>
     </div>
     <textarea
