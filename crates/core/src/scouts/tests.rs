@@ -729,6 +729,20 @@ fn some_scouts_can_swim() {
     assert_eq!(view(&game).home, 0);
 }
 
+#[test]
+fn scouts_swim_only_when_nothing_is_left_on_their_side() {
+    // Ruins that they see from the start, but beyond where they go first, and a
+    // lot to explore across the river.
+    let land = format!("R.......c~{}", ".".repeat(40));
+    let mut game = strip_of(deep(), &land, &[("crew", 1), ("swimming", 1), ("sight", 9)]);
+    // There, digging, and back.
+    game.advance(80 + 100 + 80);
+    assert_eq!(view(&game).home, 1);
+    assert!(!game.is_revealed(east(40)));
+    game.advance(1000);
+    assert!(game.is_revealed(east(40)));
+}
+
 /// Swimming takes three times as long.
 fn deep() -> GameData {
     let mut data = data();

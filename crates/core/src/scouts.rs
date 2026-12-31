@@ -694,14 +694,33 @@ impl Game {
             self.crew_mut()[index].roams = false;
             return None;
         }
-        if let Some(ruins) = self.nearest_ruins(index, &ways, false) {
+        // Swimming is slow, so everything on this side comes first. Otherwise a
+        // scout that can swim brings home less than one that can't.
+        if self.bonuses().scouts.swimming > 0 {
+            let base = self.scouts().crew[index].base();
+            let dry = self.ways_over(base, false, |tile| self.can_walk(tile) && !self.swims(tile));
+            if let Some(next) = self.choose_among(index, &dry) {
+                return Some(next);
+            }
+        }
+        let next = self.choose_among(index, &ways);
+        if next.is_none() {
+            self.crew_mut()[index].roams = false;
+        }
+        next
+    }
+
+    /// What a scout without orders does with these ways to go: ruins nearby,
+    /// then into the dark, and then all other ruins.
+    fn choose_among(&mut self, index: usize, ways: &Ways) -> Option<(Why, Vec<Hex>)> {
+        if let Some(ruins) = self.nearest_ruins(index, ways, false) {
             return Some((Why::Fetch, ways.path(ruins)));
         }
-        if let Some(dark) = self.next_view(index, &ways) {
+        if let Some(dark) = self.next_view(index, ways) {
             return Some((Why::Explore, ways.path(dark)));
         }
+        let ruins = self.nearest_ruins(index, ways, true)?;
         self.crew_mut()[index].roams = false;
-        let ruins = self.nearest_ruins(index, &ways, true)?;
         Some((Why::Fetch, ways.path(ruins)))
     }
 
