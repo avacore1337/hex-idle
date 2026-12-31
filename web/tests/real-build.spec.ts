@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 import { realPort } from "../playwright.config"
 
@@ -36,9 +37,12 @@ test("players can take their game along as text, load it, and start all over", a
   await expect(forest).toContainText("Lumberjack")
 
   await open()
-  await click("Copy as text")
-  const save = await text.inputValue()
-  expect(save.length).toBeGreaterThan(100)
+  const [file] = await Promise.all([page.waitForEvent("download"), click("Download save")])
+  expect(file.suggestedFilename()).toMatch(/^hex-idle-\d{4}-\d\d-\d\d\.txt$/)
+  const save = await readFile(await file.path(), "utf8")
+  expect(save).toMatch(/^[A-Za-z0-9+/]{100,}=*$/)
+  await click("Copy save")
+  expect(await text.inputValue()).toMatch(/^[A-Za-z0-9+/]{100,}=*$/)
 
   // It asks first.
   await click("Start all over")
