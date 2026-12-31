@@ -293,6 +293,14 @@ test("the tutorial and golden edges say what to buy first", async ({ page }) => 
   await expect(card).toContainText("And again")
   await expect(golden).toHaveCount(2)
   await expect(button(page, "Next island")).toHaveClass(/wanted/)
+
+  // The last step has one button, and hints still come after it.
+  await expect(card.getByRole("button")).toHaveText(["Finish"])
+  await button(page, "Finish").click()
+  await expect(card).toHaveCount(0)
+  await button(page, "Next island").click()
+  await button(page, "2× cap").click()
+  await expect(card).toContainText("Hint")
 })
 
 test("time runs at the chosen speed and stops when paused", async ({ page }) => {

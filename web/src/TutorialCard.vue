@@ -9,6 +9,11 @@ const steps = computed(() => {
 })
 
 const closed = computed(() => step.value?.id === closedStep.value)
+const last = computed(() => {
+  const { number } = step.value ?? {}
+  return !!number && number[0] === number[1]
+})
+const dismiss = (step: string) => dispatch({ type: "dismiss_hint", step })
 
 // The card can change just as you press a button, and then another one is there.
 // So the buttons of a new step wait for a moment.
@@ -36,14 +41,15 @@ onUnmounted(() => clearTimeout(timer))
       <strong v-if="steps && !closed">{{ steps }}</strong>
       <!-- "Show tutorial" brings it back. -->
       <button
-        v-if="!closed"
+        v-if="!closed && !last"
         class="small"
         aria-label="Skip tutorial"
         @click="dispatch({ type: 'set_tutorial', on: false })"
       >
         Skip <span class="spacious">tutorial</span><span class="compact">all</span>
       </button>
-      <button v-if="!step.number" @click="dispatch({ type: 'dismiss_hint', step: step.id })">Got it</button>
+      <button v-if="!step.number" @click="dismiss(step.id)">Got it</button>
+      <button v-else-if="last && !closed" @click="dismiss(step.id)">Finish</button>
       <button v-else-if="!closed" @click="closedStep = step.id">Close</button>
       <button v-else class="expand" aria-label="Open" title="Open" @click="closedStep = ''">
         <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 1H13v4.5M13 1L8 6M5.5 13H1V8.5M1 13l5-5" /></svg>

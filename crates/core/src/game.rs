@@ -258,7 +258,7 @@ pub enum Action {
     StartRun {
         map: String,
     },
-    /// Clicks a hint of the tutorial away.
+    /// Clicks a hint of the tutorial away, or finishes it at its last step.
     DismissHint {
         step: String,
     },
@@ -986,7 +986,9 @@ impl Game {
                 Ok(PerResource::default())
             }
             Action::StartRun { map } => self.check_map(map).map(|()| PerResource::default()),
-            Action::DismissHint { step } if !self.is_hint(step) => Err(Reason::UnknownHint),
+            Action::DismissHint { step } if self.dismissed_with(step).is_empty() => {
+                Err(Reason::UnknownHint)
+            }
             Action::DismissHint { .. } | Action::SetTutorial { .. } => Ok(PerResource::default()),
             #[cfg(feature = "dev")]
             Action::Cheat { cheat } => self.check_cheat(cheat).map(|()| PerResource::default()),
@@ -1227,7 +1229,8 @@ impl Game {
                 self.revealed().collect()
             }
             Action::DismissHint { step } => {
-                self.state.meta.tutorial.done.insert(step);
+                let done = self.dismissed_with(&step);
+                self.state.meta.tutorial.done.extend(done);
                 Vec::new()
             }
             Action::SetTutorial { on } => {
