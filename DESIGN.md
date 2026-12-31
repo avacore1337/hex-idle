@@ -240,6 +240,7 @@ Offline time follows the same rules at full speed, so storage is also what limit
 - One step at a time, in a card in the corner of the map: a short text, how far you are, and a dashed line around the tiles where it can be done. The button for it stands out too. [decided: a tutorial system; default: how]
 - **First run:** lumberjack, quarry, warehouse, claim land, a level 2 building, core level 2, mine, farm, a level 4 warehouse, a level 3 mine, core level 3, two ruins, a harbour, set sail. **At the shrine:** the central upgrade, the three other recommended ones, then a new run. [decided: it says what to do there] When the relics don't pay for all three, the rest waits for the next visit. The card is beside the shrine, or below it on a phone, so that it covers nothing.
 - **Hints** come up the first time something matters, and can be clicked away: a full store, lumber mills, churches.
+- The last step has a Finish button instead, which closes all steps but keeps the hints. A recommended upgrade that is still missing then only has its golden edge. [decided: the button; default: the rest]
 - A step that is already done is skipped. Nothing blocks the player, who can ignore the card or hide it, and show it again later. What they do meanwhile still counts.
 - The steps are in `data/tutorial.toml`, and `core` decides which one it is. Somebody who only does what it says reaches the second run after a bit more than 3 hours. Everyone who also buys other things is much faster: the bots take about 1½ hours.
 
