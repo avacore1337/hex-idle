@@ -25,8 +25,9 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 
 **More of the same kind: needs the closest attention**
 - **The owner (2026-12-27):** the way I've played it, it hasn't held me back very much at all early in the game. I might want a steeper curve, and upgrades that counter it later on, but that depends on how it feels now.
-- On the branch `balance-pass` it is ×3 for each one you have. Four upgrades bring it down, for one kind of producer each, but they come late. A first level could come earlier.
-- The careless bots all get through: 6½ to 15½ hours for their first 4 relics, and 5 times as long as the best one. It was 8 times.
+- On the branch `balance-pass` it is ×4 for each one you have. The bots that plan well are no slower than at ×3, and the one that looks in wins up to a day sooner.
+- **It hurts in short runs, but not in long ones.** There, buildings are at level 13 to 18, and those levels cost far more than the tenth building of a kind. So Forest villages, Quarry towns and Mining towns save nothing, not even at ×5. When one level takes away 90% of the increase, it's 0 to 4% (2026-12-31). A real pain there takes another rule.
+- The careless bots all get through: 7 to 15½ hours for their first 4 relics, and 5 times as long as the best one. It was 8 times.
 
 **Warehouses**
 - **What the owner wants:** one isn't enough past the first few levels, unless upgrades make up for it. How many to build, and how many other buildings instead, is a choice. The storage upgrades at the shrine have a purpose, preferably not only for long-term players.
@@ -37,7 +38,7 @@ All of this waits until the owner asks for the pass (ticket 21). Add new ideas f
 - **The owner (2026-12-27):** long runs are church runs. So it's fine that churches give most of the relics there.
 - Castle level 5 gives only 1 relic more than level 4, but a good player with some upgrades has it after 1½ hours anyway. More relics or income there change neither the number of runs nor the time to win (2026-12-31).
 - **Faith was made stronger without measuring:** its boosts doubled, and Hymns are new. They multiply each other: together they turn 9 relics from faith into about 30, by hand. Check that waiting doesn't become better than playing.
-- Cathedrals and Parishes pay for themselves only after about 29 and 51 runs, by hand, and the game is won after 15 to 19. Bell towers and Abbeys are probably too expensive too.
+- On the branch `balance-pass`, Cathedrals and Abbeys cost a third of what they did. Parishes are stronger and don't need Cathedrals any more.
 
 **Scouts and ruins**
 - Loose relics run out after about 4 hours, so a second or third scout only brings them sooner. Should ruins hold more, or are scouts for the start of a run?

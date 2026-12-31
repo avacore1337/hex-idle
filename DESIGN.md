@@ -336,7 +336,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 | Market, switched off | 200 timber + 200 stone + 65 metal + 65 food. Each level sells 10% of the income, for 50% of the amount |
 | Harbour | 3,000 timber + 3,000 stone. No levels. Needs castle level 3 |
 | Food for higher levels | lumberjacks and quarries from level 4, starting at 120 food. Mines at 140 |
-| Next building of the same type | ×3 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
+| Next building of the same type | ×4 for each one you have, against ×1.26 for land. Not for churches, watchtowers and bridges. [decided: much faster than land; tune: how much] |
 | Upgrade cost | ×2.5 per level, from the price of building it. The same step every time, also to level 2. [decided: no odd jump; tune: how much] Not for churches. At most level 25 |
 | Cap, per resource | 330 + warehouses + production buildings. Warehouses: level 1 adds 600, and each further level adds ×2.1 what the one before added. That is about 22,000 at level 5 and 433,000 at level 9. A lumberjack, quarry, mine or farm adds 65 at level 1, growing the same way, for its own resource only |
 | Church | 39,000 timber + 39,000 stone + 12,500 metal, ×5 for each further church and ×6 per level. 0.012 faith/s per level |
@@ -348,7 +348,7 @@ Actions: `Claim`, `Build`, `Upgrade`, `Destroy`, `ClaimRuins`, `SetSail`, and be
 
 **Warehouse capacity grows much slower than its cost** (×2.1 and ×3.2). With ×2.5, one warehouse was still enough. When both grew alike, the owner never needed a second warehouse. In the rough simulation, much slower growth meant filling most slots with small ones. Like this the bots build 3 on about 50 tiles.
 
-**One more of the same kind costs ×3.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
+**One more of the same kind costs ×4.** Land grows by only 1.26, but every claim does that, whatever you build on it. With four kinds of buildings, a fourth of the claims go to each. So a kind has to grow by about 1.26 four times over, which is 2.5, before it matters as much as land. At ×1.8 the bots still reached everything at nearly the same times. At ×2.6 two of the five careless ones needed 17 and 18 hours for their first 4 relics.
 
 ## 6. Balance targets
 

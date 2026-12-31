@@ -100,26 +100,26 @@ So +5% is worth about as much as the +25% income upgrade once boosters are at le
 | Giant saws, Master carvers, Blast furnaces, Tower mills | 40, 80, 160 | The last +5%. For whoever builds around boosters |
 | Grand vaults | 10, 15, 25 | Two levels more each, so about 4 times its room. In the end one big warehouse that takes no land |
 | Guilds | 25, 40 | 10% off, on top of the earlier discounts |
-| Forest villages, Quarry towns, Mining towns, Farming villages | 10, 20, 40 | The next building of the same kind costs ×2.1, ×1.9 and at last ×1.7 instead of ×2.3. The first one costs the same. Room to specialise in a deep run |
+| Forest villages, Quarry towns, Mining towns, Farming villages | 10, 20, 40 | The next building of the same kind costs ×3.55, ×3.1 and at last ×2.65 instead of ×4. **The first three save nothing yet:** see note 59 in `FEEDBACK.md` |
 | Storage yards | 6, 10, 15 | The same for warehouses. Nothing for somebody who never leaves |
-| Parishes | 20, 40, 60 | The next church costs ×3.25, ×3 and at last ×2.75 instead of ×3.5 |
+| Parishes | 20, 40, 60 | The next church costs ×4, ×3 and at last ×2 instead of ×5. The first level saves 5 to 15% in runs of 5 to 10 hours |
 | Old maps | 25, 50, 100 | Land gets more expensive by 24.7% each time, then 23.4%, then 22.1%, instead of 26%. The 25th claim is 22% cheaper with one level, the 50th 40% |
 | Standard plans | 30, 60, 120 | Each level of a building costs 5% less extra: ×2.43 instead of ×2.5 at first. The strongest of these: a fifth less time to 60 relics with all three |
 | Hymns | 10, 20, 40 | Each relic from faith needs ×1.4, ×1.3 and at last ×1.2 the faith of the one before, instead of ×1.5. About 1, 2 and 3 relics more in a run of 7 hours with four churches, and much more together with the other faith upgrades. Worked out by hand, not measured |
 | Watermill | 25 | A booster on water, where hardly anything else fits |
 | Polder mills, River mills | 6, 16 | Windmills in shallow water, and watermills on the river |
 | Market, switched off | 30 | Uses what would be lost above the cap |
-| Bell towers, Cathedrals, Abbeys | 15 to 120 | For very long runs full of churches. Probably still too expensive, although Bell towers and Abbeys give twice as much faith since 2026-12-26. See note 59 in `FEEDBACK.md` |
+| Bell towers, Cathedrals, Abbeys | 15 to 40 | For long runs full of churches. The first levels save about 4 to 7% in a run of 5 hours. In one of 10 hours, Cathedrals save hardly anything |
 
 ### The three goals
 
 | Goal | Price | After spending | Should give |
 |---|---|---|---|
-| Bridge | 15 | 30 | The far bank, with two ruins worth 11 relics. The same relics about 14% sooner in runs of 1 to 2 hours, and 4% in one of 5 hours |
-| Mountain pass | 40 | 80 | The land behind the mountains, with two ruins worth 18 relics. 5 to 11 more in a long run |
+| Bridge | 15 | 30 | The far bank, with two ruins worth 11 relics. The same relics about 5% sooner in a run of 2 hours, and 10% in one of 4½ hours. Cheaper ruins there hardly change that |
+| Mountain pass | 40 | 80 | The land behind the mountains, with two ruins worth 18 relics. The same relics about 6% sooner in a run of 1½ hours, and 9% in one of 4½ hours |
 | Sea chart | 80 | 180 | You have won |
 
-What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs. The pass only does so in long ones.
+What you spend on the bridge and the pass counts too. Each should earn its price back in about 4 runs. Measured on 8 islands on 2026-12-31, give or take 3 to 5%.
 
 ### Scouts
 
